@@ -1,1 +1,2 @@
 entrypoint = 0x8005F7C8; // type:func
+func_800599C4 = 0x800599C4; // type:func

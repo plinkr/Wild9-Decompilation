@@ -15,8 +15,7 @@
  */
 void func_80068228(u8* dst) {
     s32 offset = 0;
-    // !FAKE: pinning `src` to $a3 reproduces the original register allocation.
-    register u8* src asm("a3") = D_80076654;
+    u8* src = D_80076654;
     u8* out = dst;
     s32 len;
     s32 count;
@@ -44,11 +43,13 @@ void func_80068228(u8* dst) {
                     len--;
                 }
             }
-        } else if (len == 0xF0) {
-            offset = 0;
         } else {
-            offset = ((len << 8) | *src) - 0xF0FF;
-            src++;
+            // An else-if chain lays out the branches differently.
+            offset = 0;
+            if (len != 0xF0) {
+                offset = ((len << 8) | *src) - 0xF0FF;
+                src++;
+            }
         }
         if (offset == 0xF00) {
             break;

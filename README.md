@@ -28,7 +28,7 @@ For a playable native PC recompilation of Wild 9, see [Wild 9 Recomp](https://gi
 - Byte-for-byte matching rebuild against NTSC-U executable `SLUS_004.25`.
 - Splat-based executable splitting and disassembly generation.
 - Automated per-function assembly splitting (`split_800_functions.py`) into `asm/nonmatchings/main/`.
-- GCC 2.8.1 PSX compiler toolchain with `maspsx` (ASPSX 2.77) assembly translation.
+- GCC 2.8.1 PSX with `maspsx` (ASPSX 2.77) for the game code, and GCC 2.7.2 PSX with GNU as for the Sony library (PsyQ 4.2).
 - Isolated GNU binutils 2.42 environment targeting `mipsel-linux-gnu`.
 - In-tree toolchain download and verification (`make toolchain`).
 - Per-function standalone compilation, linking, and byte-exact verification.
@@ -109,15 +109,15 @@ Or invoke the virtual environment Python interpreter directly without activating
 
 ### 3. Toolchain installation
 
-The matching build requires GCC 2.8.1 PSX and GNU binutils 2.42 (`mipsel-linux-gnu`). Both are installed into `tools/toolchain/` without modifying system packages or requiring root access.
+The matching build requires GCC 2.8.1 PSX, GCC 2.7.2 PSX and GNU binutils 2.42 (`mipsel-linux-gnu`). All three are installed into `tools/toolchain/` without modifying system packages or requiring root access.
 
-Install both automatically using the Makefile:
+Install them with the Makefile:
 
 ```bash
 make toolchain
 ```
 
-This downloads the precompiled GCC 2.8.1 PSX archive (`decompals/old-gcc` release `0.17`) and the Ubuntu Noble binutils 2.42 packages, validates their SHA-256 checksums, and extracts them into `tools/toolchain/`.
+This downloads the precompiled GCC 2.8.1 and 2.7.2 PSX archives (`decompals/old-gcc` release `0.17`) and the Ubuntu Noble binutils 2.42 packages, validates their SHA-256 checksums, and extracts them into `tools/toolchain/`.
 
 To verify that the in-tree toolchain is present:
 
@@ -281,12 +281,14 @@ A successful match prints:
 func_800101A4: MATCH
 ```
 
-The standalone matching pipeline is:
+The executable holds two kinds of code, built by different toolchains. `scripts/layout.py` decides which one builds a function: everything from `func_800571C4` on is the Sony library (PsyQ 4.2; `scripts/psyq_map.py map` lists its objects and function names), everything before it is game code.
+
+Game functions:
 
 ```text
 src/functions/func_XXXXXXXX.c
     -> C preprocessor (CPP)
-    -> GCC 2.8.1 PSX compiler
+    -> GCC 2.8.1 PSX, -O2 -G8
     -> scripts/prepare_function_asm.py (small-data handling and ASPSX
        delay-slot store preparation via scripts/aspsx_delay_slot.py)
     -> maspsx (ASPSX 2.77 translation)
@@ -295,7 +297,20 @@ src/functions/func_XXXXXXXX.c
     -> scripts/match_function.py (byte comparison against original binary)
 ```
 
-`tools/maspsx` points to a fork (`github.com/plinkr/maspsx`) with two additions: the ASPSX `nop` between `mflo`/`mfhi`, a load and a `mult`/`div`, and the `--load-nop-before-label` option. The Sony library was assembled by an ASPSX that puts the load-delay `nop` right after the load, before any label (`lw; nop; $L2: lhu`), while the game's ASPSX puts the labels first (`lw; $L2: nop; lhu`); the ROM has no exception either way. `scripts/prepare_function_asm.py` passes the option for library functions (from `func_800571C4` on, see `scripts/layout.py`). The Makefile does not track maspsx files: after changing them, rebuild the function objects.
+Sony library functions:
+
+```text
+src/functions/func_XXXXXXXX.c
+    -> C preprocessor (CPP)
+    -> GCC 2.7.2 PSX, -O2 -G0
+    -> scripts/prepare_sdk_asm.py (`move` written as `addu`)
+    -> GNU assembler 2.42 in reorder mode (-O2 -G0), no maspsx
+    -> scripts/link_function.py, scripts/match_function.py
+```
+
+Sony shipped the library prebuilt. Its GCC 2.7.2 leaves delay slots and global addressing to the assembler, which is why the library's `jr $ra` slots, `$at` addressing and load-delay `nop` placement differ from the game code.
+
+`tools/maspsx` points to a fork (`github.com/plinkr/maspsx`) that adds the ASPSX `nop` between `mflo`/`mfhi`, a load and a `mult`/`div`. The Makefile does not track maspsx files: after changing them, rebuild the function objects.
 
 `scripts/prepare_function_asm.py` also handles small-data preparation before invoking maspsx, and `scripts/aspsx_delay_slot.py` restores the ASPSX expansion of bare macro stores that belong in a jump delay slot (`lui $at,%hi(sym)` hoisted before the jump, `sw $reg,%lo(sym)($at)` in the slot). The delay-slot rewrite only applies where the reference assembly proves the store is a delay-slot instruction.
 
@@ -304,14 +319,12 @@ src/functions/func_XXXXXXXX.c
 Some parts of the original executable were compiled with different flags. A function that needs one declares it in its own C file, on a line of its own:
 
 ```c
-// CFLAGS: -fno-delayed-branch
+// CFLAGS: <flag>
 ```
 
 The `%.gcc.s` rule reads that line and appends the flags to the compiler command. Only flags listed in `FUNCTION_CFLAGS_ALLOWED` in the `Makefile` are accepted; anything else stops the build. The directive applies to the standalone pipeline (`make match`, `make build`, `make verify`), which produces the patched executable. `src/main.c` (`make c`) is one translation unit and ignores it.
 
-Known case: `-fno-delayed-branch` leaves the `jr $ra` delay slot as an explicit `nop`, which GCC 2.8.1 at `-O2` would otherwise fill. Most functions in `0x80057xxx`-`0x80067xxx` need it.
-
-Known case: `-mno-split-addresses` makes GCC emit address macros such as `lbu $2,sym($3)` instead of an explicit `lui %hi` / `addiu %lo` pair. The assembler then expands them through `$at` (`lui $at,%hi(sym)` / `addu $at,$at,$3` / `lbu $2,%lo(sym)($at)`). Some Sony library code in the same region was built this way, for example `func_80058CC4` (`toupper`) and `func_80058CF8` (`tolower`). Neighboring functions use the split form, so declare this flag per function and never apply it globally.
+No function uses a flag and the allowed list is empty. Add a flag to it only when a function proves it needs one; the Sony library compiler (GCC 2.7.2) rejects GCC 2.8.1 options such as `-mno-split-addresses`.
 
 Use the directive only when the C is already correct and the flag is the sole remaining difference, verified by matching with and without it.
 
@@ -426,7 +439,7 @@ config/slus_004.25/
   splat.yaml
       Splat disassembly and section split configuration.
   toolchain.json
-      Compiler and assembler flags and tool versions.
+      Game and Sony library toolchains, for reference (not read by the build).
   SLUS_004.25.sha1
       SHA-1 checksum of the original executable.
   SLUS_004.25.sha256
@@ -450,9 +463,13 @@ scripts/
   link_function.py
       Links a standalone function object at its original address.
   prepare_function_asm.py
-      Prepares standalone GCC assembly output before passing to maspsx.
+      Prepares the GCC assembly of a game function before passing it to maspsx.
+  prepare_sdk_asm.py
+      Prepares the GCC 2.7.2 assembly of a Sony library function for GNU as.
   layout.py
-      Game/Sony library boundary shared by the build scripts.
+      Game/Sony library boundary; picks the toolchain for each function.
+  psyq_map.py
+      Identifies PsyQ 4.2 library objects and function names from signatures.
   prepare_main_asm.py
       Prepares main translation unit assembly output.
   aspsx_delay_slot.py
@@ -491,7 +508,7 @@ Generated assembly (`asm/`), per-function assembly (`asm/nonmatchings/main/`), l
 make help                           # Show available Makefile targets
 make tools                          # Initialize the Git submodules
 make install                        # Create .venv and install pinned Python dependencies
-make toolchain                      # Install GCC 2.8.1 PSX and binutils 2.42 in-tree
+make toolchain                      # Install GCC 2.8.1 and 2.7.2 PSX and binutils 2.42 in-tree
 make check-toolchain                # Report whether the in-tree toolchain is present
 make versions                       # Print Python, splat, and spimdisasm versions
 make info                           # Display PS-X EXE header fields

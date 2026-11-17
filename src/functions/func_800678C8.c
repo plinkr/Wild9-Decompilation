@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// CFLAGS: -mno-split-addresses
-
 #include "types.h"
 #include "functions.h"
 #include "globals.h"

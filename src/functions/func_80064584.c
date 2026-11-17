@@ -6,9 +6,13 @@
  * Copies `count` words from `src` to `dst`.
  */
 void func_80064584(s32* dst, s32* src, u32 count) {
-    u32 i;
+    u32 i = 0;
 
-    for (i = 0; i < count; i++) {
-        *dst++ = *src++;
+    // A `for` loop makes GCC 2.7.2 keep a stack frame for the counter.
+    if (count != 0) {
+        do {
+            *dst++ = *src++;
+            i++;
+        } while (i < count);
     }
 }

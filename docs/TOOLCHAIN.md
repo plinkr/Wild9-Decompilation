@@ -1,26 +1,33 @@
 # Wild 9 toolchain setup
 
-Wild 9 uses the toolchain recorded in `config/slus_004.25/toolchain.json`.
-The compiler is GCC 2.8.1 PSX and the assembler and linker are GNU binutils
-2.42. Follow the GCC section first, then install the private binutils build.
+The game code is compiled with GCC 2.8.1 PSX and the Sony library with GCC
+2.7.2 PSX (see "Matching" in `README.md`). The assembler and
+linker are GNU binutils 2.42. `make toolchain` installs all three; the steps
+below do the same by hand. Install both compilers first, then binutils.
 
-## GCC 2.8.1 PSX
+## GCC 2.8.1 and 2.7.2 PSX
 
-The project uses the PSX build of GCC 2.8.1 distributed by
-`decompals/old-gcc`, release `0.17`. This is a precompiled historical build;
-the repository does not require rebuilding GCC from source.
+Both are precompiled PSX builds from `decompals/old-gcc`, release `0.17`;
+the repository does not rebuild GCC from source.
 
-Run this script from the repository root:
+| Version | Archive | SHA-256 |
+|---|---|---|
+| 2.8.1 | `gcc-2.8.1-psx.tar.gz` | `f6f6e883942d4d3289d048236c672e71ed410e546aaae8ff655952f1567e1be0` |
+| 2.7.2 | `gcc-2.7.2-psx.tar.gz` | `500a459b3485e885a8d302cac23c2a4632f3900e03a09153f6190699fd723571` |
+
+Run this script from the repository root once per row, setting `VERSION` and
+`SHA256` from the table:
 
 ```bash
 set -e
 
-URL="https://github.com/decompals/old-gcc/releases/download/0.17/gcc-2.8.1-psx.tar.gz"
-SHA256="f6f6e883942d4d3289d048236c672e71ed410e546aaae8ff655952f1567e1be0"
+VERSION=2.8.1
+SHA256=f6f6e883942d4d3289d048236c672e71ed410e546aaae8ff655952f1567e1be0
 
+URL="https://github.com/decompals/old-gcc/releases/download/0.17/gcc-$VERSION-psx.tar.gz"
 TMP_DIR="$(mktemp -d)"
-ARCHIVE="$TMP_DIR/gcc-2.8.1-psx.tar.gz"
-DEST="$(pwd)/tools/toolchain/gcc-2.8.1-psx"
+ARCHIVE="$TMP_DIR/gcc-$VERSION-psx.tar.gz"
+DEST="$(pwd)/tools/toolchain/gcc-$VERSION-psx"
 
 trap 'rm -rf "$TMP_DIR"' EXIT
 
@@ -31,42 +38,30 @@ echo "$SHA256  $ARCHIVE" | sha256sum -c -
 rm -rf "$DEST"
 mkdir -p "$DEST"
 
-tar -xzf "$ARCHIVE" -C "$DEST" --strip-components=1
+# The archives hold the binaries at their top level.
+tar -xzf "$ARCHIVE" -C "$DEST"
 
 test -x "$DEST/cc1"
-
-echo
-echo "GCC 2.8.1 PSX installed correctly:"
-echo "  $DEST/cc1"
+echo "GCC $VERSION PSX installed at $DEST"
 ```
 
-Verify the installed compiler:
+Verify each compiler:
 
 ```bash
-test -x tools/toolchain/gcc-2.8.1-psx/cc1
 timeout 2s tools/toolchain/gcc-2.8.1-psx/cc1 -version
+timeout 2s tools/toolchain/gcc-2.7.2-psx/cc1 -version
 ```
 
-The timeout is intentional. This historical build can print its version and
-then fail to terminate by itself. The output should begin with:
+The timeout is intentional: these historical builds can print their version
+and then wait for input. The first lines should begin with:
 
 ```text
 GNU C version 2.8.1 (mips-sony-psx) compiled by GNU C version 9.4.0.
+GNU C version 2.7.2 [AL 1.1, MM 40] Sony Playstation compiled by GNU C version 9.4.0.
 ```
 
-The installed archive `gcc-2.8.1-psx.tar.gz` must have this SHA-256 checksum:
-
-```text
-f6f6e883942d4d3289d048236c672e71ed410e546aaae8ff655952f1567e1be0
-```
-
-The matching pipeline invokes the GCC driver at `tools/toolchain/gcc-2.8.1-psx/gcc`, which uses the bundled GCC 2.8.1 PSX compiler components.
-
-The archive is downloaded from the `0.17` release of `decompals/old-gcc`:
-
-```text
-https://github.com/decompals/old-gcc/releases/download/0.17/gcc-2.8.1-psx.tar.gz
-```
+The matching pipeline invokes the GCC drivers at
+`tools/toolchain/gcc-2.8.1-psx/gcc` and `tools/toolchain/gcc-2.7.2-psx/gcc`.
 
 ## Binutils 2.42 setup
 

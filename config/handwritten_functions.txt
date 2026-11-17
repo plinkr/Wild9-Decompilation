@@ -27,6 +27,7 @@ func_80057FBC  # BIOS A0h function 0x72
 func_80057FD4  # BIOS B0h function 0x17
 func_80057FE4  # BIOS B0h function 0x18
 func_80057FF4  # BIOS B0h function 0x19
+func_800599B4  # BIOS B0h function 0x38
 func_8005CCA4  # BIOS A0h function 0x49
 func_8005D2A4  # BIOS A0h function 0x44
 func_8005DF74  # BIOS B0h function 0x7
@@ -46,6 +47,11 @@ func_8005FFC8  # BIOS C0h function 0x2
 func_8005FFD8  # BIOS C0h function 0x3
 func_800600F8  # BIOS B0h function 0x4A
 func_80060108  # BIOS B0h function 0x4B
+
+# libapi: jumps through a vector. GCC matches them with `goto *ptr`, which
+# clang rejects outside a function with labels.
+func_8005FFE8  # EnablePAD: jr through the vector at D_80078678
+func_8005FFFC  # DisablePAD: jr through the vector at D_8007867C
 
 # Hand-written arithmetic: 64-bit mult plus a shift-right-double through $at
 # and the trapping sub.

@@ -64,15 +64,18 @@ SPLAT_STAMP := $(BUILD)/.splat.stamp
 SPLIT_STAMP := $(BUILD)/.split-functions.stamp
 
 # ---------------------------------------------------------------------------
-# Toolchain: GCC 2.8.1 PSX and binutils 2.42, both extracted in-tree
+# Toolchain: GCC 2.8.1 PSX (game), GCC 2.7.2 PSX (Sony library) and
+# binutils 2.42, all extracted in-tree
 # ---------------------------------------------------------------------------
 TOOLCHAIN_DIR := tools/toolchain
 GCC_DIR       := $(TOOLCHAIN_DIR)/gcc-2.8.1-psx
+SDK_GCC_DIR   := $(TOOLCHAIN_DIR)/gcc-2.7.2-psx
 BINUTILS_DIR  := $(TOOLCHAIN_DIR)/binutils-2.42
 
 GCC_STAMP      := $(TOOLCHAIN_DIR)/.gcc-2.8.1-psx.stamp
+SDK_GCC_STAMP  := $(TOOLCHAIN_DIR)/.gcc-2.7.2-psx.stamp
 BINUTILS_STAMP := $(TOOLCHAIN_DIR)/.binutils-2.42.stamp
-TOOLCHAIN_STAMPS := $(GCC_STAMP) $(BINUTILS_STAMP)
+TOOLCHAIN_STAMPS := $(GCC_STAMP) $(SDK_GCC_STAMP) $(BINUTILS_STAMP)
 
 BINUTILS_USR_BIN := $(CURDIR)/$(BINUTILS_DIR)/usr/bin
 BINUTILS_USR_LIB := $(CURDIR)/$(BINUTILS_DIR)/usr/lib/x86_64-linux-gnu
@@ -84,6 +87,7 @@ export PATH := $(BINUTILS_USR_BIN):$(PATH)
 export LD_LIBRARY_PATH := $(BINUTILS_USR_LIB):$(BINUTILS_RT_LIB):$(LD_LIBRARY_PATH)
 
 CC := $(GCC_DIR)/gcc
+SDK_CC := $(SDK_GCC_DIR)/gcc
 CPP := $(GCC_DIR)/cpp
 MASPSX := $(PY) tools/maspsx/maspsx.py
 
@@ -114,20 +118,40 @@ FUNCTION_CCFLAGS := \
 	-G$(SMALL_DATA_LIMIT) \
 	-B$(GCC_DIR)/
 
+# The Sony library (scripts/layout.py) was built by Sony with GCC 2.7.2 and
+# no small data, and assembled by a GNU as that schedules delay slots itself
+# (reorder mode), not by ASPSX.
+SDK_CCFLAGS := \
+	-g0 \
+	-O2 \
+	-G0 \
+	-B$(SDK_GCC_DIR)/
+
+SDK_ASFLAGS := \
+	-EL \
+	-march=r3000 \
+	-mtune=r3000 \
+	-no-pad-sections \
+	-O2 \
+	-G0 \
+	-Iinclude
+
+# Prints `sdk` or `game`: which toolchain builds a function.
+function_toolchain = $$($(PY) scripts/layout.py toolchain $(1))
+
 # Per-function compiler flags, declared inside the function's own C file with
 # a line such as:
 #
-#   // CFLAGS: -fno-delayed-branch
+#   // CFLAGS: <flag>
 #
 # Some parts of the original were compiled with different flags; keeping the
 # directive next to the code documents that and cannot go stale when a file is
 # renamed or removed. Only flags in FUNCTION_CFLAGS_ALLOWED are accepted.
 # They apply to the standalone build (make match/build/verify), which produces
 # the patched executable; src/main.c (make c) is a single translation unit and
-# ignores them.
-FUNCTION_CFLAGS_ALLOWED := \
-	-fno-delayed-branch \
-	-mno-split-addresses
+# ignores them. The list is empty: add a flag only once a function proves it
+# needs one.
+FUNCTION_CFLAGS_ALLOWED :=
 
 function_cflags = $(shell sed -n 's|^//[[:space:]]*CFLAGS:[[:space:]]*||p' "$(FUNCTION_SRC_DIR)/$(1).c" 2>/dev/null)
 
@@ -241,30 +265,38 @@ tools:
 	git submodule update --init --recursive
 
 # ---------------------------------------------------------------------------
-# GCC 2.8.1 PSX (decompals/old-gcc release 0.17, precompiled)
+# GCC PSX builds (decompals/old-gcc release 0.17, precompiled). The archives
+# hold the binaries at their top level.
+# $(call install_old_gcc,version,dir,sha256)
 # ---------------------------------------------------------------------------
-$(GCC_STAMP):
+define install_old_gcc
 	@set -e; \
-	if [ -x "$(GCC_DIR)/cc1" ] && [ -x "$(GCC_DIR)/gcc" ]; then \
-		echo "GCC 2.8.1 PSX already installed at $(GCC_DIR); skipping download."; \
+	if [ -x "$(2)/cc1" ] && [ -x "$(2)/gcc" ]; then \
+		echo "GCC $(1) PSX already installed at $(2); skipping download."; \
 		touch "$@"; \
 		exit 0; \
 	fi; \
 	mkdir -p "$(TOOLCHAIN_DIR)"; \
-	URL="https://github.com/decompals/old-gcc/releases/download/0.17/gcc-2.8.1-psx.tar.gz"; \
-	SHA256="f6f6e883942d4d3289d048236c672e71ed410e546aaae8ff655952f1567e1be0"; \
+	URL="https://github.com/decompals/old-gcc/releases/download/0.17/gcc-$(1)-psx.tar.gz"; \
 	TMP_DIR="$$(mktemp -d)"; \
-	ARCHIVE="$$TMP_DIR/gcc-2.8.1-psx.tar.gz"; \
+	ARCHIVE="$$TMP_DIR/gcc-$(1)-psx.tar.gz"; \
 	trap 'rm -rf "$$TMP_DIR"' EXIT; \
-	echo "== Installing GCC 2.8.1 PSX =="; \
+	echo "== Installing GCC $(1) PSX =="; \
 	curl -fL "$$URL" -o "$$ARCHIVE"; \
-	echo "$$SHA256  $$ARCHIVE" | sha256sum -c -; \
-	rm -rf "$(GCC_DIR)"; \
-	mkdir -p "$(GCC_DIR)"; \
-	tar -xzf "$$ARCHIVE" -C "$(GCC_DIR)" --strip-components=1; \
-	test -x "$(GCC_DIR)/cc1"; \
-	echo "GCC 2.8.1 PSX installed at $(GCC_DIR)"; \
+	echo "$(3)  $$ARCHIVE" | sha256sum -c -; \
+	rm -rf "$(2)"; \
+	mkdir -p "$(2)"; \
+	tar -xzf "$$ARCHIVE" -C "$(2)"; \
+	test -x "$(2)/cc1"; \
+	echo "GCC $(1) PSX installed at $(2)"; \
 	touch "$@"
+endef
+
+$(GCC_STAMP):
+	$(call install_old_gcc,2.8.1,$(GCC_DIR),f6f6e883942d4d3289d048236c672e71ed410e546aaae8ff655952f1567e1be0)
+
+$(SDK_GCC_STAMP):
+	$(call install_old_gcc,2.7.2,$(SDK_GCC_DIR),500a459b3485e885a8d302cac23c2a4632f3900e03a09153f6190699fd723571)
 
 # ---------------------------------------------------------------------------
 # binutils 2.42 (Ubuntu Noble amd64 .deb, extracted in-tree)
@@ -309,6 +341,11 @@ check-toolchain:
 		echo "  GCC 2.8.1 PSX   : present  ($(GCC_DIR))"; \
 	else \
 		echo "  GCC 2.8.1 PSX   : missing"; \
+	fi
+	@if [ -x "$(SDK_GCC_DIR)/cc1" ] && [ -x "$(SDK_GCC_DIR)/gcc" ]; then \
+		echo "  GCC 2.7.2 PSX   : present  ($(SDK_GCC_DIR))"; \
+	else \
+		echo "  GCC 2.7.2 PSX   : missing"; \
 	fi
 	@if [ -x "$(BINUTILS_DIR)/usr/bin/mipsel-linux-gnu-as" ] \
 	   && [ -x "$(BINUTILS_DIR)/usr/bin/mipsel-linux-gnu-ld" ]; then \
@@ -466,32 +503,51 @@ $(FUNCTION_BUILD)/%.gcc.s: $(FUNCTION_BUILD)/%.i | $(TOOLCHAIN_STAMPS)
 	@mkdir -p "$(dir $@)"
 	@bad="$(filter-out $(FUNCTION_CFLAGS_ALLOWED),$(call function_cflags,$*))"; \
 	test -z "$$bad" || { \
-		echo "$*: unsupported // CFLAGS: $$bad (allowed: $(strip $(FUNCTION_CFLAGS_ALLOWED)))" >&2; \
+		echo "$*: unsupported // CFLAGS: $$bad (allowed: $(or $(strip $(FUNCTION_CFLAGS_ALLOWED)),none))" >&2; \
 		exit 1; \
 	}
-	$(CC) $(FUNCTION_CCFLAGS) $(call function_cflags,$*) -S "$<" -o "$@"
+	@if [ "$(call function_toolchain,$*)" = sdk ]; then \
+		echo "$(SDK_CC) $(SDK_CCFLAGS) $(call function_cflags,$*) -S $< -o $@"; \
+		$(SDK_CC) $(SDK_CCFLAGS) $(call function_cflags,$*) -S "$<" -o "$@"; \
+	else \
+		echo "$(CC) $(FUNCTION_CCFLAGS) $(call function_cflags,$*) -S $< -o $@"; \
+		$(CC) $(FUNCTION_CCFLAGS) $(call function_cflags,$*) -S "$<" -o "$@"; \
+	fi
 
 $(FUNCTION_BUILD)/%.s: \
 	$(FUNCTION_BUILD)/%.gcc.s \
 	$(MAIN_ASM_SRC) \
 	$(SPLAT_STAMP) \
 	scripts/prepare_function_asm.py \
+	scripts/prepare_sdk_asm.py \
 	scripts/layout.py \
 	| $(TOOLCHAIN_STAMPS)
 	@mkdir -p "$(dir $@)"
-	$(PY) scripts/prepare_function_asm.py \
-		--gcc-asm "$<" \
-		--reference-asm "$(MAIN_ASM_SRC)" \
-		--function "$*" \
-		--output "$@" \
-		--maspsx "$(ROOT)/tools/maspsx/maspsx.py" \
-		--aspsx-version "$(ASPSX_VERSION)" \
-		--small-data-limit "$(SMALL_DATA_LIMIT)" \
-		--expand-div
+	@if [ "$(call function_toolchain,$*)" = sdk ]; then \
+		echo "$(PY) scripts/prepare_sdk_asm.py $< $@"; \
+		$(PY) scripts/prepare_sdk_asm.py "$<" "$@"; \
+	else \
+		echo "$(PY) scripts/prepare_function_asm.py --function $* $< -> $@"; \
+		$(PY) scripts/prepare_function_asm.py \
+			--gcc-asm "$<" \
+			--reference-asm "$(MAIN_ASM_SRC)" \
+			--function "$*" \
+			--output "$@" \
+			--maspsx "$(ROOT)/tools/maspsx/maspsx.py" \
+			--aspsx-version "$(ASPSX_VERSION)" \
+			--small-data-limit "$(SMALL_DATA_LIMIT)" \
+			--expand-div; \
+	fi
 
 $(FUNCTION_BUILD)/%.o: $(FUNCTION_BUILD)/%.s | $(TOOLCHAIN_STAMPS)
 	@mkdir -p "$(dir $@)"
-	$(AS) $(ASFLAGS) "$<" -o "$@"
+	@if [ "$(call function_toolchain,$*)" = sdk ]; then \
+		echo "$(AS) $(SDK_ASFLAGS) $< -o $@"; \
+		$(AS) $(SDK_ASFLAGS) "$<" -o "$@"; \
+	else \
+		echo "$(AS) $(ASFLAGS) $< -o $@"; \
+		$(AS) $(ASFLAGS) "$<" -o "$@"; \
+	fi
 
 $(FUNCTION_BUILD)/%.bin: \
 	$(FUNCTION_BUILD)/%.o \

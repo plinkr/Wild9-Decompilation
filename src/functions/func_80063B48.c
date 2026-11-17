@@ -8,15 +8,17 @@
  * entry `first`.
  */
 void func_80063B48(u32 first, u32 count) {
-    u32 i;
+    u32 i = 0;
     u8* entry;
 
-    for (i = 0; i < count; i++) {
-        // Adding the offset to the base in its own statement keeps the
-        // address in the base register, which frees the store for the loop
-        // branch's delay slot.
-        entry = D_80080F3C;
-        entry += (i + first) * 0x20;
-        *(s32*)entry = 0;
+    // A `for` loop makes GCC 2.7.2 keep a stack frame for the counter.
+    if (count != 0) {
+        do {
+            // Adding the offset in its own statement frees the store for the
+            // loop branch's delay slot.
+            entry = D_80080F3C;
+            entry += (i++ + first) * 0x20;
+            *(s32*)entry = 0;
+        } while (i < count);
     }
 }
