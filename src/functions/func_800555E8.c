@@ -2,7 +2,6 @@
 
 #include "types.h"
 #include "functions.h"
-#include "globals.h"
 
 s32 func_800555E8(s32 port) {
     s32 result;

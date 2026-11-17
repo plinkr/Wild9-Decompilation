@@ -64,16 +64,16 @@ SPLAT_STAMP := $(BUILD)/.splat.stamp
 SPLIT_STAMP := $(BUILD)/.split-functions.stamp
 
 # ---------------------------------------------------------------------------
-# Toolchain: GCC 2.8.1 PSX (game), GCC 2.7.2 PSX (Sony library) and
-# binutils 2.42, all extracted in-tree
+# Toolchain: GCC 2.8.1 PSX (game), GCC cygnus-2.7.2 pre970318 (Sony
+# library) and binutils 2.42, all extracted in-tree
 # ---------------------------------------------------------------------------
 TOOLCHAIN_DIR := tools/toolchain
 GCC_DIR       := $(TOOLCHAIN_DIR)/gcc-2.8.1-psx
-SDK_GCC_DIR   := $(TOOLCHAIN_DIR)/gcc-2.7.2-psx
+SDK_GCC_DIR   := $(TOOLCHAIN_DIR)/gcc-cygnus-2.7.2-pre970318
 BINUTILS_DIR  := $(TOOLCHAIN_DIR)/binutils-2.42
 
 GCC_STAMP      := $(TOOLCHAIN_DIR)/.gcc-2.8.1-psx.stamp
-SDK_GCC_STAMP  := $(TOOLCHAIN_DIR)/.gcc-2.7.2-psx.stamp
+SDK_GCC_STAMP  := $(TOOLCHAIN_DIR)/.gcc-cygnus-2.7.2-pre970318.stamp
 BINUTILS_STAMP := $(TOOLCHAIN_DIR)/.binutils-2.42.stamp
 TOOLCHAIN_STAMPS := $(GCC_STAMP) $(SDK_GCC_STAMP) $(BINUTILS_STAMP)
 
@@ -87,7 +87,7 @@ export PATH := $(BINUTILS_USR_BIN):$(PATH)
 export LD_LIBRARY_PATH := $(BINUTILS_USR_LIB):$(BINUTILS_RT_LIB):$(LD_LIBRARY_PATH)
 
 CC := $(GCC_DIR)/gcc
-SDK_CC := $(SDK_GCC_DIR)/gcc
+SDK_CC1 := $(SDK_GCC_DIR)/cc1
 CPP := $(GCC_DIR)/cpp
 MASPSX := $(PY) tools/maspsx/maspsx.py
 
@@ -122,15 +122,15 @@ FUNCTION_CCFLAGS := \
 	-fno-builtin \
 	-B$(GCC_DIR)/
 
-# The Sony library (scripts/layout.py) was built by Sony with GCC 2.7.2 and
-# no small data, and assembled by a GNU as that schedules delay slots itself
-# (reorder mode), not by ASPSX.
-SDK_CCFLAGS := \
-	-g0 \
+# The Sony library (scripts/layout.py) was built with a Cygnus GCC 2.7.2
+# snapshot of March 1997 and no small data, and assembled by a GNU as that
+# schedules delay slots itself (reorder mode), not by ASPSX. Only its cc1 is
+# installed: the input is already preprocessed.
+SDK_CC1FLAGS := \
+	-quiet \
 	-O2 \
 	-G0 \
-	-fno-builtin \
-	-B$(SDK_GCC_DIR)/
+	-fno-builtin
 
 SDK_ASFLAGS := \
 	-EL \
@@ -300,8 +300,32 @@ endef
 $(GCC_STAMP):
 	$(call install_old_gcc,2.8.1,$(GCC_DIR),f6f6e883942d4d3289d048236c672e71ed410e546aaae8ff655952f1567e1be0)
 
+# The Sony library compiler comes from sozud/psy-q-compilers release v1.0.0,
+# whose archive holds one directory per compiler; only this one is kept.
+SDK_GCC_ARCHIVE := psy-q-gnu-linux-x86_64.tar.gz
+SDK_GCC_URL     := https://github.com/sozud/psy-q-compilers/releases/download/v1.0.0/$(SDK_GCC_ARCHIVE)
+SDK_GCC_SHA256  := f97512934167f5e8df9f1b0c5cb371747a54db73b4371a828a86a46857985b0d
+
 $(SDK_GCC_STAMP):
-	$(call install_old_gcc,2.7.2,$(SDK_GCC_DIR),500a459b3485e885a8d302cac23c2a4632f3900e03a09153f6190699fd723571)
+	@set -e; \
+	if [ -x "$(SDK_CC1)" ]; then \
+		echo "GCC cygnus-2.7.2 pre970318 already installed at $(SDK_GCC_DIR); skipping download."; \
+		touch "$@"; \
+		exit 0; \
+	fi; \
+	mkdir -p "$(TOOLCHAIN_DIR)"; \
+	TMP_DIR="$$(mktemp -d)"; \
+	ARCHIVE="$$TMP_DIR/$(SDK_GCC_ARCHIVE)"; \
+	trap 'rm -rf "$$TMP_DIR"' EXIT; \
+	echo "== Installing GCC cygnus-2.7.2 pre970318 =="; \
+	curl -fL "$(SDK_GCC_URL)" -o "$$ARCHIVE"; \
+	echo "$(SDK_GCC_SHA256)  $$ARCHIVE" | sha256sum -c -; \
+	tar -xzf "$$ARCHIVE" -C "$$TMP_DIR" gcc-cygnus-2.7.2-pre970318; \
+	rm -rf "$(SDK_GCC_DIR)"; \
+	mv "$$TMP_DIR/gcc-cygnus-2.7.2-pre970318" "$(SDK_GCC_DIR)"; \
+	test -x "$(SDK_CC1)"; \
+	echo "GCC cygnus-2.7.2 pre970318 installed at $(SDK_GCC_DIR)"; \
+	touch "$@"
 
 # ---------------------------------------------------------------------------
 # binutils 2.42 (Ubuntu Noble amd64 .deb, extracted in-tree)
@@ -347,10 +371,10 @@ check-toolchain:
 	else \
 		echo "  GCC 2.8.1 PSX   : missing"; \
 	fi
-	@if [ -x "$(SDK_GCC_DIR)/cc1" ] && [ -x "$(SDK_GCC_DIR)/gcc" ]; then \
-		echo "  GCC 2.7.2 PSX   : present  ($(SDK_GCC_DIR))"; \
+	@if [ -x "$(SDK_CC1)" ]; then \
+		echo "  GCC pre970318   : present  ($(SDK_GCC_DIR))"; \
 	else \
-		echo "  GCC 2.7.2 PSX   : missing"; \
+		echo "  GCC pre970318   : missing"; \
 	fi
 	@if [ -x "$(BINUTILS_DIR)/usr/bin/mipsel-linux-gnu-as" ] \
 	   && [ -x "$(BINUTILS_DIR)/usr/bin/mipsel-linux-gnu-ld" ]; then \
@@ -512,8 +536,8 @@ $(FUNCTION_BUILD)/%.gcc.s: $(FUNCTION_BUILD)/%.i | $(TOOLCHAIN_STAMPS)
 		exit 1; \
 	}
 	@if [ "$(call function_toolchain,$*)" = sdk ]; then \
-		echo "$(SDK_CC) $(SDK_CCFLAGS) $(call function_cflags,$*) -S $< -o $@"; \
-		$(SDK_CC) $(SDK_CCFLAGS) $(call function_cflags,$*) -S "$<" -o "$@"; \
+		echo "$(SDK_CC1) $(SDK_CC1FLAGS) $(call function_cflags,$*) $< -o $@"; \
+		$(SDK_CC1) $(SDK_CC1FLAGS) $(call function_cflags,$*) "$<" -o "$@"; \
 	else \
 		echo "$(CC) $(FUNCTION_CCFLAGS) $(call function_cflags,$*) -S $< -o $@"; \
 		$(CC) $(FUNCTION_CCFLAGS) $(call function_cflags,$*) -S "$<" -o "$@"; \

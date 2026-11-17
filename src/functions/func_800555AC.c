@@ -2,7 +2,6 @@
 
 #include "types.h"
 #include "functions.h"
-#include "globals.h"
 
 s32 func_800555AC(s32 port) {
     func_80055480();

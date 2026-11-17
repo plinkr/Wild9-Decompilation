@@ -1,15 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Ported from eternal-silver-sssc-decomp decomp/SLUS_006.28/src/libpad_padif.c
+// (MIT, (c) 2026 Bash Alarmist), derived from Sony's PsyQ libraries.
 
 #include "types.h"
-#include "decomp.h"
 #include "functions.h"
 #include "globals.h"
 
-void func_800665E8(void* arg0) {
-    s32 result = D_80076444(arg0);
-    u8* p = M2C_FIELD(arg0, u8**, 0x3C);
-
-    D_800764AC = result;
-    *p = 0;
-    _padSioRW(arg0, -2);
+s32 func_800665E8(PadInfo* p) {
+    D_800764AC = D_80076444(p);
+    p->recv_buf[0] = 0;
+    return _padSioRW(p, -2);
 }

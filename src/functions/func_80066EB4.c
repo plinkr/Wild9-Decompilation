@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Ported from eternal-silver-sssc-decomp
+// decomp/SLUS_006.28/src/libpad_padportd.c (MIT, (c) 2026 Bash Alarmist),
+// derived from Sony's PsyQ libraries.
 
+#include "types.h"
 #include "functions.h"
 
-void func_80066EB4(void* arg0) {
-    u8 temp_v0;
+void func_80066EB4(PadInfo* p) {
+    u8 cmd = p->cmd_queued;
 
-    temp_v0 = M2C_FIELD(arg0, u8*, 0x37);
-    M2C_FIELD(arg0, u8*, 0x37) = 0U;
-    M2C_FIELD(arg0, u8*, 0x38) = temp_v0;
+    p->cmd_queued = 0;
+    p->cmd_taken = cmd;
 }

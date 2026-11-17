@@ -1,55 +1,72 @@
 # Wild 9 toolchain setup
 
-The game code is compiled with GCC 2.8.1 PSX and the Sony library with GCC
-2.7.2 PSX (see "Matching" in `README.md`). The assembler and
-linker are GNU binutils 2.42. `make toolchain` installs all three; the steps
-below do the same by hand. Install both compilers first, then binutils.
+The game code is compiled with GCC 2.8.1 PSX and the Sony library with the
+Cygnus GCC 2.7.2 snapshot `pre970318` (see "Matching" in `README.md`). The
+assembler and linker are GNU binutils 2.42. `make toolchain` installs all
+three; the steps below do the same by hand. Install both compilers first,
+then binutils. The repository does not rebuild GCC from source.
 
-## GCC 2.8.1 and 2.7.2 PSX
+## GCC 2.8.1 PSX
 
-Both are precompiled PSX builds from `decompals/old-gcc`, release `0.17`;
-the repository does not rebuild GCC from source.
-
-| Version | Archive | SHA-256 |
-|---|---|---|
-| 2.8.1 | `gcc-2.8.1-psx.tar.gz` | `f6f6e883942d4d3289d048236c672e71ed410e546aaae8ff655952f1567e1be0` |
-| 2.7.2 | `gcc-2.7.2-psx.tar.gz` | `500a459b3485e885a8d302cac23c2a4632f3900e03a09153f6190699fd723571` |
-
-Run this script from the repository root once per row, setting `VERSION` and
-`SHA256` from the table:
+A precompiled PSX build from `decompals/old-gcc`, release `0.17`, archive
+`gcc-2.8.1-psx.tar.gz`, SHA-256
+`f6f6e883942d4d3289d048236c672e71ed410e546aaae8ff655952f1567e1be0`.
+Run from the repository root:
 
 ```bash
 set -e
 
-VERSION=2.8.1
+URL="https://github.com/decompals/old-gcc/releases/download/0.17/gcc-2.8.1-psx.tar.gz"
 SHA256=f6f6e883942d4d3289d048236c672e71ed410e546aaae8ff655952f1567e1be0
-
-URL="https://github.com/decompals/old-gcc/releases/download/0.17/gcc-$VERSION-psx.tar.gz"
 TMP_DIR="$(mktemp -d)"
-ARCHIVE="$TMP_DIR/gcc-$VERSION-psx.tar.gz"
-DEST="$(pwd)/tools/toolchain/gcc-$VERSION-psx"
+ARCHIVE="$TMP_DIR/gcc-2.8.1-psx.tar.gz"
+DEST="$(pwd)/tools/toolchain/gcc-2.8.1-psx"
 
 trap 'rm -rf "$TMP_DIR"' EXIT
 
 curl -fL "$URL" -o "$ARCHIVE"
-
 echo "$SHA256  $ARCHIVE" | sha256sum -c -
 
 rm -rf "$DEST"
 mkdir -p "$DEST"
-
-# The archives hold the binaries at their top level.
+# The archive holds the binaries at its top level.
 tar -xzf "$ARCHIVE" -C "$DEST"
-
 test -x "$DEST/cc1"
-echo "GCC $VERSION PSX installed at $DEST"
 ```
 
-Verify each compiler:
+## GCC cygnus-2.7.2 pre970318
+
+A precompiled x86_64 Linux build from `sozud/psy-q-compilers`, release
+`v1.0.0`, archive `psy-q-gnu-linux-x86_64.tar.gz`, SHA-256
+`f97512934167f5e8df9f1b0c5cb371747a54db73b4371a828a86a46857985b0d`. The
+archive holds several compilers, one directory each; only
+`gcc-cygnus-2.7.2-pre970318` is used. Run from the repository root:
+
+```bash
+set -e
+
+URL="https://github.com/sozud/psy-q-compilers/releases/download/v1.0.0/psy-q-gnu-linux-x86_64.tar.gz"
+SHA256=f97512934167f5e8df9f1b0c5cb371747a54db73b4371a828a86a46857985b0d
+TMP_DIR="$(mktemp -d)"
+ARCHIVE="$TMP_DIR/psy-q-gnu-linux-x86_64.tar.gz"
+DEST="$(pwd)/tools/toolchain/gcc-cygnus-2.7.2-pre970318"
+
+trap 'rm -rf "$TMP_DIR"' EXIT
+
+curl -fL "$URL" -o "$ARCHIVE"
+echo "$SHA256  $ARCHIVE" | sha256sum -c -
+
+tar -xzf "$ARCHIVE" -C "$TMP_DIR" gcc-cygnus-2.7.2-pre970318
+rm -rf "$DEST"
+mv "$TMP_DIR/gcc-cygnus-2.7.2-pre970318" "$DEST"
+test -x "$DEST/cc1"
+```
+
+## Verify the compilers
 
 ```bash
 timeout 2s tools/toolchain/gcc-2.8.1-psx/cc1 -version
-timeout 2s tools/toolchain/gcc-2.7.2-psx/cc1 -version
+timeout 2s tools/toolchain/gcc-cygnus-2.7.2-pre970318/cc1 -version </dev/null
 ```
 
 The timeout is intentional: these historical builds can print their version
@@ -57,11 +74,17 @@ and then wait for input. The first lines should begin with:
 
 ```text
 GNU C version 2.8.1 (mips-sony-psx) compiled by GNU C version 9.4.0.
-GNU C version 2.7.2 [AL 1.1, MM 40] Sony Playstation compiled by GNU C version 9.4.0.
+GNU C version cygnus-2.7.2-970404 (SonyPSX) compiled by GNU C version 13.3.0.
 ```
 
-The matching pipeline invokes the GCC drivers at
-`tools/toolchain/gcc-2.8.1-psx/gcc` and `tools/toolchain/gcc-2.7.2-psx/gcc`.
+The snapshot reports `970404` although it is the `pre970318` build of that
+release; its binary differs from the `gcc-cygnus-2.7.2-970404` one in the
+same archive.
+
+The matching pipeline invokes the GCC 2.8.1 driver at
+`tools/toolchain/gcc-2.8.1-psx/gcc` and the snapshot's
+`tools/toolchain/gcc-cygnus-2.7.2-pre970318/cc1` directly, on input already
+preprocessed by the GCC 2.8.1 `cpp`.
 
 ## Binutils 2.42 setup
 

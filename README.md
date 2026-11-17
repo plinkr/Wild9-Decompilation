@@ -28,7 +28,7 @@ For a playable native PC recompilation of Wild 9, see [Wild 9 Recomp](https://gi
 - Byte-for-byte matching rebuild against NTSC-U executable `SLUS_004.25`.
 - Splat-based executable splitting and disassembly generation.
 - Automated per-function assembly splitting (`split_800_functions.py`) into `asm/nonmatchings/main/`.
-- GCC 2.8.1 PSX with `maspsx` (ASPSX 2.77) for the game code, and GCC 2.7.2 PSX with GNU as for the Sony library (PsyQ 4.2).
+- GCC 2.8.1 PSX with `maspsx` (ASPSX 2.77) for the game code, and the Cygnus GCC 2.7.2 snapshot `pre970318` with GNU as for the Sony library (PsyQ 4.2).
 - Isolated GNU binutils 2.42 environment targeting `mipsel-linux-gnu`.
 - In-tree toolchain download and verification (`make toolchain`).
 - Per-function standalone compilation, linking, and byte-exact verification.
@@ -109,7 +109,7 @@ Or invoke the virtual environment Python interpreter directly without activating
 
 ### 3. Toolchain installation
 
-The matching build requires GCC 2.8.1 PSX, GCC 2.7.2 PSX and GNU binutils 2.42 (`mipsel-linux-gnu`). All three are installed into `tools/toolchain/` without modifying system packages or requiring root access.
+The matching build requires GCC 2.8.1 PSX, the Cygnus GCC 2.7.2 snapshot `pre970318` and GNU binutils 2.42 (`mipsel-linux-gnu`). All three are installed into `tools/toolchain/` without modifying system packages or requiring root access.
 
 Install them with the Makefile:
 
@@ -117,7 +117,7 @@ Install them with the Makefile:
 make toolchain
 ```
 
-This downloads the precompiled GCC 2.8.1 and 2.7.2 PSX archives (`decompals/old-gcc` release `0.17`) and the Ubuntu Noble binutils 2.42 packages, validates their SHA-256 checksums, and extracts them into `tools/toolchain/`.
+This downloads the precompiled GCC 2.8.1 PSX archive (`decompals/old-gcc` release `0.17`), the `pre970318` compiler (`sozud/psy-q-compilers` release `v1.0.0`) and the Ubuntu Noble binutils 2.42 packages, validates their SHA-256 checksums, and extracts them into `tools/toolchain/`.
 
 To verify that the in-tree toolchain is present:
 
@@ -304,7 +304,7 @@ Sony library functions:
 ```text
 src/functions/<function>.c
     -> C preprocessor (CPP)
-    -> GCC 2.7.2 PSX, -O2 -G0 -fno-builtin
+    -> cc1 of GCC cygnus-2.7.2 pre970318, -O2 -G0 -fno-builtin
     -> scripts/prepare_sdk_asm.py (`move` written as `addu`)
     -> GNU assembler 2.42 in reorder mode (-O2 -G0), no maspsx
     -> scripts/link_function.py, scripts/match_function.py
@@ -312,7 +312,7 @@ src/functions/<function>.c
 
 `-fno-builtin` keeps calls to the library's `memcpy`, `strcpy`, `strlen` and the like as calls: GCC would otherwise treat those names as builtins it may expand or fold.
 
-Sony shipped the library prebuilt. Its GCC 2.7.2 leaves delay slots and global addressing to the assembler, which is why the library's `jr $ra` slots, `$at` addressing and load-delay `nop` placement differ from the game code.
+Sony shipped the library prebuilt. Its compiler, a Cygnus GCC 2.7.2 snapshot of March 1997, fills branch delay slots itself but leaves the epilogue's `jr $ra` slot and global addressing to the assembler, which is why the library's `jr $ra` slots, `$at` addressing and load-delay `nop` placement differ from the game code.
 
 `tools/maspsx` points to a fork (`github.com/plinkr/maspsx`) that adds the ASPSX `nop` between `mflo`/`mfhi`, a load and a `mult`/`div`. The Makefile does not track maspsx files: after changing them, rebuild the function objects.
 
@@ -328,7 +328,7 @@ Some parts of the original executable were compiled with different flags. A func
 
 The `%.gcc.s` rule reads that line and appends the flags to the compiler command. Only flags listed in `FUNCTION_CFLAGS_ALLOWED` in the `Makefile` are accepted; anything else stops the build. The directive applies to the standalone pipeline (`make match`, `make build`, `make verify`), which produces the patched executable. `src/main.c` (`make c`) is one translation unit and ignores it.
 
-No function uses a flag and the allowed list is empty. Add a flag to it only when a function proves it needs one; the Sony library compiler (GCC 2.7.2) rejects GCC 2.8.1 options such as `-mno-split-addresses`.
+No function uses a flag and the allowed list is empty. Add a flag to it only when a function proves it needs one; the Sony library compiler (GCC cygnus-2.7.2 pre970318) rejects GCC 2.8.1 options such as `-mno-split-addresses`.
 
 Use the directive only when the C is already correct and the flag is the sole remaining difference, verified by matching with and without it.
 
@@ -470,7 +470,7 @@ scripts/
   prepare_function_asm.py
       Prepares the GCC assembly of a game function before passing it to maspsx.
   prepare_sdk_asm.py
-      Prepares the GCC 2.7.2 assembly of a Sony library function for GNU as.
+      Prepares the compiler output of a Sony library function for GNU as.
   layout.py
       Game/Sony library boundary and function name to address lookup; picks
       the toolchain for each function.
@@ -514,7 +514,7 @@ Generated assembly (`asm/`), per-function assembly (`asm/nonmatchings/main/`), l
 make help                           # Show available Makefile targets
 make tools                          # Initialize the Git submodules
 make install                        # Create .venv and install pinned Python dependencies
-make toolchain                      # Install GCC 2.8.1 and 2.7.2 PSX and binutils 2.42 in-tree
+make toolchain                      # Install GCC 2.8.1, GCC pre970318 and binutils 2.42 in-tree
 make check-toolchain                # Report whether the in-tree toolchain is present
 make versions                       # Print Python, splat, and spimdisasm versions
 make info                           # Display PS-X EXE header fields

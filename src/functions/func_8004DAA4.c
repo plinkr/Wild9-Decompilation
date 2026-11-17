@@ -2,7 +2,6 @@
 
 #include "types.h"
 #include "functions.h"
-#include "globals.h"
 
 void func_8004DAA4(s32 arg0, void* arg1, s32* arg2) {
     s32 zero[3];

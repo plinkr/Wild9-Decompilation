@@ -2,16 +2,10 @@
 
 #include "types.h"
 
-/**
- * Clears `count` words at `dst`.
- */
 void func_800580F4(s32* dst, s32 count) {
-    s32 i = count - 1;
+    s32 i;
 
-    // A `for` loop makes GCC 2.7.2 keep a stack frame for the counter.
-    if (count != 0) {
-        do {
-            *dst++ = 0;
-        } while (--i != -1);
+    for (i = count - 1; i != -1; i--) {
+        *dst++ = 0;
     }
 }

@@ -1,7 +1,8 @@
 """Layout facts about the main executable shared by the build scripts.
 
 Run as `layout.py toolchain FUNCTION` to print which toolchain builds a
-function: `sdk` (GCC 2.7.2 and GNU as) or `game` (GCC 2.8.1 and maspsx).
+function: `sdk` (GCC cygnus-2.7.2 pre970318 and GNU as) or `game` (GCC 2.8.1
+and maspsx).
 """
 
 from __future__ import annotations

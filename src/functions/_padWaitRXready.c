@@ -1,14 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Ported from eternal-silver-sssc-decomp
+// decomp/SLUS_006.28/src/libpad_padmain.c (MIT, (c) 2026 Bash Alarmist),
+// derived from Sony's PsyQ libraries.
 
-#include "types.h"
+#include "functions.h"
 #include "globals.h"
 
-/**
- * Busy-waits until bit 1 of the halfword at +4 of D_80076490 is set.
- */
 void _padWaitRXready(void) {
-    u8* p = D_80076490;
-
-    while (!(*(volatile u16*)(p + 4) & 2)) {
+    while ((D_80076490->stat & 2) == 0) {
     }
 }

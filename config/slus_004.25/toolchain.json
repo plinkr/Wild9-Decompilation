@@ -1,5 +1,5 @@
 {
-    "name": "wild9-gcc-2.8.1-game-gcc-2.7.2-psyq42",
+    "name": "wild9-gcc-2.8.1-game-gcc-cygnus-pre970318-psyq42",
     "selection": "scripts/layout.py toolchain FUNCTION",
     "game": {
         "compiler": {
@@ -40,15 +40,16 @@
         "psyq_version": "4.2",
         "compiler": {
             "family": "GCC",
-            "version": "2.7.2",
+            "version": "cygnus-2.7.2-pre970318",
             "target": "PSX",
-            "source": "decompals/old-gcc",
-            "release": "0.17"
+            "source": "sozud/psy-q-compilers",
+            "release": "v1.0.0"
         },
-        "cc_flags": [
+        "cc1_flags": [
+            "-quiet",
             "-O2",
             "-G0",
-            "-g0"
+            "-fno-builtin"
         ],
         "asm_preparation": "scripts/prepare_sdk_asm.py",
         "assembler": {

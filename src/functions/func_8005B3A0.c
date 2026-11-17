@@ -2,7 +2,6 @@
 
 #include "types.h"
 #include "functions.h"
-#include "globals.h"
 
 // Builds a GPU draw mode command (0xE1).
 u32 func_8005B3A0(s32 dither, s32 draw_on_display, s32 tpage) {

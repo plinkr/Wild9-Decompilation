@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-#include "types.h"
 #include "globals.h"
 
 // Unlinks `node` from the active list (head D_800779A0) and pushes it onto

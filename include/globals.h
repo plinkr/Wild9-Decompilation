@@ -5,6 +5,7 @@
 
 #include "types.h"
 #include "decomp.h"
+#include "psyq/libpad.h"
 
 extern u8 D_800683E8[];
 extern u8 D_800683F8[];
@@ -71,13 +72,36 @@ extern u8* D_800762B8;
 extern u8* D_800762BC;
 extern u8* D_800762C0;
 extern s32 D_80076314;
-extern void* (*D_80076440)(s32 port);
-extern s32 (*D_80076444)(void* arg0);
-extern s32* D_80076448;
-extern s32* D_8007644C;
-extern u8* D_80076490;
+extern void (*D_8007642C)(s32);
+extern void (*D_80076430)(PadInfo*);
+extern u8 (*D_80076434)(PadInfo*, s32);
+extern void (*D_80076438)(PadInfo*);
+extern s32 (*D_8007643C)(PadInfo*);
+extern PadInfo* (*D_80076440)(s32);
+extern s32 (*D_80076444)(PadInfo*);
+extern s32 (*D_80076448)(PadInfo*);
+extern void (*D_8007644C)(PadInfo*);
+extern void (*D_80076450)(PadInfo*);
+extern void (*D_80076454)(void);
+extern void (*D_80076458)(void);
+extern void (*D_8007645C)(void);
+extern PadInfo* D_80076460;
+extern s32 D_80076464;
+extern s32 D_80076468;
+extern s32 D_8007646C;
+extern s32 D_80076470;
+extern s32 D_80076474;
+extern s32 D_80076478;
+extern s32 D_8007647C;
+extern s32 D_80076480;
+extern s32 D_80076484[];
+extern volatile PadIntr* D_8007648C;
+extern volatile PadSio* D_80076490;
 extern s32 D_80076494;
+extern s32 D_800764A4;
 extern s32 D_800764AC;
+extern s32 (*D_800764B0[])(PadInfo*);
+extern volatile PadSio* D_800764C4;
 extern s32 D_800764D4[];
 extern s32 D_800764D8[];
 extern s32 D_80076518[];
@@ -216,8 +240,12 @@ extern u8 D_80078548[];
 extern s32 D_80078660;
 extern u8 D_8007AAE0[];
 extern s32 D_8007AAE4;
-extern s32 D_8007AB00[];
-extern u8 D_8007ABC0[];
+extern PadIntRP D_8007AB00;
+extern s32 D_8007AB10[];
+extern u8* D_8007AB20;
+extern u8 D_8007AB30[2][0x23];
+extern u8 D_8007AB78[2][0x23];
+extern PadInfo D_8007ABC0[2];
 extern s32 D_8007AFA0;
 extern u32 D_8007B198;
 extern u8 D_8007B1B8[];

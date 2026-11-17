@@ -2,7 +2,6 @@
 
 #include "types.h"
 #include "functions.h"
-#include "globals.h"
 
 // Copies the three parameter words into +0x2BC..+0x2C4 of `arg1`.
 void func_8004E0A4(s32 arg0, void* arg1, s32* arg2) {

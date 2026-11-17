@@ -1,15 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Ported from eternal-silver-sssc-decomp
+// decomp/SLUS_006.28/src/libpad_padportd.c (MIT, (c) 2026 Bash Alarmist),
+// derived from Sony's PsyQ libraries.
 
 #include "types.h"
+#include "functions.h"
 #include "globals.h"
 
-// Selects one of the two 0xF0-byte halves of D_8007ABC0 from bits 4-7 of
-// arg0.
-u8* func_80067234(s32 arg0) {
-    u8* result = D_8007ABC0;
+PadInfo* func_80067234(s32 port) {
+    PadInfo* p = D_8007ABC0;
 
-    if (arg0 & 0xF0) {
-        result += 0xF0;
+    if (port & 0xF0) {
+        p++;
     }
-    return result;
+    return p;
 }

@@ -2,7 +2,6 @@
 
 #include "types.h"
 #include "functions.h"
-#include "globals.h"
 
 // Copies the five words at +0x44..+0x54 from `src` to `dst`.
 void func_8004AEFC(void* src, void* dst) {

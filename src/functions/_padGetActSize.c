@@ -1,18 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Ported from eternal-silver-sssc-decomp decomp/SLUS_006.28/src/libpad_padcmd.c
+// (MIT, (c) 2026 Bash Alarmist), derived from Sony's PsyQ libraries.
 
 #include "types.h"
-#include "decomp.h"
+#include "functions.h"
 
 /**
- * Returns ((+0xE3 + 1) / 2) * 4 + ((+0xE9 * 5 + 3) & 0xFFC) + 4 + +0xEC, all
- * read from `arg0`.
+ * Returns the bytes the controller's ID, actuator and combination tables need.
  */
-s32 _padGetActSize(void* arg0) {
-    s32 a = M2C_FIELD(arg0, u8*, 0xE3);
-    s32 b = M2C_FIELD(arg0, u8*, 0xE9);
-    s32 c = M2C_FIELD(arg0, u16*, 0xEC);
-    s32 x = ((a + 1) / 2) * 4;
-    s32 y = ((b * 5 + 3) & 0xFFC) + 4;
-
-    return x + y + c;
+s32 _padGetActSize(PadInfo* p) {
+    return 4 + ((p->id_num + 1) >> 1) * 4 +
+           ((p->act_num * sizeof(PadActInfo) + 3) >> 2) * 4 + p->comb_size;
 }

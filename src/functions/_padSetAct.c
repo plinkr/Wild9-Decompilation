@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Ported from eternal-silver-sssc-decomp decomp/SLUS_006.28/src/libpad_padcmd.c
+// (MIT, (c) 2026 Bash Alarmist), derived from Sony's PsyQ libraries.
 
 #include "types.h"
+#include "functions.h"
 
-void _padSetAct(u8* a0, s32 a1, s32 a2) {
-    *(s32*)(a0 + 0x28) = a1;
-    a0[0x34] = a2;
+void _padSetAct(PadInfo* p, u8* data, s32 len) {
+    p->act_data = data;
+    p->act_len = len;
 }

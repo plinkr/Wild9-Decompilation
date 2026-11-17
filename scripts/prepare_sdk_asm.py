@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare GCC 2.7.2 output of a Sony library function for GNU as.
+"""Prepare the compiler output of a Sony library function for GNU as.
 
 Sony assembled the library from GCC's output unchanged, in reorder mode.
 binutils 2.42 differs only in `move`: it encodes `or`, the original `addu`.

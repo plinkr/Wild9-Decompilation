@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-#include "functions.h"
+#include "types.h"
+#include "decomp.h"
 
 u8* memcpy(u8* arg0, u8* arg1, s32 arg2) {
     s32 var_a2;

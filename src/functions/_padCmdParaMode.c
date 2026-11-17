@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Ported from eternal-silver-sssc-decomp decomp/SLUS_006.28/src/libpad_padcmd.c
+// (MIT, (c) 2026 Bash Alarmist), derived from Sony's PsyQ libraries.
 
+#include "types.h"
 #include "functions.h"
 
-void _padCmdParaMode(void* arg0, s8 arg1) {
-    M2C_FIELD(arg0, s8*, 0x37) = 0x43;
-    M2C_FIELD(arg0, void**, 0x2C) = (void*)(arg0 + 0x24);
-    M2C_FIELD(arg0, s8*, 0x24) = arg1;
-    M2C_FIELD(arg0, s8*, 0x36) = 1;
+void _padCmdParaMode(PadInfo* p, s32 mode) {
+    p->cmd_param = mode;
+    p->cmd_queued = 0x43;
+    p->cmd_data = &p->cmd_param;
+    p->cmd_len = 1;
 }

@@ -2,7 +2,6 @@
 
 #include "types.h"
 #include "functions.h"
-#include "globals.h"
 
 void InitCARD(s32 arg0) {
     ChangeClearPAD(0);
