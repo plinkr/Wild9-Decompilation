@@ -155,7 +155,7 @@ We use comments for:
 
 ### Functions
 
-Each decompiled function goes in `src/functions/func_XXXXXXXX.c`. `src/main.c` includes matched function files in original address order. Unmatched functions remain as `INCLUDE_ASM` entries at the same position.
+Each decompiled function goes in `src/functions/<function>.c`, named `func_XXXXXXXX` until `symbols/slus_004.25.txt` gives it a name. `src/main.c` includes matched function files in original address order. Unmatched functions remain as `INCLUDE_ASM` entries at the same position.
 
 If a function was compiled with different flags in the original, declare them in its file with `// CFLAGS: <flags>` right after the SPDX line (see "Per-function compiler flags" in `README.md`). Do not work around a missing flag with inline assembly or other tricks in the C.
 

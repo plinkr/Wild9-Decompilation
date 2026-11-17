@@ -8,7 +8,9 @@ import re
 import sys
 from pathlib import Path
 
-FUNC_RE = re.compile(r"\bfunc_[0-9A-Fa-f]{8}\b")
+from layout import function_name_regex
+
+FUNC_RE = re.compile(rf"\b(?:{function_name_regex()})\b")
 COMMENT_RE = re.compile(r"/\*.*?\*/|//[^\n]*", re.S)
 STORAGE_RE = re.compile(r"\b(?:register|const|volatile|static|inline)\b")
 IDENT_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")

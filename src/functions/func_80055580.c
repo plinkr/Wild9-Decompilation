@@ -8,6 +8,6 @@
 void func_80055580(char* name) {
     char buffer[0x40];
 
-    func_80058554(buffer, name);
-    func_80057284(buffer);
+    strcpy(buffer, name);
+    format(buffer);
 }

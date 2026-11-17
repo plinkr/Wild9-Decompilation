@@ -15,7 +15,7 @@ import struct
 from pathlib import Path
 from typing import NamedTuple
 
-from layout import SDK_START
+from layout import SDK_START, function_address
 
 ROOT = Path(__file__).resolve().parent.parent
 SIGNATURES = ROOT / "tools/psx_psyq_signatures"
@@ -213,6 +213,10 @@ def cmd_map(image: bytes, text_addr: int) -> None:
     )
     chosen: list[Hit] = []
     for h in hits:
+        # The linker takes a library member once; this tells apart members
+        # with identical signatures (LIBSN READ.OBJ and WRITE.OBJ).
+        if any((h.lib, h.obj) == (c.lib, c.obj) for c in chosen):
+            continue
         if any(
             h.offset < c.offset + c.size and c.offset < h.offset + h.size
             for c in chosen
@@ -221,7 +225,7 @@ def cmd_map(image: bytes, text_addr: int) -> None:
         chosen.append(h)
     chosen.sort(key=lambda h: h.offset)
 
-    funcs = sorted(int(p.stem[5:], 16) for p in ASM_DIR.glob("func_*.s"))
+    funcs = sorted(function_address(p.stem) for p in ASM_DIR.glob("*.s"))
     funcs = [a for a in funcs if a >= SDK_START]
     print("# objects: start end lib/obj version status")
     labels: dict[int, str] = {}

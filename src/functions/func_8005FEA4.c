@@ -4,8 +4,8 @@
 #include "globals.h"
 
 s32 func_8005FEA4(void) {
-    func_80057214();
-    func_8005FFD8(1, &D_80078660);
-    func_80057224();
+    EnterCriticalSection();
+    SysDeqIntRP(1, &D_80078660);
+    ExitCriticalSection();
     return 1;
 }

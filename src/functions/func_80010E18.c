@@ -23,11 +23,11 @@ void func_80010E18(void) {
     s32 var_s1_3;
     s32 var_s1_5;
     if (D_80077B1C != 0) {
-        sp24 = func_8005F7A8(D_800683E8, 0);
+        sp24 = PCcreat(D_800683E8, 0);
         var_s0_2 = sp24;
         if (var_s0_2 != (-1)) {
             var_s2 = (u8*)(&D_8007C7A8);
-            func_80058FE4(var_s2, D_800683F8);
+            sprintf(var_s2, D_800683F8);
             var_s1 = 0;
             if ((*var_s2) != 0) {
                 register u8* scan asm("a0") = var_s2;
@@ -37,8 +37,7 @@ void func_80010E18(void) {
             }
             var_s0 = 0;
             do {
-                var_s0 +=
-                    func_8005FA30(sp24, &D_8007C7A8[var_s0], var_s1 - var_s0);
+                var_s0 += PCwrite(sp24, &D_8007C7A8[var_s0], var_s1 - var_s0);
             } while (var_s0 != var_s1);
             var_fp = (u8*)D_80077B1C;
             asm volatile("" : "+r"(var_fp));
@@ -59,15 +58,14 @@ void func_80010E18(void) {
                                 ((func_80010B00((s32)(var_s5 - 0x18),
                                                 var_s6 - 0x20) == 0) &&
                                  (!((*(var_s4 - 0xD)) & 1)))) {
-                                func_80058FE4(
-                                    D_8007C7A8, D_80068420, *((u16*)var_s7),
-                                    *((s32*)var_s4),
-                                    (s32)(*((s16*)(var_s2 - 0xE))),
-                                    (s32)(*((s16*)(var_s2 - 0xC))),
-                                    (s32)(*((s16*)(var_s2 - 2))),
-                                    ((*((s16*)var_s2)) -
-                                     (*((s16*)(var_s4 - 0x14)))) &
-                                        0xFFF);
+                                sprintf(D_8007C7A8, D_80068420, *((u16*)var_s7),
+                                        *((s32*)var_s4),
+                                        (s32)(*((s16*)(var_s2 - 0xE))),
+                                        (s32)(*((s16*)(var_s2 - 0xC))),
+                                        (s32)(*((s16*)(var_s2 - 2))),
+                                        ((*((s16*)var_s2)) -
+                                         (*((s16*)(var_s4 - 0x14)))) &
+                                            0xFFF);
                                 var_s1_3 = 0;
                                 if (D_8007C7A8[0] != 0) {
                                     while (D_8007C7A8[var_s1_3] != 0) {
@@ -76,9 +74,9 @@ void func_80010E18(void) {
                                 }
                                 var_s0_2 = 0;
                                 do {
-                                    var_s0_2 += func_8005FA30(
-                                        sp24, &D_8007C7A8[var_s0_2],
-                                        var_s1_3 - var_s0_2);
+                                    var_s0_2 +=
+                                        PCwrite(sp24, &D_8007C7A8[var_s0_2],
+                                                var_s1_3 - var_s0_2);
                                 } while (var_s0_2 != var_s1_3);
                             }
                             var_s3 += 1;
@@ -89,7 +87,7 @@ void func_80010E18(void) {
                             elementCount = *((u16*)var_fp);
                         } while (var_s3 < elementCount);
                     }
-                    func_80058FE4(D_8007C7A8, D_800774C8);
+                    sprintf(D_8007C7A8, D_800774C8);
                     var_s1_5 = 0;
                     if (D_8007C7A8[0] != 0) {
                         while (D_8007C7A8[var_s1_5] != 0) {
@@ -98,7 +96,7 @@ void func_80010E18(void) {
                     }
                     var_s0_3 = 0;
                 loop_28:
-                    var_s0_3 += func_8005FA30(
+                    var_s0_3 += PCwrite(
                         sp24, &D_8007C7A8[var_s0_3], var_s1_5 - var_s0_3);
 
                     if (var_s0_3 != var_s1_5) {
@@ -110,7 +108,7 @@ void func_80010E18(void) {
                 } while (sp20 < D_8007786C);
             }
             do {
-            } while (func_8005F774(sp24) < 0);
+            } while (PCclose(sp24) < 0);
         }
     }
 }

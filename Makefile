@@ -106,16 +106,20 @@ ASFLAGS := \
 	-G0 \
 	-Iinclude
 
+# The Sony library functions keep their names (memcpy, strcpy, ...); without
+# -fno-builtin GCC could expand or fold calls the original makes.
 CCFLAGS := \
 	-g0 \
 	-O2 \
 	-G$(SMALL_DATA_LIMIT) \
+	-fno-builtin \
 	-B$(GCC_DIR)/
 
 FUNCTION_CCFLAGS := \
 	-g0 \
 	-O2 \
 	-G$(SMALL_DATA_LIMIT) \
+	-fno-builtin \
 	-B$(GCC_DIR)/
 
 # The Sony library (scripts/layout.py) was built by Sony with GCC 2.7.2 and
@@ -125,6 +129,7 @@ SDK_CCFLAGS := \
 	-g0 \
 	-O2 \
 	-G0 \
+	-fno-builtin \
 	-B$(SDK_GCC_DIR)/
 
 SDK_ASFLAGS := \
@@ -676,7 +681,7 @@ $(BIN): $(ORIGINAL_BIN) $(MAIN_C) $(wildcard src/functions/*.c)
 	@set -e; \
 	mkdir -p "$(dir $@)"; \
 	cp "$(ORIGINAL_BIN)" "$@"; \
-	functions="$$(sed -n 's/^[[:space:]]*#include[[:space:]]*"functions\/\(func_[0-9A-Fa-f]*\)\.c"[[:space:]]*$$/\1/p' "$(MAIN_C)")"; \
+	functions="$$(sed -n 's/^[[:space:]]*#include[[:space:]]*"functions\/\([A-Za-z_][A-Za-z0-9_]*\)\.c"[[:space:]]*$$/\1/p' "$(MAIN_C)")"; \
 	for fn in $$functions; do \
 		echo "== Verifying promoted $$fn =="; \
 		$(MAKE) --no-print-directory match FUNCTION="$$fn"; \
@@ -748,7 +753,7 @@ OBJDIFF_REPORT := .decomp/report.json
 FUNCTION_SRCS := $(wildcard src/functions/*.c)
 FUNCTION_OBJS := $(patsubst src/functions/%.c,$(FUNCTION_BUILD)/%.o,$(FUNCTION_SRCS))
 
-OBJDIFF_TARGET_SRCS := $(wildcard $(NONMATCH_DIR)/func_*.s)
+OBJDIFF_TARGET_SRCS := $(wildcard $(NONMATCH_DIR)/*.s)
 OBJDIFF_TARGET_OBJS := $(patsubst $(NONMATCH_DIR)/%.s,$(OBJDIFF_TARGET_BUILD)/%.o,$(OBJDIFF_TARGET_SRCS))
 
 objdiff-targets: split

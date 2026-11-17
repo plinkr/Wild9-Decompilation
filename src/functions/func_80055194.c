@@ -2,4 +2,4 @@
 
 #include "functions.h"
 
-s32 func_80055194(void) { return func_80057340(0xF2000001) << 6; }
+s32 func_80055194(void) { return GetRCnt(0xF2000001) << 6; }

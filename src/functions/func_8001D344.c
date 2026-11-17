@@ -6,7 +6,7 @@
 
 void func_8001D344(void) {
     if (!(D_80077538 & 0x10)) {
-        func_800608A4(0xB, 0, 0);
+        CdControl(0xB, 0, 0);
         D_80077538 |= 0x10;
     }
 }

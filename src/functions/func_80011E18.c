@@ -42,7 +42,7 @@ void func_80011E18(void) {
     if (p[1] & 0x80) {
         do {
             input = (u8*)D_8007C788;
-            ((F576C4)func_800576C4)(0);
+            ((F576C4)VSync)(0);
             func_8001DF7C(0);
 
             flags = *(s32*)(input + 4);
@@ -59,7 +59,7 @@ void func_80011E18(void) {
                 state.y += 8;
             }
 
-            func_8005A840(&state.x);
+            PutDispEnv(&state.x);
         } while (*(s32*)(input + 4) & 0x80);
     }
 }

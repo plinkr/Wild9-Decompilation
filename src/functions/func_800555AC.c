@@ -6,7 +6,7 @@
 
 s32 func_800555AC(s32 port) {
     func_80055480();
-    if (func_8005FB08(port) != 0) {
+    if (_card_info(port) != 0) {
         return func_80055410();
     }
     return 6;

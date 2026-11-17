@@ -2,4 +2,4 @@
 
 #include "functions.h"
 
-void func_8006380C(void) { func_80063C68(); }
+void func_8006380C(void) { StCdInterrupt(); }

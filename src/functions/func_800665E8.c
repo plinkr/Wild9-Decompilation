@@ -11,5 +11,5 @@ void func_800665E8(void* arg0) {
 
     D_800764AC = result;
     *p = 0;
-    func_8006549C(arg0, -2);
+    _padSioRW(arg0, -2);
 }

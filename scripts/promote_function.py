@@ -6,7 +6,7 @@ import re
 import sys
 from pathlib import Path
 
-FUNCTION_RE = re.compile(r"^func_([0-9A-Fa-f]{8})$")
+from layout import function_address as layout_function_address
 
 INCLUDE_ASM_RE = re.compile(
     r"^[ \t]*INCLUDE_ASM\(\s*"
@@ -21,12 +21,10 @@ C_INCLUDE_RE = re.compile(
 
 
 def function_address(name: str) -> int:
-    match = FUNCTION_RE.fullmatch(name)
-
-    if match is None:
-        raise RuntimeError(f"Function name is not func_XXXXXXXX: {name}")
-
-    return int(match.group(1), 16)
+    try:
+        return layout_function_address(name)
+    except ValueError as exc:
+        raise RuntimeError(str(exc)) from None
 
 
 def entry_name(line: str) -> str | None:

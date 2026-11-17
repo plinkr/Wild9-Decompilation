@@ -2,4 +2,4 @@
 
 #include "functions.h"
 
-void func_8004F01C(void) { func_8005F6A4(); }
+void func_8004F01C(void) { SpuGetCommonMasterVolume(); }

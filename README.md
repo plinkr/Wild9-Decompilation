@@ -199,7 +199,7 @@ make split
 Splat disassembles the main code segment into a single file, `asm/800.s`, but does not split it into functions. `make split` runs both stages:
 
 1. Splat disassembles `iso/us/SLUS_004.25` into `asm/800.s` and data files.
-2. `scripts/split_800_functions.py` writes each function from `asm/800.s` to `asm/nonmatchings/main/func_XXXXXXXX.s`.
+2. `scripts/split_800_functions.py` writes each function from `asm/800.s` to `asm/nonmatchings/main/<function>.s`.
 
 On a clean checkout, `make` (or `make all`) runs both stages automatically before building.
 
@@ -260,8 +260,10 @@ The build process starts from the byte-exact reference and replaces promoted fun
 Each decompiled function lives in its own file under:
 
 ```text
-src/functions/func_XXXXXXXX.c
+src/functions/<function>.c
 ```
+
+A function is called `func_XXXXXXXX` after its address until `symbols/slus_004.25.txt` names it (`Name = 0x8005xxxx; // type:func`); the Sony library functions carry their PsyQ names. The scripts look addresses up through `scripts/layout.py`. After adding a name, re-split (`rm build/.splat.stamp build/.split-functions.stamp && make prepare`, then `git checkout -- include/include_asm.h`), rename `src/functions/func_XXXXXXXX.c` with `git mv` and replace the identifier in `src/`, `include/` and `config/handwritten_functions.txt`.
 
 To build and compare a standalone function against the original binary:
 
@@ -281,14 +283,14 @@ A successful match prints:
 func_800101A4: MATCH
 ```
 
-The executable holds two kinds of code, built by different toolchains. `scripts/layout.py` decides which one builds a function: everything from `func_800571C4` on is the Sony library (PsyQ 4.2; `scripts/psyq_map.py map` lists its objects and function names), everything before it is game code.
+The executable holds two kinds of code, built by different toolchains. `scripts/layout.py` decides which one builds a function: everything from `_bu_init` (`0x800571C4`) on is the Sony library (PsyQ 4.2; `scripts/psyq_map.py map` lists its objects and function names), everything before it is game code.
 
 Game functions:
 
 ```text
-src/functions/func_XXXXXXXX.c
+src/functions/<function>.c
     -> C preprocessor (CPP)
-    -> GCC 2.8.1 PSX, -O2 -G8
+    -> GCC 2.8.1 PSX, -O2 -G8 -fno-builtin
     -> scripts/prepare_function_asm.py (small-data handling and ASPSX
        delay-slot store preparation via scripts/aspsx_delay_slot.py)
     -> maspsx (ASPSX 2.77 translation)
@@ -300,13 +302,15 @@ src/functions/func_XXXXXXXX.c
 Sony library functions:
 
 ```text
-src/functions/func_XXXXXXXX.c
+src/functions/<function>.c
     -> C preprocessor (CPP)
-    -> GCC 2.7.2 PSX, -O2 -G0
+    -> GCC 2.7.2 PSX, -O2 -G0 -fno-builtin
     -> scripts/prepare_sdk_asm.py (`move` written as `addu`)
     -> GNU assembler 2.42 in reorder mode (-O2 -G0), no maspsx
     -> scripts/link_function.py, scripts/match_function.py
 ```
+
+`-fno-builtin` keeps calls to the library's `memcpy`, `strcpy`, `strlen` and the like as calls: GCC would otherwise treat those names as builtins it may expand or fold.
 
 Sony shipped the library prebuilt. Its GCC 2.7.2 leaves delay slots and global addressing to the assembler, which is why the library's `jr $ra` slots, `$at` addressing and load-delay `nop` placement differ from the game code.
 
@@ -332,8 +336,8 @@ Use the directive only when the C is already correct and the flag is the sole re
 
 `scripts/generate_objdiff_config.py` puts every function in the `main` category and in one of:
 
-- `game`: game code, everything before `func_800571C4`.
-- `sdk`: the Sony library linked after the game (libapi, libetc, libc, libgpu, libgte, libspu, libcd, libpress, ...), from `func_800571C4` on.
+- `game`: game code, everything before `0x800571C4`.
+- `sdk`: the Sony library linked after the game (libapi, libetc, libc, libgpu, libgte, libspu, libcd, libpress, ...), from `_bu_init` (`0x800571C4`) on.
 
 Functions listed in `config/handwritten_functions.txt` were hand-written assembly in the original (BIOS call stubs and a few routines with `$at` and trapping arithmetic). They stay as `INCLUDE_ASM` permanently, are also tagged `handwritten`, and count as matched and complete, because the original assembly is their source. Add a function there only when the assembly proves it cannot come from the compiler, and give the reason on its line.
 
@@ -447,7 +451,8 @@ config/slus_004.25/
 
 symbols/
   slus_004.25.txt
-      Hardware register mappings, BIOS symbols, and known addresses.
+      Named functions (splat `type:func`): the entry point and the PsyQ
+      library names from `scripts/psyq_map.py map`.
 
 scripts/
   binutils-env.sh
@@ -467,7 +472,8 @@ scripts/
   prepare_sdk_asm.py
       Prepares the GCC 2.7.2 assembly of a Sony library function for GNU as.
   layout.py
-      Game/Sony library boundary; picks the toolchain for each function.
+      Game/Sony library boundary and function name to address lookup; picks
+      the toolchain for each function.
   psyq_map.py
       Identifies PsyQ 4.2 library objects and function names from signatures.
   prepare_main_asm.py
@@ -531,7 +537,7 @@ make distclean                      # Remove build artifacts and Python virtuale
 
 ## Contributing
 
-- Keep one decompiled function per file under `src/functions/func_XXXXXXXX.c`.
+- Keep one decompiled function per file under `src/functions/<function>.c`.
 - Keep promoted functions in original address order in `src/main.c`.
 - Follow the conventions in `docs/STYLE.md`.
 - Before submitting a pull request, run:

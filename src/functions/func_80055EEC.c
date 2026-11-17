@@ -5,7 +5,7 @@
 #include "globals.h"
 
 void func_80055EEC(void) {
-    func_80057274(D_800776C4);
+    close(D_800776C4);
     D_800776C4 = -1;
     D_80077860 &= ~0x71;
 }

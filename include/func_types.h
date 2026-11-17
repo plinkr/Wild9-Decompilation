@@ -7,6 +7,6 @@
 
 // Function-pointer types for call sites whose arguments do not match the
 // declared prototype in functions.h.
-typedef s32 (*F576C4)(s32); // func_800576C4 called with only its first argument
+typedef s32 (*F576C4)(s32); // VSync called with only its first argument
 
 #endif

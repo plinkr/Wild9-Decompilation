@@ -14,7 +14,7 @@ import json
 from pathlib import Path
 from typing import TypedDict
 
-from layout import is_sdk_function
+from layout import function_address, is_sdk_function
 
 ROOT = Path(__file__).resolve().parents[1]
 ASM_DIR = ROOT / "asm" / "nonmatchings" / "main"
@@ -48,11 +48,9 @@ def read_handwritten() -> set[str]:
 
 
 def main() -> int:
-    asm_files = sorted(ASM_DIR.glob("func_*.s"))
+    asm_files = sorted(ASM_DIR.glob("*.s"), key=lambda p: function_address(p.stem))
     if not asm_files:
-        raise SystemExit(
-            f"No func_*.s files found in {ASM_DIR}. Run 'make split' first."
-        )
+        raise SystemExit(f"No .s files found in {ASM_DIR}. Run 'make split' first.")
 
     handwritten = read_handwritten()
     known = {path.stem for path in asm_files}

@@ -1,18 +1,22 @@
 #!/usr/bin/env python3
-"""Sort and deduplicate func_XXXXXXXX and D_XXXXXXXX declarations."""
+"""Sort and deduplicate function and D_XXXXXXXX declarations by address."""
 
 import re
 import sys
 from pathlib import Path
 
+from layout import function_address, function_name_regex
+
+FUNCTION = function_name_regex()
+
 DECLARATION = re.compile(
-    r"""(?mx)
+    rf"""(?mx)
     ^
     (?P<decl>
         (?:
-            [^\n]*\bfunc_([0-9A-Fa-f]{8})\b[^\n]*;
+            [^\n]*\b(?:{FUNCTION})\b[^\n]*;
             |
-            [ \t]*extern[^\n]*\bD_([0-9A-Fa-f]{8})\b[^\n]*;
+            [ \t]*extern[^\n]*\bD_([0-9A-Fa-f]{{8}})\b[^\n]*;
         )
     )
     [ \t]*
@@ -21,7 +25,7 @@ DECLARATION = re.compile(
     """
 )
 
-SYMBOL = re.compile(r"\b(func_|D_)([0-9A-Fa-f]{8})\b")
+SYMBOL = re.compile(rf"\b(?:(?P<func>{FUNCTION})|D_(?P<data>[0-9A-Fa-f]{{8}}))\b")
 
 
 def normalize_comment(comment: str | None) -> str:
@@ -35,7 +39,9 @@ def declaration_key(decl: str) -> tuple[str, int]:
     if not match:
         raise ValueError(f"Could not determine declaration address: {decl!r}")
 
-    return match.group(1), int(match.group(2), 16)
+    if match.group("func"):
+        return "func_", function_address(match.group("func"))
+    return "D_", int(match.group("data"), 16)
 
 
 def declaration_code(match: re.Match[str]) -> str:

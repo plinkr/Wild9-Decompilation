@@ -20,7 +20,7 @@ void func_800100CC(void) {
             goto secondCheck;
         }
 
-        func_8005A840(D_8007D31C);
+        PutDispEnv(D_8007D31C);
         __asm__ volatile("" : : "r"(temp_v1));
         goto done;
 
@@ -30,18 +30,18 @@ void func_800100CC(void) {
         }
 
         D_800774C4 = 1;
-        func_8005A840(D_8007D38C);
+        PutDispEnv(D_8007D38C);
         goto done;
     }
 
     if (D_80077484 != 0) {
         if (D_80077978 != 0) {
-            func_8005A674(D_80077978);
-            func_8005A840((u8*)D_80077978 + 0x5C);
+            PutDrawEnv(D_80077978);
+            PutDispEnv((u8*)D_80077978 + 0x5C);
         }
 
         if (D_800779A8 != 0) {
-            func_8005A604(D_800779A8);
+            DrawOTag(D_800779A8);
         }
 
         D_80077488 = func_80055194();

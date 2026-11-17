@@ -7,7 +7,9 @@ import re
 import sys
 from pathlib import Path
 
-GLABEL_RE = re.compile(r"^glabel (func_[0-9A-Fa-f]+)\s*$")
+from layout import UNSPLIT_FUNCTIONS
+
+GLABEL_RE = re.compile(r"^glabel ([A-Za-z_][A-Za-z0-9_]*)\s*$")
 
 
 def split(src: Path, out_dir: Path) -> int:
@@ -22,7 +24,7 @@ def split(src: Path, out_dir: Path) -> int:
     count = 0
     while i < len(lines):
         m = GLABEL_RE.match(lines[i].rstrip())
-        if not m:
+        if not m or m.group(1) in UNSPLIT_FUNCTIONS:
             i += 1
             continue
 

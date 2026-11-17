@@ -16,26 +16,26 @@ void func_80010334(void) {
     s32 two;
     s32 t1;
 
-    func_8005F870();
-    func_800578F4();
-    func_80059F78(0);
-    func_800605F8();
+    __main();
+    ResetCallback();
+    SetDispMask(0);
+    CdInit();
     func_8005515C();
-    func_80059C94(0);
+    ResetGraph(0);
     func_80055200();
     func_8001DE60(0);
     func_8001DA00();
     func_8004EB38();
-    func_8005CE8C();
+    InitGeom();
     func_8001F660();
 
     D_80077484 = 0;
     {
         register s32 fparg asm("a0") = (s32)func_800100CC;
         __asm__ volatile("" : "+r"(fparg));
-        func_80057984((void (*)(void))fparg);
+        VSyncCallback((void (*)(void))fparg);
     }
-    func_80059F18(func_800101A4);
+    DrawSyncCallback(func_800101A4);
     func_800550DC();
     object = D_8007B350;
     __asm__ volatile("" : "+r"(object));
@@ -73,7 +73,7 @@ void func_80010334(void) {
     while (1) {
         one = 1;
         minusOne = -1;
-        func_80059F78(0);
+        SetDispMask(0);
         func_80055100();
 
         D_80077484 = 0;
@@ -92,7 +92,7 @@ void func_80010334(void) {
 
         if (func_8001576C() == 0) {
             D_800774C4 = 0;
-            func_8005A010(0);
+            DrawSync(0);
             continue;
         }
 
@@ -102,8 +102,8 @@ void func_80010334(void) {
         D_8007C788[1] = 0;
         func_8001DE60(1);
         D_80077670 = 0;
-        func_8005A010(0);
-        ((F576C4)func_800576C4)(0);
+        DrawSync(0);
+        ((F576C4)VSync)(0);
 
         if (object[0x0D] == 0x29) {
             D_8007754C = 0;
@@ -111,7 +111,7 @@ void func_80010334(void) {
             func_8001D89C();
         }
 
-        func_80059F78(1);
+        SetDispMask(1);
         {
             register s32* scratch asm("t0");
             register s32* addr asm("a2");
@@ -216,15 +216,15 @@ void func_80010334(void) {
                 }
 
                 func_80025CE8();
-                D_80077B7C = ((F576C4)func_800576C4)(1) - D_800779E4;
+                D_80077B7C = ((F576C4)VSync)(1) - D_800779E4;
                 D_80077B9C = func_80055194();
-                func_8005A010(0);
+                DrawSync(0);
                 D_80077B9C = func_800551B8(D_80077B9C);
                 D_80077484 = one;
                 D_80077978 = D_80077948;
                 D_800779A8 = (s32)D_800779A4 + 0xFFC;
-                ((F576C4)func_800576C4)(2);
-                D_800779E4 = ((F576C4)func_800576C4)(1);
+                ((F576C4)VSync)(2);
+                D_800779E4 = ((F576C4)VSync)(1);
             } while (object[0x43] == 0);
         }
 
