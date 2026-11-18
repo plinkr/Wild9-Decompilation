@@ -62,6 +62,8 @@ Used here:
 - The functions in `src/functions/` whose header says `Ported from
   psy-q-decomp`, from `src/<library>/*.c`.
 - The `CdReadAttr` type in `include/psyq/libcd.h`, from `src/cd/cdread.c`.
+- `include/psyq/libapi_first.h` and the `DeviceTable` type in
+  `include/psyq/libapi.h`, from `src/api/gnu/first.c`.
 
 ```text
 MIT License
@@ -95,3 +97,45 @@ repository is AGPL-3.0, the license of this project.
 
 Used here: the `CdlCB`, `CdlLOC`, `CdlATV` and `StHEADER` types in
 `include/psyq/libcd.h`, following its `include/psxsdk/libcd.h`.
+
+## dcb_decomp
+
+<https://github.com/ReGame-Labs/dcb_decomp>, a matching decompilation of
+*Digimon Digital Card Battle* (`SLUS_013.28`), taken at commit `6c9caf1`. Its
+`src/main/psyq/` holds the PsyQ 4.7 library objects the game links, one file
+per object.
+
+Used here: `src/functions/printf.c`, from `src/main/psyq/libc2_printf.c`.
+
+```text
+MIT License
+
+Copyright (c) 2026 ReGame Labs
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## xenogears
+
+<https://github.com/EtherAura/xenogears>, a decompilation of *Xenogears*,
+taken at commit `21faace`. It is GPL-3.0-or-later, which section 13 of both
+licenses allows to combine with this project's AGPL-3.0-or-later.
+
+Used here: `src/functions/SetFogNearFar.c`, from
+`src/main/psyq/libgte/fog_02.c`.

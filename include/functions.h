@@ -6,6 +6,7 @@
 #include "types.h"
 #include "decomp.h"      // IWYU pragma: export
 #include "psyq/libpad.h" // IWYU pragma: export
+#include "psyq/libapi.h" // IWYU pragma: export
 #include "psyq/libcd.h"  // IWYU pragma: export
 #include "psyq/libetc.h" // IWYU pragma: export
 #include "psyq/libgpu.h" // IWYU pragma: export
@@ -254,6 +255,9 @@ s32 GetRCnt(u32 spec);
 s32 StartRCnt(u32 spec);
 s32 StopRCnt(u32 spec);
 s32 ResetRCnt(u32 spec);
+DIRENTRY* firstfile(char* name, DIRENTRY* dir);
+s32 func_800575B0(s32* fd, s32 arg1, s32 arg2);
+DIRENTRY* firstfile2(char* name, DIRENTRY* dir);
 s32 VSync(s32 mode);
 void func_8005783C(s32 count, s32 max);
 s32 ChangeClearPAD(s32);
@@ -293,6 +297,7 @@ s32 strcmp(char* s1, char* s2);
 char* strcpy(char* dst, char* src);
 s32 strlen(s8* s);
 s32 printf(const char* fmt, ...);
+s32 prnt(s32 fd, char* fmt, char* args);
 s8 toupper(s8 c);
 s8 tolower(s8 c);
 void* memchr(u8* s, u8 c, s32 n);
@@ -373,6 +378,7 @@ s32 GPU_cw(u32 word);
 s32 GetTPage(s32 arg0, s32 arg1, s32 arg2, s32 arg3);
 s32 GetClut(s32 arg0, s32 arg1);
 void SetDrawMove(DR_MOVE* p, RECT* rect, s32 x, s32 y);
+void SetFogNearFar(s32 a, s32 b, s32 h);
 void InitGeom(void);
 void SetDQA(s32 value);
 void SetDQB(s32 value);
@@ -408,6 +414,8 @@ void SpuGetAllKeysStatus(char* status);
 void SpuSetVoiceVolume(s32 vNum, s16 volL, s16 volR);
 void SpuSetVoicePitch(s32 vNum, u16 pitch);
 void SpuSetVoiceStartAddr(s32 vNum, u32 startAddr);
+void SpuSetVoiceADSRAttr(s32 vNum, u16 ar, u16 dr, u16 sr, u16 rr, u16 sl,
+                         s32 arMode, s32 srMode, s32 rrMode);
 u32 _spu_2pitch(s32 base, u32 fine);
 u16 _spu_note2pitch(u16 arg0, u16 arg1, u16 arg2, u16 arg3);
 s32 _spu_pitch2note(u16 arg0, u16 arg1, u16 arg2);

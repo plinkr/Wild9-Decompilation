@@ -23,4 +23,41 @@ typedef struct {
     u32 pad_0c;      /* 0x0C */
 } Counter;
 
+// A file found by firstfile and nextfile.
+typedef struct DIRENTRY {
+    char name[20];         /* 0x00 */
+    s32 attr;              /* 0x14 */
+    s32 size;              /* 0x18 */
+    struct DIRENTRY* next; /* 0x1C */
+    s32 head;              /* 0x20 */
+    char system[4];        /* 0x24 */
+} DIRENTRY;
+
+typedef s32 (*FirstFileFunc)(s32* fd, s32 arg1, s32 arg2);
+
+// One entry of the BIOS device table, whose address and size in bytes the
+// BIOS keeps at 0x150 and 0x154.
+typedef struct {
+    char* dt_string;            /* 0x00 */
+    s32 dt_type;                /* 0x04 */
+    s32 dt_bsize;               /* 0x08 */
+    char* dt_desc;              /* 0x0C */
+    void* dt_init;              /* 0x10 */
+    void* dt_open;              /* 0x14 */
+    void* dt_strategy;          /* 0x18 */
+    void* dt_close;             /* 0x1C */
+    void* dt_ioctl;             /* 0x20 */
+    void* dt_read;              /* 0x24 */
+    void* dt_write;             /* 0x28 */
+    void* dt_delete;            /* 0x2C */
+    void* dt_undelete;          /* 0x30 */
+    FirstFileFunc dt_firstfile; /* 0x34 */
+    void* dt_nextfile;          /* 0x38 */
+    void* dt_format;            /* 0x3C */
+    void* dt_cd;                /* 0x40 */
+    void* dt_rename;            /* 0x44 */
+    void* dt_remove;            /* 0x48 */
+    void* dt_else;              /* 0x4C */
+} DeviceTable;
+
 #endif

@@ -826,8 +826,8 @@ INCLUDE_ASM("asm/nonmatchings/main", nextfile);
 #include "functions/StartRCnt.c"
 #include "functions/StopRCnt.c"
 #include "functions/ResetRCnt.c"
-INCLUDE_ASM("asm/nonmatchings/main", firstfile);
-INCLUDE_ASM("asm/nonmatchings/main", func_800575B0);
+#include "functions/firstfile.c"
+#include "functions/func_800575B0.c"
 INCLUDE_ASM("asm/nonmatchings/main", firstfile2);
 #include "functions/VSync.c"
 #include "functions/func_8005783C.c"
@@ -867,7 +867,7 @@ INCLUDE_ASM("asm/nonmatchings/main", HookEntryInt);
 #include "functions/strcmp.c"
 #include "functions/strcpy.c"
 #include "functions/strlen.c"
-INCLUDE_ASM("asm/nonmatchings/main", printf);
+#include "functions/printf.c"
 INCLUDE_ASM("asm/nonmatchings/main", prnt);
 #include "functions/toupper.c"
 #include "functions/tolower.c"
@@ -952,7 +952,7 @@ INCLUDE_ASM("asm/nonmatchings/main", GPU_cw);
 #include "functions/GetTPage.c"
 #include "functions/GetClut.c"
 #include "functions/SetDrawMove.c"
-INCLUDE_ASM("asm/nonmatchings/main", SetFogNearFar);
+#include "functions/SetFogNearFar.c"
 INCLUDE_ASM("asm/nonmatchings/main", InitGeom);
 INCLUDE_ASM("asm/nonmatchings/main", SetVertex0);
 INCLUDE_ASM("asm/nonmatchings/main", SetVertex1);
@@ -1006,7 +1006,7 @@ INCLUDE_ASM("asm/nonmatchings/main", SpuSetCommonAttr);
 #include "functions/SpuSetVoiceVolume.c"
 #include "functions/SpuSetVoicePitch.c"
 #include "functions/SpuSetVoiceStartAddr.c"
-INCLUDE_ASM("asm/nonmatchings/main", SpuSetVoiceADSRAttr);
+#include "functions/SpuSetVoiceADSRAttr.c"
 INCLUDE_ASM("asm/nonmatchings/main", SpuSetVoiceAttr);
 #include "functions/_spu_2pitch.c"
 #include "functions/_spu_note2pitch.c"
@@ -1187,8 +1187,8 @@ INCLUDE_ASM("asm/nonmatchings/main", PadInfoAct);
 #include "functions/func_800665E8.c"
 #include "functions/func_80066630.c"
 #include "functions/func_80066708.c"
-INCLUDE_ASM("asm/nonmatchings/main", func_800667B4);
-INCLUDE_ASM("asm/nonmatchings/main", func_80066840);
+#include "functions/func_800667B4.c"
+#include "functions/func_80066840.c"
 #include "functions/PadInitDirect.c"
 #include "functions/func_80066D58.c"
 #include "functions/func_80066DC0.c"
