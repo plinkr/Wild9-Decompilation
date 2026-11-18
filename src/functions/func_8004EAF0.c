@@ -2,4 +2,4 @@
 
 #include "functions.h"
 
-void func_8004EAF0(u16* x, u16* y) { SpuGetCommonCDVolume(x, y); }
+void func_8004EAF0(s16* x, s16* y) { SpuGetCommonCDVolume(x, y); }

@@ -3,4 +3,6 @@
 #include "types.h"
 #include "globals.h"
 
-void DMACallback(s32 arg0, void* callback) { D_800752D8->unk4(arg0, callback); }
+void* DMACallback(s32 arg0, void* callback) {
+    return D_800752D8->DMACallback(arg0, callback);
+}

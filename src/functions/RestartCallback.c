@@ -2,4 +2,4 @@
 
 #include "globals.h"
 
-void RestartCallback(void) { D_800752D8->unk18(); }
+void RestartCallback(void) { D_800752D8->RestartCallback(); }

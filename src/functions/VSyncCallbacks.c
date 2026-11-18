@@ -4,5 +4,5 @@
 #include "globals.h"
 
 void VSyncCallbacks(s32 arg0, void* callback) {
-    D_800752D8->unk14(arg0, callback);
+    D_800752D8->VSyncCallbacks(arg0, callback);
 }

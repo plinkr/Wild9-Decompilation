@@ -3,4 +3,4 @@
 #include "functions.h"
 #include "globals.h"
 
-u32 GetODE(void) { return M2C_FIELD(D_80075470, u32(**)(), 0x38)() >> 0x1F; }
+u32 GetODE(void) { return D_80075470->status() >> 31; }

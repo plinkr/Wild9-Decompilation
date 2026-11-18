@@ -3,10 +3,9 @@
 #include "functions.h"
 #include "globals.h"
 
-s32 CdSyncCallback(s32 arg0) {
-    s32 temp_v0;
+CdlCB CdSyncCallback(CdlCB func) {
+    CdlCB old = D_80075FEC;
 
-    temp_v0 = D_80075FEC;
-    D_80075FEC = arg0;
-    return temp_v0;
+    D_80075FEC = func;
+    return old;
 }

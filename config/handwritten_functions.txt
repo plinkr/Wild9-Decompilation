@@ -58,3 +58,52 @@ DisablePAD           # jr through the vector at D_8007867C
 func_80024300        # $at and trapping sub
 # libpress: $t0 base register, $at scratch and a trapping addi.
 DecDCTvlcSize2       # $at, $t0 and trapping addi
+
+# Assembly modules of the Sony library (assembly in psy-q-decomp too): fixed
+# $t registers, $ra saved through $at, syscall and BIOS table patching.
+EnterCriticalSection # syscall with $a0 = 1 (A36.OBJ)
+ExitCriticalSection  # syscall with $a0 = 2 (A37.OBJ)
+_patch_pad           # patches BIOS code (libapi PATCH.OBJ)
+_remove_ChgclrPAD    # clears a BIOS table, $ra saved through $at (CHCLRPAD.OBJ)
+StopCARD2            # BIOS B0h function 0x4C plus a $t0 delay loop (A76.OBJ)
+func_80060154        # SIO0 polling with fixed registers (libcard PATCH.OBJ)
+func_80060198        # libcard PATCH.OBJ
+_patch_card          # patches BIOS code (libcard PATCH.OBJ)
+_patch_card2         # libcard PATCH.OBJ
+_copy_memcard_patch  # libcard PATCH.OBJ
+_ExitCard            # restores BIOS vectors, $ra saved through $at (END.OBJ)
+InitGeom             # GTE setup with cop2 control moves (MSC00.OBJ)
+_patch_gte           # patches BIOS code (PATCHGTE.OBJ)
+func_8005D270        # PATCHGTE.OBJ
+
+# libgte register setters (REG03.OBJ, REG11.OBJ): one lwc2, mtc2 or ctc2 per
+# GTE register, no frame.
+SetVertex0           # lwc2
+SetVertex1           # lwc2
+SetVertex2           # lwc2
+SetVertexTri         # lwc2
+SetRGBfifo           # lwc2
+SetIR123             # mtc2
+SetIR0               # mtc2
+SetSZfifo3           # mtc2
+SetSZfifo4           # mtc2
+SetSXSYfifo          # mtc2
+SetRii               # ctc2
+SetMAC123            # mtc2
+SetData32            # mtc2
+SetDQA               # ctc2
+SetDQB               # ctc2
+SetFarColor          # ctc2
+
+# libsn host file I/O and libc2 setjmp: a `break` the debugger services, or
+# the saved callee registers.
+PCopen               # break (OPEN.OBJ)
+PCclose              # break (CLOSE.OBJ)
+PClseek              # break (LSEEK.OBJ)
+PCcreat              # break (CREAT.OBJ)
+_SN_read             # break (SNREAD.OBJ)
+_SN_write            # break (SNWRITE.OBJ)
+setjmp               # stores $ra, $gp, $sp, $fp, $s0-$s7 (SETJMP.OBJ)
+longjmp              # reloads them (SETJMP.OBJ)
+__main               # $t0 scratch, no frame pointer (SNMAIN.OBJ)
+__do_global_dtors    # SNMAIN.OBJ

@@ -12,7 +12,7 @@ void init_ring_status(u32 first, u32 count) {
     u8* entry;
 
     for (i = 0; i < count; i++) {
-        entry = D_80080F3C + (i + first) * 0x20;
+        entry = (u8*)D_80080F3C + (i + first) * 0x20;
         *(s32*)entry = 0;
     }
 }

@@ -3,8 +3,8 @@
 #include "types.h"
 #include "globals.h"
 
-void func_800580C8(s32 index, s32 value) {
-    if (value != D_800752F8[index]) {
-        D_800752F8[index] = value;
+void func_800580C8(s32 index, Callback callback) {
+    if (callback != D_800752F8[index]) {
+        D_800752F8[index] = callback;
     }
 }

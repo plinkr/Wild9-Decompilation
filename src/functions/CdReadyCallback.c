@@ -3,10 +3,9 @@
 #include "functions.h"
 #include "globals.h"
 
-s32 CdReadyCallback(s32 arg0) {
-    s32 temp_v0;
+CdlCB CdReadyCallback(CdlCB func) {
+    CdlCB old = D_80075FF0;
 
-    temp_v0 = D_80075FF0;
-    D_80075FF0 = arg0;
-    return temp_v0;
+    D_80075FF0 = func;
+    return old;
 }

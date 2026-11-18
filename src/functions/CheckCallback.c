@@ -3,4 +3,4 @@
 #include "types.h"
 #include "globals.h"
 
-u16 CheckCallback(void) { return D_80074252; }
+s32 CheckCallback(void) { return D_80074250.inInterrupt; }

@@ -59,7 +59,7 @@ void func_80011E18(void) {
                 state.y += 8;
             }
 
-            PutDispEnv(&state.x);
+            PutDispEnv((DISPENV*)&state);
         } while (*(s32*)(input + 4) & 0x80);
     }
 }

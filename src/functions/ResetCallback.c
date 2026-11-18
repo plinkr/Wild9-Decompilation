@@ -2,4 +2,4 @@
 
 #include "globals.h"
 
-void ResetCallback(void) { D_800752D8->unkC(); }
+void ResetCallback(void) { D_800752D8->ResetCallback(); }

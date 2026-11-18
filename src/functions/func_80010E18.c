@@ -37,7 +37,8 @@ void func_80010E18(void) {
             }
             var_s0 = 0;
             do {
-                var_s0 += PCwrite(sp24, &D_8007C7A8[var_s0], var_s1 - var_s0);
+                var_s0 +=
+                    PCwrite(sp24, (char*)&D_8007C7A8[var_s0], var_s1 - var_s0);
             } while (var_s0 != var_s1);
             var_fp = (u8*)D_80077B1C;
             asm volatile("" : "+r"(var_fp));
@@ -74,9 +75,9 @@ void func_80010E18(void) {
                                 }
                                 var_s0_2 = 0;
                                 do {
-                                    var_s0_2 +=
-                                        PCwrite(sp24, &D_8007C7A8[var_s0_2],
-                                                var_s1_3 - var_s0_2);
+                                    var_s0_2 += PCwrite(
+                                        sp24, (char*)&D_8007C7A8[var_s0_2],
+                                        var_s1_3 - var_s0_2);
                                 } while (var_s0_2 != var_s1_3);
                             }
                             var_s3 += 1;
@@ -96,8 +97,8 @@ void func_80010E18(void) {
                     }
                     var_s0_3 = 0;
                 loop_28:
-                    var_s0_3 += PCwrite(
-                        sp24, &D_8007C7A8[var_s0_3], var_s1_5 - var_s0_3);
+                    var_s0_3 += PCwrite(sp24, (char*)&D_8007C7A8[var_s0_3],
+                                        var_s1_5 - var_s0_3);
 
                     if (var_s0_3 != var_s1_5) {
                         goto loop_28;

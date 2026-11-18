@@ -2,7 +2,7 @@
 
 #include "functions.h"
 
-void func_8005CC78(s8* arg0, s8 arg1, s32 arg2) {
+void func_8005CC78(void* arg0, s8 arg1, s32 arg2) {
     s32 var_v0;
     s8* var_a0;
 

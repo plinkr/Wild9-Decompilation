@@ -4,7 +4,7 @@
 #include "globals.h"
 
 // Stores `value` in *D_800752E0 and returns the previous value.
-s32 SetIntrMask(u16 value) {
+s32 SetIntrMask(s32 value) {
     s32 old = *D_800752E0;
 
     *D_800752E0 = value;

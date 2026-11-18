@@ -9,14 +9,18 @@ from layout import function_address, function_name_regex
 
 FUNCTION = function_name_regex()
 
+# A declaration may be wrapped by clang-format over several lines; the
+# continuation lines are always indented.
+CONTINUATION = r"(?:\n[ \t]+[^\n;]*)*"
+
 DECLARATION = re.compile(
     rf"""(?mx)
     ^
     (?P<decl>
         (?:
-            [^\n]*\b(?:{FUNCTION})\b[^\n]*;
+            [^\n;]*\b(?:{FUNCTION})\b[^\n;]*{CONTINUATION};
             |
-            [ \t]*extern[^\n]*\bD_([0-9A-Fa-f]{{8}})\b[^\n]*;
+            [ \t]*extern[^\n;]*\bD_([0-9A-Fa-f]{{8}})\b[^\n;]*{CONTINUATION};
         )
     )
     [ \t]*
@@ -32,6 +36,12 @@ def normalize_comment(comment: str | None) -> str:
     if not comment:
         return ""
     return comment.strip()
+
+
+def normalize_declaration(decl: str) -> str:
+    """Ignore the line wrapping clang-format may have applied."""
+    decl = re.sub(r"\s+", " ", decl)
+    return decl.replace("( ", "(").replace(" )", ")")
 
 
 def declaration_key(decl: str) -> tuple[str, int]:
@@ -65,18 +75,20 @@ def sort_declarations(path: Path) -> None:
     if not matches:
         return
 
-    # Make sure the sortable region does not contain unrelated text.
+    # Make sure the sortable region does not contain unrelated text. Blank
+    # lines between declarations are allowed; they are dropped by the sort.
     start = matches[0].start()
     end = matches[-1].end()
-    region = text[start:end]
 
-    covered = "".join(match.group() for match in matches)
-
-    if region != covered:
-        raise SystemExit(
-            f"{path}: declarations are not in one contiguous block; "
-            "refusing to reorder to avoid deleting unrelated comments or code."
-        )
+    for previous, current in zip(matches, matches[1:]):
+        gap = text[previous.end() : current.start()]
+        if gap.strip():
+            line = text.count("\n", 0, previous.end()) + 1
+            raise SystemExit(
+                f"{path}: declarations are not in one contiguous block "
+                f"(unrelated text after line {line}: {gap.strip()!r}); "
+                "refusing to reorder to avoid deleting unrelated comments or code."
+            )
 
     declarations: dict[tuple[str, int], tuple[str, str, str]] = {}
 
@@ -93,7 +105,7 @@ def sort_declarations(path: Path) -> None:
 
         previous_decl, previous_comment, _ = declarations[key]
 
-        if previous_decl != decl:
+        if normalize_declaration(previous_decl) != normalize_declaration(decl):
             prefix, address = key
             symbol = f"{prefix}{address:08X}"
             raise SystemExit(

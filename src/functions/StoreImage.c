@@ -4,8 +4,8 @@
 #include "functions.h"
 #include "globals.h"
 
-void StoreImage(void* arg0, void* arg1) {
-    func_8005A078(D_8006963C, arg0);
-    M2C_FIELD(D_80075470, void (**)(void*, void*, s32, void*), 0x8)(
-        M2C_FIELD(D_80075470, void**, 0x1C), arg0, 8, arg1);
+void StoreImage(RECT* rect, u32* p) {
+    func_8005A078(D_8006963C, rect);
+    D_80075470->addque2(
+        (s32 (*)(u32, u32))D_80075470->drs, (u32)rect, sizeof(RECT), (u32)p);
 }

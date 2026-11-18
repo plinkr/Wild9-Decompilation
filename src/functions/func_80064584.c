@@ -2,7 +2,7 @@
 
 #include "types.h"
 
-void func_80064584(s32* dst, s32* src, u32 count) {
+void func_80064584(u32* dst, u32* src, u32 count, s32 unused) {
     u32 i;
 
     for (i = 0; i < count; i++) {

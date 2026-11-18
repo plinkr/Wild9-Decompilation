@@ -3,4 +3,4 @@
 #include "functions.h"
 #include "globals.h"
 
-s32 func_80067DFC(void) { return *D_80076618; }
+u32 func_80067DFC(void) { return *D_80076618; }

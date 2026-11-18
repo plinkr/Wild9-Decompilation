@@ -3,7 +3,7 @@
 #include "functions.h"
 #include "globals.h"
 
-void func_8005BDE8(s32 arg0) {
+void func_8005BDE8(u32* arg0) {
     *D_80075580 = 0x04000002;
     *D_80075584 = arg0;
     *D_80075588 = 0;

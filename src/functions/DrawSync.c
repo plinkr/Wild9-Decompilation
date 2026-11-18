@@ -4,9 +4,9 @@
 #include "functions.h"
 #include "globals.h"
 
-void DrawSync(s32 arg0) {
-    if (D_8007547A >= 2) {
-        D_80075474(D_800695E0, arg0);
+void DrawSync(s32 mode) {
+    if (D_80075478.level >= 2) {
+        D_80075474(D_800695E0, mode);
     }
-    M2C_FIELD(D_80075470, void (**)(s32), 0x3C)(arg0);
+    D_80075470->sync(mode);
 }

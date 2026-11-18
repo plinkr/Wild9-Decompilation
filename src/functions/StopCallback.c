@@ -2,4 +2,4 @@
 
 #include "globals.h"
 
-void StopCallback(void) { D_800752D8->unk10(); }
+void StopCallback(void) { D_800752D8->StopCallback(); }

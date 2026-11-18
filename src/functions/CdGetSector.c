@@ -2,4 +2,4 @@
 
 #include "functions.h"
 
-s32 CdGetSector(void) { return CD_getsector() == 0; }
+s32 CdGetSector(u8* madr, s32 size) { return CD_getsector(madr, size) == 0; }

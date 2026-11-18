@@ -3,4 +3,4 @@
 #include "types.h"
 #include "functions.h"
 
-s32 CdGetToc(s32* loc) { return CdGetToc2(1, loc); }
+s32 CdGetToc(CdlLOC* loc) { return CdGetToc2(1, loc); }

@@ -3,4 +3,4 @@
 #include "functions.h"
 #include "globals.h"
 
-u8 CdMode(void) { return D_8007600C; }
+s32 CdMode(void) { return D_8007600C; }

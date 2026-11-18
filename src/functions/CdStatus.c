@@ -3,4 +3,4 @@
 #include "functions.h"
 #include "globals.h"
 
-u8 CdStatus(void) { return D_80075FFC; }
+s32 CdStatus(void) { return D_80075FFC; }

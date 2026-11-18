@@ -3,4 +3,4 @@
 #include "functions.h"
 
 // DMA channel 3 is the CD-ROM.
-void CdDataCallback(void* callback) { DMACallback(3, callback); }
+void* CdDataCallback(void* callback) { return DMACallback(3, callback); }

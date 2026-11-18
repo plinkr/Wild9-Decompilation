@@ -11,5 +11,5 @@ void func_8001D490(void) {
     func_8001D344();
     D_8007752C = -1;
     buf = 0;
-    CdControl(9, (s32)&buf, 0);
+    CdControl(9, &buf, 0);
 }

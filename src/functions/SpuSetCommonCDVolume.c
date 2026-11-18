@@ -3,7 +3,7 @@
 #include "functions.h"
 #include "globals.h"
 
-void SpuSetCommonCDVolume(s16 arg0, s16 arg1) {
-    M2C_FIELD(D_80075E68, s16*, 0x1B0) = arg0;
-    M2C_FIELD(D_80075E68, s16*, 0x1B2) = arg1;
+void SpuSetCommonCDVolume(s16 left, s16 right) {
+    D_80075E68->rxx.cd_vol.left = left;
+    D_80075E68->rxx.cd_vol.right = right;
 }

@@ -9,7 +9,8 @@
  * D_8007B2E4 and the two callbacks in D_8007C210/D_8007C214, and clears the
  * progress state.
  */
-void StSetStream(s32 mode, s32 arg1, s32 arg2, void* callback, void* arg4) {
+void StSetStream(
+    s32 mode, s32 arg1, s32 arg2, void (*callback)(), void (*arg4)()) {
     StSetMask(1, arg1, arg2);
     D_80080F20 = 0;
     D_8007C210 = callback;
