@@ -134,4 +134,72 @@ typedef struct D_80077B14_Node {
     u8 pad4C[0x8];                /* 0x4C */
 } D_80077B14_Node;
 
+// 0x14-byte entry of D_8006A308, indexed by obj+0x305 in func_80017580.
+typedef struct D_8006A308_Entry {
+    s32 unk0;
+    s32 unk4;
+    s32 unk8;
+    s32 unkC;
+    void (*unk10)(void*);
+} D_8006A308_Entry;
+
+// Billboard sprite drawn by func_80026B20: a frame of a texture sheet.
+typedef struct func_80026B20_Frame {
+    u8 u0;
+    u8 v0;
+    u16 clut;
+    u8 u1;
+    u8 v1;
+    u16 tpage;
+    u16 x0;
+    u16 y0;
+    u16 x1;
+    u16 y1;
+    s32 flags;
+    u8 pad14[8];
+} func_80026B20_Frame;
+
+typedef struct func_80026B20_Sheet {
+    u8 pad0[0x14];
+    func_80026B20_Frame frames[1];
+} func_80026B20_Sheet;
+
+typedef struct func_80026B20_Obj {
+    u8 pad0[4];
+    s16 unk4;
+    s16 unk6;
+    s32 rgb;
+    u8 flags;
+    u8 frame;
+    u8 padE[2];
+    s32 sxy;
+    u8 pad14[4];
+    func_80026B20_Sheet* sheet;
+} func_80026B20_Obj;
+
+// The POLY_FT4 primitive func_80026B20 fills.
+typedef struct func_80026B20_Prim {
+    u32 tag;
+    u8 r0;
+    u8 g0;
+    u8 b0;
+    u8 code;
+    s32 xy0;
+    u8 u0;
+    u8 v0;
+    u16 clut;
+    s32 xy1;
+    u8 u1;
+    u8 v1;
+    u16 tpage;
+    s32 xy2;
+    u8 u2;
+    u8 v2;
+    u16 pad1;
+    s32 xy3;
+    u8 u3;
+    u8 v3;
+    u16 pad2;
+} func_80026B20_Prim;
+
 #endif

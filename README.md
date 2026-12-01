@@ -436,6 +436,10 @@ include/
       Assembler label declarations.
   gte_macros.inc
       PlayStation Geometry Transformation Engine (GTE) assembly macros.
+  gte.h
+      GTE inline assembly macros for game C code (gte_ldv0, gte_rtps, ...).
+  psyq/
+      Types and declarations of the Sony PsyQ libraries.
 
 config/handwritten_functions.txt
       Functions that were hand-written assembly in the original; kept as INCLUDE_ASM.
