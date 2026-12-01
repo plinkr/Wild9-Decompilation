@@ -555,4 +555,4 @@ make distclean                      # Remove build artifacts and Python virtuale
 
 Project source code, scripts, configuration, and documentation are licensed under the GNU Affero General Public License version 3. See `LICENSE.md`.
 
-The Wild 9 executable, disc data, artwork, audio, and other original game assets are copyrighted by their respective rights holders and are not licensed by this project.
+The Wild 9 executable, disc data, artwork, audio, and other original game assets are copyrighted by their respective rights holders and are not licensed by this project. The Wild 9 (c) 1998 Shiny.
