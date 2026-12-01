@@ -7,15 +7,15 @@
 
 void func_80017BB0(void) {
     s32 i = 0;
-    void** p = D_80081218;
+    Entity** p = D_80081218;
 
     do {
-        void* node = *p;
+        Entity* node = *p;
 
         if (node != NULL) {
             do {
                 func_80017B64(node);
-                node = M2C_FIELD(node, void**, 4);
+                node = node->next;
             } while (node != NULL);
         }
 

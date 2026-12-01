@@ -12,107 +12,19 @@
                      :                                                         \
                      : "$12", "$13", "$14", "$15")
 
-typedef struct {
-    s32 vx;
-    s32 vy;
-    s32 vz;
-    s32 pad;
-} func_8004C8F0_Vector;
-
-typedef struct {
-    s16 vx;
-    s16 vy;
-    s16 vz;
-    s16 pad;
-} func_8004C8F0_SVector;
-
-typedef struct {
-    u8 pad0[4];
-    s32 pos[3]; /* 0x04 */
-    s32 off[3]; /* 0x10 */
-    u8 pad1C[0x64];
-} func_8004C8F0_Point;
-
-typedef struct {
-    s8 head;    /* 0x00 */
-    s8 count;   /* 0x01 */
-    s16 index;  /* 0x02 */
-    s32 pos[3]; /* 0x04 */
-    u8 pad10[0xC];
-    func_8004C8F0_Point pts[32]; /* 0x1C */
-} func_8004C8F0_Obj;
-
-typedef struct {
-    u8 u0;
-    u8 v0;
-    u16 clut;
-    u8 u1;
-    u8 v1;
-    u16 tpage;
-    u8 pad8[0x14];
-} func_8004C8F0_Tex;
-
-typedef struct {
-    u8 pad0[4];
-    s32 count; /* 0x04 */
-    u8 pad8[0xC];
-    func_8004C8F0_Tex tex[1]; /* 0x14 */
-} func_8004C8F0_Map;
-
-typedef struct {
-    u32 tag;
-    u8 r0;
-    u8 g0;
-    u8 b0;
-    u8 code;
-    s16 x0;
-    s16 y0;
-    u8 u0;
-    u8 v0;
-    u16 clut;
-    u8 r1;
-    u8 g1;
-    u8 b1;
-    u8 pad1;
-    s16 x1;
-    s16 y1;
-    u8 u1;
-    u8 v1;
-    u16 tpage;
-    u8 r2;
-    u8 g2;
-    u8 b2;
-    u8 pad2;
-    s16 x2;
-    s16 y2;
-    u8 u2;
-    u8 v2;
-    u16 pad3;
-    u8 r3;
-    u8 g3;
-    u8 b3;
-    u8 pad4;
-    s16 x3;
-    s16 y3;
-    u8 u3;
-    u8 v3;
-    u16 pad5;
-} func_8004C8F0_Prim;
-
 // !FAKE: the object is read through casts of the parameter; a typed local
 // copy of it swaps the two parameter moves of the prologue.
-#define OBJ ((func_8004C8F0_Obj*)arg0)
 
-void func_8004C8F0(void* arg0, s32 bright) {
-    func_8004C8F0_Vector col;
-    func_8004C8F0_Vector next;
-    func_8004C8F0_Vector dcol;
-    func_8004C8F0_Vector pos;
-    func_8004C8F0_SVector v[4];
+void func_8004C8F0(func_8004C8F0_Obj* arg0, s32 bright) {
+    VECTOR col;
+    VECTOR next;
+    VECTOR dcol;
+    VECTOR pos;
+    SVECTOR v[4];
     s32 otz;
-    func_8004C8F0_Map* map;
-    func_8004C8F0_Prim* prim;
-    func_8004C8F0_Tex* tex;
+    func_80026B20_Sheet* map;
+    POLY_GT4* prim;
+    func_80026B20_Frame* tex;
     func_8004C8F0_Point* a;
     func_8004C8F0_Point* b;
     u32* ot;
@@ -122,32 +34,32 @@ void func_8004C8F0(void* arg0, s32 bright) {
     s32 idx;
     s16 k;
 
-    count = OBJ->count;
+    count = arg0->unk1;
     if (count <= 0) {
         return;
     }
-    map = D_8007C8C0[OBJ->index].obj;
+    map = D_8007C8C0[arg0->unk2].obj;
     if (map == NULL) {
         return;
     }
-    prim = func_8001E920(count * sizeof(func_8004C8F0_Prim));
+    prim = func_8001E920(count * sizeof(POLY_GT4));
     if (prim == NULL) {
         return;
     }
     func_8001EBF8(prim);
-    pos.vx = OBJ->pos[0] >> 12;
-    pos.vy = OBJ->pos[1] >> 12;
-    pos.vz = OBJ->pos[2] >> 12;
+    pos.vx = arg0->unk4[0] >> 12;
+    pos.vy = arg0->unk4[1] >> 12;
+    pos.vz = arg0->unk4[2] >> 12;
     gte_SetRotMatrix(D_80077BA4);
     func_80024240(&pos, &pos);
-    pos.vx += ((s32*)D_80077BA4)[5];
-    pos.vy += ((s32*)D_80077BA4)[6];
-    pos.vz += ((s32*)D_80077BA4)[7];
+    pos.vx += D_80077BA4->t[0];
+    pos.vy += D_80077BA4->t[1];
+    pos.vz += D_80077BA4->t[2];
     gte_SetTransVector(&pos);
     col.vx = bright;
     col.vy = bright;
     col.vz = bright;
-    if (D_8007B638[0] != 0) {
+    if (D_8007B350.unk2E8 != 0) {
         dcol.vx = -bright / 64;
     } else {
         dcol.vx = 0;
@@ -156,15 +68,15 @@ void func_8004C8F0(void* arg0, s32 bright) {
     dcol.vz = -col.vz / 32;
     i = 0;
     k = 0;
-    for (n = OBJ->count - 1; n > 0; n--) {
-        tex = &map->tex[k];
+    for (n = arg0->unk1 - 1; n > 0; n--) {
+        tex = &map->frames[k];
         k++;
-        if (k >= map->count) {
+        if (k >= map->unk4) {
             k = 0;
         }
-        idx = OBJ->head + n;
-        a = &OBJ->pts[idx & 0x1F];
-        b = &OBJ->pts[(idx + 1) & 0x1F];
+        idx = arg0->unk0 + n;
+        a = &arg0->unk1C[idx & 0x1F];
+        b = &arg0->unk1C[(idx + 1) & 0x1F];
         if (i >= 16) {
             next.vx = col.vx - (col.vx >> 2);
             next.vy = col.vy - (col.vy >> 2);
@@ -183,18 +95,18 @@ void func_8004C8F0(void* arg0, s32 bright) {
             next.vy = col.vy + dcol.vy;
             next.vz = col.vz + dcol.vz;
         }
-        v[0].vx = (a->pos[0] - OBJ->pos[0] + a->off[0]) >> 12;
-        v[0].vy = (a->pos[1] - OBJ->pos[1] + a->off[1]) >> 12;
-        v[0].vz = (a->pos[2] - OBJ->pos[2] + a->off[2]) >> 12;
-        v[1].vx = (b->pos[0] - OBJ->pos[0] + b->off[0]) >> 12;
-        v[1].vy = (b->pos[1] - OBJ->pos[1] + b->off[1]) >> 12;
-        v[1].vz = (b->pos[2] - OBJ->pos[2] + b->off[2]) >> 12;
-        v[2].vx = (a->pos[0] - OBJ->pos[0] - a->off[0]) >> 12;
-        v[2].vy = (a->pos[1] - OBJ->pos[1] - a->off[1]) >> 12;
-        v[2].vz = (a->pos[2] - OBJ->pos[2] - a->off[2]) >> 12;
-        v[3].vx = (b->pos[0] - OBJ->pos[0] - b->off[0]) >> 12;
-        v[3].vy = (b->pos[1] - OBJ->pos[1] - b->off[1]) >> 12;
-        v[3].vz = (b->pos[2] - OBJ->pos[2] - b->off[2]) >> 12;
+        v[0].vx = (a->unk4[0] - arg0->unk4[0] + a->unk10[0]) >> 12;
+        v[0].vy = (a->unk4[1] - arg0->unk4[1] + a->unk10[1]) >> 12;
+        v[0].vz = (a->unk4[2] - arg0->unk4[2] + a->unk10[2]) >> 12;
+        v[1].vx = (b->unk4[0] - arg0->unk4[0] + b->unk10[0]) >> 12;
+        v[1].vy = (b->unk4[1] - arg0->unk4[1] + b->unk10[1]) >> 12;
+        v[1].vz = (b->unk4[2] - arg0->unk4[2] + b->unk10[2]) >> 12;
+        v[2].vx = (a->unk4[0] - arg0->unk4[0] - a->unk10[0]) >> 12;
+        v[2].vy = (a->unk4[1] - arg0->unk4[1] - a->unk10[1]) >> 12;
+        v[2].vz = (a->unk4[2] - arg0->unk4[2] - a->unk10[2]) >> 12;
+        v[3].vx = (b->unk4[0] - arg0->unk4[0] - b->unk10[0]) >> 12;
+        v[3].vy = (b->unk4[1] - arg0->unk4[1] - b->unk10[1]) >> 12;
+        v[3].vz = (b->unk4[2] - arg0->unk4[2] - b->unk10[2]) >> 12;
         gte_ldv3(&v[0], &v[1], &v[2]);
         func_8004C8F0_gte_rtpt();
         prim->code = 0x3E;
@@ -228,5 +140,3 @@ void func_8004C8F0(void* arg0, s32 bright) {
         col.vz = next.vz;
     }
 }
-
-#undef OBJ

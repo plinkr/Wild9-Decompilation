@@ -4,11 +4,11 @@
 #include "functions.h"
 #include "decomp.h"
 
-void func_800171E8(void* arg0) {
+void func_800171E8(EntityData* data) {
     register s32 delta asm("v0");
     register s32 angle asm("a1");
 
-    angle = M2C_FIELD(arg0, s16*, 0x302);
+    angle = data->unk2CC.unk36;
 
     if (angle >= 0x801) {
         delta = angle - 0x1000;
@@ -16,5 +16,5 @@ void func_800171E8(void* arg0) {
         delta = angle;
     }
 
-    func_8001719C(arg0, delta << 8, 0x100000);
+    func_8001719C(data, delta << 8, 0x100000);
 }

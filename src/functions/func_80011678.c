@@ -6,83 +6,49 @@
 #include "globals.h"
 
 void func_80011678(void) {
+    EntityData* data;
+    func_80019718_Anim* anim;
+    func_80019718_Frame* frame;
+    func_80019718_Key* key;
     s32 index;
-    u8* input;
-    u8* output;
-    u8* object;
-    s32 continueFlag;
-    s32 current;
-    u8* root;
-    u8* node;
-    u8* nodeA;
-    u8* nodeB;
-    u8* nodeT;
-    u8* delta;
-    u8* outputBase;
-    u8* inputBase;
-    s32 outputIndex;
+    s32 i;
+    s32 ok;
 
-    root = (u8*)D_80077938;
-    if (root != 0) {
-        object = *(u8**)(root + 0x10);
-        nodeA = *(u8**)(object + 0x2D0);
-        if (nodeA != 0) {
-            index = *(s16*)(object + 0x2DA);
-            input = *(u8**)(nodeA + 4) + (index << 5);
-            output = *(u8**)(nodeA + 0xC) + index * 0x18;
+    if (D_80077938 != NULL) {
+        data = D_80077938->data;
+        anim = data->unk2CC.unk4;
+        if (anim != NULL) {
+            index = data->unk2CC.unkE;
+            frame = &anim->unk4[index];
+            key = &anim->unkC[index];
+            while ((frame->unkF & 1) && index != 0) {
+                index--;
+                frame--;
+                key--;
+            }
 
-            if (*(u8*)(input + 0xF) & 1) {
-            loop_back:
-                if (index != 0) {
-                    index -= 1;
-                    input -= 0x20;
-                    output -= 0x18;
-                    if (*(u8*)(input + 0xF) & 1) {
-                        goto loop_back;
-                    }
+            func_80011170(key, frame);
+
+            ok = 1;
+            for (i = index; i < data->unk2CC.unk4->unk0; i++, frame++, key++) {
+                if (func_80010B00(key, frame) == 0) {
+                    ok = 0;
+                }
+                key->unk2 += D_8006C394[1];
+                key->unk4 += D_8006C394[2];
+                key->unkE += D_8006C3A0[0];
+                key->unk10 += D_8006C3A0[1];
+                if (ok == 0) {
+                    break;
                 }
             }
 
-            func_80011170((s32)output, input);
-
-            nodeB = *(u8**)(object + 0x2D0);
-            continueFlag = 1;
-            current = index;
-            if (current < *(u16*)nodeB) {
-                delta = (u8*)D_8006C394;
-                do {
-                    if (func_80010B00((s32)output, input) == 0) {
-                        continueFlag = 0;
-                    }
-
-                    *(u16*)(output + 2) += *(u16*)(delta + 4);
-                    *(u16*)(output + 4) += *(u16*)(delta + 8);
-                    *(u16*)(output + 0xE) += *(u16*)&D_8006C3A0[0];
-                    *(u16*)(output + 0x10) += *(u16*)&D_8006C3A0[1];
-
-                    if (continueFlag == 0) {
-                        break;
-                    }
-
-                    current += 1;
-                    input += 0x20;
-                    node = *(u8**)(object + 0x2D0);
-                    output += 0x18;
-                } while (current < *(u16*)node);
+            if (frame->unk4 != 0) {
+                func_800111FC(key + 1, frame + 1);
             }
 
-            if (*(u16*)(input + 4) != 0) {
-                func_800111FC((s32)(output + 0x18), input + 0x20);
-            }
-
-            nodeT = *(u8**)(object + 0x2D0);
-            outputBase = *(u8**)(nodeT + 0xC);
-            inputBase = *(u8**)(nodeT + 4);
-            outputIndex = index << 1;
-            outputIndex += index;
-            outputIndex <<= 3;
-            func_800111FC(
-                (s32)(outputBase + outputIndex), inputBase + (index << 5));
+            func_800111FC(&data->unk2CC.unk4->unkC[index],
+                          &data->unk2CC.unk4->unk4[index]);
 
             D_8006C394[0] = 0;
             D_8006C394[1] = 0;

@@ -2,7 +2,7 @@
 
 #include "functions.h"
 
-s32 func_80032AC8(void* arg0) {
-    func_80018E14(M2C_FIELD(M2C_FIELD(arg0, void**, 0x44), s32*, 0x10));
+s32 func_80032AC8(ScriptCtx* ctx) {
+    func_80018E14(ctx->unk44->data);
     return 1;
 }

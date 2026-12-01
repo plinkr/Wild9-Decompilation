@@ -2,6 +2,7 @@
 
 #include "functions.h"
 
-s32 func_80017EE0(u32 arg0, s32 arg1, s32 arg2, s32* arg3) {
+s32 func_80017EE0(
+    func_80019718_State* arg0, func_80019718_Anim* arg1, s32 arg2, s32* arg3) {
     return func_80017D50(arg0, arg1, arg2, arg3);
 }

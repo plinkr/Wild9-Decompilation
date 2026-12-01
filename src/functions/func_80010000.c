@@ -6,40 +6,39 @@
 #include "globals.h"
 
 void func_80010000(void) {
-    u8* base;
+    D_8007B350_Type* base;
     s32 temp_v0;
     s32 temp_v1;
 
-    base = (u8*)D_8007B350;
+    base = &D_8007B350;
 
-    if (M2C_FIELD(base, s32*, 0xF0) != 0) {
+    if (base->unkF0 != 0) {
         temp_v1 = D_8007C78C[0];
-        M2C_FIELD(base, s32*, 0x3C) = 0x3C;
+        base->unk0[15] = 0x3C;
 
         if (temp_v1 != 0) {
-            M2C_FIELD(base, s32*, 0x40) = 0x384;
+            base->unk0[16] = 0x384;
             return;
         }
 
-        temp_v0 = M2C_FIELD(base, s32*, 0x40) - 1;
-        M2C_FIELD(base, s32*, 0x40) = temp_v0;
+        temp_v0 = base->unk0[16] - 1;
+        base->unk0[16] = temp_v0;
         if (temp_v0 <= 0) {
-            M2C_FIELD(base, s32*, 0x110) = 1;
+            base->unk110 = 1;
             D_8007754C = 2;
         }
     } else {
-        M2C_FIELD(base, s32*, 0x40) = 0x384;
+        base->unk0[16] = 0x384;
 
         if ((D_8007C78C[0] & 0x30000000) ||
-            (((D_8007C78C[0] & 0x3000) == 0x3000) &&
-             (M2C_FIELD(base, s32*, 0x3C) < 0x3C))) {
-            if (M2C_FIELD(base, s32*, 0x3C) > 0) {
-                M2C_FIELD(base, s32*, 0x3C) = M2C_FIELD(base, s32*, 0x3C) - 1;
+            (((D_8007C78C[0] & 0x3000) == 0x3000) && (base->unk0[15] < 0x3C))) {
+            if (base->unk0[15] > 0) {
+                base->unk0[15] = base->unk0[15] - 1;
                 return;
             }
             return;
         }
 
-        D_8007B38C[0] = 0x3C;
+        D_8007B350.unk0[15] = 0x3C;
     }
 }

@@ -3,8 +3,7 @@
 #include "types.h"
 #include "functions.h"
 
-s32 func_8003ABC8(void* arg0) {
-    func_80053E6C(M2C_FIELD(arg0, s32*, 0x18), &M2C_FIELD(arg0, s32*, 0x18),
-                  &M2C_FIELD(arg0, s32*, 0x1C));
+s32 func_8003ABC8(ScriptCtx* ctx) {
+    func_80053E6C(ctx->unk8[4], &ctx->unk8[4], &ctx->unk8[5]);
     return 1;
 }

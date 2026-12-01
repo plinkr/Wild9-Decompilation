@@ -6,27 +6,26 @@
 
 void func_8001608C(void) {
     s32 i = 0;
-    void** p = D_80081218;
+    Entity** p = D_80081218;
 
     for (; i < 15; i++, p++) {
-        void* node = *p;
+        Entity* node = *p;
 
         if (node == NULL) {
             continue;
         }
 
         do {
-            u8* obj = M2C_FIELD(node, void**, 0x10);
+            EntityData* data = node->data;
 
-            if ((M2C_FIELD(obj, u16*, 4) & 0x211) == 0) {
-                void* fn = M2C_FIELD(obj, void**, 0x400);
+            if ((data->unk4 & 0x211) == 0) {
+                void (*fn)(Entity*) = data->unk400;
 
                 if (fn != NULL) {
-                    ((void (*)(void*))fn)(node);
+                    fn(node);
                 }
             }
-
-            node = M2C_FIELD(node, void**, 4);
+            node = node->next;
         } while (node != NULL);
     }
 }

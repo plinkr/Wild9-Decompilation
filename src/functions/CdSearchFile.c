@@ -6,12 +6,13 @@
 #include "types.h"
 #include "functions.h"
 #include "globals.h"
+
 CdlFILE* CdSearchFile(CdlFILE* fp, char* name) {
-    s8 buf[32];
+    char buf[32];
     s32 dir;
     s32 i;
-    s8* namePtr;
-    s8* bufPtr;
+    char* namePtr;
+    char* bufPtr;
 
     if (D_80076308 != D_80076004) {
         if (func_800628E0() == 0) {
@@ -19,12 +20,12 @@ CdlFILE* CdSearchFile(CdlFILE* fp, char* name) {
         }
         D_80076308 = D_80076004;
     }
-    if (((s8*)name)[0] != '\\') {
+    if (name[0] != '\\') {
         return 0;
     }
     buf[0] = 0;
     dir = 1;
-    namePtr = (s8*)name;
+    namePtr = name;
     for (i = 0; i < 8; i++) {
         bufPtr = buf;
         while (*namePtr != '\\') {
@@ -38,7 +39,7 @@ CdlFILE* CdSearchFile(CdlFILE* fp, char* name) {
         }
         namePtr++;
         *bufPtr = 0;
-        dir = func_80062BA4(dir, (char*)buf);
+        dir = func_80062BA4(dir, buf);
         if (dir == -1) {
             buf[0] = 0;
             break;
@@ -68,10 +69,10 @@ out:
         printf(D_80069B08, buf);
     }
     for (i = 0; i < 64; i++) {
-        if ((s8)D_800786E0[i].name[0] == 0) {
+        if (D_800786E0[i].name[0] == 0) {
             break;
         }
-        if (func_800628C0(D_800786E0[i].name, (char*)buf)) {
+        if (func_800628C0(D_800786E0[i].name, buf)) {
             if (D_80075FF8 > 1) {
                 printf(D_80069B28, buf);
             }

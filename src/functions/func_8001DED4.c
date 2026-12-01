@@ -2,26 +2,25 @@
 
 #include "functions.h"
 
-void func_8001DED4(void* arg0) {
-    s32 temp_v1;
-    s32 temp_v1_2;
+void func_8001DED4(D_8007C788_Pad* pad) {
+    s32 buttons = pad->unk0;
 
-    temp_v1 = M2C_FIELD(arg0, s32*, 0);
-    if (temp_v1 & 4) {
-        M2C_FIELD(arg0, s16*, 0xC) = -0x80;
-    } else if (temp_v1 & 8) {
-        M2C_FIELD(arg0, s16*, 0xC) = 0x80;
+    if (buttons & 4) {
+        pad->unkC = -0x80;
+    } else if (buttons & 8) {
+        pad->unkC = 0x80;
     } else {
-        M2C_FIELD(arg0, s16*, 0xC) = 0;
+        pad->unkC = 0;
     }
-    temp_v1_2 = M2C_FIELD(arg0, s32*, 0);
-    if (temp_v1_2 & 1) {
-        M2C_FIELD(arg0, s16*, 0xE) = -0x80;
-    } else if (temp_v1_2 & 2) {
-        M2C_FIELD(arg0, s16*, 0xE) = 0x80;
+    buttons = pad->unk0;
+
+    if (buttons & 1) {
+        pad->unkE = -0x80;
+    } else if (buttons & 2) {
+        pad->unkE = 0x80;
     } else {
-        M2C_FIELD(arg0, s16*, 0xE) = 0;
+        pad->unkE = 0;
     }
-    M2C_FIELD(arg0, s16*, 8) = 0;
-    M2C_FIELD(arg0, s16*, 0xA) = 0;
+    pad->unk8 = 0;
+    pad->unkA = 0;
 }

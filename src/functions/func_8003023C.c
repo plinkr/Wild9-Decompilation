@@ -2,8 +2,8 @@
 
 #include "functions.h"
 
-void func_8003023C(void* arg0) {
-    if (M2C_FIELD(arg0, u16*, 0x12) == 1) {
-        func_800306DC(M2C_FIELD(arg0, void**, 0x50), 0, arg0 + 0x14, 0);
+void func_8003023C(D_80077B14_Node* node) {
+    if (node->unk12 == 1) {
+        func_800306DC(node->unk50.ptr, 0, &node->unk14, 0);
     }
 }

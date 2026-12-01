@@ -4,73 +4,6 @@
 #include "globals.h"
 #include "gte.h"
 
-typedef struct {
-    u8 type;   /* 0x0 */
-    u8 pad[3]; /* 0x1 */
-    s32 x;     /* 0x4 */
-    s32 y;     /* 0x8 */
-    s32 z;     /* 0xC */
-} func_80043764_Spot;
-
-typedef struct {
-    u8 pad0[4];
-    u16 flags; /* 0x004 */
-    u8 pad6[0x16];
-    u8 unk1C; /* 0x01C */
-    u8 pad1D[7];
-    s32 unk24; /* 0x024 */
-    u8 pad28[0x138];
-    s32 unk160; /* 0x160 */
-    u8 pad164[0x2C];
-    s32 unk190; /* 0x190 */
-    u8 pad194[0xB4];
-    s16 unk248; /* 0x248 */
-    u16 unk24A; /* 0x24A */
-    u16 unk24C; /* 0x24C */
-    u8 pad24E[2];
-    u16 unk250; /* 0x250 */
-    u8 pad252[0xC];
-    s16 unk25E; /* 0x25E */
-    u8 pad260[0xC];
-    s16 unk26C; /* 0x26C */
-    u8 pad26E[0xC];
-    u16 unk27A; /* 0x27A */
-    u16 unk27C; /* 0x27C */
-    u16 unk27E; /* 0x27E */
-    u8 pad280[0x6C];
-    s32 unk2EC; /* 0x2EC */
-    s32 unk2F0; /* 0x2F0 */
-    s32 unk2F4; /* 0x2F4 */
-    u8 pad2F8[0x19];
-    s8 spotCount; /* 0x311 */
-    u8 pad312[0x22];
-    func_80043764_Spot spots[1]; /* 0x334 */
-} func_80043764_Obj;
-
-typedef struct {
-    u8 pad0[0xC];
-    u8 r;  /* 0x0C */
-    u8 g;  /* 0x0D */
-    u8 b;  /* 0x0E */
-    s8 dr; /* 0x0F */
-    s8 dg; /* 0x10 */
-    s8 db; /* 0x11 */
-    u8 pad12[2];
-    s32 x; /* 0x14 */
-    s32 y; /* 0x18 */
-    s32 z; /* 0x1C */
-    u8 pad20[8];
-    s32 unk28; /* 0x28 */
-    u8 pad2C[4];
-    s32 unk30; /* 0x30 */
-    u8 pad34[4];
-    s16 unk38; /* 0x38 */
-    u8 pad3A[0xA];
-    s32 unk44;                 /* 0x44 */
-    D_800278E0_Sprite* sprite; /* 0x48 */
-} func_80043764_Part;
-
-#define LEVEL_FIELD(type, offset) M2C_FIELD(D_80077A44, type*, offset)
 // !FAKE: plain braces, a do { } while (0) changes the generated code.
 #define SET_ANIM(obj, n)                                                       \
     {                                                                          \
@@ -82,18 +15,18 @@ typedef struct {
     }
 #define COS(i) (D_8006FE08[i] >> 16)
 
-void func_80043764(void* arg0) {
+void func_80043764(ScriptCtx* ctx) {
     s16 sv[4];
     s32 out[4];
     s32 pos[4];
     s32 vel[4];
-    void* obj;
-    func_80043764_Obj* data;
+    Entity* obj;
+    EntityData* data;
     s32 angle;
     s32 anim;
     s32 speed;
     s32 i;
-    func_80043764_Part* part;
+    D_80077B14_Node* part;
     func_80043764_Spot* spot;
     s32 dz;
     s32 adx;
@@ -103,9 +36,9 @@ void func_80043764(void* arg0) {
     s32 half;
     s32 quarter;
 
-    obj = M2C_FIELD(arg0, void**, 0x44);
+    obj = ctx->unk44;
     anim = 0;
-    data = M2C_FIELD(obj, func_80043764_Obj**, 0x10);
+    data = obj->data;
     angle = D_800777A4 & 0xFFF;
     if (data->unk160 == 0) {
         if (D_80077A18 > 0) {
@@ -113,12 +46,11 @@ void func_80043764(void* arg0) {
             func_8003F3C0(obj, D_80077A18);
         }
         if (D_800779B8 > 0) {
-            func_800539C0(
-                D_8007BF50, (D_800779B8 * 999) / LEVEL_FIELD(s32, 0x48));
+            func_800539C0(D_8007BF50, (D_800779B8 * 999) / D_80077A44->unk48);
             if (D_80077A44 == &D_8006FA94) {
-                spot = data->spots;
-                for (i = 0; i < data->spotCount; i++, spot++) {
-                    if (spot->type == 0x18 || spot->type == 0x19) {
+                spot = data->unk334;
+                for (i = 0; i < data->unk311; i++, spot++) {
+                    if (spot->unk0 == 0x18 || spot->unk0 == 0x19) {
                         s32 sound;
 
                         switch (func_8001F7B4() & 3) {
@@ -142,20 +74,20 @@ void func_80043764(void* arg0) {
                         part = func_80027AD8(0);
                         if (part != NULL) {
                             func_800278E0(part->sprite, 0x35);
-                            part->r = 0x40;
-                            part->g = 0x40;
-                            part->b = 0x40;
+                            part->unkC.c.r = 0x40;
+                            part->unkC.c.g = 0x40;
+                            part->unkC.c.b = 0x40;
                             part->unk38 = 0x400;
                             part->unk28 = -D_80077824 * 0x400;
                             part->sprite->unk4 = 0xB3;
-                            part->x = spot->x;
-                            part->y = spot->y - 0xA000;
-                            part->z = spot->z;
+                            part->unk14 = spot->unk4;
+                            part->unk18 = spot->unk8 - 0xA000;
+                            part->unk1C = spot->unkC;
                         }
                     }
                 }
             }
-            if (D_800779B8 <= LEVEL_FIELD(s32, 0x48) - 2) {
+            if (D_800779B8 <= D_80077A44->unk48 - 2) {
                 if (D_80077AEC == 0) {
                     if (D_80077870 == 0) {
                         pos[0] = 0;
@@ -170,18 +102,18 @@ void func_80043764(void* arg0) {
                 }
                 D_80077AEC--;
             }
-            if (D_80077A44->unk40 == 0 &&
-                D_800779B8 <= LEVEL_FIELD(s32, 0x48) - 1 && !(D_80077838 & 1)) {
-                pos[0] = M2C_FIELD(obj, s32*, 0x2C);
-                pos[1] = M2C_FIELD(obj, s32*, 0x30);
-                pos[2] = M2C_FIELD(obj, s32*, 0x34);
+            if (D_80077A44->unk40 == 0 && D_800779B8 <= D_80077A44->unk48 - 1 &&
+                !(D_80077838 & 1)) {
+                pos[0] = obj->unk18.t[0];
+                pos[1] = obj->unk18.t[1];
+                pos[2] = obj->unk18.t[2];
                 vel[0] = func_8001F820(-0x10, 0x10) << 12;
                 vel[1] = func_8001F820(-0x10, 0x10) << 12;
                 vel[2] = -0x10000;
                 part = func_80027B64(7, pos, vel, 0);
                 if (part != NULL) {
-                    half = LEVEL_FIELD(s32, 0x48) >> 1;
-                    quarter = LEVEL_FIELD(s32, 0x48) >> 2;
+                    half = D_80077A44->unk48 >> 1;
+                    quarter = D_80077A44->unk48 >> 2;
                     if (D_800779B8 <= half - quarter) {
                         color = 0x70;
                     } else if (D_800779B8 <= half) {
@@ -191,35 +123,35 @@ void func_80043764(void* arg0) {
                     } else {
                         color = 0x30;
                     }
-                    part->dr = -3;
-                    part->dg = -3;
-                    part->db = -3;
-                    part->r = color;
-                    part->g = color;
-                    part->b = color;
+                    part->unkC.c.unk3 = -3;
+                    part->unk10 = -3;
+                    part->unk11 = -3;
+                    part->unkC.c.r = color;
+                    part->unkC.c.g = color;
+                    part->unkC.c.b = color;
                     part->unk44 = -5;
                     part->sprite->unk4 = func_8001F820(0x64, 0x96);
                 }
             }
-            if (D_800779B8 <= LEVEL_FIELD(s32, 0x48) - 3 && !(D_80077838 & 7)) {
-                pos[0] = M2C_FIELD(obj, s32*, 0x2C);
-                pos[1] = M2C_FIELD(obj, s32*, 0x30) + 0xC8000;
+            if (D_800779B8 <= D_80077A44->unk48 - 3 && !(D_80077838 & 7)) {
+                pos[0] = obj->unk18.t[0];
+                pos[1] = obj->unk18.t[1] + 0xC8000;
                 if (D_80077A44->unk40 == 1) {
                     pos[1] -= 0x96000;
                 }
-                pos[2] = M2C_FIELD(obj, s32*, 0x34);
+                pos[2] = obj->unk18.t[2];
                 vel[0] = func_8001F820(-4, 4);
                 vel[1] = func_8001F820(-4, 4);
                 vel[2] = 0;
                 part = func_80027B64(1, pos, vel, 0);
                 if (part != NULL) {
                     color = func_8001F820(0x40, 0x80);
-                    part->r = color;
-                    part->g = color;
-                    part->b = color;
-                    part->dr = -3;
-                    part->dg = -3;
-                    part->db = -3;
+                    part->unkC.c.r = color;
+                    part->unkC.c.g = color;
+                    part->unkC.c.b = color;
+                    part->unkC.c.unk3 = -3;
+                    part->unk10 = -3;
+                    part->unk11 = -3;
                     part->sprite->unk4 = func_8001F820(0x64, 0x96);
                 }
             }
@@ -255,15 +187,15 @@ void func_80043764(void* arg0) {
                     D_80077870 = 0;
                 }
             }
-            sv[0] = (data->unk2EC >> 12) - D_80077C08;
-            sv[2] = (data->unk2F4 >> 12) - D_80077C0C[0];
+            sv[0] = (data->unk2CC.unk20 >> 12) - D_80077C08;
+            sv[2] = (data->unk2CC.unk28 >> 12) - D_80077C0C[0];
             dz = sv[2];
             if (dz >= 0x47D1 || (adx = sv[0] >= 0 ? sv[0] : -sv[0]) >= 0x2711 ||
                 D_80077BBC > 0x80) {
                 // D_80077808 is a u16, but the original loads it with lw.
                 D_800777A4 = *(s32*)&D_80077808;
-                data->flags |= 4;
-                data->unk190 &= ~0x40;
+                data->unk4 |= 4;
+                data->unk190.unk0 &= ~0x40;
                 D_80077BBC = 0;
                 D_80077A8C = 0;
                 D_80077870 = 0;
@@ -278,12 +210,12 @@ void func_80043764(void* arg0) {
                 if (D_80077A38 >= 3 || D_80077B90 >= 3) {
                     speed += 3;
                 }
-            } else if (adx > dz + LEVEL_FIELD(s32, 0x84)) {
+            } else if (adx > dz + D_80077A44->unk84) {
                 D_80077BBC++;
                 // D_80077808 is a u16, but the original loads it with lw.
                 D_800777A4 = *(s32*)&D_80077808;
-                data->flags |= 4;
-                data->unk190 &= ~0x40;
+                data->unk4 |= 4;
+                data->unk190.unk0 &= ~0x40;
                 D_80077A8C = 0;
                 D_80077870 = 0;
                 angle = D_800777A4;
@@ -292,7 +224,7 @@ void func_80043764(void* arg0) {
                     speed = D_800778B8 + 0x78;
                 }
                 sv[2] = 0x1000;
-            } else if (dz < LEVEL_FIELD(s32, 0x44)) {
+            } else if (dz < D_80077A44->unk44) {
                 speed = D_800778B8;
                 if (adx >= 0x5DD) {
                     D_80077A8C = 0;
@@ -300,8 +232,8 @@ void func_80043764(void* arg0) {
                 } else {
                     D_80077BBC = 0;
                     D_80077A8C++;
-                    data->flags &= ~4;
-                    data->unk190 |= 0x40;
+                    data->unk4 &= ~4;
+                    data->unk190.unk0 |= 0x40;
                     if (data->unk248 == 0 && D_80077A08 != 0 &&
                         D_80077B70 == 0) {
                         D_80077A08 = 0;
@@ -343,11 +275,11 @@ void func_80043764(void* arg0) {
                 }
             } else {
                 if (dz > 0x4000) {
-                    data->flags |= 4;
-                    data->unk190 &= ~0x40;
+                    data->unk4 |= 4;
+                    data->unk190.unk0 &= ~0x40;
                 } else {
-                    data->flags &= ~4;
-                    data->unk190 |= 0x40;
+                    data->unk4 &= ~4;
+                    data->unk190.unk0 |= 0x40;
                 }
                 D_80077BBC = 0;
                 D_80077A8C++;
@@ -359,10 +291,10 @@ void func_80043764(void* arg0) {
                     speed = D_800778B8 - 0x14;
                 }
             }
-            if (D_8007B374[0] == 0) {
-                D_800778B8 = LEVEL_FIELD(s32, 0x30);
+            if (D_8007B350.unk0[9] == 0) {
+                D_800778B8 = D_80077A44->unk30;
             } else {
-                D_800778B8 = LEVEL_FIELD(s32, 0x2C);
+                D_800778B8 = D_80077A44->unk2C;
             }
             if (D_80077A44->unk40 == 0 && sv[2] < 0x1000) {
                 D_800778B8 += (0x1000 - sv[2]) >> 5;
@@ -370,31 +302,31 @@ void func_80043764(void* arg0) {
             if (sv[0] < 0) {
                 sv[0] = -sv[0];
             }
-            data->unk27A = D_800777B0;
+            data->unk278[1] = D_800777B0;
             if (sv[0] > 0x1F4 && sv[2] < 0x1000) {
-                data->unk27A =
+                data->unk278[1] =
                     D_800777B0 +
                     ((((sv[0] - 0x1F4) >> 7) * (0x1000 - sv[0])) >> 12);
             }
-            data->unk27C = data->unk27A;
-            data->unk27E = data->unk27A;
+            data->unk278[2] = data->unk278[1];
+            data->unk278[3] = data->unk278[1];
             if (D_80077788 == 0) {
                 D_800777C0 = speed;
             } else {
                 if (D_80077788 == 0x50) {
                     SET_ANIM(data, 0xE);
-                    pos[0] = M2C_FIELD(obj, s32*, 0x2C);
-                    pos[1] = M2C_FIELD(obj, s32*, 0x30);
-                    pos[2] = M2C_FIELD(obj, s32*, 0x34);
+                    pos[0] = obj->unk18.t[0];
+                    pos[1] = obj->unk18.t[1];
+                    pos[2] = obj->unk18.t[2];
                     for (i = 0; i < 0xC; i++) {
                         vel[0] = func_8001F820(-0x32, 0x32) << 12;
                         vel[1] = func_8001F820(-0x40, 0) << 12;
                         vel[2] = func_8001F820(-0x32, 0x32) << 12;
                         part = func_80027B64(0x11, pos, vel, 0);
                         if (part != NULL) {
-                            part->g = 0x64;
-                            part->r = 0;
-                            part->b = 0;
+                            part->unkC.c.g = 0x64;
+                            part->unkC.c.r = 0;
+                            part->unkC.c.b = 0;
                             part->unk30 = 0x4000;
                             part->sprite->unk4 = func_8001F820(2, 0x4C);
                         }
@@ -414,9 +346,9 @@ void func_80043764(void* arg0) {
             } else {
                 D_80077898 -= D_80077898 >> 3;
             }
-            if (LEVEL_FIELD(s32, 0x50) != 0) {
+            if (D_80077A44->unk50 != 0) {
                 if (D_80077838 >= 0x1F) {
-                    target = data->unk2F4;
+                    target = data->unk2CC.unk28;
                     if (target < 0x320) {
                         target = (((-target + 0x320) >> 12) * 0x1FFF) >> 12;
                     } else {
@@ -436,12 +368,13 @@ void func_80043764(void* arg0) {
                     D_800778D4 = func_8004F5F4(0x3B, D_800779CC, 0x40, 1);
                 } else {
                     // !FAKE: the pan reuses the loop counter's register (s1).
-                    if ((data->unk2EC < 0 ? -data->unk2EC : data->unk2EC) <=
-                        0x7FFFFF) {
-                        i = (data->unk2EC >> 17) + 0x40;
+                    if ((data->unk2CC.unk20 < 0
+                             ? -data->unk2CC.unk20
+                             : data->unk2CC.unk20) <= 0x7FFFFF) {
+                        i = (data->unk2CC.unk20 >> 17) + 0x40;
                     } else {
                         i = 0x7F;
-                        if (data->unk2EC < 0) {
+                        if (data->unk2CC.unk20 < 0) {
                             i = 0;
                         }
                     }
@@ -450,7 +383,7 @@ void func_80043764(void* arg0) {
             }
             if (D_80077A44->unk40 == 1) {
                 if (D_80077838 >= 0x1F) {
-                    target = data->unk2F4;
+                    target = data->unk2CC.unk28;
                     if (target < 0x320) {
                         target = (((-target + 0x320) >> 12) * 0x1FFF) >> 12;
                     } else {
@@ -470,12 +403,13 @@ void func_80043764(void* arg0) {
                     D_800778D4 = func_8004F5F4(0x6D, D_800779CC, 0x40, 1);
                 } else {
                     // !FAKE: the pan reuses the loop counter's register (s1).
-                    if ((data->unk2EC < 0 ? -data->unk2EC : data->unk2EC) <=
-                        0x7FFFFF) {
-                        i = (data->unk2EC >> 17) + 0x40;
+                    if ((data->unk2CC.unk20 < 0
+                             ? -data->unk2CC.unk20
+                             : data->unk2CC.unk20) <= 0x7FFFFF) {
+                        i = (data->unk2CC.unk20 >> 17) + 0x40;
                     } else {
                         i = 0x7F;
-                        if (data->unk2EC < 0) {
+                        if (data->unk2CC.unk20 < 0) {
                             i = 0;
                         }
                     }
@@ -587,19 +521,16 @@ void func_80043764(void* arg0) {
         }
         if (data->unk1C & 0x80) {
             if (D_80077A44->unk40 == 1) {
-                if ((D_8007B374[0] == 0 && D_800777B8 != 3) ||
-                    (data->unk2F4 >> 12) - D_80077C0C[0] > 0x7D0 ||
+                if ((D_8007B350.unk0[9] == 0 && D_800777B8 != 3) ||
+                    (data->unk2CC.unk28 >> 12) - D_80077C0C[0] > 0x7D0 ||
                     data->unk248 == 0xF || D_800779B8 <= 0) {
                     D_800777B8++;
                     if (D_800777B8 >= 4) {
                         D_800777B8 = 0;
                     }
-                    data->unk248 =
-                        LEVEL_FIELD(u16*, 0x8C)[data->unk248 * 8 + anim];
-                    data->unk24A =
-                        LEVEL_FIELD(u16*, 0x8C)[data->unk248 * 8 + anim];
-                    data->unk24C =
-                        LEVEL_FIELD(u16*, 0x8C)[data->unk248 * 8 + anim];
+                    data->unk248 = D_80077A44->unk8C[data->unk248 * 8 + anim];
+                    data->unk24A = D_80077A44->unk8C[data->unk248 * 8 + anim];
+                    data->unk24C = D_80077A44->unk8C[data->unk248 * 8 + anim];
                     data->unk1C &= 0x7F;
                     data->unk24 = 0;
                 } else {
@@ -612,9 +543,9 @@ void func_80043764(void* arg0) {
                     func_8004F5F4(0x80, D_800779CC, 0x40, 1);
                 }
             } else {
-                data->unk248 = LEVEL_FIELD(u16*, 0x8C)[data->unk248 * 8 + anim];
-                data->unk24A = LEVEL_FIELD(u16*, 0x8C)[data->unk248 * 8 + anim];
-                data->unk24C = LEVEL_FIELD(u16*, 0x8C)[data->unk248 * 8 + anim];
+                data->unk248 = D_80077A44->unk8C[data->unk248 * 8 + anim];
+                data->unk24A = D_80077A44->unk8C[data->unk248 * 8 + anim];
+                data->unk24C = D_80077A44->unk8C[data->unk248 * 8 + anim];
                 data->unk1C &= 0x7F;
                 data->unk24 = 0;
             }
@@ -630,9 +561,9 @@ void func_80043764(void* arg0) {
                 D_80077B70 >>= 1;
             }
         }
-        if (D_800779B8 > 0 && LEVEL_FIELD(s32, 0x50) != 0) {
-            for (i = 0; i < LEVEL_FIELD(s32, 0x50); i++) {
-                func_8003E218(obj, (u8*)D_80077A44 + 0x60 + i * 0xC);
+        if (D_800779B8 > 0 && D_80077A44->unk50 != 0) {
+            for (i = 0; i < D_80077A44->unk50; i++) {
+                func_8003E218(obj, D_80077A44->unk60[i]);
             }
         }
     }
@@ -652,15 +583,15 @@ void func_80043764(void* arg0) {
     gte_rtv0tr();
     gte_stlvl(out);
     data->unk25E = angle - D_80077808 - (s16)(D_80077898 - 0x800);
-    data->unk2EC = out[0] << 12;
-    data->unk2F4 = out[2] << 12;
+    data->unk2CC.unk20 = out[0] << 12;
+    data->unk2CC.unk28 = out[2] << 12;
     if (data->unk160 == 1) {
-        data->unk2F0 = (out[1] << 12) + D_80077998;
+        data->unk2CC.unk24 = (out[1] << 12) + D_80077998;
     } else {
-        data->unk2F0 = (out[1] << 12) - D_80077998;
-        D_8007D3D0[0] = data->unk2EC;
-        D_8007D3D0[1] = data->unk2F0;
-        D_8007D3D0[2] = data->unk2F4;
+        data->unk2CC.unk24 = (out[1] << 12) - D_80077998;
+        D_8007D3D0[0] = data->unk2CC.unk20;
+        D_8007D3D0[1] = data->unk2CC.unk24;
+        D_8007D3D0[2] = data->unk2CC.unk28;
     }
     D_80077994 = 0;
 }

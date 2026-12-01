@@ -2,11 +2,8 @@
 
 #include "functions.h"
 
-void func_8001A5D4(void* arg0, void* arg1) {
-    M2C_FIELD(arg0, s32*, 0x2C) =
-        (s32)(M2C_FIELD(arg1, s32*, 0x2EC) + M2C_FIELD(arg1, s32*, 0x1F8));
-    M2C_FIELD(arg0, s32*, 0x30) =
-        (s32)(M2C_FIELD(arg1, s32*, 0x2F0) + M2C_FIELD(arg1, s32*, 0x218));
-    M2C_FIELD(arg0, s32*, 0x34) =
-        (s32)(M2C_FIELD(arg1, s32*, 0x2F4) + M2C_FIELD(arg1, s32*, 0x238));
+void func_8001A5D4(Entity* ent, EntityData* data) {
+    ent->unk18.t[0] = data->unk2CC.unk20 + data->unk1F8;
+    ent->unk18.t[1] = data->unk2CC.unk24 + data->unk218;
+    ent->unk18.t[2] = data->unk2CC.unk28 + data->unk238;
 }

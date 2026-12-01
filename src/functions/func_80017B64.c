@@ -2,13 +2,13 @@
 
 #include "functions.h"
 
-void func_80017B64(void* arg0) {
-    void* temp_a0;
+void func_80017B64(Entity* ent) {
+    EntityData* data;
 
-    temp_a0 = M2C_FIELD(arg0, void**, 0x10);
-    if (M2C_FIELD(temp_a0, s32*, 0x190) & 0x80) {
-        func_80017580(temp_a0);
+    data = ent->data;
+    if (data->unk190.unk0 & 0x80) {
+        func_80017580(data);
         return;
     }
-    func_800172A4(temp_a0);
+    func_800172A4(data);
 }

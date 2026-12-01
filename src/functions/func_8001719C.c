@@ -2,23 +2,21 @@
 
 #include "functions.h"
 
-void func_8001719C(void* arg0, s32 arg1, s32 arg2) {
-    s32 temp_v0;
-    s32 var_a2;
-    s32 var_v0;
+void func_8001719C(EntityData* data, s32 delta, s32 limit) {
+    s32 value;
+    s32 over;
 
-    var_a2 = arg2;
-    if (M2C_FIELD(arg0, s32*, 0x190) & 0x40000) {
-        temp_v0 = M2C_FIELD(arg0, s32*, 0x1DC) + arg1;
-        M2C_FIELD(arg0, s32*, 0x1DC) = temp_v0;
-        if (arg1 < 0) {
-            var_a2 = -var_a2;
-            var_v0 = temp_v0 < var_a2;
+    if (data->unk190.unk0 & 0x40000) {
+        value = data->unk190.unk4C + delta;
+        data->unk190.unk4C = value;
+        if (delta < 0) {
+            limit = -limit;
+            over = value < limit;
         } else {
-            var_v0 = var_a2 < temp_v0;
+            over = limit < value;
         }
-        if (var_v0 != 0) {
-            M2C_FIELD(arg0, s32*, 0x1DC) = var_a2;
+        if (over) {
+            data->unk190.unk4C = limit;
         }
     }
 }

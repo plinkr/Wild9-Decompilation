@@ -3,37 +3,6 @@
 #include "functions.h"
 #include "globals.h"
 
-typedef struct {
-    u16 unk0;
-    u16 unk2;
-    u32 unk4;
-    u16 unk8;
-    u16 unkA;
-    u16 unkC;
-    u16 unkE;
-    u16 unk10;
-    u16 unk12;
-    u16 unk14;
-    u8 unk16;
-    u8 unk17;
-    u16 unk18;
-    u16 unk1A;
-} func_80050024_Sound;
-
-typedef struct {
-    s32 id;
-    s32 state;
-    s32 unk8;
-    s32 unkC;
-    s32 unk10;
-    s32 volL;
-    s32 volR;
-    s32 unk1C;
-    s32 unk20;
-    s32 flags;
-    s32 unk28;
-} func_80050024_Voice;
-
 #define VOICES ((func_80050024_Voice*)D_80078090)
 
 void func_80050024(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
@@ -64,9 +33,9 @@ void func_80050024(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
         return;
     }
     if (hi & 0x8000) {
-        snd = ((func_80050024_Sound**)D_800776B8)[hi & 0xFFF];
+        snd = D_800776B8[hi & 0xFFF];
     } else {
-        snd = ((func_80050024_Sound**)D_800776B4)[id];
+        snd = D_800776B4[id];
     }
     volL = ((snd->unkE * arg2) >> 14) - (u16)VOICES[arg0].unk1C;
     if (volL < 0) {
@@ -81,9 +50,9 @@ void func_80050024(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
     } else if (arg3 > 0x40) {
         volL = (volL * (0x7F - arg3)) / 64;
     }
-    if (D_8007B360[0] != 0x100) {
-        volL = (volL * D_8007B360[0]) >> 8;
-        volR = (volR * D_8007B360[0]) >> 8;
+    if (D_8007B350.unk0[4] != 0x100) {
+        volL = (volL * D_8007B350.unk0[4]) >> 8;
+        volR = (volR * D_8007B350.unk0[4]) >> 8;
     }
     pitch = 0;
     if (!(VOICES[arg0].flags & 1)) {

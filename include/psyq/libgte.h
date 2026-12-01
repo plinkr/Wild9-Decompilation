@@ -8,6 +8,7 @@
 
 typedef struct {
     s16 m[3][3]; /* 0x00 */
+    s16 pad;     /* 0x12 */
     s32 t[3];    /* 0x14 */
 } MATRIX;
 

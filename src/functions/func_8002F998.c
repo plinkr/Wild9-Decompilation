@@ -1,11 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-#include "types.h"
 #include "functions.h"
 
-void func_8002F998(void* arg0) {
+void func_8002F998(ScriptCtx* ctx) {
     func_80025F44(
-        (u8*)(M2C_FIELD(arg0, s32*, 0x4C) + M2C_FIELD(arg0, s32*, 0x24)),
-        M2C_FIELD(arg0, s32*, 0x18), M2C_FIELD(arg0, s32*, 0x1C),
-        M2C_FIELD(arg0, s32*, 0x20));
+        ctx->unk4C + ctx->unk8[7], ctx->unk8[4], ctx->unk8[5], ctx->unk8[6]);
 }

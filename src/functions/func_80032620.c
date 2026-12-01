@@ -1,12 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-#include "types.h"
 #include "functions.h"
 
-void func_80032620(void* arg0) {
-    void* temp_a1;
+void func_80032620(ScriptCtx* ctx) {
+    Entity* ent;
 
-    temp_a1 = M2C_FIELD(arg0, void**, 0x44);
-    M2C_FIELD(arg0, s32*, 0x1C) = func_80054DF0(
-        M2C_FIELD(arg0, s32*, 0x18), temp_a1, M2C_FIELD(temp_a1, s32*, 0x10));
+    ent = ctx->unk44;
+    ctx->unk8[5] = func_80054DF0(ctx->unk8[4], ent, ent->data);
 }

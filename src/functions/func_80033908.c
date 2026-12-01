@@ -3,15 +3,13 @@
 #include "types.h"
 #include "functions.h"
 
-void func_80033908(void* arg0, s32 arg1) {
-    s32 temp_a1;
+void func_80033908(func_80033908_Obj* arg0, s32 arg1) {
+    s32 value = (arg0->unk8 * arg1) >> 8;
 
-    temp_a1 = (s32)(M2C_FIELD(arg0, s32*, 8) * arg1) >> 8;
-    if ((M2C_FIELD(arg0, s32*, 0) & 0x80) &&
-        (M2C_FIELD(arg0, s8*, 0x45) != 1)) {
-        M2C_FIELD(arg0, s32*, 0x50) = (s32)-temp_a1;
+    if ((arg0->unk0 & 0x80) && (arg0->unk45 != 1)) {
+        arg0->unk50 = -value;
     } else {
-        M2C_FIELD(arg0, s32*, 0x50) = temp_a1;
+        arg0->unk50 = value;
     }
-    M2C_FIELD(arg0, s32*, 0) = (s32)(M2C_FIELD(arg0, s32*, 0) | 0x08000000);
+    arg0->unk0 |= 0x08000000;
 }

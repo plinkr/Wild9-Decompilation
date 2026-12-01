@@ -3,10 +3,10 @@
 #include "functions.h"
 #include "globals.h"
 
-// Twin of func_8003023C that passes the table D_8006E594 instead of the
-// pointer at +0x50.
-void func_800301FC(void* arg0) {
-    if (M2C_FIELD(arg0, u16*, 0x12) == 1) {
-        func_800306DC(D_8006E594, 0, arg0 + 0x14, M2C_FIELD(arg0, s32*, 0x50));
+// Twin of func_8003023C that passes the table D_8006E594 and the angle at
+// unk50 instead of the descriptor at unk50.
+void func_800301FC(D_80077B14_Node* node) {
+    if (node->unk12 == 1) {
+        func_800306DC(D_8006E594, 0, &node->unk14, node->unk50.val);
     }
 }

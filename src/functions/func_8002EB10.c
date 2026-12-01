@@ -2,11 +2,11 @@
 
 #include "functions.h"
 
-void func_8002EB10(void* arg0) {
-    if ((u8)M2C_FIELD(arg0, u8*, 0xC) >= 0xE0U) {
-        M2C_FIELD(arg0, s8*, 0xF) = -0x10;
-        M2C_FIELD(arg0, s8*, 0x10) = -0x10;
-        M2C_FIELD(arg0, s8*, 0x11) = -0x10;
-        M2C_FIELD(arg0, s32*, 0x4C) = 0;
+void func_8002EB10(D_80077B14_Node* node) {
+    if (node->unkC.c.r >= 0xE0) {
+        node->unkC.c.unk3 = -0x10;
+        node->unk10 = -0x10;
+        node->unk11 = -0x10;
+        node->unk4C = NULL;
     }
 }

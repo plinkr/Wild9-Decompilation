@@ -1,12 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-#include "types.h"
 #include "functions.h"
 
 // Command handler (table D_8006E7EC).
-void func_8002E0C4(void* arg0) {
-    void* target = M2C_FIELD(arg0, void**, 0x44);
+void func_8002E0C4(ScriptCtx* ctx) {
+    Entity* target = ctx->unk44;
 
-    func_80022644(
-        &M2C_FIELD(target, s32*, 0x2C), M2C_FIELD(arg0, s32*, 0x18), 1);
+    func_80022644(&target->unk18.t[0], ctx->unk8[4], 1);
 }

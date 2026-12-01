@@ -2,7 +2,6 @@
 
 #include "functions.h"
 
-void func_8002D074(void* arg0) {
-    func_8002CFAC(M2C_FIELD(M2C_FIELD(arg0, void**, 0x44), s32*, 0x10),
-                  M2C_FIELD(arg0, s8*, 0x18));
+void func_8002D074(ScriptCtx* ctx) {
+    func_8002CFAC(ctx->unk44->data, ctx->unk8[4]);
 }

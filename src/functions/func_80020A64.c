@@ -2,9 +2,11 @@
 
 #include "functions.h"
 
-void func_80020A64(s32 arg0, void* arg1) {
-    if (M2C_FIELD(arg1, s32*, 0x9C) == 0) {
-        M2C_FIELD(arg1, s32*, 0x9C) = arg0;
+// Keeps the first ATX2 chunk of an object type and counts them, like
+// func_80020A38 does for the level.
+void func_80020A64(u8* data, D_8007CDD8_Ent* ent) {
+    if (ent->unk9C == NULL) {
+        ent->unk9C = data;
     }
-    M2C_FIELD(arg1, s32*, 0xA0) = (s32)(M2C_FIELD(arg1, s32*, 0xA0) + 1);
+    ent->unkA0++;
 }

@@ -15,7 +15,7 @@
 
 #define FUNC_80026B20_CAM ((MATRIX*)D_80077BA4)
 
-s32 func_80026B20(func_80026B20_Obj* obj, MATRIX* m, func_80026B20_Prim* prim) {
+s32 func_80026B20(D_800278E0_Sprite* obj, MATRIX* m, func_80026B20_Prim* prim) {
     MATRIX tm;
     SVECTOR v;
     VECTOR a;
@@ -26,10 +26,10 @@ s32 func_80026B20(func_80026B20_Obj* obj, MATRIX* m, func_80026B20_Prim* prim) {
     u32* ot;
     u8 t;
 
-    if (obj->sheet == NULL) {
+    if (obj->unk18 == NULL) {
         return 0;
     }
-    frame = &obj->sheet->frames[obj->frame];
+    frame = &obj->unk18->frames[obj->unkD];
     if (prim == NULL) {
         prim = func_8001E920(0x28);
         if (prim == NULL) {
@@ -37,8 +37,8 @@ s32 func_80026B20(func_80026B20_Obj* obj, MATRIX* m, func_80026B20_Prim* prim) {
         }
         func_8001EBF8(prim);
     }
-    if (obj->flags & 4) {
-        if (obj->flags & 0x40) {
+    if (obj->unkC & 4) {
+        if (obj->unkC & 0x40) {
             func_800268E0(m, 4, obj->unk4 << 4, obj->unk6 << 4);
         } else if (obj->unk4 != 0x100) {
             func_800268E0(m, 3, obj->unk4 << 4, 0);
@@ -60,7 +60,7 @@ s32 func_80026B20(func_80026B20_Obj* obj, MATRIX* m, func_80026B20_Prim* prim) {
         gte_ldv0(&q[3]);
         gte_rtps();
         gte_stsxy(&prim->xy3);
-        *(s32*)&prim->r0 = obj->rgb;
+        *(s32*)&prim->r0 = obj->unk8.word;
         otz = 2;
     } else {
         a.vx = m->t[0] >> 15;
@@ -81,7 +81,7 @@ s32 func_80026B20(func_80026B20_Obj* obj, MATRIX* m, func_80026B20_Prim* prim) {
         a.vx += b.vx;
         a.vy += b.vy;
         a.vz += b.vz;
-        if (obj->flags & 8) {
+        if (obj->unkC & 8) {
             v.vx = m->m[0][0];
             v.vy = m->m[1][0];
             v.vz = m->m[2][0];
@@ -113,7 +113,7 @@ s32 func_80026B20(func_80026B20_Obj* obj, MATRIX* m, func_80026B20_Prim* prim) {
             a.vy += FUNC_80026B20_CAM->t[1];
             a.vz += FUNC_80026B20_CAM->t[2];
             gte_SetTransVector(&a);
-            if (obj->flags & 0x40) {
+            if (obj->unkC & 0x40) {
                 func_800268E0(m, 4, obj->unk4 << 4, obj->unk6 << 4);
             } else if (obj->unk4 != 0x100) {
                 func_800268E0(m, 3, obj->unk4 << 4, 0);
@@ -136,10 +136,10 @@ s32 func_80026B20(func_80026B20_Obj* obj, MATRIX* m, func_80026B20_Prim* prim) {
         gte_stsxy(&prim->xy3);
         gte_avsz4();
         gte_stotz(&otz);
-        gte_ldrgb(&obj->rgb);
+        gte_ldrgb(&obj->unk8);
         gte_dpcs();
         FUNC_80026B20_strgb(&prim->r0);
-        gte_stsxy(&obj->sxy);
+        gte_stsxy(&obj->unk10);
     }
     if (otz >= 2 && otz <= D_8008126C) {
         *(u32*)&prim->u0 = *(u32*)&frame->u0;
@@ -148,7 +148,7 @@ s32 func_80026B20(func_80026B20_Obj* obj, MATRIX* m, func_80026B20_Prim* prim) {
         prim->u2 = frame->u0;
         prim->v2 = frame->v1;
         *(u16*)&prim->u3 = *(u16*)&frame->u1;
-        if (obj->flags & 1) {
+        if (obj->unkC & 1) {
             t = prim->u0;
             prim->u0 = prim->u1;
             prim->u1 = t;

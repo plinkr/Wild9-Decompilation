@@ -2,10 +2,10 @@
 
 #include "functions.h"
 
-void func_8004AEE0(void* arg0) {
-    M2C_FIELD(arg0, s32*, 0x48) = 0;
-    M2C_FIELD(arg0, s32*, 0x4C) = 0;
-    M2C_FIELD(arg0, s32*, 0x5C) = 0;
-    M2C_FIELD(arg0, s32*, 0x60) = 0;
-    M2C_FIELD(arg0, s16*, 0x58) = 1;
+void func_8004AEE0(ScriptCtx* ctx) {
+    ctx->pc = 0;
+    ctx->unk4C = 0;
+    ctx->unk5C = 0;
+    ctx->unk60 = 0;
+    ctx->unk58 = 1;
 }

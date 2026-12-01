@@ -7,25 +7,26 @@
 #include "globals.h"
 
 void func_80012A38(void) {
-    s32 var_a2;
-    s32 var_a2_2;
-    s32 var_a2_3;
+    s32 entry0;
+    s32 entry1;
+    s32 entry2;
     u8* buffer;
-    register u32 temp_s0 asm("s0");
-    register u32 temp_s1 asm("s1");
+    u32 stat1;
+    u32 stat0;
+    // !FAKE: without the pin GCC merges renderBuffer with buffer (s3); the
+    // original reloads D_8007C7A8 into $s0 after each branch.
     register u8* renderBuffer asm("s0");
-    register s32 row asm("s4") = 0xA;
-    register s32 y asm("s2");
-    register void* object asm("s5");
-    register u8* data asm("s1");
-    register u8* callBuffer asm("a0");
+    s32 row = 0xA;
+    s32 y;
+    EntityData* data;
+    func_80019718_Frame* frame;
+    u8* callBuffer;
     u8* callFormat;
-    register s32 index asm("v0");
 
-    temp_s1 = func_8001EC9C();
-    temp_s0 = (u32)func_8001ED3C() >> 10;
-    sprintf(buffer = D_8007C7A8, D_80068718, temp_s1 >> 10, temp_s0,
-            func_8001ED54());
+    stat0 = func_8001EC9C();
+    stat1 = (u32)func_8001ED3C() >> 10;
+    sprintf(
+        buffer = D_8007C7A8, D_80068718, stat0 >> 10, stat1, func_8001ED54());
     buffer = D_8007C7A8;
     func_80025F44(buffer, row, row, 2);
     sprintf(buffer, D_80068738, (D_80077B7C * 0x64 + 0x80) >> 9, D_80077B7C);
@@ -51,63 +52,61 @@ void func_80012A38(void) {
     func_80025F44(buffer, row, 0x91, 2);
 
     {
-        register void* temp_v1 asm("v1");
-        if (D_80077938 != 0) {
-            object = *(void**)((u8*)D_80077938 + 0x10);
-            temp_v1 = *(void**)((u8*)object + 0x2D0);
-            if (temp_v1 != 0) {
+        func_80019718_Anim* anim;
+        s32 index;
+        if (D_80077938 != NULL) {
+            data = D_80077938->data;
+            anim = data->unk2CC.unk4;
+            if (anim != NULL) {
                 y = 0xA0;
-                index = *(s16*)((u8*)object + 0x2DA);
-                temp_v1 = (void*)(unsigned long)*(s32*)((u8*)temp_v1 + 4);
-                data = (u8*)temp_v1 + (index << 5);
+                index = data->unk2CC.unkE;
+                frame = &anim->unk4[index];
 
                 callBuffer = buffer;
                 callFormat = D_800774CC;
-                if (data[1] < 0xC) {
-                    var_a2 = D_80069D94[data[1]];
+                if (frame->unk1 < 0xC) {
+                    entry0 = D_80069D94[frame->unk1];
                 } else {
-                    var_a2 = D_80069DC0[0];
+                    entry0 = D_80069DC0[0];
                 }
-                sprintf(callBuffer, callFormat, var_a2);
+                sprintf(callBuffer, callFormat, entry0);
                 renderBuffer = D_8007C7A8;
                 func_80025F44(renderBuffer, row, y, 0);
                 y += 0xA;
 
                 callBuffer = renderBuffer;
                 callFormat = D_800774CC;
-                if (data[2] < 3) {
-                    var_a2_2 = D_80069DC4[data[2]];
+                if (frame->unk2 < 3) {
+                    entry1 = D_80069DC4[frame->unk2];
                 } else {
-                    var_a2_2 = D_80069DD0[0];
+                    entry1 = D_80069DD0[0];
                 }
-                sprintf(callBuffer, callFormat, var_a2_2);
+                sprintf(callBuffer, callFormat, entry1);
                 renderBuffer = D_8007C7A8;
                 func_80025F44(renderBuffer, row, y, 0);
                 y += 0xA;
 
                 callBuffer = renderBuffer;
                 callFormat = D_800774CC;
-                if (data[3] < 3) {
-                    var_a2_3 = D_80069DC4[data[3]];
+                if (frame->unk3 < 3) {
+                    entry2 = D_80069DC4[frame->unk3];
                 } else {
-                    var_a2_3 = D_80069DD0[0];
+                    entry2 = D_80069DD0[0];
                 }
-                sprintf(callBuffer, callFormat, var_a2_3);
+                sprintf(callBuffer, callFormat, entry2);
                 renderBuffer = D_8007C7A8;
                 func_80025F44(renderBuffer, row, y, 0);
                 y += 0xF;
 
                 func_80025F44(D_80068858, row, y, 2);
                 y += 0xA;
-                sprintf(renderBuffer, D_800774D0,
-                        *(u16*)((u8*)*(void**)((u8*)D_8007748C + 4) + 2));
+                sprintf(renderBuffer, D_800774D0, D_8007748C->unk4->unk2);
                 func_80025F44(renderBuffer, row + 0x28, y, 0);
-                sprintf(renderBuffer, D_800774D0, *(s16*)((u8*)object + 0x2DA));
+                sprintf(renderBuffer, D_800774D0, data->unk2CC.unkE);
                 func_80025F44(renderBuffer, row + 0x58, y, 0);
-                sprintf(renderBuffer, D_800774D0, *(s16*)((u8*)object + 0x2DC));
+                sprintf(renderBuffer, D_800774D0, data->unk2CC.unk10);
                 func_80025F44(renderBuffer, row | 0x90, y, 0);
-                sprintf(renderBuffer, D_800774D4,
-                        *(s32*)((u8*)object + 0x2FC) >> 12);
+                sprintf(renderBuffer, D_800774D4, data->unk2CC.unk30 >> 12);
                 func_80025F44(renderBuffer, row + 0xB8, y, 0);
             }
         }

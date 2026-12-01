@@ -4,65 +4,41 @@
 #include "types.h"
 #include "decomp.h"
 
-s32 func_80010C8C(s32 arg0, void* arg1) {
-    register u8* object asm("a2") = (u8*)arg0;
-    register s32 difference asm("v0");
-    register s32 other asm("v1");
-
-    if (M2C_FIELD(arg1, u16*, 4) == 0) {
-        goto success;
+// The game code calls abs(), which its compiler expanded inline (bgez/negu);
+// this build passes -fno-builtin for the Sony library, so name the builtin.
+s32 func_80010C8C(func_80019718_Key* key, func_80019718_Frame* frame) {
+    if (frame->unk4 != 0) {
+        if (__builtin_abs(key[0].unk0 - key[1].unk0) >= 2) {
+            goto fail;
+        }
+        if (__builtin_abs(key[0].unk2 - key[1].unk2) >= 2) {
+            goto fail;
+        }
+        if (__builtin_abs(key[0].unk4 - key[1].unk4) >= 2) {
+            goto fail;
+        }
+        if (__builtin_abs(key[0].unk6 - key[1].unk6) >= 2) {
+            goto fail;
+        }
+        if (__builtin_abs(key[0].unk8 - key[1].unk8) >= 2) {
+            goto fail;
+        }
+        if (__builtin_abs(key[0].unkA - key[1].unkA) >= 2) {
+            goto fail;
+        }
+        if (((key[0].unkE - key[1].unkE) & 0xFFF) >= 2) {
+            goto fail;
+        }
+        if (__builtin_abs(((key[0].unk10 - frame[0].unk8) & 0xFFF) -
+                          ((key[1].unk10 - frame[1].unk8) & 0xFFF)) >= 2) {
+            goto fail;
+        }
+        if (((key[0].unk12 - key[1].unk12) & 0xFFF) >= 2) {
+            goto fail;
+        }
     }
-
-    __asm__ volatile("" : "+r"(object));
-
-#define CHECK_ABS_DIFF(offset1, offset2)                                       \
-    difference = M2C_FIELD(object, s16*, offset1);                             \
-    other = M2C_FIELD(object, s16*, offset2);                                  \
-    difference -= other;                                                       \
-    if (difference < 0)                                                        \
-        difference = -difference;                                              \
-    if (difference >= 2)                                                       \
-        goto failure;
-
-#define CHECK_MASK_DIFF(offset1, offset2)                                      \
-    difference = M2C_FIELD(object, s16*, offset1);                             \
-    other = M2C_FIELD(object, s16*, offset2);                                  \
-    difference -= other;                                                       \
-    difference &= 0xFFF;                                                       \
-    if (difference >= 2)                                                       \
-        goto failure;
-
-    CHECK_ABS_DIFF(0x00, 0x18);
-    CHECK_ABS_DIFF(0x02, 0x1A);
-    CHECK_ABS_DIFF(0x04, 0x1C);
-    CHECK_ABS_DIFF(0x06, 0x1E);
-    CHECK_ABS_DIFF(0x08, 0x20);
-    CHECK_ABS_DIFF(0x0A, 0x22);
-    CHECK_MASK_DIFF(0x0E, 0x26);
-
-    difference = M2C_FIELD(object, s16*, 0x10);
-    other = M2C_FIELD(arg1, s16*, 8);
-    difference -= other;
-
-    other = M2C_FIELD(object, s16*, 0x28);
-    other -= M2C_FIELD(arg1, s16*, 0x28);
-
-    difference &= 0xFFF;
-    other &= 0xFFF;
-    difference -= other;
-    if (difference < 0)
-        difference = -difference;
-    if (difference >= 2)
-        goto failure;
-
-    CHECK_MASK_DIFF(0x12, 0x2A);
-
-#undef CHECK_ABS_DIFF
-#undef CHECK_MASK_DIFF
-
-success:
     return 1;
 
-failure:
+fail:
     return 0;
 }

@@ -6,6 +6,7 @@
 #include "types.h"
 #include "functions.h"
 #include "globals.h"
+
 s32 _spu_t(s32 mode, ...) {
     u32 chcr;
     u32 i;

@@ -2,14 +2,12 @@
 
 #include "functions.h"
 
-s32 func_8001E404(s32 arg0) {
-    s32 var_v1;
-    void* temp_s0;
+s32 func_8001E404(void* ptr) {
+    D_80075F0C_Block* block = (D_80075F0C_Block*)ptr - 1;
+    s32 ret = func_8001E340(block, 1);
 
-    temp_s0 = (void*)(arg0 - 0x14);
-    var_v1 = func_8001E340(temp_s0, 1);
-    if ((var_v1 == 0) && (M2C_FIELD(temp_s0, s32*, 0x10) < 0)) {
-        var_v1 = -6;
+    if ((ret == 0) && (block->unk10 < 0)) {
+        ret = -6;
     }
-    return var_v1;
+    return ret;
 }

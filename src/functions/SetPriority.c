@@ -1,15 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+#include "types.h"
 #include "functions.h"
 
-void SetPriority(void* arg0, s32 arg1, s32 arg2) {
-    s32 var_v1;
-
-    M2C_FIELD(arg0, s8*, 3) = 2;
-    var_v1 = 0xE6000000;
-    if (arg1 != 0) {
-        var_v1 = 0xE6000002;
-    }
-    M2C_FIELD(arg0, s32*, 4) = (s32)(var_v1 | (arg2 != 0));
-    M2C_FIELD(arg0, s32*, 8) = 0;
+// Builds a mask bit setting primitive (GPU command 0xE6): `pbc` sets bit 1
+// (skip pixels whose mask bit is set), `pbw` bit 0 (set it on drawn pixels).
+void SetPriority(DR_PRIO* p, s32 pbc, s32 pbw) {
+    ((P_TAG*)p)->len = 2;
+    p->code[0] = (pbc ? 0xE6000002 : 0xE6000000) | (pbw != 0);
+    p->code[1] = 0;
 }

@@ -4,47 +4,48 @@
 #include "globals.h"
 
 s32 func_80016128(void) {
-    u8* obj;
-    u8* spawn;
-    u8* actor;
-    u8* actorData;
-    u8* player;
-    u8* found;
-    u8* cam;
-    u8* state;
+    Entity* obj;
+    EntityData* objData;
+    D_8007768C_Node* spawn;
+    Entity* actor;
+    EntityData* actorData;
+    EntityData* player;
+    Entity* found;
+    func_80019718_Out* cam;
+    D_800779AC_Data* state;
     s32 flags;
     s32 value;
 
-    if (D_8007B350[0x308 / 4] == 0) {
+    if (D_8007B350.unk308 == 0) {
         if (D_8006A444[0] == 0) {
             D_8006A444[0] = 1;
-            if (D_8007B350[0x104 / 4] != 0) {
-                D_8007B350[0x104 / 4] = 0;
+            if (D_8007B350.unk104 != 0) {
+                D_8007B350.unk104 = 0;
             } else {
-                D_8007B350[0x104 / 4] = 1;
+                D_8007B350.unk104 = 1;
             }
         }
         if (D_8006A468[0] == 0) {
             D_8006A468[0] = 1;
             obj = func_80028F50(D_80077938, 0x25, 1);
             if (obj != NULL) {
-                D_8007B350[0xF4 / 4] += 10;
-                M2C_FIELD(M2C_FIELD(obj, u8**, 0x10), s32*, 0x2F0) +=
-                    0xFFCE0000;
+                D_8007B350.unkF4 += 10;
+                objData = obj->data;
+                objData->unk2CC.unk24 -= 0x320000;
             }
         }
         if (D_8006A48C[0] == 0) {
             D_8006A48C[0] = 1;
             obj = func_80028F50(D_80077938, 0x25, 2);
             if (obj != NULL) {
-                D_8007B350[0xF8 / 4] += 10;
-                M2C_FIELD(M2C_FIELD(obj, u8**, 0x10), s32*, 0x2F0) +=
-                    0xFFCE0000;
+                D_8007B350.unkF8 += 10;
+                objData = obj->data;
+                objData->unk2CC.unk24 -= 0x320000;
             }
         }
         if (D_8006A4B0[0] == 0 && D_800777E0 != 0) {
             D_8006A4B0[0] = 1;
-            M2C_FIELD(D_800777E0, u16*, 0x1C2) += 999;
+            D_800777E0->unk190.unk32 += 999;
         }
         if (D_8006A4D4[0] == 0) {
             D_8006A4D4[0] = 1;
@@ -52,45 +53,35 @@ s32 func_80016128(void) {
         }
         if (D_8006A4F8[0] == 0) {
             D_8006A4F8[0] = 1;
-            if (D_800777E0 != 0) {
+            if (D_800777E0 != NULL) {
                 actor = func_8002AA08(5, 100, 0);
                 if (actor == NULL) {
                     spawn = func_8004C414(100);
                     if (spawn != NULL) {
-                        actor = func_80028B98(M2C_FIELD(spawn, u16*, 0xC),
-                                              M2C_FIELD(spawn, u16*, 0xE));
+                        actor = func_80028B98(spawn->unkC, spawn->unkE);
                         if (actor != NULL) {
-                            M2C_FIELD(spawn, u8**, 0x8) = actor;
-                            actorData = M2C_FIELD(actor, u8**, 0x10);
-                            M2C_FIELD(actorData, u8**, 0x3E0) = spawn;
-                            M2C_FIELD(actorData, u16*, 0x4) |= 0x80;
-                            M2C_FIELD(actorData, u16*, 0x3E8) =
-                                M2C_FIELD(spawn, u16*, 0x18);
-                            M2C_FIELD(actorData, u16*, 0x3EA) =
-                                M2C_FIELD(spawn, u16*, 0x1A);
-                            M2C_FIELD(actorData, u16*, 0x3EC) =
-                                M2C_FIELD(spawn, u16*, 0x1C);
-                            M2C_FIELD(actorData, u16*, 0x3EE) =
-                                M2C_FIELD(spawn, u16*, 0x1E);
-                            if ((M2C_FIELD(spawn, u16*, 0x10) & 1) &&
-                                M2C_FIELD(spawn, s16*, 0x12) >= 0) {
-                                M2C_FIELD(actorData, s32*, 0x190) |= 0x80;
-                                func_800188E8(actorData + 0x2CC,
-                                              M2C_FIELD(spawn, s16*, 0x12),
-                                              M2C_FIELD(spawn, s16*, 0x14),
-                                              M2C_FIELD(spawn, s16*, 0x16));
-                                M2C_FIELD(actor, s32*, 0x2C) =
-                                    M2C_FIELD(actorData, s32*, 0x2EC);
-                                M2C_FIELD(actor, s32*, 0x34) =
-                                    M2C_FIELD(actorData, s32*, 0x2F4);
+                            spawn->unk8 = actor;
+                            actorData = actor->data;
+                            actorData->unk3E0 = spawn;
+                            actorData->unk4 |= 0x80;
+                            actorData->unk3E8 = spawn->unk18;
+                            actorData->unk3EA = spawn->unk1A;
+                            actorData->unk3EC = spawn->unk1C;
+                            actorData->unk3EE = spawn->unk1E;
+                            if ((spawn->unk10 & 1) && spawn->unk12 >= 0) {
+                                actorData->unk190.unk0 |= 0x80;
+                                func_800188E8(&actorData->unk2CC, spawn->unk12,
+                                              spawn->unk14, spawn->unk16);
+                                actor->unk18.t[0] = actorData->unk2CC.unk20;
+                                actor->unk18.t[2] = actorData->unk2CC.unk28;
                             } else {
-                                M2C_FIELD(actorData, s32*, 0x190) &= ~0x80;
-                                value = M2C_FIELD(spawn, s32*, 0x20) << 12;
-                                M2C_FIELD(actor, s32*, 0x2C) = value;
-                                M2C_FIELD(actorData, s32*, 0x2EC) = value;
-                                value = M2C_FIELD(spawn, s32*, 0x28) << 12;
-                                M2C_FIELD(actor, s32*, 0x34) = value;
-                                M2C_FIELD(actorData, s32*, 0x2F4) = value;
+                                actorData->unk190.unk0 &= ~0x80;
+                                value = spawn->unk20 << 12;
+                                actor->unk18.t[0] = value;
+                                actorData->unk2CC.unk20 = value;
+                                value = spawn->unk28 << 12;
+                                actor->unk18.t[2] = value;
+                                actorData->unk2CC.unk28 = value;
                             }
                         }
                     }
@@ -102,46 +93,46 @@ s32 func_80016128(void) {
         }
         if (D_8006A51C[0] == 0) {
             D_8006A51C[0] = 1;
-            D_8007B368[0] = 0xFF;
+            D_8007B350.unk0[6] = 0xFF;
         }
-        if (D_8007B350[0xC8 / 4] & 2) {
+        if (D_8007B350.unkC8 & 2) {
             func_8002211C();
         }
-        if (D_8007B350[0xC8 / 4] & 0x4000) {
+        if (D_8007B350.unkC8 & 0x4000) {
             func_80022210();
         }
         player = NULL;
         D_8007795C = func_80055194();
         found = func_80039B08();
         if (found != NULL) {
-            player = M2C_FIELD(found, u8**, 0x10);
+            player = found->data;
             if (player != NULL) {
-                D_8007748C = player + 0x2CC;
-                if (D_8007B350[0x308 / 4] == 0) {
-                    func_80019718(player, D_8007F6B0, D_800778A8 | 2);
+                D_8007748C = &player->unk2CC;
+                if (D_8007B350.unk308 == 0) {
+                    func_80019718(player, &D_8007F6B0, D_800778A8 | 2);
                 }
-                state = M2C_FIELD(D_800779AC, u8**, 0x10);
-                flags = D_8007F6B0[0];
-                M2C_FIELD(state, s32*, 0) = flags;
-                if (M2C_FIELD(player, u16*, 4) & 0x20) {
-                    M2C_FIELD(state, s32*, 0) = flags | 1;
+                state = D_800779AC->data;
+                flags = D_8007F6B0.unk0;
+                state->unk0 = flags;
+                if (player->unk4 & 0x20) {
+                    state->unk0 = flags | 1;
                 }
-                M2C_FIELD(state, s32*, 0xC) = D_8007F6B0[1] << 12;
-                M2C_FIELD(state, s32*, 0x10) = D_8007F6B0[2] << 12;
-                M2C_FIELD(state, s32*, 0x14) = D_8007F6B0[3] << 12;
-                if (M2C_FIELD(state, s32*, 0) & 4) {
-                    M2C_FIELD(state, s32*, 0x18) = 0;
-                    M2C_FIELD(state, s32*, 0x1C) = 0;
-                    M2C_FIELD(state, s32*, 0x20) = 0;
+                state->unkC = D_8007F6B0.unk4 << 12;
+                state->unk10 = D_8007F6B0.unk8 << 12;
+                state->unk14 = D_8007F6B0.unkC << 12;
+                if (state->unk0 & 4) {
+                    state->unk18 = 0;
+                    state->unk1C = 0;
+                    state->unk20 = 0;
                 } else {
-                    M2C_FIELD(state, s32*, 0x18) = D_8007F6B0[4] << 12;
-                    M2C_FIELD(state, s32*, 0x1C) = D_8007F6B0[5] << 12;
-                    M2C_FIELD(state, s32*, 0x20) = D_8007F6B0[6] << 12;
+                    state->unk18 = D_8007F6B0.unk10 << 12;
+                    state->unk1C = D_8007F6B0.unk14 << 12;
+                    state->unk20 = D_8007F6B0.unk18 << 12;
                 }
-                cam = (u8*)D_8007F6B0;
-                M2C_FIELD(state, u16*, 4) = M2C_FIELD(cam, u16*, 0x1C);
-                M2C_FIELD(state, u16*, 6) = M2C_FIELD(cam, u16*, 0x1E);
-                M2C_FIELD(state, u16*, 0xA) = M2C_FIELD(cam, u16*, 0x3C);
+                cam = &D_8007F6B0;
+                state->unk4 = cam->unk1C;
+                state->unk6 = cam->unk1E;
+                state->unkA = cam->unk3C;
             }
         }
         func_80021520(D_800779AC);
@@ -149,7 +140,7 @@ s32 func_80016128(void) {
         D_800777E4 = func_80055194();
         func_8004BB54(D_8007768C);
         D_800777E4 = func_800551B8(D_800777E4);
-        D_8007B350[0xE8 / 4] = D_80077864;
+        D_8007B350.unkE8 = D_80077864;
         D_80077878 = func_80055194();
         func_80024CFC();
         D_80077878 = func_800551B8(D_80077878);
@@ -181,7 +172,7 @@ s32 func_80016128(void) {
         func_800291EC();
         D_8007781C = func_800551B8(D_8007781C);
         D_80077874 = func_80055194();
-        if (!(D_8007B350[0xC8 / 4] & 0x20)) {
+        if (!(D_8007B350.unkC8 & 0x20)) {
             func_80053C40();
             func_80053B28();
         }
@@ -190,34 +181,34 @@ s32 func_80016128(void) {
         player = NULL;
         found = func_80039B08();
         if (found != NULL) {
-            player = M2C_FIELD(found, u8**, 0x10);
+            player = found->data;
         }
         func_8004B1BC();
         func_8001608C();
     }
     if (D_8007754C == 6 && (D_8007755C & 0x10)) {
-        func_800150B0(200, 40, 91, D_8007B3B4[0]);
+        func_800150B0(200, 40, 91, D_8007B350.unk0[25]);
     }
     func_80015DC8();
-    if (!(D_8007B350[0xC8 / 4] & 0x20)) {
+    if (!(D_8007B350.unkC8 & 0x20)) {
         func_80052604();
         func_80052C68();
     }
-    if (D_8007B350[0xC8 / 4] & 0x200) {
+    if (D_8007B350.unkC8 & 0x200) {
         func_8003BFE8();
         func_80053B28();
         func_80052C68();
     }
     D_800778B4 = func_80055194();
     func_80014CF0();
-    if (D_8007B350[0x308 / 4] == 0 && D_80077A74 != -2) {
+    if (D_8007B350.unk308 == 0 && D_80077A74 != -2) {
         func_80011B2C();
     }
     D_800778B4 = func_800551B8(D_800778B4);
     D_800778B0 = func_80055194();
     if (player != NULL) {
         D_80077800 = 0;
-        func_8001A120(player + 0x2CC);
+        func_8001A120(&player->unk2CC);
         D_80077B64 = D_80077800;
     }
     D_800778B0 = func_800551B8(D_800778B0);
@@ -227,12 +218,12 @@ s32 func_80016128(void) {
     func_8002639C();
     D_80077B30 = D_80077800;
     D_800779D8 = func_800551B8(D_800779D8);
-    if (D_8007B350[0x308 / 4] == 0) {
+    if (D_8007B350.unk308 == 0) {
         D_80077BD4 = func_80055194();
-        if (D_8007B350[0xC8 / 4] & 1) {
+        if (D_8007B350.unkC8 & 1) {
             func_80052000();
         }
-        if (D_8007B350[0xC8 / 4] & 0x40) {
+        if (D_8007B350.unkC8 & 0x40) {
             func_80052108();
         }
         D_80077BD4 = func_800551B8(D_80077BD4);

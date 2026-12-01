@@ -1,22 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-#include "types.h"
 #include "functions.h"
 
-void* func_8004AF38(void* arg0) {
-    void* temp_v0;
-    void* temp_v0_2;
+ScriptCtx* func_8004AF38(EntityData* data) {
+    ScriptCtx* ctx;
+    ScriptCtx* head;
 
-    temp_v0 = func_8001E7BC(0x64);
-    if (temp_v0 != NULL) {
-        func_8004AEE0(temp_v0);
-        temp_v0_2 = M2C_FIELD(arg0, void**, 0x15C);
-        if (temp_v0_2 != NULL) {
-            M2C_FIELD(temp_v0_2, void**, 4) = temp_v0;
+    ctx = func_8001E7BC(0x64);
+    if (ctx != NULL) {
+        func_8004AEE0(ctx);
+        head = data->unk15C;
+        if (head != NULL) {
+            head->prev = ctx;
         }
-        M2C_FIELD(temp_v0, s32*, 4) = 0;
-        M2C_FIELD(temp_v0, void**, 0) = (void*)M2C_FIELD(arg0, void**, 0x15C);
-        M2C_FIELD(arg0, void**, 0x15C) = temp_v0;
+        ctx->prev = NULL;
+        ctx->next = data->unk15C;
+        data->unk15C = ctx;
     }
-    return temp_v0;
+    return ctx;
 }

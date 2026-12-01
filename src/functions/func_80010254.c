@@ -4,7 +4,6 @@
 #include "types.h"
 #include "functions.h"
 #include "globals.h"
-#include "decomp.h"
 
 #define NODE_SIZE 0x18
 
@@ -29,7 +28,7 @@ void func_80010254(void) {
     register u32 magic_8080 asm("a3");
     register u32 magic_48 asm("a2");
     register u32 or_mask asm("a1");
-    register Global* global asm("v1");
+    register u32* ot asm("v1");
 
     node = func_8001E920(2 * NODE_SIZE);
     if (node != 0) {
@@ -50,18 +49,18 @@ void func_80010254(void) {
         *(u32*)(node + 4) = magic_8080;
         *(u8*)(node + 7) = magic_48;
 
-        global = D_800779A4;
+        ot = D_800779A4;
         magic_E00010 |= 0x10;
         *(u32*)(node + 0x14) = magic_55555555;
 
-        magic_140130 = global->unk28;
+        magic_140130 = ot[10];
         or_mask = OR_MASK;
         magic_140130 |= or_mask;
         *(u32*)(node + 0) = magic_140130;
 
         magic_140130 = (u32)node & ptr_mask;
         node += NODE_SIZE;
-        global->unk28 = magic_140130;
+        ot[10] = magic_140130;
 
         *(u32*)(node + 8) = magic_140010;
         *(u32*)(node + 0xC) = magic_E00010;
@@ -69,13 +68,13 @@ void func_80010254(void) {
         *(u32*)(node + 4) = magic_8080;
         *(u8*)(node + 7) = magic_48;
 
-        global = D_800779A4;
+        ot = D_800779A4;
         *(u32*)(node + 0x14) = magic_55555555;
 
-        magic_140130 = global->unk28;
+        magic_140130 = ot[10];
         ptr_mask = (u32)node & ptr_mask;
         magic_140130 |= or_mask;
         *(u32*)(node + 0) = magic_140130;
-        global->unk28 = ptr_mask;
+        ot[10] = ptr_mask;
     }
 }

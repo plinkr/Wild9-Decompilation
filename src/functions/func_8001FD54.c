@@ -8,84 +8,9 @@
 // symbol, so the fields at a nonzero offset go through this alias.
 extern RECT D_80077798_v asm("DAT_80077798");
 
-typedef struct {
-    u32 tag;
-    u16 count;
-} func_8001FD54_Chunk;
-
-typedef struct {
-    u8 unk0[8];
-    D_80077968_Node* meshes[0x20];
-    u8* kxps;
-    s32 kxpsCount;
-    u8* vca;
-    s32 vcibCount;
-    u8* vcib;
-} func_8001FD54_Ent;
-
-typedef struct {
-    s32 unk0;
-    u8* unk4;
-    u8* unk8;
-    u8* unkC;
-} func_8001FD54_KxpsEntry;
-
-typedef struct {
-    u16 unk0;
-    u16 count;
-    func_8001FD54_KxpsEntry entries[1];
-} func_8001FD54_Kxps;
-
-typedef struct {
-    D_80077968_Node* next;
-    u8 unk4[6];
-    u16 unkA;
-    u8 unkC[2];
-    u16 unkE;
-    u8* faces;
-    u8 unk14[4];
-    u8* mrg;
-} func_8001FD54_Mesh;
-
-typedef struct {
-    u8 unk0[0x12];
-    s16 mesh;
-    u8 unk14[0x10];
-} func_8001FD54_Inst;
-
-// A triangle is 0x20 bytes; a quad (flags bit 0) adds u3, v3: 0x28 bytes.
-typedef struct {
-    u8 unk0[6];
-    u8 flags;
-    u8 unk7;
-    u8 u0;
-    u8 v0;
-    u16 clut;
-    u8 unkC[8];
-    u8 u1;
-    u8 v1;
-    u16 tpage;
-    u8 unk18[6];
-    u8 u2;
-    u8 v2;
-    u8 unk20[6];
-    u8 u3;
-    u8 v3;
-} func_8001FD54_Face;
-
-typedef struct {
-    u16 count;
-    s32 cpnt;
-    s32 clnk;
-    s32 ccam;
-} func_8001FD54_Chdr;
-
-typedef struct {
-    u8 unk0[0x14];
-    s32 ccmv;
-} func_8001FD54_Ccam;
-
-void func_8001FD54(func_8001FD54_Chunk* chunk, u8* data) {
+// Loads one chunk of a level file; `data` points to the records after the
+// chunk header.
+void func_8001FD54(func_8001FD54_Chunk* chunk, void* data) {
     // The original reuses these across cases: VDAT keeps its size class in
     // `du` and the packed VRAM position in `i`, INST its node count in `j`.
     s32 i;
@@ -94,8 +19,10 @@ void func_8001FD54(func_8001FD54_Chunk* chunk, u8* data) {
 
     switch (chunk->tag) {
     case 0x56444154: // VDAT
-        D_80077798_v.w = ((u16*)data)[0];
-        D_80077798_v.h = ((u16*)data)[2];
+        // Read through `data`: a typed local here is copied to a register of
+        // its own, which the ROM does not do.
+        D_80077798_v.w = ((func_8001FD54_Vdat*)data)->w;
+        D_80077798_v.h = ((func_8001FD54_Vdat*)data)->h;
         du = 0;
         if (D_80077798_v.w <= 0x10) {
             du = 0x30;
@@ -115,15 +42,18 @@ void func_8001FD54(func_8001FD54_Chunk* chunk, u8* data) {
         D_80077798_v.y = i >> 16;
         D_80077798.x = i;
         if (D_80077798_v.w != 0 || D_80077798_v.h != 0) {
-            LoadImage(&D_80077798, (u32*)(data + 8));
+            LoadImage(&D_80077798, ((func_8001FD54_Vdat*)data)->pixels);
             DrawSync(0);
         }
         break;
-    case 0x46523244: // FR2D
-        *(RECT*)(data + 8) = D_80077798;
-        func_80026178(data);
-        func_800262F8((s32*)data);
+    case 0x46523244: { // FR2D
+        func_80026B20_Sheet* sheet = data;
+
+        sheet->unk8 = D_80077798;
+        func_80026178(sheet);
+        func_800262F8(sheet);
         break;
+    }
     case 0x454E5432: // ENT2
         D_80077570 = func_80028934(data);
         D_80077574 = 0;
@@ -131,19 +61,18 @@ void func_8001FD54(func_8001FD54_Chunk* chunk, u8* data) {
     case 0x4D455332: { // MES2
         s32 index;
 
-        D_80077578 = (D_80077968_Node*)data;
+        D_80077578 = data;
         D_800778C0++;
-        if (((s32*)data)[1] != 0) {
-            ((s32*)data)[1] += (s32)data;
+        if (D_80077578->unk4 != NULL) {
+            D_80077578->unk4 += (s32)data;
         }
         func_8001F9D0(D_80077578);
-        if (D_80077570 != 0) {
+        if (D_80077570 != NULL) {
             index = D_80077574;
             if (index >= 0) {
                 if (index < 0x20) {
                     D_80077574 = index + 1;
-                    ((func_8001FD54_Ent*)D_80077570)->meshes[index] =
-                        D_80077578;
+                    D_80077570->meshes[index] = D_80077578;
                 }
             }
         }
@@ -151,13 +80,14 @@ void func_8001FD54(func_8001FD54_Chunk* chunk, u8* data) {
     }
     case 0x46414332: { // FAC2
         func_8001FD54_Face* face;
+        func_8001FD54_Quad* quad;
         s32 v;
         u16 clut;
         u16 tpage;
         s32 mode;
 
-        ((func_8001FD54_Mesh*)D_80077578)->faces = data;
-        face = (func_8001FD54_Face*)data;
+        D_80077578->faces = data;
+        face = data;
         for (i = 0; i < chunk->count; i++) {
             du = (u16)D_80077798.x & 0x3F;
             if (du != 0) {
@@ -208,34 +138,35 @@ void func_8001FD54(func_8001FD54_Chunk* chunk, u8* data) {
                                    ((tpage & 0x1E0) * 2) + D_80077798_v.x,
                                    ((tpage & 0x10) * 0x10) + D_80077798_v.y);
             if (face->flags & 1) {
-                v = face->u3 + du;
+                quad = (func_8001FD54_Quad*)face;
+                v = quad->u3 + du;
                 if (v > 0xFF) {
                     v = 0xFF;
                 }
-                face->u3 = v;
-                v = face->v3 + (u8)D_80077798_v.y;
+                quad->u3 = v;
+                v = quad->v3 + (u8)D_80077798_v.y;
                 if (v > 0xFF) {
                     v = 0xFF;
                 }
-                face->v3 = v;
-                face = (func_8001FD54_Face*)((u8*)face + 0x28);
+                quad->v3 = v;
+                face = (func_8001FD54_Face*)(quad + 1);
             } else {
-                face = (func_8001FD54_Face*)((u8*)face + 0x20);
+                face++;
             }
         }
         break;
     }
     case 0x4D524732: // MRG2
-        ((func_8001FD54_Mesh*)D_80077578)->mrg = data;
+        D_80077578->mrg = data;
         break;
     case 0x4B585053: // KXPS
-        if (D_80077570 != 0) {
-            func_8001FD54_Kxps** table = (func_8001FD54_Kxps**)data;
+        if (D_80077570 != NULL) {
+            func_8001FD54_Kxps** table = data;
 
             for (i = 0; i < chunk->count; i++, table++) {
                 func_8001FD54_Kxps* obj;
 
-                obj = *table = (func_8001FD54_Kxps*)(data + (s32)*table);
+                obj = *table = (func_8001FD54_Kxps*)((u8*)data + (s32)*table);
                 for (j = 0; j < obj->count; j++) {
                     func_8001FD54_KxpsEntry* e = &obj->entries[j];
 
@@ -244,41 +175,40 @@ void func_8001FD54(func_8001FD54_Chunk* chunk, u8* data) {
                     e->unkC = (u8*)obj + (s32)e->unkC;
                 }
             }
-            ((func_8001FD54_Ent*)D_80077570)->kxps = data;
-            ((func_8001FD54_Ent*)D_80077570)->kxpsCount = chunk->count;
+            D_80077570->kxps = data;
+            D_80077570->kxpsCount = chunk->count;
         }
         break;
     case 0x56435F41: // VC_A
-        if (D_80077570 != 0) {
-            ((func_8001FD54_Ent*)D_80077570)->vca = data;
+        if (D_80077570 != NULL) {
+            D_80077570->vca = data;
         }
         break;
     case 0x56434942: // VCIB
-        if (D_80077570 != 0) {
-            ((func_8001FD54_Ent*)D_80077570)->vcib = data;
-            ((func_8001FD54_Ent*)D_80077570)->vcibCount = chunk->count;
+        if (D_80077570 != NULL) {
+            D_80077570->vcib = data;
+            D_80077570->vcibCount = chunk->count;
         }
         break;
     case 0x57524C44: // WRLD
         D_8007777C = D_800778C0;
         break;
     case 0x494E5354: { // INST
-        func_8001FD54_Mesh* mesh;
+        D_80077968_Node* mesh;
 
         j = D_800778C0 - D_8007777C;
         D_80077960 = data;
         D_8007794C = chunk->count;
-        mesh = (func_8001FD54_Mesh*)func_8001FA00(D_8007777C);
+        mesh = func_8001FA00(D_8007777C);
         for (i = 0; i < j; i++) {
-            D_8007ADA0[i] = (D_80077968_Node*)mesh;
-            mesh = (func_8001FD54_Mesh*)mesh->next;
+            D_8007ADA0[i] = mesh;
+            mesh = mesh->next;
         }
         D_80077830 = 0;
         D_80077BF4 = 0;
         D_800777EC = 0;
         for (i = 0; i < D_8007794C; i++) {
-            mesh = (func_8001FD54_Mesh*)
-                D_8007ADA0[((func_8001FD54_Inst*)D_80077960)[i].mesh];
+            mesh = D_8007ADA0[D_80077960[i].mesh];
             D_80077830 += mesh->unkA;
             D_800777EC += mesh->unkA - mesh->unkE;
             D_80077BF4 += mesh->unkE;
@@ -308,35 +238,36 @@ void func_8001FD54(func_8001FD54_Chunk* chunk, u8* data) {
         D_8007775C = data;
         break;
     case 0x43484452: // CHDR
-        D_80077B1C = (u16*)data;
+        // Turns the CPNT, CLNK, CCAM and CCMV indices into pointers.
+        D_80077B1C = data;
         D_8007786C = chunk->count;
         for (i = 0; i < chunk->count; i++) {
-            func_8001FD54_Chdr* chdr = (func_8001FD54_Chdr*)D_80077B1C;
+            func_80019718_Anim* anim = D_80077B1C;
 
-            chdr->cpnt = (s32)(D_80077BC4 + (chdr->cpnt << 5));
-            chdr->clnk = (s32)(D_80077A40 + (chdr->clnk << 3));
-            chdr->ccam = (s32)(D_80077770 + chdr->ccam * 0x18);
-            for (j = 0; j < chdr->count; j++) {
-                func_8001FD54_Ccam* ccam =
-                    (func_8001FD54_Ccam*)(j * 0x18 + chdr->ccam);
-
-                ccam->ccmv = (s32)(D_8007775C + ccam->ccmv);
+            anim->unk4 = &D_80077BC4[(s32)anim->unk4];
+            anim->unk8 = &D_80077A40[(s32)anim->unk8];
+            anim->unkC = &D_80077770[(s32)anim->unkC];
+            for (j = 0; j < anim->unk0; j++) {
+                anim->unkC[j].unk14 = D_8007775C + (s32)anim->unkC[j].unk14;
             }
-            D_80077B1C += 8;
+            D_80077B1C++;
         }
-        D_80077B1C = (u16*)data;
+        D_80077B1C = data;
         break;
-    case 0x54524947: // TRIG
-        D_8007768C = data;
-        M2C_FIELD(data, u8**, 4) = data + 0x18;
-        func_8004B558(data);
+    case 0x54524947: { // TRIG
+        D_8007768C_List* list = data;
+
+        D_8007768C = list;
+        list->unk4 = (D_8007768C_Node*)(list + 1);
+        func_8004B558(list);
         break;
+    }
     case 0x41545832: // ATX2
         func_80020A8C(data, &D_80077798);
-        if (D_80077570 != 0 && D_80077574 >= 0) {
-            func_80020A64((s32)data, (void*)D_80077570);
+        if (D_80077570 != NULL && D_80077574 >= 0) {
+            func_80020A64(data, D_80077570);
         } else {
-            func_80020A38((s32)data);
+            func_80020A38(data);
         }
         break;
     case 0x534E4248: // SNBH

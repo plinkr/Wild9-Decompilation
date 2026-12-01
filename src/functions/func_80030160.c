@@ -3,20 +3,17 @@
 #include "functions.h"
 #include "globals.h"
 
-void func_80030160(void* arg0) {
-    if (M2C_FIELD(arg0, u16*, 0x12) == 1) {
-        // Reading D_8007C948 as an array lets the `lui` of its address fill
-        // the delay slot of the outer branch, as in the ROM.
-        if ((M2C_FIELD(M2C_FIELD(arg0, void**, 0x48), s32*, 0x18) =
-                 D_8007C948[0]) != 0) {
-            M2C_FIELD(arg0, u8*, 0xA) = 0;
-            M2C_FIELD(M2C_FIELD(arg0, void**, 0x48), u16*, 0x4) = 0x300;
-            M2C_FIELD(M2C_FIELD(arg0, void**, 0x48), u16*, 0x0) = 0;
-            M2C_FIELD(M2C_FIELD(arg0, void**, 0x48), u16*, 0x2) = 0x100;
-            M2C_FIELD(arg0, s32*, 0x24) = -M2C_FIELD(arg0, s32*, 0x24) / 2;
-            M2C_FIELD(arg0, s16*, 0x3C) = func_8001F7B4();
-            M2C_FIELD(arg0, u16*, 0x12) = 100;
-            M2C_FIELD(arg0, s32*, 0x4C) = 0;
+void func_80030160(D_80077B14_Node* node) {
+    if (node->unk12 == 1) {
+        if ((node->sprite->unk18 = D_8007C8C0[17].obj) != NULL) {
+            node->unkA = 0;
+            node->sprite->unk4 = 0x300;
+            node->sprite->unk0 = 0;
+            node->sprite->unk2 = 0x100;
+            node->unk24 = -node->unk24 / 2;
+            node->unk3C = func_8001F7B4();
+            node->unk12 = 100;
+            node->unk4C = NULL;
         }
     }
 }

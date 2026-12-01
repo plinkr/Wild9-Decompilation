@@ -4,17 +4,14 @@
 #include "functions.h"
 #include "globals.h"
 
-s32 func_80033A9C(void* arg0) {
-    s32 temp_lo;
-    void* temp_a2;
+s32 func_80033A9C(ScriptCtx* ctx) {
+    s32 product;
+    EntityData* data;
 
-    temp_a2 = M2C_FIELD(M2C_FIELD(arg0, void**, 0x44), void**, 0x10);
-    temp_lo =
-        M2C_FIELD(temp_a2, s32*, 0x198) *
-        (M2C_FIELD(D_8007782C, u8*, 0) | (M2C_FIELD(D_8007782C, s8*, 1) << 8));
+    data = ctx->unk44->data;
+    product = data->unk190.unk8 * (D_8007782C[0] | ((s8)D_8007782C[1] << 8));
     D_8007782C += 2;
-    M2C_FIELD(temp_a2, s32*, 0x190) =
-        (s32)(M2C_FIELD(temp_a2, s32*, 0x190) | 0x20000000);
-    M2C_FIELD(temp_a2, s32*, 0x220) = (s32)(temp_lo >> 8);
+    data->unk190.unk0 = (s32)(data->unk190.unk0 | 0x20000000);
+    data->unk220 = (s32)(product >> 8);
     return 1;
 }

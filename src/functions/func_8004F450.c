@@ -4,19 +4,18 @@
 #include "functions.h"
 #include "globals.h"
 
-s32 func_8004F450(s32 arg0) {
-    s32* var_v0;
-    s32 temp_a0;
-    s32 var_v1;
+func_80050024_Sound* func_8004F450(s32 id) {
+    s32 index;
+    func_80050024_Sound* snd;
 
-    var_v1 = 0;
-    if (arg0 & 0x8000) {
-        temp_a0 = arg0 & 0xFFF;
-        if ((D_800776B0 != NULL) && (temp_a0 < *D_800776B0)) {
-            var_v1 = *(s32*)((temp_a0 * 4) + D_800776B8);
+    snd = NULL;
+    if (id & 0x8000) {
+        index = id & 0xFFF;
+        if ((D_800776B0 != NULL) && (index < *D_800776B0)) {
+            snd = D_800776B8[index];
         }
-    } else if ((D_800776AC == NULL) || (arg0 < *D_800776AC)) {
-        var_v1 = *(s32*)((arg0 * 4) + D_800776B4);
+    } else if ((D_800776AC == NULL) || (id < *D_800776AC)) {
+        snd = D_800776B4[id];
     }
-    return var_v1;
+    return snd;
 }

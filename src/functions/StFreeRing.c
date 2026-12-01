@@ -6,6 +6,7 @@
 #include "types.h"
 #include "functions.h"
 #include "globals.h"
+
 u32 StFreeRing(u32* base) {
     s32 n;
     s32 i;
@@ -19,7 +20,11 @@ u32 StFreeRing(u32* base) {
         return 1;
     }
     for (i = 0; i < nSectors; i++) {
-        *(s16*)((u8*)D_80080F3C + ((i + n) << 5)) = 0;
+        // !FAKE: a store through a plain pointer may alias D_80080F3C, so
+        // the ring base is reloaded for every header as in the ROM; a member
+        // store does not alias the global and gets the load hoisted.
+        u16* id = &((StHEADER*)D_80080F3C)[i + n].id;
+        *id = 0;
     }
     D_80080F18 = i + n;
     return 0;

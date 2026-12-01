@@ -2,20 +2,17 @@
 
 #include "functions.h"
 
-void* func_8004C464(void* arg0) {
-    void* temp_v0;
+func_8004C8F0_Obj* func_8004C464(s32* pos) {
+    func_8004C8F0_Obj* trail;
 
-    temp_v0 = func_8001E920(0x101C);
-    if (temp_v0 != NULL) {
-        M2C_FIELD(temp_v0, s8*, 1) = -1;
-        M2C_FIELD(temp_v0, s8*, 0) = 0;
-        M2C_FIELD(temp_v0, s16*, 2) = 0x1E;
-        M2C_FIELD(temp_v0, s32*, 4) =
-            (s32)((s32)M2C_FIELD(arg0, s32*, 0) >> 0xC);
-        M2C_FIELD(temp_v0, s32*, 8) =
-            (s32)((s32)M2C_FIELD(arg0, s32*, 4) >> 0xC);
-        M2C_FIELD(temp_v0, s32*, 0xC) =
-            (s32)((s32)M2C_FIELD(arg0, s32*, 8) >> 0xC);
+    trail = func_8001E920(sizeof(func_8004C8F0_Obj));
+    if (trail != NULL) {
+        trail->unk1 = -1;
+        trail->unk0 = 0;
+        trail->unk2 = 0x1E;
+        trail->unk4[0] = pos[0] >> 12;
+        trail->unk4[1] = pos[1] >> 12;
+        trail->unk4[2] = pos[2] >> 12;
     }
-    return temp_v0;
+    return trail;
 }

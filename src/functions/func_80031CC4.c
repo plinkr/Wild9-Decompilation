@@ -2,10 +2,10 @@
 
 #include "functions.h"
 
-void func_80031CC4(void* arg0) {
+void func_80031CC4(ScriptCtx* ctx) {
     s32 temp_a0;
 
-    temp_a0 = M2C_FIELD(arg0, s32*, 0x18);
+    temp_a0 = ctx->unk8[4];
     if (temp_a0 < 0) {
         func_8001D490();
         return;

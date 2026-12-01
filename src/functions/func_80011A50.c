@@ -5,54 +5,28 @@
 #include "globals.h"
 
 void func_80011A50(void) {
-    register void* root asm("v0");
-    register u8* parent asm("a3");
-    register u8* node asm("v1");
-    register u8* output asm("a0");
-    register u8* input asm("a2");
-    register s32 index asm("a1");
-    register s32 value asm("v0");
+    EntityData* data;
+    func_80019718_Anim* anim;
+    func_80019718_Frame* frame;
+    func_80019718_Key* key;
+    s32 i;
 
-    root = D_80077938;
-    if (root != 0) {
-        parent = *(u8**)((u8*)root + 0x10);
-        node = *(u8**)(parent + 0x2D0);
-        if (node != 0) {
-            input = *(u8**)(node + 4);
-            value = *(u16*)node;
-            output = *(u8**)(node + 0xC);
-
-            if (value != 0) {
-                register s32 value1900 asm("t2");
-                register s32 value640 asm("t1");
-                register s32 valueE9 asm("t0");
-
-                index = 0;
-                __asm__ volatile("" : "+r"(index));
-                value1900 = -0x1900;
-                value640 = -0x640;
-                valueE9 = -0xE9;
-                node = output + 0x12;
-                do {
-                    index += 1;
-                    *(s16*)output = 0;
-                    *(s16*)(node - 0x10) = 0;
-                    *(s16*)(node - 0xE) = value1900;
-                    *(s16*)(node - 0xC) = 0;
-                    *(s16*)(node - 0xA) = value640;
-                    *(s16*)(node - 8) = 0;
-                    *(s16*)(node - 4) = valueE9;
-
-                    value = *(u16*)(input + 8);
-                    input += 0x20;
-                    *(s16*)node = 0;
-                    value = (value + 0x400) & 0xFFF;
-                    *(s16*)(node - 2) = value;
-
-                    value = *(u16*)*(u8**)(parent + 0x2D0);
-                    output += 0x18;
-                    node += 0x18;
-                } while (index < value);
+    if (D_80077938 != NULL) {
+        data = D_80077938->data;
+        anim = data->unk2CC.unk4;
+        if (anim != NULL) {
+            frame = anim->unk4;
+            key = anim->unkC;
+            for (i = 0; i < data->unk2CC.unk4->unk0; i++, frame++, key++) {
+                key->unk0 = 0;
+                key->unk2 = 0;
+                key->unk4 = -0x1900;
+                key->unk6 = 0;
+                key->unk8 = -0x640;
+                key->unkA = 0;
+                key->unkE = -0xE9;
+                key->unk10 = (frame->unk8 + 0x400) & 0xFFF;
+                key->unk12 = 0;
             }
 
             D_8006C394[0] = 0;

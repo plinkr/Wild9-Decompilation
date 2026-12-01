@@ -15,7 +15,7 @@ void func_80026340(void) {
             s32 count = entry->count + 1;
 
             entry->count = count;
-            if (count >= ((s32*)entry->obj)[1]) {
+            if (count >= entry->obj->unk4) {
                 entry->count = 0;
             }
         }

@@ -4,12 +4,11 @@
 #include "globals.h"
 
 void func_8001ED10(void) {
-    void* var_v0;
+    D_80075F0C_Block* block = D_80075F0C;
 
-    var_v0 = (void*)D_80075F0C;
-    if (var_v0 != NULL) {
+    if (block != NULL) {
         do {
-            var_v0 = M2C_FIELD(var_v0, void**, 4);
-        } while (var_v0 != NULL);
+            block = block->next;
+        } while (block != NULL);
     }
 }

@@ -4,19 +4,19 @@
 #include "globals.h"
 
 /**
- * Expands the compressed stream at D_80076654 into `dst`, then decodes the
- * result in place with a 16-bit xor chain (each halfword from +8 on is xored
- * with the one 8 bytes before it).
+ * Expands the compressed stream at D_80076654 into `table`, then decodes the
+ * result in place with a xor chain: from the fifth halfword on, each one is
+ * xored with the halfword four places before it.
  *
  * Tokens below 0xF0 are runs of `token + 1` bytes: literals when the current
  * offset is 0, copies from `offset` bytes back otherwise. 0xF0 clears the
  * offset and 0xF1..0xFF set it to ((token << 8) | next byte) - 0xF0FF; an
  * offset of 0xF00 ends the stream.
  */
-void DecDCTvlcBuild(u8* dst) {
+void DecDCTvlcBuild(u16* table) {
     s32 offset = 0;
     u8* src = D_80076654;
-    u8* out = dst;
+    u8* out = (u8*)table;
     s32 len;
     s32 count;
     // !FAKE: the limit lives in a variable so that its `ori` lands in the
@@ -58,10 +58,10 @@ void DecDCTvlcBuild(u8* dst) {
 
     count = 4;
     limit = 0x87FF;
-    dst += 8;
+    table += 4;
     do {
-        *(u16*)dst ^= *(u16*)(dst - 8);
-        dst += 2;
+        *table ^= table[-4];
+        table++;
         count++;
     } while (count <= limit);
 }

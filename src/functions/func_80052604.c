@@ -3,24 +3,8 @@
 #include "functions.h"
 #include "globals.h"
 
-typedef struct {
-    u8 pad0[4];
-    s16 unk4;
-    s16 unk6;
-    u8 r;
-    u8 g;
-    u8 b;
-    u8 padB;
-    u8 flags;
-    u8 frame;
-    u8 padE[2];
-    s32 sxy;
-    u8 pad14[4];
-    void* sheet;
-} func_80052604_Obj;
-
 void func_80052604(void) {
-    func_80052604_Obj obj;
+    D_800278E0_Sprite obj;
     MATRIX m;
     MATRIX cam;
     MATRIX* saved;
@@ -49,15 +33,15 @@ void func_80052604(void) {
     saved = D_80077BA4;
     D_80077BA4 = &cam;
     cam = *saved;
-    p -= func_8005231C(0x67, 0x1F, (u8*)gs + 0x3C, p);
-    p -= func_8005231C(0x19, 0x1F, (u8*)gs + 0x30, p);
+    p -= func_8005231C(0x67, 0x1F, &gs[15], p);
+    p -= func_8005231C(0x19, 0x1F, &gs[12], p);
     p += 0xC;
 
     obj.unk4 = 0x100;
-    obj.flags = 4;
+    obj.unkC = 4;
     // !FAKE: the ROM keeps this dead store; it survives only when the
     // overwrite below comes after the matrix setup.
-    obj.frame = 0;
+    obj.unkD = 0;
     m.m[0][0] = 0x1000;
     m.m[1][0] = 0;
     m.m[2][0] = 0;
@@ -68,49 +52,48 @@ void func_80052604(void) {
     m.m[1][2] = 0;
     m.m[2][2] = 0x1000;
     m.t[2] = 1;
-    obj.r = 0x80;
-    obj.g = 0x80;
-    obj.b = 0x80;
-    obj.frame = 2;
+    obj.unk8.c.r = 0x80;
+    obj.unk8.c.g = 0x80;
+    obj.unk8.c.b = 0x80;
+    obj.unkD = 2;
     m.t[0] = 0x40 - D_80081258[2];
     m.t[1] = 0x22 - D_80081258[3];
-    obj.sheet = D_8007C8C0[0x96].obj;
-    p -= func_80026B20((func_80026B20_Obj*)&obj, &m, (func_80026B20_Prim*)p);
+    obj.unk18 = D_8007C8C0[0x96].obj;
+    p -= func_80026B20(&obj, &m, (func_80026B20_Prim*)p);
 
-    obj.r = 0x30;
-    obj.g = 0x30;
-    obj.b = 0x30;
-    obj.frame = 0;
-    obj.sheet = D_8007C8C0[0x97].obj;
-    p -= func_80026B20((func_80026B20_Obj*)&obj, &m, (func_80026B20_Prim*)p);
+    obj.unk8.c.r = 0x30;
+    obj.unk8.c.g = 0x30;
+    obj.unk8.c.b = 0x30;
+    obj.unkD = 0;
+    obj.unk18 = D_8007C8C0[0x97].obj;
+    p -= func_80026B20(&obj, &m, (func_80026B20_Prim*)p);
 
-    if (D_8007B638[0] != 0) {
-        obj.frame = 1;
-        obj.sheet = D_8007C8C0[0x98].obj;
-        p -=
-            func_80026B20((func_80026B20_Obj*)&obj, &m, (func_80026B20_Prim*)p);
+    if (D_8007B350.unk2E8 != 0) {
+        obj.unkD = 1;
+        obj.unk18 = D_8007C8C0[0x98].obj;
+        p -= func_80026B20(&obj, &m, (func_80026B20_Prim*)p);
     }
-    obj.frame = 0;
-    obj.sheet = D_8007C8C0[0x98].obj;
-    p -= func_80026B20((func_80026B20_Obj*)&obj, &m, (func_80026B20_Prim*)p);
+    obj.unkD = 0;
+    obj.unk18 = D_8007C8C0[0x98].obj;
+    p -= func_80026B20(&obj, &m, (func_80026B20_Prim*)p);
 
-    obj.r = 0x80;
-    obj.g = 0x80;
-    obj.b = 0x80;
+    obj.unk8.c.r = 0x80;
+    obj.unk8.c.g = 0x80;
+    obj.unk8.c.b = 0x80;
     m.t[1] = 0x22 - D_80081258[3];
     i = (gs[7] * 0x28000) / 359640 - 0x2E3;
     sc = &D_8006FE08[i & 0xFFF];
     m.m[0][0] = (*sc << 16) >> 17;
     m.m[1][0] = *sc >> 17;
     m.m[2][0] = 0;
-    m.m[0][1] = -((s16*)sc)[1] >> 1;
+    m.m[0][1] = -(*sc >> 16) >> 1;
     m.m[1][1] = (*sc << 16) >> 17;
     m.m[2][1] = 0;
     m.m[0][2] = 0;
     m.m[1][2] = 0;
     m.m[2][2] = 0x1000;
-    obj.sheet = D_8007C8C0[0x9A].obj;
-    p -= func_80026B20((func_80026B20_Obj*)&obj, &m, (func_80026B20_Prim*)p);
+    obj.unk18 = D_8007C8C0[0x9A].obj;
+    p -= func_80026B20(&obj, &m, (func_80026B20_Prim*)p);
 
     m.t[1] = 0x22 - D_80081258[3];
     i = 0x6E3 - (gs[2] * 0x28000) / 360000;
@@ -118,14 +101,14 @@ void func_80052604(void) {
     m.m[0][0] = (*sc2 << 16) >> 17;
     m.m[1][0] = *sc2 >> 17;
     m.m[2][0] = 0;
-    m.m[0][1] = -((s16*)sc2)[1] >> 1;
+    m.m[0][1] = -(*sc2 >> 16) >> 1;
     m.m[1][1] = (*sc2 << 16) >> 17;
     m.m[2][1] = 0;
     m.m[0][2] = 0;
     m.m[1][2] = 0;
     m.m[2][2] = 0x1000;
-    obj.sheet = D_8007C8C0[0x9A].obj;
-    p -= func_80026B20((func_80026B20_Obj*)&obj, &m, (func_80026B20_Prim*)p);
+    obj.unk18 = D_8007C8C0[0x9A].obj;
+    p -= func_80026B20(&obj, &m, (func_80026B20_Prim*)p);
 
     m.t[2] = 1;
     m.m[0][0] = 0x1000;
@@ -140,7 +123,7 @@ void func_80052604(void) {
     m.t[0] = 0x40 - D_80081258[2];
     m.t[1] = 0x22 - D_80081258[3];
     if (gs[0] < 0x14E && !((D_8007755C >> 1) & (gs[0] / 111))) {
-        obj.frame = 0;
+        obj.unkD = 0;
     } else {
         t = D_8007755C & 0xF;
         if (t >= 8) {
@@ -148,26 +131,26 @@ void func_80052604(void) {
         }
         t <<= 3;
         t += 0x80;
-        obj.r = t;
-        obj.g = t;
-        obj.b = t;
-        obj.frame = 1;
+        obj.unk8.c.r = t;
+        obj.unk8.c.g = t;
+        obj.unk8.c.b = t;
+        obj.unkD = 1;
     }
-    obj.sheet = (void*)D_8007CD88;
-    p -= func_80026B20((func_80026B20_Obj*)&obj, &m, (func_80026B20_Prim*)p);
+    obj.unk18 = D_8007C8C0[0x99].obj;
+    p -= func_80026B20(&obj, &m, (func_80026B20_Prim*)p);
 
-    obj.frame = 1;
-    if (D_8007B350[0xBA] != 0) {
-        obj.frame = 3;
+    obj.unkD = 1;
+    if (D_8007B350.unk2E8 != 0) {
+        obj.unkD = 3;
     }
-    if (D_8007B350[0xC9] != 0) {
-        obj.frame = 2;
+    if (D_8007B350.unk324 != 0) {
+        obj.unkD = 2;
     }
     if (gs[1] < 0x14E && D_8007755C % 8 >= gs[1] / 42) {
-        obj.r = 0x80;
-        obj.g = 0x80;
-        obj.b = 0x80;
-        obj.frame = 0;
+        obj.unk8.c.r = 0x80;
+        obj.unk8.c.g = 0x80;
+        obj.unk8.c.b = 0x80;
+        obj.unkD = 0;
     } else {
         t = D_8007755C & 0xF;
         if (t >= 8) {
@@ -175,23 +158,23 @@ void func_80052604(void) {
         }
         t <<= 3;
         t += 0x80;
-        obj.r = t;
-        obj.g = t;
-        obj.b = t;
+        obj.unk8.c.r = t;
+        obj.unk8.c.g = t;
+        obj.unk8.c.b = t;
     }
-    obj.sheet = D_8007C8C0[0x9C].obj;
-    p -= func_80026B20((func_80026B20_Obj*)&obj, &m, (func_80026B20_Prim*)p);
+    obj.unk18 = D_8007C8C0[0x9C].obj;
+    p -= func_80026B20(&obj, &m, (func_80026B20_Prim*)p);
 
-    obj.r = 0x80;
-    obj.g = 0x80;
-    obj.b = 0x80;
-    obj.frame = 0;
-    obj.sheet = D_8007C8C0[0x96].obj;
-    p -= func_80026B20((func_80026B20_Obj*)&obj, &m, (func_80026B20_Prim*)p);
+    obj.unk8.c.r = 0x80;
+    obj.unk8.c.g = 0x80;
+    obj.unk8.c.b = 0x80;
+    obj.unkD = 0;
+    obj.unk18 = D_8007C8C0[0x96].obj;
+    p -= func_80026B20(&obj, &m, (func_80026B20_Prim*)p);
 
-    obj.frame = 1;
-    obj.sheet = D_8007C8C0[0x96].obj;
-    p -= func_80026B20((func_80026B20_Obj*)&obj, &m, (func_80026B20_Prim*)p);
+    obj.unkD = 1;
+    obj.unk18 = D_8007C8C0[0x96].obj;
+    p -= func_80026B20(&obj, &m, (func_80026B20_Prim*)p);
 
     D_80077BA4 = saved;
     if (p == node + size - 0x28) {

@@ -5,11 +5,11 @@
 #include "globals.h"
 
 // Copies the table slot selected by a stream byte into +0x60.
-s32 func_80034264(void* arg0) {
+s32 func_80034264(ScriptCtx* ctx) {
     s32 index = (s8)*D_8007782C;
-    s32 value = M2C_FIELD((u8*)arg0 + (index << 2), s32*, 8);
+    s32 value = ctx->unk8[index];
 
     D_8007782C++;
-    M2C_FIELD(arg0, s32*, 0x60) = value;
+    ctx->unk60 = (u8*)value;
     return 1;
 }

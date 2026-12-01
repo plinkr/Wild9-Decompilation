@@ -37,7 +37,7 @@ void func_80010334(void) {
     }
     DrawSyncCallback(func_800101A4);
     func_800550DC();
-    object = D_8007B350;
+    object = D_8007B350.unk0;
     __asm__ volatile("" : "+r"(object));
     __asm__("" : "=r"(t1) : "0"(1) : "memory");
     object[3] = 4;
@@ -222,7 +222,7 @@ void func_80010334(void) {
                 D_80077B9C = func_800551B8(D_80077B9C);
                 D_80077484 = one;
                 D_80077978 = D_80077948;
-                D_800779A8 = (s32)D_800779A4 + 0xFFC;
+                D_800779A8 = &D_800779A4[0x3FF];
                 ((F576C4)VSync)(2);
                 D_800779E4 = ((F576C4)VSync)(1);
             } while (object[0x43] == 0);

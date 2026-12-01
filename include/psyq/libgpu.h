@@ -57,7 +57,56 @@ typedef struct {
 typedef struct {
     u32 tag;
     u32 code[2];
+} DR_PRIO;
+
+typedef struct {
+    u32 tag;
+    u32 code[2];
 } DR_STP;
+
+// Textured quad, flat shaded.
+typedef struct {
+    u32 tag;       /* 0x00 */
+    u8 r0, g0, b0; /* 0x04 */
+    u8 code;       /* 0x07 */
+    s16 x0, y0;    /* 0x08 */
+    u8 u0, v0;     /* 0x0C */
+    u16 clut;      /* 0x0E */
+    s16 x1, y1;    /* 0x10 */
+    u8 u1, v1;     /* 0x14 */
+    u16 tpage;     /* 0x16 */
+    s16 x2, y2;    /* 0x18 */
+    u8 u2, v2;     /* 0x1C */
+    u16 pad1;      /* 0x1E */
+    s16 x3, y3;    /* 0x20 */
+    u8 u3, v3;     /* 0x24 */
+    u16 pad2;      /* 0x26 */
+} POLY_FT4;
+
+// Textured quad, Gouraud shaded.
+typedef struct {
+    u32 tag;       /* 0x00 */
+    u8 r0, g0, b0; /* 0x04 */
+    u8 code;       /* 0x07 */
+    s16 x0, y0;    /* 0x08 */
+    u8 u0, v0;     /* 0x0C */
+    u16 clut;      /* 0x0E */
+    u8 r1, g1, b1; /* 0x10 */
+    u8 p1;         /* 0x13 */
+    s16 x1, y1;    /* 0x14 */
+    u8 u1, v1;     /* 0x18 */
+    u16 tpage;     /* 0x1A */
+    u8 r2, g2, b2; /* 0x1C */
+    u8 p2;         /* 0x1F */
+    s16 x2, y2;    /* 0x20 */
+    u8 u2, v2;     /* 0x24 */
+    u16 pad2;      /* 0x26 */
+    u8 r3, g3, b3; /* 0x28 */
+    u8 p3;         /* 0x2B */
+    s16 x3, y3;    /* 0x2C */
+    u8 u3, v3;     /* 0x30 */
+    u16 pad3;      /* 0x32 */
+} POLY_GT4;
 
 typedef struct {
     RECT clip;     /* 0x00 */

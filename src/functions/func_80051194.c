@@ -4,108 +4,30 @@
 #include "globals.h"
 #include "gte.h"
 
-typedef struct {
-    s32 vx;
-    s32 vy;
-    s32 vz;
-    s32 pad;
-} func_80051194_Vector;
-
-typedef struct {
-    s16 vx;
-    s16 vy;
-    s16 vz;
-    s16 pad;
-} func_80051194_SVector;
-
-typedef struct {
-    s16 vx;
-    s16 vy;
-    s16 vz;
-} func_80051194_Vel;
-
-typedef struct {
-    s16 accel;
-    s16 pad2;
-    s16 timer;
-    s16 reload;
-    s32 pos[3];
-    func_80051194_SVector pts[17];
-    func_80051194_SVector tgt[17];
-    func_80051194_Vel vel[17];
-} func_80051194_Obj;
-
-typedef struct {
-    u8 u0;
-    u8 v0;
-    u16 clut;
-    u8 u1;
-    u8 v1;
-    u16 tpage;
-    u16 x0;
-    u16 y0;
-    u16 x1;
-    u16 y1;
-    s32 flags;
-} func_80051194_Frame;
-
-typedef struct {
-    u8 pad0[0x68];
-    func_80051194_Frame frame;
-} func_80051194_Global;
-
-typedef struct {
-    u32 tag;
-    u8 r0;
-    u8 g0;
-    u8 b0;
-    u8 code;
-    s16 x0;
-    s16 y0;
-    u8 u0;
-    u8 v0;
-    u16 clut;
-    s16 x1;
-    s16 y1;
-    u8 u1;
-    u8 v1;
-    u16 tpage;
-    s16 x2;
-    s16 y2;
-    u8 u2;
-    u8 v2;
-    u16 pad1;
-    s16 x3;
-    s16 y3;
-    u8 u3;
-    u8 v3;
-    u16 pad2;
-} func_80051194_Prim;
-
 void func_80051194(func_80051194_Obj* obj, s32* from, s32* to) {
-    func_80051194_Vector pos;
-    func_80051194_Vector diff;
+    VECTOR pos;
+    VECTOR diff;
     s16 u[4];
     s16 v[4];
-    func_80051194_Vector col;
-    func_80051194_Vector dcol;
+    VECTOR col;
+    VECTOR dcol;
     s32 otz;
-    func_80051194_Prim* prim;
-    func_80051194_Frame* frame;
+    POLY_FT4* prim;
+    func_80026B20_Frame* frame;
     u16 clut;
     u16 tpage;
     s32 i;
     s32 r;
     u32* ot;
-    func_80051194_SVector* pt;
-    func_80051194_SVector* tg;
+    SVECTOR* pt;
+    SVECTOR* tg;
     func_80051194_Vel* vel;
-    func_80051194_SVector* a;
-    func_80051194_SVector* b;
-    func_80051194_SVector* a1;
-    func_80051194_SVector* b1;
+    SVECTOR* a;
+    SVECTOR* b;
+    SVECTOR* a1;
+    SVECTOR* b1;
 
-    if (D_8007C940[0] == NULL) {
+    if (D_8007C8C0[16].obj == NULL) {
         return;
     }
     prim = func_8001E920(0x280);
@@ -178,8 +100,7 @@ void func_80051194(func_80051194_Obj* obj, s32* from, s32* to) {
         tg++;
         vel++;
     }
-    // !FAKE: reading D_8007C940 as an array element puts the %hi in $v0.
-    frame = &((func_80051194_Global*)D_8007C940[0])->frame;
+    frame = &D_8007C8C0[16].obj->frames[3];
     u[0] = frame->u0;
     u[1] = frame->u1;
     v[0] = frame->v0;
@@ -191,9 +112,9 @@ void func_80051194(func_80051194_Obj* obj, s32* from, s32* to) {
     pos.vz = obj->pos[2];
     gte_SetRotMatrix(D_80077BA4);
     func_80024240(&pos, &pos);
-    pos.vx += ((s32*)D_80077BA4)[5];
-    pos.vy += ((s32*)D_80077BA4)[6];
-    pos.vz += ((s32*)D_80077BA4)[7];
+    pos.vx += D_80077BA4->t[0];
+    pos.vy += D_80077BA4->t[1];
+    pos.vz += D_80077BA4->t[2];
     gte_SetTransVector(&pos);
     col.vx = 0;
     col.vy = 0x80;

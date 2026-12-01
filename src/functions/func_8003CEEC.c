@@ -7,119 +7,56 @@
 #include "functions.h"
 
 void func_8003CEEC(void) {
-    s32 var_v1;
-    s32 var_idx;
-    s16* pB5C;
-    Ctx* ctx;
-    Ctx* p44;
-    s32 ret;
-    u16 tmp;
-    u16 sum2;
-    s32 var_s0;
-    register s32 var_s1 asm("s1");
-    s32 var_s2;
-    register s32 var_s3 asm("s3");
+    s32* grid;
+    s32 i;
+    s32 j;
+    s32 cell;
+    s32 r;
 
-    var_s1 = 0;
     D_80077838 = 1;
-    {
-        s32* matrix = D_80077AC4;
-        register s32 ai asm("a0") = 0;
-        s32 vi = 0;
-        register s32 i asm("v1") = 0;
-        s32 cond = 0;
-        do {
-            i = 0;
-            vi = var_s1 - 6;
-            cond = (u32)vi < 4;
-            ai = var_s1 * 0x10;
-        loop_2:
-            if (cond) {
-                if (i >= 6) {
-                    if (i < 0xA) {
-                        *(s32*)(ai * 4 + (s32)matrix) = 1;
-                        goto loop_3;
-                    }
-                    goto block_6;
-                }
-                vi = ai * 4;
-                goto block_7;
+    grid = D_80077AC4;
+    for (i = 0; i < 16; i++) {
+        for (j = 0; j < 16; j++) {
+            if (i >= 6 && i < 10 && j >= 6 && j < 10) {
+                grid[i * 16 + j] = 1;
             } else {
-            block_6:
-                vi = ai * 4;
-            block_7:
-                *(s32*)(vi + (s32)matrix) = 0;
+                grid[i * 16 + j] = 0;
             }
-        loop_3:
-            i += 1;
-            ai += 1;
-            if (i < 0x10) {
-                goto loop_2;
-            }
-            var_s1 += 1;
-        } while (var_s1 < 0x10);
+        }
     }
 
-    var_s1 = 0;
-    if (D_80077A44->count > 0) {
-        var_s3 = -0x800;
-        var_s2 = var_s1;
-        var_s0 = var_s1;
-        do {
-            *(s16*)(var_s0 + (s32)D_80077848) = 0;
-            ret = func_8001F7B4();
-            *(s32*)(var_s2 + (s32)D_80077AFC) = ret & 0x7FFF;
-            ret = func_8001F7B4();
-            *(s32*)(var_s2 + (s32)D_80077AFC + 8) = ret & 0x7FFF;
-            var_v1 = *(s32*)(var_s2 + (s32)D_80077AFC);
-            var_idx = ((var_v1 >> 11) << 4) + ((ret & 0x7FFF) >> 11);
-            if (D_80077AC4[var_idx] == D_80077838) {
-                ret = func_8001F7B4();
-                *(s16*)(var_s0 + (s32)D_80077920) = (ret & 3) + 1;
+    for (i = 0; i < D_80077A44->count; i++) {
+        D_80077848[i] = 0;
+        D_80077AFC[i].vx = func_8001F7B4() & 0x7FFF;
+        D_80077AFC[i].vz = func_8001F7B4() & 0x7FFF;
+        cell = (D_80077AFC[i].vx >> 11) * 16 + (D_80077AFC[i].vz >> 11);
+        if (D_80077AC4[cell] == D_80077838) {
+            D_80077920[i] = (func_8001F7B4() & 3) + 1;
+            continue;
+        }
+        D_80077AC4[cell] = D_80077838;
+        D_80077920[i] = 0;
+        D_80077AC0[i] = func_8001F7B4() & 0xFFF;
+        D_80077B5C[i] = 0;
+        if (D_80077A44 == &D_8006FA94) {
+            D_80077B60[i] = 0;
+        }
+        D_80077A0C[i] = func_8001F7B4() & 1;
+        if ((func_8001F7B4() & 0xFFF) >= 0xE75) {
+            if (D_80077A44 == &D_8006F9A4 &&
+                (func_8001F7B4() & 0xFFF) >= 0xE75) {
+                D_80077A0C[i] = 4;
             } else {
-                D_80077AC4[var_idx] = D_80077838;
-                *(s16*)(var_s0 + (s32)D_80077920) = 0;
-                ret = func_8001F7B4();
-                pB5C = (s16*)(var_s0 + (s32)D_80077B5C);
-                *(s16*)(var_s0 + (s32)D_80077AC0) = ret & 0xFFF;
-                p44 = D_80077A44;
-                *pB5C = 0;
-                if (p44 == &D_8006FA94) {
-                    *(s16*)(var_s0 + (s32)D_80077B60) = 0;
+                D_80077A0C[i] += 2;
+                if (D_80077A44->unk40 == 1 && D_80077A0C[i] == 2) {
+                    D_80077AC0[i] = 0;
                 }
-
-                ret = func_8001F7B4();
-                *(s16*)(var_s0 + (s32)D_80077A0C) = ret & 1;
-                ret = func_8001F7B4();
-                if ((ret & 0xFFF) >= 0xE75) {
-                    if ((D_80077A44 == &D_8006F9A4) &&
-                        ((func_8001F7B4() & 0xFFF) >= 0xE75)) {
-                        sum2 = 4;
-                        *(s16*)(var_s0 + (s32)D_80077A0C) = sum2;
-                    } else {
-                        tmp = *(u16*)(var_s0 + (s32)D_80077A0C);
-                        ctx = D_80077A44;
-                        sum2 = tmp + 2;
-                        *(u16*)(var_s0 + (s32)D_80077A0C) = sum2;
-                        if ((ctx->unk40 == 1) && ((s16)sum2 == 2)) {
-                            *(s16*)(var_s0 + (s32)D_80077AC0) = 0;
-                        }
-                    }
-                }
-                ret = func_8001F7B4();
-                *(s32*)(var_s2 + (s32)D_80077AFC + 4) = 0;
-                *(s32*)(var_s2 + (s32)D_80077AFC) =
-                    ((*(s32*)(var_s2 + (s32)D_80077AFC) - 0x4000) & var_s3) +
-                    (ret & 0x3FF);
-                ret = func_8001F7B4();
-                *(s32*)(var_s2 + (s32)D_80077AFC + 8) =
-                    ((*(s32*)(var_s2 + (s32)D_80077AFC + 8) - 0x4000) &
-                     var_s3) +
-                    (ret & 0x3FF);
             }
-            var_s2 += 0x10;
-            var_s0 += 2;
-            var_s1 += 1;
-        } while (var_s1 < D_80077A44->count);
+        }
+        r = func_8001F7B4();
+        D_80077AFC[i].vy = 0;
+        D_80077AFC[i].vx = ((D_80077AFC[i].vx - 0x4000) & -0x800) + (r & 0x3FF);
+        r = func_8001F7B4();
+        D_80077AFC[i].vz = ((D_80077AFC[i].vz - 0x4000) & -0x800) + (r & 0x3FF);
     }
 }

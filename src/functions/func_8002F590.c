@@ -2,10 +2,10 @@
 
 #include "functions.h"
 
-void func_8002F590(void* arg0) {
+void func_8002F590(Entity* ent) {
     u8 buffer[0x60];
-    u8* base = M2C_FIELD(arg0, u8**, 0x10);
+    EntityData* data = ent->data;
 
-    func_8002EF38(base + 0xF8, arg0, base, buffer);
+    func_8002EF38(&data->unkF8, ent, data, buffer);
     func_8002F384(buffer);
 }

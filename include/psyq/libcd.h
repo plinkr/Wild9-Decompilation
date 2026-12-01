@@ -39,8 +39,8 @@ typedef struct {
 typedef struct {
     u8 val0; /* CD left to SPU left */
     u8 val1; /* CD left to SPU right */
-    u8 val2; /* CD right to SPU left */
-    u8 val3; /* CD right to SPU right */
+    u8 val2; /* CD right to SPU right */
+    u8 val3; /* CD right to SPU left */
 } CdlATV;
 
 typedef struct {

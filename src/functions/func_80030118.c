@@ -2,11 +2,9 @@
 
 #include "functions.h"
 
-void func_80030118(void* arg0) {
-    if ((M2C_FIELD(arg0, u16*, 0x12) == 1) &&
-        (M2C_FIELD(arg0, s32*, 0xC) & 0xFFFFFF)) {
-        M2C_FIELD(arg0, u16*, 0x12) = 0x3E8U;
-        M2C_FIELD(arg0, s32*, 0x24) =
-            (s32)((s32)-M2C_FIELD(arg0, s32*, 0x24) / 2);
+void func_80030118(D_80077B14_Node* node) {
+    if (node->unk12 == 1 && (node->unkC.word & 0xFFFFFF)) {
+        node->unk12 = 1000;
+        node->unk24 = -node->unk24 / 2;
     }
 }

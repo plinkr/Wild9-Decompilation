@@ -2,10 +2,9 @@
 
 #include "functions.h"
 
-void func_8002CAE0(void* arg0) {
-    void* temp_a0;
+void func_8002CAE0(ScriptCtx* ctx) {
+    Entity* ent = ctx->unk44;
+    EntityData* data = ent->data;
 
-    temp_a0 = M2C_FIELD(arg0, void**, 0x44);
-    func_800286C4(
-        temp_a0, M2C_FIELD(M2C_FIELD(temp_a0, void**, 0x10), void**, 0x3D8));
+    func_800286C4(ent, data->unk3D8);
 }

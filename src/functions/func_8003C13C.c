@@ -2,15 +2,10 @@
 
 #include "functions.h"
 
-void func_8003C13C(void* arg0) {
-    void* var_v1;
+void func_8003C13C(Entity* ent) {
+    Entity* child;
 
-    var_v1 = M2C_FIELD(arg0, void**, 8);
-    if (var_v1 != NULL) {
-        do {
-            M2C_FIELD(var_v1, u16*, 0xC) =
-                (u16)(M2C_FIELD(var_v1, u16*, 0xC) & 0xEFFD);
-            var_v1 = M2C_FIELD(var_v1, void**, 4);
-        } while (var_v1 != NULL);
+    for (child = ent->unk8; child != NULL; child = child->next) {
+        child->unkC &= ~0x1002;
     }
 }
