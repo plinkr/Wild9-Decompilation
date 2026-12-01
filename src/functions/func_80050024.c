@@ -3,8 +3,6 @@
 #include "functions.h"
 #include "globals.h"
 
-#define VOICES ((func_80050024_Voice*)D_80078090)
-
 void func_80050024(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
     func_80050024_Sound* snd;
     s32 hi;
@@ -28,7 +26,7 @@ void func_80050024(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
     if (key != arg1) {
         return;
     }
-    id = VOICES[arg0].id;
+    id = D_80078090[arg0].unk0;
     if (id == -1 || id != key) {
         return;
     }
@@ -37,11 +35,11 @@ void func_80050024(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
     } else {
         snd = D_800776B4[id];
     }
-    volL = ((snd->unkE * arg2) >> 14) - (u16)VOICES[arg0].unk1C;
+    volL = ((snd->unkE * arg2) >> 14) - (u16)D_80078090[arg0].unk1C;
     if (volL < 0) {
         volL = 0;
     }
-    volR = ((snd->unk10 * arg2) >> 14) - (u16)VOICES[arg0].unk1C;
+    volR = ((snd->unk10 * arg2) >> 14) - (u16)D_80078090[arg0].unk1C;
     if (volR < 0) {
         volR = 0;
     }
@@ -50,12 +48,12 @@ void func_80050024(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
     } else if (arg3 > 0x40) {
         volL = (volL * (0x7F - arg3)) / 64;
     }
-    if (D_8007B350.unk0[4] != 0x100) {
-        volL = (volL * D_8007B350.unk0[4]) >> 8;
-        volR = (volR * D_8007B350.unk0[4]) >> 8;
+    if (D_8007B350.unk10 != 0x100) {
+        volL = (volL * D_8007B350.unk10) >> 8;
+        volR = (volR * D_8007B350.unk10) >> 8;
     }
     pitch = 0;
-    if (!(VOICES[arg0].flags & 1)) {
+    if (!(D_80078090[arg0].unk24 & 1)) {
         if (D_80077730 != 0) {
             scale = snd->unkC >> 4;
             if (D_80077730 < D_800776A0) {
@@ -100,15 +98,15 @@ void func_80050024(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
             volR = 0;
         }
     }
-    freq = snd->unkC + VOICES[arg0].unk20 + pitch;
+    freq = snd->unkC + D_80078090[arg0].unk20 + pitch;
     if (arg4 != 0x7F) {
         freq = (freq * arg4) >> 7;
     }
-    VOICES[arg0].volL = volL;
-    VOICES[arg0].volR = volR;
+    D_80078090[arg0].volL = volL;
+    D_80078090[arg0].volR = volR;
     SpuSetVoicePitch(arg0, freq);
     SpuSetVoiceVolume(arg0, volL, volR);
-    if (VOICES[arg0].state == 2) {
-        VOICES[arg0].state = 3;
+    if (D_80078090[arg0].unk4 == 2) {
+        D_80078090[arg0].unk4 = 3;
     }
 }

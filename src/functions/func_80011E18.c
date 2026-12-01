@@ -22,12 +22,12 @@ void func_80011E18(void) {
     env.pad0 = 0;
     env.pad1 = 0;
 
-    if (D_8007C788[1] & 0x80) {
+    if (D_8007C788[0].unk4 & 0x80) {
         do {
             VSync(0);
             func_8001DF7C(0);
 
-            buttons = D_8007C788[1];
+            buttons = D_8007C788[0].unk4;
             if (buttons & 4) {
                 env.disp.x -= 8;
             }
@@ -42,6 +42,6 @@ void func_80011E18(void) {
             }
 
             PutDispEnv(&env);
-        } while (D_8007C788[1] & 0x80);
+        } while (D_8007C788[0].unk4 & 0x80);
     }
 }

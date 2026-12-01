@@ -13,9 +13,7 @@
                      : "r"(r0)                                                 \
                      : "$12", "memory")
 
-#define FUNC_80026B20_CAM ((MATRIX*)D_80077BA4)
-
-s32 func_80026B20(D_800278E0_Sprite* obj, MATRIX* m, func_80026B20_Prim* prim) {
+s32 func_80026B20(D_800278E0_Sprite* obj, MATRIX* m, POLY_FT4* prim) {
     MATRIX tm;
     SVECTOR v;
     VECTOR a;
@@ -56,10 +54,10 @@ s32 func_80026B20(D_800278E0_Sprite* obj, MATRIX* m, func_80026B20_Prim* prim) {
         q[3].vz = 0;
         gte_ldv3(&q[0], &q[1], &q[2]);
         gte_rtpt();
-        gte_stsxy3(&prim->xy0, &prim->xy1, &prim->xy2);
+        gte_stsxy3(&prim->x0, &prim->x1, &prim->x2);
         gte_ldv0(&q[3]);
         gte_rtps();
-        gte_stsxy(&prim->xy3);
+        gte_stsxy(&prim->x3);
         *(s32*)&prim->r0 = obj->unk8.word;
         otz = 2;
     } else {
@@ -96,12 +94,12 @@ s32 func_80026B20(D_800278E0_Sprite* obj, MATRIX* m, func_80026B20_Prim* prim) {
             v.vx = m->m[0][2];
             v.vy = m->m[1][2];
             v.vz = m->m[2][2];
-            a.vx += FUNC_80026B20_CAM->t[0];
+            a.vx += D_80077BA4->t[0];
             gte_stclmv(&tm.m[0][1]);
             gte_ldv0(&v);
             gte_llv0();
-            a.vy += FUNC_80026B20_CAM->t[1];
-            a.vz += FUNC_80026B20_CAM->t[2];
+            a.vy += D_80077BA4->t[1];
+            a.vz += D_80077BA4->t[2];
             gte_stclmv(&tm.m[0][2]);
             gte_SetTransVector(&a);
             if (obj->unk4 != 0x100) {
@@ -109,9 +107,9 @@ s32 func_80026B20(D_800278E0_Sprite* obj, MATRIX* m, func_80026B20_Prim* prim) {
             }
             gte_SetRotMatrix(&tm);
         } else {
-            a.vx += FUNC_80026B20_CAM->t[0];
-            a.vy += FUNC_80026B20_CAM->t[1];
-            a.vz += FUNC_80026B20_CAM->t[2];
+            a.vx += D_80077BA4->t[0];
+            a.vy += D_80077BA4->t[1];
+            a.vz += D_80077BA4->t[2];
             gte_SetTransVector(&a);
             if (obj->unkC & 0x40) {
                 func_800268E0(m, 4, obj->unk4 << 4, obj->unk6 << 4);
@@ -130,10 +128,10 @@ s32 func_80026B20(D_800278E0_Sprite* obj, MATRIX* m, func_80026B20_Prim* prim) {
         q[3].vz = 0;
         gte_ldv3(&q[0], &q[1], &q[2]);
         gte_rtpt();
-        gte_stsxy3(&prim->xy0, &prim->xy1, &prim->xy2);
+        gte_stsxy3(&prim->x0, &prim->x1, &prim->x2);
         gte_ldv0(&q[3]);
         gte_rtps();
-        gte_stsxy(&prim->xy3);
+        gte_stsxy(&prim->x3);
         gte_avsz4();
         gte_stotz(&otz);
         gte_ldrgb(&obj->unk8);
@@ -162,10 +160,9 @@ s32 func_80026B20(D_800278E0_Sprite* obj, MATRIX* m, func_80026B20_Prim* prim) {
             prim->code = 0x2C;
         }
         D_80077B18++;
-        // !FAKE: integer sum puts the scaled index first in the addu.
-        ot = (u32*)((otz << 2) + (s32)D_800779A4);
-        prim->tag = *ot | 0x09000000;
-        *ot = (u32)prim & 0xFFFFFF;
+        ot = D_800779A4[0];
+        prim->tag = ot[otz] | 0x09000000;
+        ot[otz] = (u32)prim & 0xFFFFFF;
         return 0x28;
     }
     return 0;

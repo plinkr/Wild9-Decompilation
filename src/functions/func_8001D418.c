@@ -14,6 +14,6 @@ void func_8001D418(void) {
     buf[3] = 0;
     CdMix(buf);
     SpuSetCommonCDMix(1);
-    value = (D_8007B350.unk0[5] * 0x266600) >> 16;
+    value = (D_8007B350.unk14 * 0x266600) >> 16;
     SpuSetCommonCDVolume(value, value);
 }

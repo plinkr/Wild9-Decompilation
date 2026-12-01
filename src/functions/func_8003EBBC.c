@@ -16,11 +16,9 @@ void func_8003EBBC(void) {
     SVECTOR sv;
     VECTOR rel;
     VECTOR out;
-    // !FAKE: each loop has its own copy of z and c; one local shared by both
-    // loops becomes one pseudo across the function and changes the allocation.
-    s16* c;
+    // !FAKE: each loop has its own copy of z; one local shared by both loops
+    // becomes one pseudo across the function and changes the allocation.
     s32 z;
-    s16* c2;
     s32 z2;
     s32 diff;
     EntityData* data;
@@ -64,12 +62,11 @@ void func_8003EBBC(void) {
             D_8007792C[i].vx = out.vx;
             D_8007792C[i].vy = out.vy;
             D_8007792C[i].vz = out.vz;
-            // !FAKE: z and c as separate statements.
+            // !FAKE: z as its own statement.
             z = D_80077A44->unk1C - 900;
-            out.vz -= D_80077C0C[0] + z;
-            c = D_80077C0C;
+            out.vz -= D_80077C08[2] + z;
             if (out.vz > 0) {
-                diff = out.vx - c[-2];
+                diff = out.vx - D_80077C08[0];
                 if (diff < 0) {
                     diff = -diff;
                 }
@@ -171,12 +168,11 @@ void func_8003EBBC(void) {
         D_8007792C[i].vx = out.vx;
         D_8007792C[i].vy = out.vy;
         D_8007792C[i].vz = out.vz;
-        // !FAKE: z2 and c2 as separate statements.
+        // !FAKE: z2 as its own statement.
         z2 = out.vz + 900;
-        out.vz = z2 - D_80077C0C[0];
-        c2 = D_80077C0C;
+        out.vz = z2 - D_80077C08[2];
         if (out.vz > 0) {
-            diff = out.vx - c2[-2];
+            diff = out.vx - D_80077C08[0];
             if (diff < 0) {
                 diff = -diff;
             }

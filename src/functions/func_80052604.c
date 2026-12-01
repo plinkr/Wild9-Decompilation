@@ -59,23 +59,23 @@ void func_80052604(void) {
     m.t[0] = 0x40 - D_80081258[2];
     m.t[1] = 0x22 - D_80081258[3];
     obj.unk18 = D_8007C8C0[0x96].obj;
-    p -= func_80026B20(&obj, &m, (func_80026B20_Prim*)p);
+    p -= func_80026B20(&obj, &m, (POLY_FT4*)p);
 
     obj.unk8.c.r = 0x30;
     obj.unk8.c.g = 0x30;
     obj.unk8.c.b = 0x30;
     obj.unkD = 0;
     obj.unk18 = D_8007C8C0[0x97].obj;
-    p -= func_80026B20(&obj, &m, (func_80026B20_Prim*)p);
+    p -= func_80026B20(&obj, &m, (POLY_FT4*)p);
 
     if (D_8007B350.unk2E8 != 0) {
         obj.unkD = 1;
         obj.unk18 = D_8007C8C0[0x98].obj;
-        p -= func_80026B20(&obj, &m, (func_80026B20_Prim*)p);
+        p -= func_80026B20(&obj, &m, (POLY_FT4*)p);
     }
     obj.unkD = 0;
     obj.unk18 = D_8007C8C0[0x98].obj;
-    p -= func_80026B20(&obj, &m, (func_80026B20_Prim*)p);
+    p -= func_80026B20(&obj, &m, (POLY_FT4*)p);
 
     obj.unk8.c.r = 0x80;
     obj.unk8.c.g = 0x80;
@@ -93,7 +93,7 @@ void func_80052604(void) {
     m.m[1][2] = 0;
     m.m[2][2] = 0x1000;
     obj.unk18 = D_8007C8C0[0x9A].obj;
-    p -= func_80026B20(&obj, &m, (func_80026B20_Prim*)p);
+    p -= func_80026B20(&obj, &m, (POLY_FT4*)p);
 
     m.t[1] = 0x22 - D_80081258[3];
     i = 0x6E3 - (gs[2] * 0x28000) / 360000;
@@ -108,7 +108,7 @@ void func_80052604(void) {
     m.m[1][2] = 0;
     m.m[2][2] = 0x1000;
     obj.unk18 = D_8007C8C0[0x9A].obj;
-    p -= func_80026B20(&obj, &m, (func_80026B20_Prim*)p);
+    p -= func_80026B20(&obj, &m, (POLY_FT4*)p);
 
     m.t[2] = 1;
     m.m[0][0] = 0x1000;
@@ -137,7 +137,7 @@ void func_80052604(void) {
         obj.unkD = 1;
     }
     obj.unk18 = D_8007C8C0[0x99].obj;
-    p -= func_80026B20(&obj, &m, (func_80026B20_Prim*)p);
+    p -= func_80026B20(&obj, &m, (POLY_FT4*)p);
 
     obj.unkD = 1;
     if (D_8007B350.unk2E8 != 0) {
@@ -163,18 +163,18 @@ void func_80052604(void) {
         obj.unk8.c.b = t;
     }
     obj.unk18 = D_8007C8C0[0x9C].obj;
-    p -= func_80026B20(&obj, &m, (func_80026B20_Prim*)p);
+    p -= func_80026B20(&obj, &m, (POLY_FT4*)p);
 
     obj.unk8.c.r = 0x80;
     obj.unk8.c.g = 0x80;
     obj.unk8.c.b = 0x80;
     obj.unkD = 0;
     obj.unk18 = D_8007C8C0[0x96].obj;
-    p -= func_80026B20(&obj, &m, (func_80026B20_Prim*)p);
+    p -= func_80026B20(&obj, &m, (POLY_FT4*)p);
 
     obj.unkD = 1;
     obj.unk18 = D_8007C8C0[0x96].obj;
-    p -= func_80026B20(&obj, &m, (func_80026B20_Prim*)p);
+    p -= func_80026B20(&obj, &m, (POLY_FT4*)p);
 
     D_80077BA4 = saved;
     if (p == node + size - 0x28) {

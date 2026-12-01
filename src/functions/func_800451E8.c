@@ -47,7 +47,7 @@ void func_800451E8(ScriptCtx* ctx) {
         slot->unk8 = D_8007BF40[2];
         // D_80077808 is a u16, but the original loads it with lw.
         slot->unk10 = *(s32*)&D_80077808 - D_80077BC8;
-        if (D_80077984 != 0 || !(D_8007C78C[0] & 0x8080)) {
+        if (D_80077984 != 0 || !(D_8007C788[0].unk4 & 0x8080)) {
             D_80077984 = 30;
             D_8007796C = 0x200;
             slot->unk14 = 3;

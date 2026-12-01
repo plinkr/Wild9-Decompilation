@@ -129,9 +129,9 @@ void func_8004C8F0(func_8004C8F0_Obj* arg0, s32 bright) {
             gte_ldv0(&v[3]);
             gte_rtps();
             gte_stsxy(&prim->x3);
-            ot = (u32*)((otz << 2) + (s32)D_800779A4);
-            prim->tag = *ot | 0x0C000000;
-            *ot = (u32)prim & 0xFFFFFF;
+            ot = D_800779A4[0];
+            prim->tag = ot[otz] | 0x0C000000;
+            ot[otz] = (u32)prim & 0xFFFFFF;
             prim++;
         }
         i++;

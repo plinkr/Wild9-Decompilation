@@ -7,9 +7,8 @@
 #include "globals.h"
 
 void func_80010334(void) {
-    s32* object;
+    D_8007B350_Type* object;
     s32 one;
-    s32* inputState;
     s32 minusOne;
     register s32* spSave asm("sp");
     s32 result;
@@ -37,16 +36,16 @@ void func_80010334(void) {
     }
     DrawSyncCallback(func_800101A4);
     func_800550DC();
-    object = D_8007B350.unk0;
+    object = &D_8007B350;
     __asm__ volatile("" : "+r"(object));
     __asm__("" : "=r"(t1) : "0"(1) : "memory");
-    object[3] = 4;
-    object[5] = 0x100;
-    object[4] = 0x100;
-    object[0x19] = 2;
-    object[6] = t1;
-    object[0x14] = -1;
-    object[0x0B] = t1;
+    object->unkC = 4;
+    object->unk14 = 0x100;
+    object->unk10 = 0x100;
+    object->unk64 = 2;
+    object->unk18 = t1;
+    object->unk50 = -1;
+    object->unk2C = t1;
 
     func_8005706C(3);
     func_8005706C(5);
@@ -55,20 +54,19 @@ void func_80010334(void) {
     D_80077484 = 0;
     D_80077978 = 0;
     D_800779A8 = 0;
-    object[1] = 0x11;
+    object->unk4 = 0x11;
     func_80015224();
 
     D_80077484 = 0;
     D_80077978 = 0;
     D_800779A8 = 0;
-    object[1] = 0x28;
+    object->unk4 = 0x28;
     func_80015224();
 
-    object[1] = 0x29;
-    object[1] = 0x29;
-    inputState = D_8007C788;
-    D_8007C788[0] = 0;
-    D_8007C788[1] = 0;
+    object->unk4 = 0x29;
+    object->unk4 = 0x29;
+    D_8007C788[0].unk0 = 0;
+    D_8007C788[0].unk4 = 0;
 
     while (1) {
         one = 1;
@@ -98,14 +96,14 @@ void func_80010334(void) {
 
         D_80077A74 = -2;
         D_800774C4 = 0;
-        D_8007C788[0] = 0;
-        D_8007C788[1] = 0;
+        D_8007C788[0].unk0 = 0;
+        D_8007C788[0].unk4 = 0;
         func_8001DE60(1);
         D_80077670 = 0;
         DrawSync(0);
         ((F576C4)VSync)(0);
 
-        if (object[0x0D] == 0x29) {
+        if (object->unk34 == 0x29) {
             D_8007754C = 0;
         } else {
             func_8001D89C();
@@ -124,38 +122,39 @@ void func_80010334(void) {
             spSave = scratch;
         }
 
-        if (object[0x43] == 0) {
+        if (object->unk10C == 0) {
             do {
                 func_80010000();
                 func_8001DAAC();
 
                 if (D_8007754C == 6) {
-                    if ((D_8007C788[1] != 0) || (D_8007C788[0] & 0x2000)) {
-                        object[0x44] = one;
+                    if ((D_8007C788[0].unk4 != 0) ||
+                        (D_8007C788[0].unk0 & 0x2000)) {
+                        object->unk110 = one;
                     }
-                    if ((D_8007754C == 6) && (object[0xC2] != 0)) {
-                        object[0x44] = one;
+                    if ((D_8007754C == 6) && (object->unk308 != 0)) {
+                        object->unk110 = one;
                     }
                 }
 
-                if ((D_8007754C == 5) && (D_8007C788[1] & 0x2000)) {
-                    object[0x44] = one;
+                if ((D_8007754C == 5) && (D_8007C788[0].unk4 & 0x2000)) {
+                    object->unk110 = one;
                 }
 
-                if (object[0x0F] <= 0) {
-                    object[0x0F] = 0x3C;
-                    object[0x14] = minusOne;
-                    object[1] = 0x29;
-                    object[0x44] = one;
-                    object[0x12] = 0;
+                if (object->unk3C <= 0) {
+                    object->unk3C = 0x3C;
+                    object->unk50 = minusOne;
+                    object->unk4 = 0x29;
+                    object->unk110 = one;
+                    object->unk48 = 0;
                 }
 
-                if (object[0x44] != 0) {
-                    if (object[0x45] == 0) {
-                        object[0x45] = one;
-                        object[0x0C] = minusOne;
-                    } else if (object[0x0C] == 0) {
-                        object[0x43] = one;
+                if (object->unk110 != 0) {
+                    if (object->unk114 == 0) {
+                        object->unk114 = one;
+                        object->unk30 = minusOne;
+                    } else if (object->unk30 == 0) {
+                        object->unk10C = one;
                     }
                 }
 
@@ -195,21 +194,21 @@ void func_80010334(void) {
                 D_8007787C = func_800551B8(D_8007787C);
                 func_80011B24();
 
-                if (object[0xC2] == 0) {
+                if (object->unk308 == 0) {
                     D_80077BB0 = func_80055194();
                     func_80027790();
                 }
                 func_8002733C();
-                if (object[0xC2] == 0) {
+                if (object->unk308 == 0) {
                     D_80077BB0 = func_800551B8(D_80077BB0);
                 }
 
                 func_800120A4();
-                if (object[0xCB] & 4) {
+                if (object->unk32C & 4) {
                     func_80019DAC(D_8007747C);
                 }
 
-                if (object[0xC2] == 0) {
+                if (object->unk308 == 0) {
                     D_80077A84 = func_80055194();
                     func_80020BA4();
                     D_80077A84 = func_800551B8(D_80077A84);
@@ -222,20 +221,20 @@ void func_80010334(void) {
                 D_80077B9C = func_800551B8(D_80077B9C);
                 D_80077484 = one;
                 D_80077978 = D_80077948;
-                D_800779A8 = &D_800779A4[0x3FF];
+                D_800779A8 = &D_800779A4[0][0x3FF];
                 ((F576C4)VSync)(2);
                 D_800779E4 = ((F576C4)VSync)(1);
-            } while (object[0x43] == 0);
+            } while (object->unk10C == 0);
         }
 
         {
             s32 flag = D_8007754C;
 
-            if ((flag != 0) && (object[0x0D] != 0x29)) {
+            if ((flag != 0) && (object->unk34 != 0x29)) {
                 if (flag & 4) {
-                    object[0x12] = 0;
-                    object[0x14] = minusOne;
-                    object[0x32] |= 0x2000;
+                    object->unk48 = 0;
+                    object->unk50 = minusOne;
+                    object->unkC8 |= 0x2000;
                 }
                 func_8001D8D0();
             }
@@ -248,78 +247,78 @@ void func_80010334(void) {
         spSave = *(s32**)spSave;
         func_800279E8();
 
-        if (object[0x12] == one) {
-            object[3] = 4;
-            object[0x12] = 0;
-            object[1] = 0x2B;
-            object[0x14] = 0;
+        if (object->unk48 == one) {
+            object->unkC = 4;
+            object->unk48 = 0;
+            object->unk4 = 0x2B;
+            object->unk50 = 0;
         }
 
-        if (object[0x12] == 2) {
+        if (object->unk48 == 2) {
             s32 countdown;
             register s32 nextState asm("v0");
 
-            countdown = object[0x40];
-            object[0x12] = 0;
-            object[0x15] = countdown;
+            countdown = object->unk100;
+            object->unk48 = 0;
+            object->unk54 = countdown;
 
             if (countdown >= 0x64) {
-                object[0x15] = 0x63;
+                object->unk54 = 0x63;
             } else if (countdown < 0) {
-                object[0x15] = 0;
+                object->unk54 = 0;
             }
 
-            if (object[0xFE] != 0) {
-                result = ((object[0xFE] * 0x64) / object[0xFF]) + 2;
-                object[0x16] = result;
+            if (object->unk3F8 != 0) {
+                result = ((object->unk3F8 * 0x64) / object->unk3FC) + 2;
+                object->unk58 = result;
                 if (result >= 0x64) {
-                    object[0x16] = 0x63;
+                    object->unk58 = 0x63;
                 }
             } else {
-                object[0x16] = 0;
+                object->unk58 = 0;
             }
 
-            if (object[0x0D] == 0x18) {
+            if (object->unk34 == 0x18) {
                 func_8005706C(0);
                 func_8005706C(6);
                 D_80077484 = 0;
                 D_80077978 = 0;
                 D_800779A8 = 0;
-                object[1] = 0xF;
+                object->unk4 = 0xF;
                 func_80015224();
-                object[3] = 4;
+                object->unkC = 4;
                 __asm__ volatile("" ::: "memory");
-                object[0x14] = minusOne;
-                object[2] = 0;
+                object->unk50 = minusOne;
+                object->unk8 = 0;
                 nextState = 0x29;
                 __asm__ volatile("" : "+r"(nextState));
-                object[6] = one;
+                object->unk18 = one;
             } else {
                 register s32 flag asm("v0");
-                flag = object[0x32] & 0x2000;
+                flag = object->unkC8 & 0x2000;
                 if (!flag) {
                     nextState = 0x2C;
                 } else {
                     nextState = 0x29;
                 }
             }
-            object[1] = nextState;
+            object->unk4 = nextState;
         }
 
-        if (object[0x10] > 0) {
+        if (object->unk40 > 0) {
             continue;
         }
 
-        object[0x10] = 0x384;
+        object->unk40 = 0x384;
 
         two = 2;
         if (D_80077480 == two) {
-            object[1] = one;
+            object->unk4 = one;
             D_80077480 = one;
             continue;
         }
 
-        object[1] = two;
+        object->unk4 = two;
         D_80077480 = two;
         continue;
     }

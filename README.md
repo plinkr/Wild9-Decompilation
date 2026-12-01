@@ -31,7 +31,7 @@ For a playable native PC recompilation of Wild 9, see [Wild 9 Recomp](https://gi
 - Byte-for-byte matching rebuild against NTSC-U executable `SLUS_004.25`.
 - Splat-based executable splitting and disassembly generation.
 - Automated per-function assembly splitting (`split_800_functions.py`) into `asm/nonmatchings/main/`.
-- GCC 2.8.1 PSX with `maspsx` (ASPSX 2.77) for the game code, and the Cygnus GCC 2.7.2 snapshot `pre970318` with GNU as for the Sony library (PsyQ 4.2).
+- GCC 2.8.1 PSX with `maspsx` (ASPSX 2.67) for the game code, and the Cygnus GCC 2.7.2 snapshot `pre970318` with GNU as for the Sony library (PsyQ 4.2).
 - Isolated GNU binutils 2.42 environment targeting `mipsel-linux-gnu`.
 - In-tree toolchain download and verification (`make toolchain`).
 - Per-function standalone compilation, linking, and byte-exact verification.
@@ -296,7 +296,7 @@ src/functions/<function>.c
     -> GCC 2.8.1 PSX, -O2 -G8 -fno-builtin
     -> scripts/prepare_function_asm.py (small-data handling and ASPSX
        delay-slot store preparation via scripts/aspsx_delay_slot.py)
-    -> maspsx (ASPSX 2.77 translation)
+    -> maspsx (ASPSX 2.67 translation)
     -> GNU assembler 2.42 (mipsel-linux-gnu-as)
     -> scripts/link_function.py (standalone link at original address)
     -> scripts/match_function.py (byte comparison against original binary)

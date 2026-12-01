@@ -117,7 +117,7 @@ void func_8002B8CC(ScriptCtx* ctx) {
             pos[1] -= delta[1];
         }
     }
-    dir = D_8007C788[0];
+    dir = D_8007C788[0].unk0;
     if (dir & 0xF) {
         held = ctx->unk8[5] & 0xF;
         if (held & dir) {
@@ -135,22 +135,22 @@ void func_8002B8CC(ScriptCtx* ctx) {
             ctx->unk8[7] = 0;
             other->unk180 = 0;
             if (ctx->unk8[6] >= 2) {
-                if (angle <= 0 && (D_8007C788[0] & 4)) {
+                if (angle <= 0 && (D_8007C788[0].unk0 & 4)) {
                     other->unk180 = 1;
                 }
-                if (angle >= 0 && (D_8007C788[0] & 8)) {
+                if (angle >= 0 && (D_8007C788[0].unk0 & 8)) {
                     other->unk180 = 1;
                 }
             }
         }
-        ctx->unk8[5] = D_8007C788[0] & 0xF;
+        ctx->unk8[5] = D_8007C788[0].unk0 & 0xF;
         state->unk168 = 0x200;
         state->unk16C = 0x40;
         if (other->unk180 == 0) {
             if (other->unk190.unk45 == -1) {
-                state->unk170 = D_8006E4E4[D_8007C788[0] & 0xF];
+                state->unk170 = D_8006E4E4[D_8007C788[0].unk0 & 0xF];
             } else {
-                state->unk170 = D_8006E504[D_8007C788[0] & 0xF];
+                state->unk170 = D_8006E504[D_8007C788[0].unk0 & 0xF];
             }
             if (ctx->unk8[6] >= 3 && ctx->unk8[7] < 8) {
                 state->unk168 = 0x100;

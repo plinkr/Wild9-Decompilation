@@ -95,7 +95,7 @@ void func_80052ED4(s32 arg0, s32 arg1, void* arg2, s32* arg3, s32 arg4) {
     obj.unk8.c.b = 0x30;
     obj.unkD = 1;
     obj.unk18 = D_8007C8C0[0x63].obj;
-    p -= func_80026B20(&obj, &m, (func_80026B20_Prim*)p);
+    p -= func_80026B20(&obj, &m, (POLY_FT4*)p);
 
     i = 0x6E3 - (*arg3 * 0x28000) / 359640;
     x2 = D_80081258[2] - 0x115;
@@ -121,7 +121,7 @@ void func_80052ED4(s32 arg0, s32 arg1, void* arg2, s32* arg3, s32 arg4) {
     obj.unk8.c.b = 0x80;
     obj.unkD = 0;
     obj.unk18 = D_8007C8C0[0x9A].obj;
-    p -= func_80026B20(&obj, &m, (func_80026B20_Prim*)p);
+    p -= func_80026B20(&obj, &m, (POLY_FT4*)p);
 
     m.t[2] = 1;
     x3 = D_80081258[2] - 0x132;
@@ -156,7 +156,7 @@ void func_80052ED4(s32 arg0, s32 arg1, void* arg2, s32* arg3, s32 arg4) {
         obj.unkD = 1;
     }
     obj.unk18 = D_8007C8C0[0x99].obj;
-    p -= func_80026B20(&obj, &m, (func_80026B20_Prim*)p);
+    p -= func_80026B20(&obj, &m, (POLY_FT4*)p);
 
     if (arg4 == 1) {
         t = D_8007755C & 0xF;
@@ -183,7 +183,7 @@ void func_80052ED4(s32 arg0, s32 arg1, void* arg2, s32* arg3, s32 arg4) {
     obj.unkD = arg0;
     // !FAKE: read as an array so its lui is scheduled before `move a2`.
     obj.unk18 = D_8007C8C0[0x63].obj;
-    p -= func_80026B20(&obj, &m, (func_80026B20_Prim*)p);
+    p -= func_80026B20(&obj, &m, (POLY_FT4*)p);
 
     if (p == node + size - sizeof(POLY_FT4)) {
         func_8001EA44(node);

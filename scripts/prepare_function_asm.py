@@ -258,7 +258,7 @@ def main() -> int:
     )
     parser.add_argument(
         "--aspsx-version",
-        default="2.77",
+        default="2.67",
     )
     parser.add_argument(
         "--small-data-limit",

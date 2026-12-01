@@ -3,9 +3,9 @@
 #include "functions.h"
 #include "globals.h"
 
-// !FAKE: second name for D_80077798. The original reaches x through $gp but
-// y, w and h with lui/%lo; maspsx here uses $gp for any offset of a $gp
-// symbol, so the fields at a nonzero offset go through this alias.
+// !FAKE: second name for D_80077798. The original reaches x through $gp and
+// y, w and h with lui/%lo; with one name GCC reaches the fields through the
+// address it loads for func_800211E0 instead.
 extern RECT D_80077798_v asm("DAT_80077798");
 
 // Loads one chunk of a level file; `data` points to the records after the

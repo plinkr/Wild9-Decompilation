@@ -187,8 +187,8 @@ void func_80043764(ScriptCtx* ctx) {
                     D_80077870 = 0;
                 }
             }
-            sv[0] = (data->unk2CC.unk20 >> 12) - D_80077C08;
-            sv[2] = (data->unk2CC.unk28 >> 12) - D_80077C0C[0];
+            sv[0] = (data->unk2CC.unk20 >> 12) - D_80077C08[0];
+            sv[2] = (data->unk2CC.unk28 >> 12) - D_80077C08[2];
             dz = sv[2];
             if (dz >= 0x47D1 || (adx = sv[0] >= 0 ? sv[0] : -sv[0]) >= 0x2711 ||
                 D_80077BBC > 0x80) {
@@ -291,7 +291,7 @@ void func_80043764(ScriptCtx* ctx) {
                     speed = D_800778B8 - 0x14;
                 }
             }
-            if (D_8007B350.unk0[9] == 0) {
+            if (D_8007B350.unk24 == 0) {
                 D_800778B8 = D_80077A44->unk30;
             } else {
                 D_800778B8 = D_80077A44->unk2C;
@@ -521,8 +521,8 @@ void func_80043764(ScriptCtx* ctx) {
         }
         if (data->unk1C & 0x80) {
             if (D_80077A44->unk40 == 1) {
-                if ((D_8007B350.unk0[9] == 0 && D_800777B8 != 3) ||
-                    (data->unk2CC.unk28 >> 12) - D_80077C0C[0] > 0x7D0 ||
+                if ((D_8007B350.unk24 == 0 && D_800777B8 != 3) ||
+                    (data->unk2CC.unk28 >> 12) - D_80077C08[2] > 0x7D0 ||
                     data->unk248 == 0xF || D_800779B8 <= 0) {
                     D_800777B8++;
                     if (D_800777B8 >= 4) {

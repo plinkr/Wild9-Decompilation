@@ -299,30 +299,25 @@ typedef struct D_8006A308_Entry {
     void (*unk10)(void*);
 } D_8006A308_Entry;
 
-// The POLY_FT4 primitive func_80026B20 fills.
-typedef struct func_80026B20_Prim {
-    u32 tag;
-    u8 r0;
-    u8 g0;
-    u8 b0;
-    u8 code;
-    s32 xy0;
-    u8 u0;
-    u8 v0;
-    u16 clut;
-    s32 xy1;
-    u8 u1;
-    u8 v1;
-    u16 tpage;
-    s32 xy2;
-    u8 u2;
-    u8 v2;
-    u16 pad1;
-    s32 xy3;
-    u8 u3;
-    u8 v3;
-    u16 pad2;
-} func_80026B20_Prim;
+// LINE_F3 packet as func_80010254 fills it: code 0x48, five words after the
+// tag and the 0x55555555 terminator in `pad`. The colour and each xy pair are
+// written as whole words.
+typedef struct {
+    u32 tag; /* 0x00 */
+    union {
+        struct {
+            u8 r0;   /* 0x04 */
+            u8 g0;   /* 0x05 */
+            u8 b0;   /* 0x06 */
+            u8 code; /* 0x07 */
+        } c;
+        u32 word; /* 0x04 */
+    } rgbc;
+    u32 xy0; /* 0x08 */
+    u32 xy1; /* 0x0C */
+    u32 xy2; /* 0x10 */
+    u32 pad; /* 0x14 */
+} func_80010254_Line;
 
 struct Entity;
 
@@ -340,10 +335,19 @@ typedef struct ScriptCtx {
     s32 unk50;              /* 0x50 */
     s32 unk54;              /* 0x54 */
     s16 unk58;              /* 0x58 */
-    u8 pad5A[0x2];          /* 0x5A */
-    s32 unk5C;              /* 0x5C */
+    s16 unk5A;              /* 0x5A */
+    u8* unk5C;              /* 0x5C */
     u8* unk60;              /* 0x60 */
 } ScriptCtx;
+
+// Opcode of the script interpreter (D_8006E8C8, 0xBC entries): the handler
+// func_8003BDAC calls with the stream past the opcode byte (it returns 0 to
+// stop), and the size func_8003BF84 adds to skip the whole instruction.
+typedef struct {
+    s32 (*handler)(ScriptCtx*); /* 0x00 */
+    s8 size;                    /* 0x04 */
+    u8 pad5[0x3];               /* 0x05 */
+} D_8006E8C8_Op;
 
 // Game object, 0x50 bytes (func_8001BC28 allocates it, func_8001BBE0 clears
 // it). Objects sit in the 15 lists of D_80081218, linked through `next`.
@@ -395,7 +399,7 @@ typedef struct {
 // `unk8` the object spawned from it.
 typedef struct D_8007768C_Node {
     struct D_8007768C_Node* next; /* 0x00 */
-    u8 pad4[0x4];                 /* 0x04 */
+    s32 unk4;                     /* 0x04 */
     struct Entity* unk8;          /* 0x08 */
     u16 unkC;                     /* 0x0C */
     u16 unkE;                     /* 0x0E */
@@ -633,7 +637,9 @@ typedef struct {
 typedef struct {
     s32 unk0;                       /* 0x000 */
     u16 unk4;                       /* 0x004 */
-    u8 pad6[0x4];                   /* 0x006 */
+    u8 pad6[0x2];                   /* 0x006 */
+    u8 unk8;                        /* 0x008 */
+    u8 pad9;                        /* 0x009 */
     u16 unkA;                       /* 0x00A */
     u8 unkC;                        /* 0x00C */
     u8 padD[0x7];                   /* 0x00D */
@@ -785,9 +791,34 @@ typedef struct {
 } D_8007C828_Type;
 
 // Game state block, 0x4B0 bytes. func_800550DC clears its first 50 words
-// and func_80055100 the 250 words from `unkC8` on.
+// (up to `unkC8`) and func_80055100 the 250 words from `unkC8` on.
 typedef struct {
-    s32 unk0[50];          /* 0x000 */
+    s32 unk0;              /* 0x000 */
+    s32 unk4;              /* 0x004 */
+    s32 unk8;              /* 0x008 */
+    s32 unkC;              /* 0x00C */
+    s32 unk10;             /* 0x010 */
+    s32 unk14;             /* 0x014 */
+    s32 unk18;             /* 0x018 */
+    u8 pad1C[0x8];         /* 0x01C */
+    s32 unk24;             /* 0x024 */
+    u8 pad28[0x4];         /* 0x028 */
+    s32 unk2C;             /* 0x02C */
+    s32 unk30;             /* 0x030 */
+    s32 unk34;             /* 0x034 */
+    u8 pad38[0x4];         /* 0x038 */
+    s32 unk3C;             /* 0x03C */
+    s32 unk40;             /* 0x040 */
+    s32 unk44;             /* 0x044 */
+    s32 unk48;             /* 0x048 */
+    u8 pad4C[0x4];         /* 0x04C */
+    s32 unk50;             /* 0x050 */
+    s32 unk54;             /* 0x054 */
+    s32 unk58;             /* 0x058 */
+    s32 unk5C;             /* 0x05C */
+    s32 unk60;             /* 0x060 */
+    s32 unk64;             /* 0x064 */
+    u8 pad68[0x60];        /* 0x068 */
     s32 unkC8;             /* 0x0C8 */
     u8 padCC[0x1C];        /* 0x0CC */
     struct Entity* unkE8;  /* 0x0E8 */
@@ -795,12 +826,14 @@ typedef struct {
     s32 unkF0;             /* 0x0F0 */
     s32 unkF4;             /* 0x0F4 */
     s32 unkF8;             /* 0x0F8 */
-    u8 padFC[0x8];         /* 0x0FC */
+    u8 padFC[0x4];         /* 0x0FC */
+    s32 unk100;            /* 0x100 */
     s32 unk104;            /* 0x104 */
     struct Entity* unk108; /* 0x108 */
-    u8 pad10C[0x4];        /* 0x10C */
+    s32 unk10C;            /* 0x10C */
     s32 unk110;            /* 0x110 */
-    u8 pad114[0x18];       /* 0x114 */
+    s32 unk114;            /* 0x114 */
+    u8 pad118[0x14];       /* 0x118 */
     s32 unk12C;            /* 0x12C */
     u8 pad130[0x1B8];      /* 0x130 */
     s32 unk2E8;            /* 0x2E8 */
@@ -811,12 +844,17 @@ typedef struct {
     s32 unk308;            /* 0x308 */
     u8 pad30C[0x18];       /* 0x30C */
     s32 unk324;            /* 0x324 */
-    u8 pad328[0x28];       /* 0x328 */
+    u8 pad328[0x4];        /* 0x328 */
+    s32 unk32C;            /* 0x32C */
+    u8 pad330[0x20];       /* 0x330 */
     s32 unk350;            /* 0x350 */
     s32 unk354;            /* 0x354 */
     u8 pad358[0x88];       /* 0x358 */
     s32 unk3E0;            /* 0x3E0 */
-    u8 pad3E4[0xCC];       /* 0x3E4 */
+    u8 pad3E4[0x14];       /* 0x3E4 */
+    s32 unk3F8;            /* 0x3F8 */
+    s32 unk3FC;            /* 0x3FC */
+    u8 pad400[0xB0];       /* 0x400 */
 } D_8007B350_Type;
 
 // Projection result: depth (MAC3) and screen position (SXY2). One struct, as
@@ -833,8 +871,11 @@ typedef struct {
     s16 vz; /* 0x04 */
 } func_80051194_Vel;
 
+// Trail drawn by func_80051194 relative to `pos`: each frame `vel` steps
+// toward `tgt - pts` by at most `unk0` and is added to `pts`. When `timer`
+// reaches 0 it is reloaded from `reload` and `pos` moves to the start point.
 typedef struct {
-    s16 accel;                 /* 0x00 */
+    s16 unk0;                  /* 0x00 */
     s16 pad2;                  /* 0x02 */
     s16 timer;                 /* 0x04 */
     s16 reload;                /* 0x06 */
@@ -861,9 +902,11 @@ typedef struct {
     u16 unk1A; /* 0x1A */
 } func_80050024_Sound;
 
+// Voice slot of D_80078090, one per SPU voice: func_80050024 passes `volL`
+// and `volR` to SpuSetVoiceVolume.
 typedef struct {
-    s32 id;    /* 0x00 */
-    s32 state; /* 0x04 */
+    s32 unk0;  /* 0x00 */
+    s32 unk4;  /* 0x04 */
     s32 unk8;  /* 0x08 */
     s32 unkC;  /* 0x0C */
     s32 unk10; /* 0x10 */
@@ -871,7 +914,7 @@ typedef struct {
     s32 volR;  /* 0x18 */
     s32 unk1C; /* 0x1C */
     s32 unk20; /* 0x20 */
-    s32 flags; /* 0x24 */
+    s32 unk24; /* 0x24 */
     s32 unk28; /* 0x28 */
 } func_80050024_Voice;
 

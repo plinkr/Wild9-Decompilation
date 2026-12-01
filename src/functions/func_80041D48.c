@@ -149,12 +149,12 @@ void func_80041D48(ScriptCtx* ctx) {
             } else if (D_80077A44->unk40 == 0) {
                 if (dist < 0xFA) {
                     if (D_80077824 >= 0xC9 &&
-                        (D_8007B350.unk0[9] == 0 ? dist < 0x32 : dist < 0x78) &&
+                        (D_8007B350.unk24 == 0 ? dist < 0x32 : dist < 0x78) &&
                         (D_80077984 == 0 || D_80077910 == target->unk160) &&
                         D_800779B8 > 0) {
                         D_80077910 = target->unk160;
                         if (D_80077A94 == 0) {
-                            D_8007B350.unk0[3]--;
+                            D_8007B350.unkC--;
                         }
                         if (D_800779FC < 0x100) {
                             D_800779FC = 0xFF;

@@ -57,7 +57,9 @@ FUNCTION_SRC_DIR := src/functions
 PROTOTYPE_HEADERS := include/functions.h
 FUNCTION_BIN := $(FUNCTION_BUILD)/$(FUNCTION).bin
 
-ASPSX_VERSION := 2.77
+# Below 2.70 maspsx only uses $gp for offset 0 of an external small symbol,
+# as the ROM does (D_80077C08 is read by $gp, its other elements by lui).
+ASPSX_VERSION := 2.67
 SMALL_DATA_LIMIT := 8
 
 SPLAT_STAMP := $(BUILD)/.splat.stamp

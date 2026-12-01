@@ -21,7 +21,7 @@
             "-g0"
         ],
         "maspsx": {
-            "aspsx_version": "2.77",
+            "aspsx_version": "2.67",
             "expand_div": false
         },
         "assembler": {

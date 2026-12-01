@@ -61,36 +61,36 @@ void func_80051194(func_80051194_Obj* obj, s32* from, s32* to) {
         diff.vy = tg->vy - pt->vy;
         diff.vz = tg->vz - pt->vz;
         if (vel->vx < diff.vx) {
-            vel->vx += obj->accel;
-            if (obj->accel < vel->vx) {
-                vel->vx = obj->accel;
+            vel->vx += obj->unk0;
+            if (obj->unk0 < vel->vx) {
+                vel->vx = obj->unk0;
             }
         } else if (diff.vx < vel->vx) {
-            vel->vx -= obj->accel;
-            if (vel->vx < -obj->accel) {
-                vel->vx = -obj->accel;
+            vel->vx -= obj->unk0;
+            if (vel->vx < -obj->unk0) {
+                vel->vx = -obj->unk0;
             }
         }
         if (vel->vy < diff.vy) {
-            vel->vy += obj->accel;
-            if (obj->accel < vel->vy) {
-                vel->vy = obj->accel;
+            vel->vy += obj->unk0;
+            if (obj->unk0 < vel->vy) {
+                vel->vy = obj->unk0;
             }
         } else if (diff.vy < vel->vy) {
-            vel->vy -= obj->accel;
-            if (vel->vy < -obj->accel) {
-                vel->vy = -obj->accel;
+            vel->vy -= obj->unk0;
+            if (vel->vy < -obj->unk0) {
+                vel->vy = -obj->unk0;
             }
         }
         if (vel->vz < diff.vz) {
-            vel->vz += obj->accel;
-            if (obj->accel < vel->vz) {
-                vel->vz = obj->accel;
+            vel->vz += obj->unk0;
+            if (obj->unk0 < vel->vz) {
+                vel->vz = obj->unk0;
             }
         } else if (diff.vz < vel->vz) {
-            vel->vz -= obj->accel;
-            if (vel->vz < -obj->accel) {
-                vel->vz = -obj->accel;
+            vel->vz -= obj->unk0;
+            if (vel->vz < -obj->unk0) {
+                vel->vz = -obj->unk0;
             }
         }
         pt->vx += vel->vx;
@@ -158,10 +158,9 @@ void func_80051194(func_80051194_Obj* obj, s32* from, s32* to) {
             } else {
                 prim->code = 0x2C;
             }
-            // !FAKE: integer sum puts the scaled index first in the addu.
-            ot = (u32*)((otz << 2) + (s32)D_800779A4);
-            prim->tag = *ot | 0x09000000;
-            *ot = (u32)prim & 0xFFFFFF;
+            ot = D_800779A4[0];
+            prim->tag = ot[otz] | 0x09000000;
+            ot[otz] = (u32)prim & 0xFFFFFF;
             prim++;
         }
         col.vx += dcol.vx;
