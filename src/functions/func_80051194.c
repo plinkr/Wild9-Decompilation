@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "prim.h"
 #include "gte.h"
 
 void func_80051194(func_80051194_Obj* obj, s32* from, s32* to) {
@@ -152,7 +153,7 @@ void func_80051194(func_80051194_Obj* obj, s32* from, s32* to) {
             prim->v2 = v[1];
             prim->u3 = u[1];
             prim->v3 = v[1];
-            *(s32*)&prim->r0 = col.vx | (col.vy << 8) | (col.vz << 16);
+            setRGBC0(prim, col.vx | (col.vy << 8) | (col.vz << 16));
             if (frame->flags & 0x10) {
                 prim->code = 0x2E;
             } else {

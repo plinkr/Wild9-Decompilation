@@ -5,4 +5,4 @@
 #include "globals.h"
 
 // Reads a signed byte from the D_8007782C stream.
-s8 func_8003BF08(void) { return *D_8007782C++; }
+s32 func_8003BF08(void) { return (s8)*D_8007782C++; }

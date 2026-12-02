@@ -1,17 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "types.h"
-#include "functions.h"
-#include "globals.h"
+#include "script.h"
 
-// Moves the word at +0x60 into the table slot selected by a stream byte.
+// Saves the return address of a subroutine call in a slot.
 s32 func_80034234(ScriptCtx* ctx) {
-    s32 index = (s8)*D_8007782C;
-    s32 value;
+    s32 index = func_8003BF08_inline();
 
-    D_8007782C++;
-    value = (s32)ctx->unk60;
-    ctx->unk8[index] = value;
+    ctx->unk8[index] = (s32)ctx->unk60;
     ctx->unk60 = NULL;
     return 1;
 }

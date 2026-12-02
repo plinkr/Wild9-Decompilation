@@ -11,6 +11,6 @@ s32 func_800339E8(ScriptCtx* ctx) {
     D_8007782C_READ8(index);
     target = ctx->unk44->data;
     func_80033908(&target->unk190, ctx->unk8[index]);
-    target->unk190.unk4C = target->unk190.unk50;
+    target->unk190.unk4C[0].unk0 = target->unk190.unk4C[0].unk4;
     return 1;
 }

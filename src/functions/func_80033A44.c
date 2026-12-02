@@ -9,6 +9,6 @@ s32 func_80033A44(ScriptCtx* ctx) {
     EntityData* target = ctx->unk44->data;
 
     func_80033908(&target->unk190, value);
-    target->unk190.unk4C = target->unk190.unk50;
+    target->unk190.unk4C[0].unk0 = target->unk190.unk4C[0].unk4;
     return 1;
 }

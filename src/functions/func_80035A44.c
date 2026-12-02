@@ -1,20 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "types.h"
-#include "functions.h"
-#include "globals.h"
+#include "script.h"
 
 s32 func_80035A44(ScriptCtx* ctx) {
+    EntityData* data = ctx->unk44->data;
     s32 product;
-    s32 temp_v0;
-    EntityData* data;
+    s32 value;
 
-    data = ctx->unk44->data;
-    product = data->unk190.unk24 * (D_8007782C[0] | ((s8)D_8007782C[1] << 8));
-    D_8007782C += 2;
-    data->unk190.unk0 = (s32)(data->unk190.unk0 | 0x10000000);
-    temp_v0 = product >> 8;
-    data->unk200 = temp_v0;
-    data->unk1FC = temp_v0;
+    product = data->unk190.unk24 * func_8003BF24_inline();
+    data->unk190.unk0 |= 0x10000000;
+    value = product >> 8;
+    data->unk190.unk4C[1].unk4 = value;
+    data->unk190.unk4C[1].unk0 = value;
     return 1;
 }

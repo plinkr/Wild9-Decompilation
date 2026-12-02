@@ -45,8 +45,7 @@ void func_800451E8(ScriptCtx* ctx) {
     case 2:
         slot->unk0 = D_8007BF40[0];
         slot->unk8 = D_8007BF40[2];
-        // D_80077808 is a u16, but the original loads it with lw.
-        slot->unk10 = *(s32*)&D_80077808 - D_80077BC8;
+        slot->unk10 = D_80077808 - D_80077BC8;
         if (D_80077984 != 0 || !(D_8007C788[0].unk4 & 0x8080)) {
             D_80077984 = 30;
             D_8007796C = 0x200;
@@ -114,7 +113,7 @@ void func_800451E8(ScriptCtx* ctx) {
                 } else {
                     slot->unk18 += (D_80077824 + 0xA0 - slot->unk18) >> 2;
                 }
-                slot->unk10 = (*(s32*)&D_80077808 - D_80077BC8 -
+                slot->unk10 = (D_80077808 - D_80077BC8 -
                                ((D_80077B88 + D_800777F0) >> 6)) &
                               0xFFF;
                 slot->unk0 +=

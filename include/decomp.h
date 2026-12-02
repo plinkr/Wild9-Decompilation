@@ -23,26 +23,35 @@ typedef struct {
 // Level descriptor, 0xF0 bytes: D_8006F8B4, D_8006F9A4, D_8006FA94 and
 // D_8006FB84; D_80077A44 points to the current one.
 typedef struct {
-    u8 pad0[0x18];   /* 0x00 */
+    u8 unk0;         /* 0x00 */
+    u8 pad1[0x3];    /* 0x01 */
+    u8 unk4;         /* 0x04 */
+    u8 pad5[0x3];    /* 0x05 */
+    u8 unk8;         /* 0x08 */
+    u8 pad9[0x7];    /* 0x09 */
+    s32 unk10;       /* 0x10 */
+    u8 pad14[0x4];   /* 0x14 */
     s32 unk18;       /* 0x18 */
     s32 unk1C;       /* 0x1C */
-    u8 pad20[0x4];   /* 0x20 */
+    s32 unk20;       /* 0x20 */
     s32 count;       /* 0x24 */
     u8 pad28[0x4];   /* 0x28 */
     s32 unk2C;       /* 0x2C */
     s32 unk30;       /* 0x30 */
-    u8 pad34[0xC];   /* 0x34 */
+    u8 pad34[0x8];   /* 0x34 */
+    s32 unk3C;       /* 0x3C */
     s32 unk40;       /* 0x40 */
     s32 unk44;       /* 0x44 */
     s32 unk48;       /* 0x48 */
-    u8 pad4C[0x4];   /* 0x4C */
+    s32 unk4C;       /* 0x4C */
     s32 unk50;       /* 0x50 */
     u8 pad54[0xC];   /* 0x54 */
     s32 unk60[3][3]; /* 0x60 */
     s32 unk84;       /* 0x84 */
     u8 pad88[0x4];   /* 0x88 */
     u16* unk8C;      /* 0x8C */
-    u8 pad90[0x60];  /* 0x90 */
+    s32 unk90;       /* 0x90 */
+    u8 pad94[0x5C];  /* 0x94 */
 } Ctx;
 
 typedef struct {
@@ -256,16 +265,18 @@ typedef struct D_80077B14_Node {
     s32 unk14;                              /* 0x14 */
     s32 unk18;                              /* 0x18 */
     s32 unk1C;                              /* 0x1C */
-    u8 pad20[0x4];                          /* 0x20 */
+    s32 unk20;                              /* 0x20 */
     s32 unk24;                              /* 0x24 */
     s32 unk28;                              /* 0x28 */
-    u8 pad2C[0x4];                          /* 0x2C */
+    s32 unk2C;                              /* 0x2C */
     s32 unk30;                              /* 0x30 */
-    u8 pad34[0x4];                          /* 0x34 */
+    s32 unk34;                              /* 0x34 */
     s16 unk38;                              /* 0x38 */
     s16 unk3A;                              /* 0x3A */
     s16 unk3C;                              /* 0x3C */
-    u8 pad3E[0x6];                          /* 0x3E */
+    s16 unk3E;                              /* 0x3E */
+    s16 unk40;                              /* 0x40 */
+    s16 unk42;                              /* 0x42 */
     s32 unk44;                              /* 0x44 */
     D_800278E0_Sprite* sprite;              /* 0x48 */
     void (*unk4C)(struct D_80077B14_Node*); /* 0x4C */
@@ -321,23 +332,40 @@ typedef struct {
 
 struct Entity;
 
+// 0x48 byte record of the table at +0x98 of func_80028B98's level data, one
+// per object type; func_80028B98 copies its first members into the
+// EntityData it builds and points the three ScriptCtx `unk54` to it.
+typedef struct {
+    u8 pad0[0x2];   /* 0x00 */
+    u16 unk2;       /* 0x02 */
+    u16 unk4;       /* 0x04 */
+    u16 unk6;       /* 0x06 */
+    u16 unk8;       /* 0x08 */
+    u8 unkA;        /* 0x0A */
+    u8 padB[0x7];   /* 0x0B */
+    u8 unk12;       /* 0x12 */
+    u8 pad13[0x1F]; /* 0x13 */
+    s16 unk32;      /* 0x32 */
+    u8 pad34[0x14]; /* 0x34 */
+} func_80028B98_Rec;
+
 // Script interpreter state, 0x64 bytes (func_8004AF38 allocates and links
 // it). func_8003BDAC runs the bytecode at `pc`, one D_8006E8C8 handler per
 // opcode, while `unk58` counts frames to wait. The stream handlers address
 // the words at `unk8` with an index read from the bytecode.
 typedef struct ScriptCtx {
-    struct ScriptCtx* next; /* 0x00 */
-    struct ScriptCtx* prev; /* 0x04 */
-    s32 unk8[15];           /* 0x08 */
-    struct Entity* unk44;   /* 0x44 */
-    u8* pc;                 /* 0x48 */
-    u8* unk4C;              /* 0x4C */
-    s32 unk50;              /* 0x50 */
-    s32 unk54;              /* 0x54 */
-    s16 unk58;              /* 0x58 */
-    s16 unk5A;              /* 0x5A */
-    u8* unk5C;              /* 0x5C */
-    u8* unk60;              /* 0x60 */
+    struct ScriptCtx* next;   /* 0x00 */
+    struct ScriptCtx* prev;   /* 0x04 */
+    s32 unk8[15];             /* 0x08 */
+    struct Entity* unk44;     /* 0x44 */
+    u8* pc;                   /* 0x48 */
+    u8* unk4C;                /* 0x4C */
+    s32 unk50;                /* 0x50 */
+    func_80028B98_Rec* unk54; /* 0x54 */
+    s16 unk58;                /* 0x58 */
+    s16 unk5A;                /* 0x5A */
+    u8* unk5C;                /* 0x5C */
+    u8* unk60;                /* 0x60 */
 } ScriptCtx;
 
 // Opcode of the script interpreter (D_8006E8C8, 0xBC entries): the handler
@@ -379,7 +407,7 @@ typedef struct {
     s32 unk0;       /* 0x00 */
     s16 unk4;       /* 0x04 */
     s16 unk6;       /* 0x06 */
-    u16 unk8;       /* 0x08 */
+    s16 unk8;       /* 0x08 */
     s16 unkA;       /* 0x0A */
     s32 unkC;       /* 0x0C */
     s32 unk10;      /* 0x10 */
@@ -431,35 +459,53 @@ typedef struct {
 } D_8007768C_List;
 
 // Block at EntityData + 0x190, passed on its own to func_80033908.
+// One axis of the motion block at func_80033908_Obj + 0x4C (x, y, z):
+// func_80017580 moves `unk14` by `unk10` and `unkC` within `unk8`, and adds
+// `unk1C` when it places the object.
 typedef struct {
     s32 unk0;      /* 0x00 */
     s32 unk4;      /* 0x04 */
     s32 unk8;      /* 0x08 */
-    s16 unkC;      /* 0x0C */
-    s16 unkE;      /* 0x0E */
+    s32 unkC;      /* 0x0C */
     s32 unk10;     /* 0x10 */
     s32 unk14;     /* 0x14 */
-    s32 unk18;     /* 0x18 */
+    u8 pad18[0x4]; /* 0x18 */
     s32 unk1C;     /* 0x1C */
-    s32 unk20;     /* 0x20 */
-    s32 unk24;     /* 0x24 */
-    u8 pad28[0x2]; /* 0x28 */
-    s16 unk2A;     /* 0x2A */
-    s16 unk2C;     /* 0x2C */
-    s16 unk2E;     /* 0x2E */
-    s16 unk30;     /* 0x30 */
-    s16 unk32;     /* 0x32 */
-    s16 unk34;     /* 0x34 */
-    u8 pad36[0x2]; /* 0x36 */
-    s16 unk38;     /* 0x38 */
-    u16 unk3A;     /* 0x3A */
-    u8 pad3C[0x8]; /* 0x3C */
-    u8 unk44;      /* 0x44 */
-    s8 unk45;      /* 0x45 */
-    s16 unk46;     /* 0x46 */
-    u8 pad48[0x4]; /* 0x48 */
-    s32 unk4C;     /* 0x4C */
-    s32 unk50;     /* 0x50 */
+} func_80033908_Axis;
+
+typedef struct {
+    s32 unk0;                    /* 0x00 */
+    s32 unk4;                    /* 0x04 */
+    s32 unk8;                    /* 0x08 */
+    s16 unkC;                    /* 0x0C */
+    s16 unkE;                    /* 0x0E */
+    s32 unk10;                   /* 0x10 */
+    s32 unk14;                   /* 0x14 */
+    s32 unk18;                   /* 0x18 */
+    s32 unk1C;                   /* 0x1C */
+    s32 unk20;                   /* 0x20 */
+    s32 unk24;                   /* 0x24 */
+    u16 unk28;                   /* 0x28 */
+    s16 unk2A;                   /* 0x2A */
+    s16 unk2C;                   /* 0x2C */
+    s16 unk2E;                   /* 0x2E */
+    s16 unk30;                   /* 0x30 */
+    s16 unk32;                   /* 0x32 */
+    s16 unk34;                   /* 0x34 */
+    s16 unk36;                   /* 0x36 */
+    s16 unk38;                   /* 0x38 */
+    u16 unk3A;                   /* 0x3A */
+    s16 unk3C;                   /* 0x3C */
+    u8 pad3E[0x2];               /* 0x3E */
+    s16 unk40;                   /* 0x40 */
+    u8 pad42[0x2];               /* 0x42 */
+    u8 unk44;                    /* 0x44 */
+    s8 unk45;                    /* 0x45 */
+    s16 unk46;                   /* 0x46 */
+    s16 unk48;                   /* 0x48 */
+    u8 pad4A[0x2];               /* 0x4A */
+    func_80033908_Axis unk4C[3]; /* 0x4C */
+    s32 unkAC;                   /* 0xAC */
 } func_80033908_Obj;
 
 // Animation tables read by func_80019718.
@@ -504,7 +550,7 @@ typedef struct {
 // Block at EntityData + 0x2CC, 0x40 bytes: func_80018A28 copies it,
 // func_80017F00 works on a copy, D_8007748C points to the player's.
 typedef struct {
-    s32 unk0;                 /* 0x00 */
+    func_80019718_Anim* unk0; /* 0x00 */
     func_80019718_Anim* unk4; /* 0x04 */
     // func_8002B8CC tests both halves with one word load.
     union {
@@ -528,7 +574,8 @@ typedef struct {
     u8 pad38[0x1]; /* 0x38 */
     u8 unk39;      /* 0x39 */
     u8 unk3A[2];   /* 0x3A */
-    s32 unk3C;     /* 0x3C */
+    s16 unk3C;     /* 0x3C */
+    u8 pad3E[0x2]; /* 0x3E */
 } func_80019718_State;
 
 // Pose func_80019718 writes, 0x40 bytes (D_8007F6B0).
@@ -547,31 +594,42 @@ typedef struct {
     s32 unk3C;      /* 0x3C */
 } func_80019718_Out;
 
-// Collision box at EntityData + 0x3DC (func_80027E24).
+// Record func_8001938C fills through its second argument (func_800351D4
+// copies it to EntityData + 0x2A0).
 typedef struct {
-    u8 pad0[0x4]; /* 0x00 */
-    u8 unk4;      /* 0x04 */
-    u8 pad5[0x3]; /* 0x05 */
-    s32 unk8[3];  /* 0x08 */
-    s32 unk14[3]; /* 0x14 */
+    u16 unk0; /* 0x00 */
+    s16 unk2; /* 0x02 */
+    s16 unk4; /* 0x04 */
+    s16 unk6; /* 0x06 */
+    s32 unk8; /* 0x08 */
+} func_8001938C_Out;
+
+// Collision box at EntityData + 0x3DC (func_80027E24). The boxes of
+// EntityData.unk314[i] are linked through `next` (func_8002DAD4).
+typedef struct func_80027E24_Box {
+    struct func_80027E24_Box* next; /* 0x00 */
+    u8 unk4;                        /* 0x04 */
+    u8 unk5;                        /* 0x05 */
+    u8 pad6[0x2];                   /* 0x06 */
+    s32 unk8[3];                    /* 0x08 */
+    s32 unk14[3];                   /* 0x14 */
 } func_80027E24_Box;
 
-// 0x10 byte entry of EntityData + 0x334, counted by EntityData + 0x311
+// 0x10 byte entry of EntityData + 0x334, counted by EntityData.unk30C[5]
 // (func_80043764).
 typedef struct {
     u8 unk0;      /* 0x00 */
     u8 pad1[0x3]; /* 0x01 */
-    s32 unk4;     /* 0x04 */
-    s32 unk8;     /* 0x08 */
-    s32 unkC;     /* 0x0C */
+    s32 unk4[3];  /* 0x04 */
 } func_80043764_Spot;
 
 // 0x80 byte point of func_8004C8F0_Obj.
 typedef struct {
-    u8 pad0[0x4];   /* 0x00 */
+    s32 unk0;       /* 0x00 */
     s32 unk4[3];    /* 0x04 */
     s32 unk10[3];   /* 0x10 */
-    u8 pad1C[0x64]; /* 0x1C */
+    s32 unk1C[3];   /* 0x1C */
+    u8 pad28[0x58]; /* 0x28 */
 } func_8004C8F0_Point;
 
 // Trail drawn by func_8004C8F0, 0x101C bytes (func_8004C464 allocates it at
@@ -631,6 +689,18 @@ typedef struct {
     s16 unk6; /* 0x06 */
 } D_8007B1B8_Type;
 
+// Block at EntityData + 0x3B4, 0x1C bytes: func_80018B7C compares two
+// animation states and writes `unk10`..`unk18`, returning `unk10`.
+typedef struct {
+    struct Entity* unk0; /* 0x00 */
+    s32 unk4;            /* 0x04 */
+    s32 unk8;            /* 0x08 */
+    s32 unkC;            /* 0x0C */
+    s32 unk10;           /* 0x10 */
+    s32 unk14;           /* 0x14 */
+    s32 unk18;           /* 0x18 */
+} func_80018B7C_Out;
+
 // Data block of the objects func_80028B98 builds, 0x404 bytes or more.
 // func_8004B070 runs its three scripts and then the list at `unk15C`
 // (func_8004AF38 adds to it, func_8004AFA8 removes).
@@ -646,9 +716,10 @@ typedef struct {
     u16* unk14;                     /* 0x014 */
     u8 pad18[0x4];                  /* 0x018 */
     u8 unk1C;                       /* 0x01C */
-    u8 pad1D[0x7];                  /* 0x01D */
+    u8 pad1D[0x3];                  /* 0x01D */
+    s32 unk20;                      /* 0x020 */
     s32 unk24;                      /* 0x024 */
-    u8 pad28[0x4];                  /* 0x028 */
+    s32 unk28;                      /* 0x028 */
     s32 unk2C;                      /* 0x02C */
     ScriptCtx unk30;                /* 0x030 */
     ScriptCtx unk94;                /* 0x094 */
@@ -664,51 +735,40 @@ typedef struct {
     s32 unk180;                     /* 0x180 */
     u8 pad184[0xC];                 /* 0x184 */
     func_80033908_Obj unk190;       /* 0x190 */
-    s32 unk1E4;                     /* 0x1E4 */
-    s32 unk1E8;                     /* 0x1E8 */
-    s32 unk1EC;                     /* 0x1EC */
-    s32 unk1F0;                     /* 0x1F0 */
-    u8 pad1F4[0x4];                 /* 0x1F4 */
-    s32 unk1F8;                     /* 0x1F8 */
-    s32 unk1FC;                     /* 0x1FC */
-    s32 unk200;                     /* 0x200 */
-    s32 unk204;                     /* 0x204 */
-    s32 unk208;                     /* 0x208 */
-    s32 unk20C;                     /* 0x20C */
-    s32 unk210;                     /* 0x210 */
-    u8 pad214[0x4];                 /* 0x214 */
-    s32 unk218;                     /* 0x218 */
-    s32 unk21C;                     /* 0x21C */
-    s32 unk220;                     /* 0x220 */
-    s32 unk224;                     /* 0x224 */
-    s32 unk228;                     /* 0x228 */
-    s32 unk22C;                     /* 0x22C */
-    s32 unk230;                     /* 0x230 */
-    u8 pad234[0x4];                 /* 0x234 */
-    s32 unk238;                     /* 0x238 */
-    u8 pad23C[0x4];                 /* 0x23C */
     s16 unk240;                     /* 0x240 */
     s16 unk242;                     /* 0x242 */
     s16 unk244;                     /* 0x244 */
-    u8 pad246[0x2];                 /* 0x246 */
+    s16 unk246;                     /* 0x246 */
     s16 unk248;                     /* 0x248 */
     s16 unk24A;                     /* 0x24A */
     s16 unk24C;                     /* 0x24C */
-    u8 pad24E[0x2];                 /* 0x24E */
+    u16 unk24E;                     /* 0x24E */
     s16 unk250;                     /* 0x250 */
     u16 unk252;                     /* 0x252 */
-    u8 pad254[0xA];                 /* 0x254 */
+    u16 unk254;                     /* 0x254 */
+    s16 unk256;                     /* 0x256 */
+    s16 unk258;                     /* 0x258 */
+    s16 unk25A;                     /* 0x25A */
+    u16 unk25C;                     /* 0x25C */
     s16 unk25E;                     /* 0x25E */
     u16 unk260;                     /* 0x260 */
-    u8 pad262[0xA];                 /* 0x262 */
+    u8 pad262[0x8];                 /* 0x262 */
+    u16 unk26A;                     /* 0x26A */
     s16 unk26C;                     /* 0x26C */
-    u8 pad26E[0xA];                 /* 0x26E */
-    s16 unk278[7];                  /* 0x278 */
-    u8 pad286[0x18];                /* 0x286 */
+    s16 unk26E;                     /* 0x26E */
+    s16 unk270;                     /* 0x270 */
+    s16 unk272;                     /* 0x272 */
+    s16 unk274;                     /* 0x274 */
+    s16 unk276;                     /* 0x276 */
+    s16 unk278;                     /* 0x278 */
+    s16 unk27A[3];                  /* 0x27A */
+    s16 unk280[3];                  /* 0x280 */
+    s16 unk286[3];                  /* 0x286 */
+    u8 pad28C[0x12];                /* 0x28C */
     s16 unk29E;                     /* 0x29E */
-    u8 pad2A0[0xC];                 /* 0x2A0 */
+    func_8001938C_Out unk2A0;       /* 0x2A0 */
     s32 unk2AC;                     /* 0x2AC */
-    void* unk2B0;                   /* 0x2B0 */
+    struct Entity* unk2B0;          /* 0x2B0 */
     s32 unk2B4;                     /* 0x2B4 */
     s32 unk2B8;                     /* 0x2B8 */
     s32 unk2BC;                     /* 0x2BC */
@@ -716,11 +776,10 @@ typedef struct {
     s32 unk2C4;                     /* 0x2C4 */
     u8 pad2C8[0x4];                 /* 0x2C8 */
     func_80019718_State unk2CC;     /* 0x2CC */
-    u8 pad30C[0x5];                 /* 0x30C */
-    s8 unk311;                      /* 0x311 */
-    u8 pad312[0x22];                /* 0x312 */
-    func_80043764_Spot unk334[9];   /* 0x334 */
-    u8 pad3C4[0xC];                 /* 0x3C4 */
+    s8 unk30C[8];                   /* 0x30C */
+    func_80027E24_Box* unk314[8];   /* 0x314 */
+    func_80043764_Spot unk334[8];   /* 0x334 */
+    func_80018B7C_Out unk3B4;       /* 0x3B4 */
     struct Entity* unk3D0;          /* 0x3D0 */
     struct Entity* unk3D4;          /* 0x3D4 */
     struct Entity* unk3D8;          /* 0x3D8 */
@@ -731,9 +790,26 @@ typedef struct {
     s16 unk3EA;                     /* 0x3EA */
     s16 unk3EC;                     /* 0x3EC */
     s16 unk3EE;                     /* 0x3EE */
-    u8 pad3F0[0x10];                /* 0x3F0 */
+    u8 pad3F0[0x8];                 /* 0x3F0 */
+    s16 unk3F8;                     /* 0x3F8 */
+    u8 pad3FA[0x6];                 /* 0x3FA */
     void (*unk400)(struct Entity*); /* 0x400 */
 } EntityData;
+
+// Third argument of func_80025304, 0x10 bytes: `unk0` and `unk1` are copied
+// into the record it adds; `unk4..unk8` and `unkA..unkE` are subtracted from
+// and added to the position to give the two corners.
+typedef struct {
+    u8 unk0;      /* 0x00 */
+    u8 unk1;      /* 0x01 */
+    u8 pad2[0x2]; /* 0x02 */
+    s16 unk4;     /* 0x04 */
+    s16 unk6;     /* 0x06 */
+    s16 unk8;     /* 0x08 */
+    s16 unkA;     /* 0x0A */
+    s16 unkC;     /* 0x0C */
+    s16 unkE;     /* 0x0E */
+} func_80025304_Arg;
 
 // Record func_80045DF0 returns, kept per slot in D_80077834 (func_80048D84).
 typedef struct {
@@ -790,8 +866,20 @@ typedef struct {
     s32 unk7C;         /* 0x7C */
 } D_8007C828_Type;
 
-// Game state block, 0x4B0 bytes. func_800550DC clears its first 50 words
-// (up to `unkC8`) and func_80055100 the 250 words from `unkC8` on.
+// 8 byte entry of D_8006E524 (six of them), indexed by EntityData.unk160:
+// `unk0` is the type func_80028F50 spawns, `unk2` the index of a word of
+// D_8007B350 (func_8002CFAC, func_8002D0A4).
+typedef struct {
+    u8 unk0;      /* 0x00 */
+    u8 unk1;      /* 0x01 */
+    u16 unk2;     /* 0x02 */
+    u8 pad4[0x4]; /* 0x04 */
+} D_8006E524_Entry;
+
+// Game state block, 0x57C bytes. func_800550DC clears its first 50 words (up
+// to `unkC8`), func_80055100 the 250 words from `unkC8` on and func_80055138
+// the 50 words from `unk4B0` on; the script handlers func_80037E70 and
+// func_80037F9C index it as 0x15F words.
 typedef struct {
     s32 unk0;              /* 0x000 */
     s32 unk4;              /* 0x004 */
@@ -835,26 +923,45 @@ typedef struct {
     s32 unk114;            /* 0x114 */
     u8 pad118[0x14];       /* 0x118 */
     s32 unk12C;            /* 0x12C */
-    u8 pad130[0x1B8];      /* 0x130 */
+    s32 unk130;            /* 0x130 */
+    u8 pad134[0x1AC];      /* 0x134 */
+    s32 unk2E0;            /* 0x2E0 */
+    s32 unk2E4;            /* 0x2E4 */
     s32 unk2E8;            /* 0x2E8 */
-    u8 pad2EC[0x10];       /* 0x2EC */
+    u8 pad2EC[0x4];        /* 0x2EC */
+    s32 unk2F0;            /* 0x2F0 */
+    u8 pad2F4[0x4];        /* 0x2F4 */
+    s32 unk2F8;            /* 0x2F8 */
     s32 unk2FC;            /* 0x2FC */
-    u8 pad300[0x4];        /* 0x300 */
+    s32 unk300;            /* 0x300 */
     s32 unk304;            /* 0x304 */
     s32 unk308;            /* 0x308 */
-    u8 pad30C[0x18];       /* 0x30C */
+    u8 pad30C[0x10];       /* 0x30C */
+    s32 unk31C;            /* 0x31C */
+    u8 pad320[0x4];        /* 0x320 */
     s32 unk324;            /* 0x324 */
     u8 pad328[0x4];        /* 0x328 */
     s32 unk32C;            /* 0x32C */
     u8 pad330[0x20];       /* 0x330 */
     s32 unk350;            /* 0x350 */
     s32 unk354;            /* 0x354 */
-    u8 pad358[0x88];       /* 0x358 */
+    u8 pad358[0x60];       /* 0x358 */
+    s32 unk3B8;            /* 0x3B8 */
+    u8 pad3BC[0x24];       /* 0x3BC */
     s32 unk3E0;            /* 0x3E0 */
-    u8 pad3E4[0x14];       /* 0x3E4 */
+    u8 pad3E4[0xC];        /* 0x3E4 */
+    s32 unk3F0;            /* 0x3F0 */
+    u8 pad3F4[0x4];        /* 0x3F4 */
     s32 unk3F8;            /* 0x3F8 */
     s32 unk3FC;            /* 0x3FC */
     u8 pad400[0xB0];       /* 0x400 */
+    s32 unk4B0;            /* 0x4B0 */
+    u8 pad4B4[0x2C];       /* 0x4B4 */
+    s32 unk4E0;            /* 0x4E0 */
+    u8 pad4E4[0x10];       /* 0x4E4 */
+    s32 unk4F4;            /* 0x4F4 */
+    s32 unk4F8;            /* 0x4F8 */
+    u8 pad4FC[0x80];       /* 0x4FC */
 } D_8007B350_Type;
 
 // Projection result: depth (MAC3) and screen position (SXY2). One struct, as
@@ -885,22 +992,44 @@ typedef struct {
     func_80051194_Vel vel[17]; /* 0x124 */
 } func_80051194_Obj;
 
+// Third argument of func_80050B18, 0xC bytes (D_80073E0C, D_80073E18):
+// `unk8` is the slot of D_8007C8C0 it reads.
 typedef struct {
-    u16 unk0;  /* 0x00 */
-    u16 unk2;  /* 0x02 */
-    u32 unk4;  /* 0x04 */
-    u16 unk8;  /* 0x08 */
-    u16 unkA;  /* 0x0A */
-    u16 unkC;  /* 0x0C */
-    u16 unkE;  /* 0x0E */
-    u16 unk10; /* 0x10 */
-    u16 unk12; /* 0x12 */
-    u16 unk14; /* 0x14 */
-    u8 unk16;  /* 0x16 */
-    u8 unk17;  /* 0x17 */
-    u16 unk18; /* 0x18 */
-    u16 unk1A; /* 0x1A */
+    u16 unk0;     /* 0x00 */
+    u16 unk2;     /* 0x02 */
+    s32 unk4;     /* 0x04 */
+    u16 unk8;     /* 0x08 */
+    u8 padA[0x2]; /* 0x0A */
+} func_80050B18_Arg;
+
+typedef struct {
+    u16 unk0;       /* 0x00 */
+    u16 unk2;       /* 0x02 */
+    u32 unk4;       /* 0x04 */
+    u16 unk8;       /* 0x08 */
+    u16 unkA;       /* 0x0A */
+    u16 unkC;       /* 0x0C */
+    u16 unkE;       /* 0x0E */
+    u16 unk10;      /* 0x10 */
+    u16 unk12;      /* 0x12 */
+    u16 unk14;      /* 0x14 */
+    u8 unk16;       /* 0x16 */
+    u8 unk17;       /* 0x17 */
+    u16 unk18;      /* 0x18 */
+    u16 unk1A;      /* 0x1A */
+    u8 pad1C[0x14]; /* 0x1C */
 } func_80050024_Sound;
+
+// Sound bank D_800776AC (bank 0) and D_800776B0 (bank 0x8000) point to:
+// func_8004F03C indexes its records by their first byte in D_800776B4 or
+// D_800776B8 (`unk0` entries), and func_8004F260 uploads `unk8` bytes of
+// samples to SPU RAM and moves each record's `unk4` past them.
+typedef struct {
+    s32 unk0;                    /* 0x00 */
+    s32 unk4;                    /* 0x04 */
+    u32 unk8;                    /* 0x08 */
+    func_80050024_Sound unkC[1]; /* 0x0C */
+} D_800776AC_Bank;
 
 // Voice slot of D_80078090, one per SPU voice: func_80050024 passes `volL`
 // and `volR` to SpuSetVoiceVolume.

@@ -1,0 +1,25 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+#include "functions.h"
+#include "globals.h"
+
+void func_80046560(ScriptCtx* ctx) {
+    EntityData* data;
+
+    D_800779F0 = ctx->unk44;
+    if (D_8007B350.unk300 == 0) {
+        D_80077A44 = &D_8007AFB8;
+    } else if (D_8007B350.unk300 == 1) {
+        D_80077A44 = &D_8007B0A8;
+    }
+    SetFogNearFar(10000, 15000, 0x105);
+    SetFarColor(0, 0, 0);
+    func_80013210(0, 0, 0);
+    func_80046004();
+    D_8007776C = func_80028B98(0xA4, 0);
+    func_8004637C();
+    D_80077C00 = func_80028B98(0xB6, 2);
+    data = D_80077C00->data;
+    data->unk190.unk0 &= ~0xC0;
+    data->unk4 |= 0x100;
+}

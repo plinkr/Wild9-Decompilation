@@ -5,13 +5,12 @@
 #include "globals.h"
 
 void func_8001DA00(void) {
-    D_8007C100_Entry* table = (D_8007C100_Entry*)D_8007C100;
     s32 i;
 
     for (i = 0; i < 2; i++) {
-        table[i].unk0 = 0;
-        table[i].unk4 = 0;
-        table[i].unk8 = 0;
-        table[i].unkC = 0;
+        D_8007C100[i].unk0 = 0;
+        D_8007C100[i].unk4 = 0;
+        D_8007C100[i].unk8 = 0;
+        D_8007C100[i].unkC = 0;
     }
 }

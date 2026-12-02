@@ -35,10 +35,10 @@ s32 func_80027E24(Entity* arg0, Entity* arg1, s32 arg2, s32 arg3) {
     dist = func_80027D78(self, other, obj1->unk2CC.unk34);
     if (arg1 == D_80077864) {
         other[4] = ((box1->unk14[0] >> 1) + (box1->unk8[0] >> 1)) -
-                   obj1->unk1F0 - obj0->unk1F0;
+                   obj1->unk190.unk4C[0].unk14 - obj0->unk190.unk4C[0].unk14;
         other[5] = (box1->unk14[1] >> 1) + (box1->unk8[1] >> 1);
         other[6] = ((box1->unk14[2] >> 1) + (box1->unk8[2] >> 1)) -
-                   obj1->unk230 - obj0->unk230;
+                   obj1->unk190.unk4C[2].unk14 - obj0->unk190.unk4C[2].unk14;
         dist2 = func_80027D78(self, &other[4], obj1->unk2CC.unk34);
     } else {
         dist2 = dist;
@@ -47,9 +47,11 @@ s32 func_80027E24(Entity* arg0, Entity* arg1, s32 arg2, s32 arg3) {
     if (dist + (other[8] >> 2) <= (self[4] >> 1) &&
         dist - (other[8] >> 2) >= (-self[4] >> 1) &&
         (((limit = box1->unk14[1] - (other[9] >> 2), arg2 >= limit) &&
-          ((obj1->unk190.unk4 & 0x80000) || obj1->unk1FC >= obj0->unk1FC)) ||
-         (limit - obj1->unk210 <= arg2 - obj0->unk210 &&
-          obj1->unk1FC >= obj0->unk1FC))) {
+          ((obj1->unk190.unk4 & 0x80000) ||
+           obj1->unk190.unk4C[1].unk0 >= obj0->unk190.unk4C[1].unk0)) ||
+         (limit - obj1->unk190.unk4C[1].unk14 <=
+              arg2 - obj0->unk190.unk4C[1].unk14 &&
+          obj1->unk190.unk4C[1].unk0 >= obj0->unk190.unk4C[1].unk0))) {
         obj0->unk190.unk0 |= 0x01000000;
         if (arg1 == D_80077938) {
             obj0->unk190.unk0 |= 0x80000000;
@@ -59,14 +61,15 @@ s32 func_80027E24(Entity* arg0, Entity* arg1, s32 arg2, s32 arg3) {
         }
         obj1->unk190.unk0 |= 0x02080000;
         top = arg2 + D_8007751C * 2;
-        obj1->unk20C += (top - box1->unk14[1]) >> 1;
+        obj1->unk190.unk4C[1].unk10 += (top - box1->unk14[1]) >> 1;
         if (obj1->unkA == 0x63) {
-            obj1->unk20C += (top - box1->unk14[1]) >> 2;
+            obj1->unk190.unk4C[1].unk10 += (top - box1->unk14[1]) >> 2;
         }
-        if (obj1->unk210 > obj0->unk210) {
-            obj1->unk1FC = func_80024300(obj1->unk1FC, obj1->unk190.unk30, 8);
-            if (-D_8007751C * 2 < obj1->unk1FC) {
-                obj1->unk1FC = 0;
+        if (obj1->unk190.unk4C[1].unk14 > obj0->unk190.unk4C[1].unk14) {
+            obj1->unk190.unk4C[1].unk0 = func_80024300(
+                obj1->unk190.unk4C[1].unk0, obj1->unk190.unk30, 8);
+            if (-D_8007751C * 2 < obj1->unk190.unk4C[1].unk0) {
+                obj1->unk190.unk4C[1].unk0 = 0;
             }
         }
         if (obj1->unk2B0 != arg0 &&
@@ -102,11 +105,12 @@ s32 func_80027E24(Entity* arg0, Entity* arg1, s32 arg2, s32 arg3) {
         !(dist - (other[8] >> 3) < (-self[4] >> 1) && (obj0->unk2AC & 4)) &&
         !(obj1->unk2B0 == arg0 && (obj1->unk2AC & 1)) &&
         !((limit = box1->unk8[1] + (other[9] >> 2)) < arg3 &&
-          limit - obj1->unk210 < arg3 - obj0->unk210) &&
-        obj1->unk1FC <= obj0->unk1FC) {
+          limit - obj1->unk190.unk4C[1].unk14 <
+              arg3 - obj0->unk190.unk4C[1].unk14) &&
+        obj1->unk190.unk4C[1].unk0 <= obj0->unk190.unk4C[1].unk0) {
         obj0->unk190.unk0 |= 0x02000000;
         obj1->unk190.unk0 |= 0x01000000;
-        if (obj0->unk1FC > 0x40000) {
+        if (obj0->unk190.unk4C[1].unk0 > 0x40000) {
             obj1->unk190.unk0 |= 0x04000000;
         }
         if (obj1->unk190.unk0 & 0xC1000) {
@@ -115,9 +119,9 @@ s32 func_80027E24(Entity* arg0, Entity* arg1, s32 arg2, s32 arg3) {
         if (obj1->unk190.unk4 & 0x80000) {
             return 0;
         }
-        obj1->unk20C += arg3 - box1->unk8[1];
-        if (obj1->unk1FC < obj0->unk1FC) {
-            obj1->unk1FC = obj0->unk1FC;
+        obj1->unk190.unk4C[1].unk10 += arg3 - box1->unk8[1];
+        if (obj1->unk190.unk4C[1].unk0 < obj0->unk190.unk4C[1].unk0) {
+            obj1->unk190.unk4C[1].unk0 = obj0->unk190.unk4C[1].unk0;
         }
         return 0;
     }
@@ -140,9 +144,10 @@ s32 func_80027E24(Entity* arg0, Entity* arg1, s32 arg2, s32 arg3) {
             }
             if (-dist < (self[4] + other[8]) >> 1) {
                 if (arg1 == D_80077864) {
-                    obj1->unk1EC -= (other[8] >> 1) + (self[4] >> 1) + dist;
+                    obj1->unk190.unk4C[0].unk10 -=
+                        (other[8] >> 1) + (self[4] >> 1) + dist;
                 } else {
-                    obj1->unk1EC -=
+                    obj1->unk190.unk4C[0].unk10 -=
                         ((other[8] >> 1) + (self[4] >> 1) + dist) >> 1;
                 }
             }
@@ -165,9 +170,10 @@ s32 func_80027E24(Entity* arg0, Entity* arg1, s32 arg2, s32 arg3) {
             }
             if (dist < (self[4] + other[8]) >> 1) {
                 if (arg1 == D_80077864) {
-                    obj1->unk1EC += (other[8] >> 1) + (self[4] >> 1) - dist;
+                    obj1->unk190.unk4C[0].unk10 +=
+                        (other[8] >> 1) + (self[4] >> 1) - dist;
                 } else {
-                    obj1->unk1EC +=
+                    obj1->unk190.unk4C[0].unk10 +=
                         ((other[8] >> 1) + (self[4] >> 1) - dist) >> 1;
                 }
             }

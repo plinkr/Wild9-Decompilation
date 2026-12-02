@@ -1,0 +1,51 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+#include "types.h"
+#include "functions.h"
+#include "globals.h"
+
+void func_8004E0C8(Entity* ent, EntityData* data, func_80043764_Spot* spot) {
+    s32 vel[3];
+    s32 pos[3];
+    func_80019718_State state;
+    D_80077B14_Node* node;
+
+    vel[0] = 0;
+    vel[1] = 0;
+    vel[2] = 0;
+    node = func_80027B64(0x12, spot->unk4, vel, 0x24);
+    if (node != NULL) {
+        node->unk12 = 4;
+        node->unkC.c.r = 0x80;
+        node->unkC.c.g = 0x80;
+        node->unkC.c.b = 0x80;
+        node->unkC.c.unk3 = -0x20;
+        node->unk10 = -0x20;
+        node->unk11 = -0x20;
+    }
+    func_80018A28(&data->unk2CC, &state);
+    func_80017F00(
+        &state, (s16)D_8006FE08[data->unk190.unk46 & 0xFFF] * data->unk160, 0);
+    pos[0] = state.unk14;
+    pos[1] = state.unk18;
+    pos[2] = state.unk1C;
+    func_800510C8(&D_80073E30, spot->unk4, pos);
+    func_80051194(&D_80073E30, spot->unk4, pos);
+    func_800518B4(&D_80073E30, data);
+    if ((func_8001F7B4() & 3) == 0) {
+        node = func_80027B64(0x13, pos, vel, 0x24);
+        if (node != NULL) {
+            node->unk12 = 0xF;
+            node->unk44 = 0x40;
+            node->unkC.c.r = 0x80;
+            node->unkC.c.g = 0x80;
+            node->unkC.c.b = 0x80;
+            node->unkC.c.unk3 = -8;
+            node->unk10 = -8;
+            node->unk11 = -8;
+            node->unk3A = state.unk34 + 0x400;
+            node->sprite->unkC |= 8;
+            node->sprite->unk4 = func_8001F820(0x40, 0x200);
+        }
+    }
+}

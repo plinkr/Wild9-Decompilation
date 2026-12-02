@@ -16,10 +16,7 @@ void func_8003EBBC(void) {
     SVECTOR sv;
     VECTOR rel;
     VECTOR out;
-    // !FAKE: each loop has its own copy of z; one local shared by both loops
-    // becomes one pseudo across the function and changes the allocation.
     s32 z;
-    s32 z2;
     s32 diff;
     EntityData* data;
     Entity* ent;
@@ -62,7 +59,8 @@ void func_8003EBBC(void) {
             D_8007792C[i].vx = out.vx;
             D_8007792C[i].vy = out.vy;
             D_8007792C[i].vz = out.vz;
-            // !FAKE: z as its own statement.
+            // !FAKE: z in its own statement; folded into the subtraction,
+            // D_80077A44 is loaded after the D_8007792C stores.
             z = D_80077A44->unk1C - 900;
             out.vz -= D_80077C08[2] + z;
             if (out.vz > 0) {
@@ -168,9 +166,7 @@ void func_8003EBBC(void) {
         D_8007792C[i].vx = out.vx;
         D_8007792C[i].vy = out.vy;
         D_8007792C[i].vz = out.vz;
-        // !FAKE: z2 as its own statement.
-        z2 = out.vz + 900;
-        out.vz = z2 - D_80077C08[2];
+        out.vz -= D_80077C08[2] - 900;
         if (out.vz > 0) {
             diff = out.vx - D_80077C08[0];
             if (diff < 0) {

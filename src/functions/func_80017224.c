@@ -15,7 +15,7 @@ void func_80017224(EntityData* data) {
         }
 
         result = func_80024300(angle, 0xB000, 8);
-        data->unk1E8 += result;
-        data->unk20C += result;
+        data->unk190.unk4C[0].unkC += result;
+        data->unk190.unk4C[1].unk10 += result;
     }
 }

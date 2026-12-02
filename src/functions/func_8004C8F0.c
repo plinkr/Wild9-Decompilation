@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "prim.h"
 #include "gte.h"
 
 // !FAKE: gte_rtpt that also clobbers $12-$15 (t4-t7): the loop counter
@@ -11,9 +12,6 @@
                      :                                                         \
                      :                                                         \
                      : "$12", "$13", "$14", "$15")
-
-// !FAKE: the object is read through casts of the parameter; a typed local
-// copy of it swaps the two parameter moves of the prologue.
 
 void func_8004C8F0(func_8004C8F0_Obj* arg0, s32 bright) {
     VECTOR col;
@@ -116,12 +114,12 @@ void func_8004C8F0(func_8004C8F0_Obj* arg0, s32 bright) {
         prim->r3 = prim->r1 = next.vx;
         prim->g3 = prim->g1 = next.vy;
         prim->b3 = prim->b1 = next.vz;
-        *(s32*)&prim->u0 = *(s32*)&tex->u0;
-        *(s32*)&prim->u1 = *(s32*)&tex->u1;
+        copyUV0Clut(prim, tex);
+        copyUV1TPage(prim, tex);
         prim->v1 = tex->v0;
         prim->u2 = tex->u0;
         prim->v2 = tex->v1;
-        *(u16*)&prim->u3 = *(u16*)&tex->u1;
+        copyUV3(prim, &tex->u1);
         gte_avsz3();
         gte_stsxy3(&prim->x0, &prim->x1, &prim->x2);
         gte_stotz(&otz);

@@ -4,11 +4,10 @@
 #include "script.h"
 
 s32 func_80034DA8(ScriptCtx* ctx) {
-    s32 mode = (s8)*D_8007782C;
+    s32 mode = func_8003BF08_inline();
     s32 value;
     EntityData* data;
 
-    D_8007782C++;
     value = func_8003BF24_inline();
     data = ctx->unk44->data;
     data->unk242 = value;

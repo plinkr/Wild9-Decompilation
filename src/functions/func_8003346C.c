@@ -1,0 +1,35 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+#include "types.h"
+#include "functions.h"
+#include "script.h"
+
+s32 func_8003346C(ScriptCtx* ctx) {
+    u8 arg = func_8003BE8C_inline();
+    Entity* ent = ctx->unk44;
+    EntityData* data;
+    D_80077B14_Node* node;
+
+    switch (ent->unkE) {
+    case 5:
+        data = ent->data;
+        if (arg & 0x80) {
+            ctx->unk8[arg & 0x7F] = data->unk24 >> 8;
+        } else {
+            ctx->unk8[arg & 0x7F] = data->unk14[1];
+        }
+        break;
+
+    case 4:
+        node = ent->unk14;
+        if (node != NULL) {
+            if (arg & 0x80) {
+                ctx->unk8[arg & 0x7F] = node->sprite->unk0 >> 8;
+            } else {
+                ctx->unk8[arg & 0x7F] = node->sprite->unk18->unk4;
+            }
+        }
+        break;
+    }
+    return 1;
+}

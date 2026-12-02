@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "prim.h"
 #include "gte.h"
 
 #define FUNC_80026B20_llir_sf0() GTE_CMD(0x4A43E012)
@@ -58,7 +59,7 @@ s32 func_80026B20(D_800278E0_Sprite* obj, MATRIX* m, POLY_FT4* prim) {
         gte_ldv0(&q[3]);
         gte_rtps();
         gte_stsxy(&prim->x3);
-        *(s32*)&prim->r0 = obj->unk8.word;
+        setRGBC0(prim, obj->unk8.word);
         otz = 2;
     } else {
         a.vx = m->t[0] >> 15;
@@ -140,12 +141,12 @@ s32 func_80026B20(D_800278E0_Sprite* obj, MATRIX* m, POLY_FT4* prim) {
         gte_stsxy(&obj->unk10);
     }
     if (otz >= 2 && otz <= D_8008126C) {
-        *(u32*)&prim->u0 = *(u32*)&frame->u0;
-        *(u32*)&prim->u1 = *(u32*)&frame->u1;
+        copyUV0Clut(prim, frame);
+        copyUV1TPage(prim, frame);
         prim->v1 = frame->v0;
         prim->u2 = frame->u0;
         prim->v2 = frame->v1;
-        *(u16*)&prim->u3 = *(u16*)&frame->u1;
+        copyUV3(prim, &frame->u1);
         if (obj->unkC & 1) {
             t = prim->u0;
             prim->u0 = prim->u1;

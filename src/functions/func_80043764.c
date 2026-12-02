@@ -49,7 +49,7 @@ void func_80043764(ScriptCtx* ctx) {
             func_800539C0(D_8007BF50, (D_800779B8 * 999) / D_80077A44->unk48);
             if (D_80077A44 == &D_8006FA94) {
                 spot = data->unk334;
-                for (i = 0; i < data->unk311; i++, spot++) {
+                for (i = 0; i < data->unk30C[5]; i++, spot++) {
                     if (spot->unk0 == 0x18 || spot->unk0 == 0x19) {
                         s32 sound;
 
@@ -80,9 +80,9 @@ void func_80043764(ScriptCtx* ctx) {
                             part->unk38 = 0x400;
                             part->unk28 = -D_80077824 * 0x400;
                             part->sprite->unk4 = 0xB3;
-                            part->unk14 = spot->unk4;
-                            part->unk18 = spot->unk8 - 0xA000;
-                            part->unk1C = spot->unkC;
+                            part->unk14 = spot->unk4[0];
+                            part->unk18 = spot->unk4[1] - 0xA000;
+                            part->unk1C = spot->unk4[2];
                         }
                     }
                 }
@@ -192,8 +192,7 @@ void func_80043764(ScriptCtx* ctx) {
             dz = sv[2];
             if (dz >= 0x47D1 || (adx = sv[0] >= 0 ? sv[0] : -sv[0]) >= 0x2711 ||
                 D_80077BBC > 0x80) {
-                // D_80077808 is a u16, but the original loads it with lw.
-                D_800777A4 = *(s32*)&D_80077808;
+                D_800777A4 = D_80077808;
                 data->unk4 |= 4;
                 data->unk190.unk0 &= ~0x40;
                 D_80077BBC = 0;
@@ -212,8 +211,7 @@ void func_80043764(ScriptCtx* ctx) {
                 }
             } else if (adx > dz + D_80077A44->unk84) {
                 D_80077BBC++;
-                // D_80077808 is a u16, but the original loads it with lw.
-                D_800777A4 = *(s32*)&D_80077808;
+                D_800777A4 = D_80077808;
                 data->unk4 |= 4;
                 data->unk190.unk0 &= ~0x40;
                 D_80077A8C = 0;
@@ -302,14 +300,14 @@ void func_80043764(ScriptCtx* ctx) {
             if (sv[0] < 0) {
                 sv[0] = -sv[0];
             }
-            data->unk278[1] = D_800777B0;
+            data->unk27A[0] = D_800777B0;
             if (sv[0] > 0x1F4 && sv[2] < 0x1000) {
-                data->unk278[1] =
+                data->unk27A[0] =
                     D_800777B0 +
                     ((((sv[0] - 0x1F4) >> 7) * (0x1000 - sv[0])) >> 12);
             }
-            data->unk278[2] = data->unk278[1];
-            data->unk278[3] = data->unk278[1];
+            data->unk27A[1] = data->unk27A[0];
+            data->unk27A[2] = data->unk27A[0];
             if (D_80077788 == 0) {
                 D_800777C0 = speed;
             } else {

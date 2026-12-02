@@ -1,0 +1,49 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+#include "types.h"
+#include "functions.h"
+#include "script.h"
+
+s32 func_8003BBA0(ScriptCtx* ctx) {
+    func_80025304_Arg arg;
+    VECTOR offset;
+    Entity* ent;
+    EntityData* data;
+    u8 index1;
+    u8 index2;
+    s32 width;
+    s32 height;
+
+    ent = ctx->unk44;
+    arg.unk0 = func_8003BE8C_inline();
+    arg.unk1 = func_8003BE8C_inline();
+    D_8007782C++;
+    D_8007782C_READ8(index1);
+    D_8007782C_READ8(index2);
+    width = ctx->unk8[index1];
+    height = ctx->unk8[index2];
+    data = ent->data;
+    if (data->unk4 & 0x200) {
+        return 1;
+    }
+    offset.vx = 0;
+    offset.vy = -height;
+    offset.vz = 0;
+    arg.unkA = width;
+    arg.unkE = width;
+    arg.unkC = height;
+    arg.unk4 =
+        (ent->unk18.m[0][0] * offset.vx + ent->unk18.m[0][1] * offset.vy +
+         ent->unk18.m[0][2] * offset.vz) >>
+        12;
+    arg.unk6 =
+        (ent->unk18.m[1][0] * offset.vx + ent->unk18.m[1][1] * offset.vy +
+         ent->unk18.m[1][2] * offset.vz) >>
+        12;
+    arg.unk8 =
+        (ent->unk18.m[2][0] * offset.vx + ent->unk18.m[2][1] * offset.vy +
+         ent->unk18.m[2][2] * offset.vz) >>
+        12;
+    func_80025304(ent->data, ent->unk18.t, &arg);
+    return 1;
+}

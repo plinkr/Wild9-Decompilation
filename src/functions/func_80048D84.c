@@ -70,13 +70,13 @@ void func_80048D84(ScriptCtx* ctx) {
                     D_80077A04[idx * 4] = func_8001F820(-range, range);
                     D_80077A04[idx * 4 + 1] = func_8001F820(-range, range);
                     otherObj = D_80077750[idx]->data;
-                    otherObj->unk278[0] = 0x30;
-                    otherObj->unk278[1] = 0x30;
-                    otherObj->unk278[2] = 0x30;
-                    otherObj->unk278[3] = 0x30;
-                    otherObj->unk278[4] = 0x30;
-                    otherObj->unk278[5] = 0x30;
-                    otherObj->unk278[6] = 0x30;
+                    otherObj->unk278 = 0x30;
+                    otherObj->unk27A[0] = 0x30;
+                    otherObj->unk27A[1] = 0x30;
+                    otherObj->unk27A[2] = 0x30;
+                    otherObj->unk280[0] = 0x30;
+                    otherObj->unk280[1] = 0x30;
+                    otherObj->unk280[2] = 0x30;
                     otherObj->unk4 |= 0x100;
                     otherObj->unk190.unk0 &= ~0x80;
                 }

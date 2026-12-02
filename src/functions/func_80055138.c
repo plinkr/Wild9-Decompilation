@@ -3,9 +3,9 @@
 #include "types.h"
 #include "globals.h"
 
-// Clears the 50 words of D_8007B800.
+// Clears the 50 words of D_8007B350 from unk4B0 on.
 void func_80055138(void) {
-    s32* p = D_8007B800;
+    s32* p = &D_8007B350.unk4B0;
     s32 i;
 
     for (i = 49; i >= 0; i--) {

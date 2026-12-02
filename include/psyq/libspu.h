@@ -71,6 +71,49 @@ typedef struct {
     s32 feedback;    /* 0x10 */
 } SpuReverbAttr;
 
+// CD and external input attributes of SpuCommonAttr.
+typedef struct {
+    SpuVolume volume; /* 0x00 */
+    s32 reverb;       /* 0x04 */
+    s32 mix;          /* 0x08 */
+} SpuExtAttr;
+
+// SpuSetCommonAttr's argument; `mask` selects the fields to apply.
+typedef struct {
+    u32 mask;           /* 0x00 */
+    SpuVolume mvol;     /* 0x04 */
+    SpuVolume mvolmode; /* 0x08 */
+    SpuVolume mvolx;    /* 0x0C */
+    SpuExtAttr cd;      /* 0x10 */
+    SpuExtAttr ext;     /* 0x1C */
+} SpuCommonAttr;
+
+// SpuSetVoiceAttr's argument; `voice` is a voice bit mask and `mask`
+// selects the fields to apply.
+typedef struct {
+    u32 voice;         /* 0x00 */
+    u32 mask;          /* 0x04 */
+    SpuVolume volume;  /* 0x08 */
+    SpuVolume volmode; /* 0x0C */
+    SpuVolume volumex; /* 0x10 */
+    u16 pitch;         /* 0x14 */
+    u16 note;          /* 0x16 */
+    u16 sample_note;   /* 0x18 */
+    s16 envx;          /* 0x1A */
+    u32 addr;          /* 0x1C */
+    u32 loop_addr;     /* 0x20 */
+    s32 a_mode;        /* 0x24 */
+    s32 s_mode;        /* 0x28 */
+    s32 r_mode;        /* 0x2C */
+    u16 ar;            /* 0x30 */
+    u16 dr;            /* 0x32 */
+    u16 sr;            /* 0x34 */
+    u16 rr;            /* 0x36 */
+    u16 sl;            /* 0x38 */
+    u16 adsr1;         /* 0x3A */
+    u16 adsr2;         /* 0x3C */
+} SpuVoiceAttr;
+
 // The short register write delay the 4.2 library inlines after a voice
 // register store, where psy-q-decomp's version calls _spu_Fw1ts.
 static inline void spu_short_delay(void) {

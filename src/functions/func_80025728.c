@@ -4,21 +4,20 @@
 #include "functions.h"
 #include "globals.h"
 
-void func_80025728(s32 arg0) {
-    s32 temp_s0;
-    void* temp_v0;
-    void* temp_v0_2;
-    void* temp_v0_3;
+// Allocates two POLY_GT4 buffers of `count` primitives and two byte buffers
+// of `count + 50` (func_80025DF4 selects one of each per frame).
+void func_80025728(s32 count) {
+    POLY_GT4* prims =
+        func_8001E7BC(count * 2 * sizeof(POLY_GT4) + (count + 50) * 2);
+    u8* bytes;
 
-    temp_v0 = func_8001E7BC((arg0 * 0x68) + ((arg0 + 0x32) * 2));
-    temp_s0 = arg0 * 0x34;
-    D_80077B08 = temp_v0;
-    temp_v0_2 = temp_v0 + temp_s0;
-    D_80077B0C = temp_v0_2;
-    temp_v0_3 = temp_v0_2 + temp_s0;
-    D_80077AB0 = temp_v0_3;
-    D_80077B48 = arg0;
-    D_80077AB4 = temp_v0_3 + arg0 + 0x32;
+    D_80077B08[0] = prims;
+    prims += count;
+    D_80077B08[1] = prims;
+    bytes = (u8*)(prims + count);
+    D_80077AB0[0] = bytes;
+    D_80077B48 = count;
+    D_80077AB0[1] = bytes + count + 50;
     D_800777CC = 0;
     D_80077A68 = 0;
     D_80077B54 = 0;

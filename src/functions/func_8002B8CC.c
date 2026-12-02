@@ -234,19 +234,21 @@ void func_8002B8CC(ScriptCtx* ctx) {
                base[1];
     if ((delta[0] < 0 && (objData->unk190.unk0 & 0x400000)) ||
         (delta[0] > 0 && (objData->unk190.unk0 & 0x800000))) {
-        objData->unk190.unk4C = 0;
-        objData->unk190.unk50 = 0;
+        objData->unk190.unk4C[0].unk0 = 0;
+        objData->unk190.unk4C[0].unk4 = 0;
     } else {
-        objData->unk190.unk50 = objData->unk190.unk4C = delta[0];
+        objData->unk190.unk4C[0].unk4 = objData->unk190.unk4C[0].unk0 =
+            delta[0];
     }
     if ((delta[1] < 0 && (objData->unk190.unk0 & 0x1000000)) ||
         (delta[1] > 0 && (objData->unk190.unk0 & 0x2000000))) {
-        objData->unk1FC = 0;
-        objData->unk200 = 0;
+        objData->unk190.unk4C[1].unk0 = 0;
+        objData->unk190.unk4C[1].unk4 = 0;
     } else {
-        objData->unk200 = objData->unk1FC = delta[1];
+        objData->unk190.unk4C[1].unk4 = objData->unk190.unk4C[1].unk0 =
+            delta[1];
     }
-    out->unk10 = objData->unk190.unk4C;
-    out->unk14 = objData->unk1FC;
+    out->unk10 = objData->unk190.unk4C[0].unk0;
+    out->unk14 = objData->unk190.unk4C[1].unk0;
     out->unk18 = objData->unk2CC.unk34 & 0xFFF;
 }

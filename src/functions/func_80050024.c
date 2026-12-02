@@ -35,11 +35,11 @@ void func_80050024(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
     } else {
         snd = D_800776B4[id];
     }
-    volL = ((snd->unkE * arg2) >> 14) - (u16)D_80078090[arg0].unk1C;
+    volL = ((snd->unkE * arg2) >> 14) - D_80078090[arg0].unk1C;
     if (volL < 0) {
         volL = 0;
     }
-    volR = ((snd->unk10 * arg2) >> 14) - (u16)D_80078090[arg0].unk1C;
+    volR = ((snd->unk10 * arg2) >> 14) - D_80078090[arg0].unk1C;
     if (volR < 0) {
         volR = 0;
     }

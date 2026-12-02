@@ -4,8 +4,9 @@
 #include "functions.h"
 #include "globals.h"
 
-void func_8004F394(s32 arg0) {
-    if (arg0 == 0) {
+// Releases the sound bank selected by `bank` (0 or 0x8000).
+void func_8004F394(s32 bank) {
+    if (bank == 0) {
         if (D_800776AC != NULL) {
             D_800776AC = NULL;
         }

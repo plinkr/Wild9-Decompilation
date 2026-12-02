@@ -79,13 +79,13 @@ void func_80017580(EntityData* obj) {
             drag = D_8006A3D0.unk0;
             grip = entry->unk8;
         }
-        speed = func_80024300(obj->unk190.unk50, speed, 8);
+        speed = func_80024300(obj->unk190.unk4C[0].unk4, speed, 8);
         if ((obj->unk190.unk0 & 0x800) && entry->unk10 != NULL) {
             entry->unk10(obj);
         }
     } else {
         entry = &D_8006A3D0;
-        speed = obj->unk190.unk50;
+        speed = obj->unk190.unk4C[0].unk4;
         drag = D_8006A3D0.unk0;
         grip = entry->unk8;
     }
@@ -97,13 +97,13 @@ void func_80017580(EntityData* obj) {
         step2 = obj->unk190.unk14;
     }
 
-    x = obj->unk190.unk4C;
+    x = obj->unk190.unk4C[0].unk0;
     if (obj->unk190.unk0 & 0x08000000) {
         obj->unk190.unk0 &= ~0x08000000;
         if (speed == 0) {
             step = step2;
         }
-        target = obj->unk190.unk50;
+        target = obj->unk190.unk4C[0].unk4;
         next = x;
         if (x < target) {
             next = x + step;
@@ -118,7 +118,7 @@ void func_80017580(EntityData* obj) {
         }
         x = next;
     }
-    limit = obj->unk1E4;
+    limit = obj->unk190.unk4C[0].unk8;
     clamped = x;
     if (x > limit) {
         clamped = limit;
@@ -130,9 +130,9 @@ void func_80017580(EntityData* obj) {
         x -= func_80024300(x, grip, 0x10);
     }
 
-    z = obj->unk21C;
+    z = obj->unk190.unk4C[2].unk0;
     if (obj->unk190.unk0 & 0x20000000) {
-        target = obj->unk220;
+        target = obj->unk190.unk4C[2].unk4;
         obj->unk190.unk0 &= ~0x20000000;
         next = z;
         if (z < target) {
@@ -148,7 +148,7 @@ void func_80017580(EntityData* obj) {
         }
         z = next;
     }
-    limit = obj->unk224;
+    limit = obj->unk190.unk4C[2].unk8;
     clamped = z;
     if (z > limit) {
         clamped = limit;
@@ -160,14 +160,14 @@ void func_80017580(EntityData* obj) {
         z -= func_80024300(z, grip, 0x10);
     }
 
-    y = obj->unk1FC;
+    y = obj->unk190.unk4C[1].unk0;
     if (obj->unk190.unk0 & 0x10000000) {
-        if (obj->unk200 == 0) {
+        if (obj->unk190.unk4C[1].unk4 == 0) {
             step = obj->unk190.unk1C;
         } else {
             step = obj->unk190.unk18;
         }
-        yTarget = obj->unk200;
+        yTarget = obj->unk190.unk4C[1].unk4;
         next = y;
         if (y < yTarget) {
             next = y + step;
@@ -182,7 +182,7 @@ void func_80017580(EntityData* obj) {
         }
         y = next;
     }
-    limit = obj->unk204;
+    limit = obj->unk190.unk4C[1].unk8;
     yClamped = y;
     if (y > limit) {
         yClamped = limit;
@@ -197,17 +197,17 @@ void func_80017580(EntityData* obj) {
     }
 
     if (!(obj->unk190.unk0 & 0x1000)) {
-        x += obj->unk1E8;
-        y += obj->unk208;
-        z += obj->unk228;
+        x += obj->unk190.unk4C[0].unkC;
+        y += obj->unk190.unk4C[1].unkC;
+        z += obj->unk190.unk4C[2].unkC;
     }
-    obj->unk190.unk4C = x;
-    obj->unk1FC = y;
-    obj->unk21C = z;
-    x += obj->unk1EC;
-    y += obj->unk20C;
-    z += obj->unk22C;
-    obj->unk1F0 = x;
-    obj->unk210 = y;
-    obj->unk230 = z;
+    obj->unk190.unk4C[0].unk0 = x;
+    obj->unk190.unk4C[1].unk0 = y;
+    obj->unk190.unk4C[2].unk0 = z;
+    x += obj->unk190.unk4C[0].unk10;
+    y += obj->unk190.unk4C[1].unk10;
+    z += obj->unk190.unk4C[2].unk10;
+    obj->unk190.unk4C[0].unk14 = x;
+    obj->unk190.unk4C[1].unk14 = y;
+    obj->unk190.unk4C[2].unk14 = z;
 }
