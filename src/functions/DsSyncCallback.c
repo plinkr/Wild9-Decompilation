@@ -3,9 +3,6 @@
 #include "types.h"
 #include "globals.h"
 
-/**
- * Stores `value` in D_8007D3F0 and returns the previous contents.
- */
 s32 DsSyncCallback(s32 value) {
     s32 old = D_8007D3F0[0];
 

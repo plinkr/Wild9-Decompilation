@@ -3,7 +3,6 @@
 #include "types.h"
 #include "script.h"
 
-// Stores a 16-bit value of the D_8007782C stream in 12-bit fixed point.
 s32 func_80033814(ScriptCtx* ctx) {
     s32 value = func_8003BF24_inline();
     EntityData* target = ctx->unk44->data;

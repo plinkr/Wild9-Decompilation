@@ -384,8 +384,8 @@ typedef struct func_80026B20_Sheet {
     func_80026B20_Frame frames[1]; /* 0x14 */
 } func_80026B20_Sheet;
 
-// 8-byte entry of D_8007C8C0 (0xA0 entries): a registered object and its
-// counter (see func_800262F8 / func_80026340 in the playground).
+// 8-byte entry of D_8007C8C0 (0xA0 entries): a sprite sheet func_800262F8
+// registers and the counter func_80026340 advances up to the sheet's `unk4`.
 typedef struct {
     func_80026B20_Sheet* obj; /* 0x0 */
     s32 count;                /* 0x4 */

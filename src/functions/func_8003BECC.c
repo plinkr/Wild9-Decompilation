@@ -3,7 +3,6 @@
 #include "types.h"
 #include "globals.h"
 
-// Reads a little-endian 32-bit value from the D_8007782C stream.
 u32 func_8003BECC(void) {
     u8* cursor = D_8007782C;
     u32 value =

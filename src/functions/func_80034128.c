@@ -3,7 +3,6 @@
 #include "types.h"
 #include "globals.h"
 
-// Loops back to `unk5C` while the `unk5A` count lasts.
 s32 func_80034128(ScriptCtx* ctx) {
     if (ctx->unk5C == NULL) {
         D_8007782C = NULL;

@@ -3,8 +3,7 @@
 #include "types.h"
 #include "globals.h"
 
-// Command handler (table D_8006E7EC): raises D_800778C8 to the command's
-// value at +0x18.
+// Command handler (table D_8006E7EC).
 void func_8002CD08(ScriptCtx* ctx) {
     // Reading the global first keeps the ROM's load order.
     s32 current = D_800778C8;

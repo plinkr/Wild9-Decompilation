@@ -4,7 +4,6 @@
 #include "functions.h"
 #include "globals.h"
 
-// Resumes the D_8007782C stream at the position saved at +0x60, if any.
 s32 func_8003420C(ScriptCtx* ctx) {
     u8* saved = ctx->unk60;
 

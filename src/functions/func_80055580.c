@@ -2,7 +2,6 @@
 
 #include "functions.h"
 
-// Formats the memory card named `name`.
 void func_80055580(char* name) {
     char buffer[0x40];
 

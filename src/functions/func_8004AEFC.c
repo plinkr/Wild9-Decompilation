@@ -2,7 +2,6 @@
 
 #include "functions.h"
 
-// Copies the five words at +0x44..+0x54 from `src` to `dst`.
 void func_8004AEFC(ScriptCtx* src, ScriptCtx* dst) {
     dst->unk44 = src->unk44;
     dst->pc = src->pc;

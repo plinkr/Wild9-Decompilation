@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // https://decomp.me/scratch/hjdaU
-// Display Debug Info
+// Draws the debug information overlay.
 
 #include "types.h"
 #include "functions.h"

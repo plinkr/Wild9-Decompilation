@@ -4,7 +4,6 @@
 #include "functions.h"
 #include "globals.h"
 
-// Skips a NUL-terminated string in the D_8007782C stream.
 s32 func_8003A610(void) {
     u8 c;
 

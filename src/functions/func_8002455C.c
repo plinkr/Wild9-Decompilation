@@ -2,7 +2,6 @@
 
 #include "functions.h"
 
-// Copies the translation of `key` into `m`.
 // !FAKE: the ROM uses $t0-$t2 (like its hand-written neighbours
 // func_80024328 / func_80024398); GCC picks $v0/$v1/$a0 unless pinned.
 void func_8002455C(

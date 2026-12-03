@@ -3,7 +3,6 @@
 #include "types.h"
 #include "globals.h"
 
-// Restores the words func_80055058 saved, except unk2F0.
 void func_80055090(void) {
     s32* dst = &D_8007B350.vars.unkC8;
     s32* src = D_8007D430;

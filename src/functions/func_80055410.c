@@ -3,8 +3,6 @@
 #include "functions.h"
 #include "globals.h"
 
-// Waits for one of the four events in D_800778F8..D_8007790C, returns its
-// index.
 s32 func_80055410(void) {
     while (1) {
         if (TestEvent(D_800778F8) == 1) {

@@ -4,7 +4,6 @@
 #include "globals.h"
 #include "decomp.h"
 
-// Links `ent` at the head of its list (EntityData.unk8).
 void func_8002905C(Entity* ent) {
     EntityData* data = ent->data;
 

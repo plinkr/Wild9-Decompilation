@@ -3,8 +3,6 @@
 #include "functions.h"
 #include "globals.h"
 
-// Lists the files of the memory card directory `name` into `dir`; returns
-// how many there are.
 s32 func_8005663C(char* name, DIRENTRY* dir) {
     char path[128];
     s32 count;

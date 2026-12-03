@@ -3,7 +3,6 @@
 #include "types.h"
 #include "script.h"
 
-// Negates the table slot selected by a byte of the D_8007782C stream.
 s32 func_80038B70(ScriptCtx* ctx) {
     u8 index;
 

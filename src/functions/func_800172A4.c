@@ -5,7 +5,6 @@
 #include "globals.h"
 #include "decomp.h"
 
-// Moves `value` toward `target` by `step` without passing it.
 static inline s32 approach(s32 value, s32 target, s32 step) {
     s32 next = value;
 
@@ -23,7 +22,6 @@ static inline s32 approach(s32 value, s32 target, s32 step) {
     return next;
 }
 
-// Clamps `value` to -limit..limit.
 static inline s32 clampAbs(s32 value, s32 limit) {
     s32 clamped = value;
 

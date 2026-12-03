@@ -3,8 +3,6 @@
 #include "types.h"
 #include "script.h"
 
-// Reads a little-endian 16-bit value from the D_8007782C stream into the
-// halfword at +0x1C4 of the target.
 s32 func_80034434(ScriptCtx* ctx) {
     s32 value = func_8003BF24_inline();
     EntityData* target = ctx->unk44->data;

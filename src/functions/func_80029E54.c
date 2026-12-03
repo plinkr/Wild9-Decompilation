@@ -4,7 +4,6 @@
 #include "functions.h"
 #include "decomp.h"
 
-// Returns 1 when the two boxes overlap on all three axes.
 s32 func_80029E54(func_80029E54_Aabb* a, func_80029E54_Aabb* b) {
     if (a->max[0] < b->min[0] || a->min[0] > b->max[0] ||
         a->max[2] < b->min[2] || a->min[2] > b->max[2]) {

@@ -3,7 +3,6 @@
 #include "types.h"
 #include "globals.h"
 
-// Clears the flags word of the 100 entries of D_8007C2D8, last to first.
 void func_800210F8(void) {
     s32 i;
 

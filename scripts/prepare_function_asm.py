@@ -1,4 +1,11 @@
 #!/usr/bin/env python3
+"""Prepare the GCC assembly of one game function for maspsx.
+
+GCC declares the game globals `.extern`. The small ones the original reaches
+through $gp become `.comm`, so that maspsx addresses them through $gp too;
+the storage maspsx then emits for them is removed. Finally the delay-slot
+stores are rewritten as ASPSX expands them (aspsx_delay_slot.py).
+"""
 
 from __future__ import annotations
 
@@ -103,9 +110,6 @@ def parse_externs(
         indent, symbol, size_text = match.groups()
         size = int(size_text)
 
-        # Only convert externally-defined objects which the original
-        # function actually accesses through $gp and which fit the
-        # compiler's small-data limit.
         if symbol in gp_symbols and 0 < size <= small_data_limit:
             transformed.append(f"{indent}.comm {symbol},{size}")
             converted.add(symbol)
@@ -119,11 +123,9 @@ def strip_generated_sbss(
     maspsx_output: str,
     generated_symbols: set[str],
 ) -> str:
-    """
-    maspsx turns .comm entries into .sbss labels.
+    """Remove the .sbss storage maspsx emits for the converted `.comm` symbols.
 
-    Remove only the storage generated for the .extern -> .comm
-    conversions. Leave genuine function-local .sbss variables alone.
+    Genuine function-local .sbss variables stay.
     """
     if not generated_symbols:
         return maspsx_output
@@ -155,13 +157,8 @@ def strip_generated_sbss(
             continue
 
         if in_sbss:
-            # maspsx emits:
-            #
-            #   .align N
-            #   SYMBOL:
-            #       .space SIZE
-            #
-            # for small common symbols.
+            # maspsx emits `.align N`, `SYMBOL:`, `.space SIZE`, sometimes
+            # without the `.align`.
             if stripped.startswith(".align") and i + 2 < len(lines):
                 label_match = LABEL_RE.match(lines[i + 1])
                 space_match = SPACE_RE.match(lines[i + 2])
@@ -174,7 +171,6 @@ def strip_generated_sbss(
                     i += 3
                     continue
 
-            # Also handle an entry without an explicit alignment.
             label_match = LABEL_RE.match(line)
             if label_match is not None and i + 1 < len(lines):
                 space_match = SPACE_RE.match(lines[i + 1])

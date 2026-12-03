@@ -2,8 +2,6 @@
 
 #include "globals.h"
 
-// Appends a node to the singly linked list D_80077968 (head) / D_8007798C
-// (tail).
 void func_8001F9D0(D_80077968_Node* node) {
     if (D_80077968 == NULL) {
         D_80077968 = node;

@@ -3,7 +3,6 @@
 #include "types.h"
 #include "globals.h"
 
-// Keeps the first value received and counts every call.
 void func_80020A38(u8* data) {
     if (D_800778C4 == NULL) {
         D_800778C4 = data;

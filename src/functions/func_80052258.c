@@ -4,7 +4,6 @@
 #include "functions.h"
 #include "globals.h"
 
-// Adds `delta` to D_8007B350.vars.unk2E0, clamped to 0..unk2E4.
 s32 func_80052258(s32 delta) {
     D_8007B350.vars.unk2E0 += delta;
     if (D_8007B350.vars.unk2E0 < 0) {

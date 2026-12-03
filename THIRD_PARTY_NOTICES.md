@@ -23,10 +23,15 @@ Used here:
 - The functions in `src/functions/` whose header says `Ported from
   eternal-silver-sssc-decomp`, from `decomp/SLUS_006.28/src/lib*.c`.
 - The `PadIntRP`, `PadIntr`, `PadSio`, `PadActInfo`, `PadCombInfo` and
-  `PadInfo` types in `include/psyq/libpad.h`, and the types in
+  `PadInfo` types in `include/psyq/libpad.h`, the `GpuEnv`, `GpuTable` and
+  `GpuQue` types in `include/psyq/libgpu.h`, and the types in
   `include/psyq/libapi.h`, `include/psyq/libetc.h` and
   `include/psyq/libspu.h`, from `decomp/SLUS_006.28/include/psyq_private.h`.
 - `include/psyq/libcd_sys.h`, from `decomp/SLUS_006.28/src/libcd_sys_6.c`.
+- `include/psyq/libcd_bios.h`, from `decomp/SLUS_006.28/src/libcd_bios_1.c`.
+- `include/psyq/libgpu_sys.h`, from `decomp/SLUS_006.28/src/libgpu_sys_5.c`.
+- `include/psyq/libc2_putchar.h`, from
+  `decomp/SLUS_006.28/src/libc2_putchar.c`.
 
 ```text
 MIT License
@@ -64,6 +69,8 @@ Used here:
 - The `CdReadAttr` type in `include/psyq/libcd.h`, from `src/cd/cdread.c`.
 - `include/psyq/libapi_first.h` and the `DeviceTable` type in
   `include/psyq/libapi.h`, from `src/api/gnu/first.c`.
+- `include/psyq/libspu_gaks.h`, from `src/spu/sr_gaks.c`, and
+  `include/psyq/libspu_n2p.h`, from `src/spu/s_n2p.c`.
 
 ```text
 MIT License
@@ -96,7 +103,9 @@ SOFTWARE.
 repository is AGPL-3.0, the license of this project.
 
 Used here: the `CdlCB`, `CdlLOC`, `CdlATV` and `StHEADER` types in
-`include/psyq/libcd.h`, following its `include/psxsdk/libcd.h`.
+`include/psyq/libcd.h`, following its `include/psxsdk/libcd.h`, and the
+public types in `include/psyq/libgpu.h`, following its
+`include/psxsdk/libgpu.h`.
 
 ## dcb_decomp
 

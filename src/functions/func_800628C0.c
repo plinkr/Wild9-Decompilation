@@ -3,5 +3,4 @@
 #include "types.h"
 #include "functions.h"
 
-// Returns whether the first 12 characters of `a` and `b` are equal.
 s32 func_800628C0(char* a, char* b) { return strncmp(a, b, 12) == 0; }

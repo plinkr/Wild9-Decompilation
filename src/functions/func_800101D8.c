@@ -12,7 +12,8 @@ void func_800101D8(s32* base, s32 count) {
 
     i = 0;
     current = base + count - 1;
-    run_start = (s32*)i; // forces `move a2,a3`
+    // !FAKE: copying the zero from `i` gives the ROM's `move a2,a3`.
+    run_start = (s32*)i;
 
     if (count > 0) {
         do {

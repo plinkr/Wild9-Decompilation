@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+"""Replace a function's INCLUDE_ASM entry in src/main.c with its C include."""
 
 from __future__ import annotations
 
@@ -60,7 +61,6 @@ def main() -> int:
 
     lines = main_c.read_text().splitlines(keepends=True)
 
-    # Already promoted.
     for line in lines:
         if C_INCLUDE_RE.match(line):
             name = entry_name(line)
@@ -69,7 +69,6 @@ def main() -> int:
                 print(f"{function}: already promoted")
                 return 0
 
-    # Replace the original INCLUDE_ASM placeholder when it exists.
     for index, line in enumerate(lines):
         match = INCLUDE_ASM_RE.match(line)
 
@@ -81,8 +80,8 @@ def main() -> int:
             print(f"{function}: promoted in {main_c}")
             return 0
 
-    # The current main.c can legitimately be missing a placeholder
-    # for a standalone function. Insert it in address order.
+    # main.c may legitimately lack a placeholder for a standalone function;
+    # insert its include in address order.
     for index, line in enumerate(lines):
         name = entry_name(line)
 
@@ -102,7 +101,6 @@ def main() -> int:
             print(f"{function}: promoted in {main_c}")
             return 0
 
-    # Function belongs after the final function entry.
     if lines and not lines[-1].endswith("\n"):
         lines[-1] += "\n"
 

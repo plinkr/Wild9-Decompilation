@@ -4,7 +4,6 @@
 #include "functions.h"
 #include "globals.h"
 
-// Stores D_8007755C in the table slot selected by a stream byte.
 s32 func_8003B47C(ScriptCtx* ctx) {
     u8 index = *D_8007782C;
 

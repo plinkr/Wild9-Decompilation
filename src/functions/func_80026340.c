@@ -3,8 +3,6 @@
 #include "types.h"
 #include "globals.h"
 
-// Advances the counter of every registered object; a counter wraps to zero
-// when it reaches the limit stored at offset 4 of its object.
 void func_80026340(void) {
     s32 i;
 

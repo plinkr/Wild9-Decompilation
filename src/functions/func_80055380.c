@@ -3,7 +3,6 @@
 #include "functions.h"
 #include "globals.h"
 
-// Closes the eight memory card events and stops the card driver.
 void func_80055380(void) {
     EnterCriticalSection();
     CloseEvent(D_800778F8);

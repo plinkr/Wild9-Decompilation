@@ -1,4 +1,9 @@
 #!/usr/bin/env python3
+"""Link one function object at its original address and extract its .text.
+
+Undefined symbols resolve to their addresses in the original ELF, so the
+output can be compared byte for byte with the original function.
+"""
 
 from __future__ import annotations
 
@@ -26,11 +31,7 @@ def run(*args: str) -> str:
 def nm_defined(
     path: Path,
 ) -> dict[str, tuple[int, int, str]]:
-    """
-    Return defined symbols from an ELF/object:
-
-        name -> (address, size, type)
-    """
+    """Return the defined symbols of an ELF or object as name -> (address, size, type)."""
     result: dict[str, tuple[int, int, str]] = {}
 
     for line in run(
@@ -62,9 +63,6 @@ def nm_defined(
 
 
 def nm_undefined(path: Path) -> list[str]:
-    """
-    Return undefined symbols from an object.
-    """
     names: list[str] = []
 
     for line in run(
@@ -83,14 +81,9 @@ def nm_undefined(path: Path) -> list[str]:
 
 
 def section_sizes(path: Path) -> dict[str, int]:
-    """
-    Parse:
+    """Return section name -> size from `readelf -WS`.
 
-        readelf -WS file.o
-
-    Section columns are:
-
-        [Nr] Name Type Address Offset Size EntFlg ...
+    The columns are `[Nr] Name Type Address Offset Size ...`.
     """
     result: dict[str, int] = {}
 
@@ -125,12 +118,7 @@ def parse_gp(
     linker_script: Path,
     original_elf: Path,
 ) -> int:
-    """
-    Determine the original link-time $gp.
-
-    Prefer _gp from the project linker script.
-    Fall back to ELF symbols.
-    """
+    """Return the original $gp: `_gp` from the linker script, else from the ELF."""
     text = linker_script.read_text()
 
     patterns = (
@@ -170,15 +158,11 @@ def resolve_symbol_address(
     symbol: str,
     original: dict[str, tuple[int, int, str]],
 ) -> int | None:
-    """
-    Resolve an undefined symbol.
+    """Return the address of an undefined symbol, or None.
 
-    Functions use the address from the original ELF.
-
-    Data/global symbols with an address encoded in their name
-    use that encoded address directly. This is important for
-    aliases such as D_80077488 whose ELF symbol may be located
-    at a nearby address.
+    Functions use their address in the original ELF. Data symbols named after
+    an address use that address: for an alias such as `D_80077488` the ELF
+    may define the name at a nearby address.
     """
     match = ADDRESS_SYMBOL_RE.fullmatch(symbol)
 
@@ -229,10 +213,6 @@ def main() -> int:
     project_ld = Path(sys.argv[4]).resolve()
     output = Path(sys.argv[5]).resolve()
 
-    # ---------------------------------------------------------------
-    # Original symbols
-    # ---------------------------------------------------------------
-
     original = nm_defined(original_elf)
 
     function_entry = original.get(function)
@@ -245,12 +225,8 @@ def main() -> int:
     if function_type not in ("T", "t"):
         raise RuntimeError(f"Original symbol is not text: {function}")
 
-    # ---------------------------------------------------------------
-    # Function object must contain text only.
-    #
-    # Game globals are extern and resolved below.
-    # ---------------------------------------------------------------
-
+    # Only .text is linked; the globals a function uses are extern and are
+    # resolved to their original addresses below.
     sections = section_sizes(obj)
 
     forbidden_sections = {
@@ -281,18 +257,10 @@ def main() -> int:
             "do not define storage in the function file."
         )
 
-    # ---------------------------------------------------------------
-    # GP
-    # ---------------------------------------------------------------
-
     gp = parse_gp(
         project_ld,
         original_elf,
     )
-
-    # ---------------------------------------------------------------
-    # Resolve undefined symbols.
-    # ---------------------------------------------------------------
 
     undefined = sorted(set(nm_undefined(obj)))
 
@@ -314,12 +282,6 @@ def main() -> int:
             )
 
         ld_args.append(f"--defsym={symbol}=0x{address:08X}")
-
-    # ---------------------------------------------------------------
-    # Temporary linker script.
-    #
-    # Only the function's .text is placed here.
-    # ---------------------------------------------------------------
 
     script = f"""SECTIONS
 {{
@@ -344,10 +306,6 @@ def main() -> int:
 
         script_path.write_text(script)
 
-        # -----------------------------------------------------------
-        # Link function at its original VRAM.
-        # -----------------------------------------------------------
-
         subprocess.run(
             [
                 LD,
@@ -365,10 +323,6 @@ def main() -> int:
             check=True,
         )
 
-        # -----------------------------------------------------------
-        # Extract only .text.
-        # -----------------------------------------------------------
-
         subprocess.run(
             [
                 OBJCOPY,
@@ -381,10 +335,6 @@ def main() -> int:
             ],
             check=True,
         )
-
-    # ---------------------------------------------------------------
-    # Final size sanity check.
-    # ---------------------------------------------------------------
 
     actual_size = output.stat().st_size
 

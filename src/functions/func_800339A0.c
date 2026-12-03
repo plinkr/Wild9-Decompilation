@@ -4,8 +4,6 @@
 #include "functions.h"
 #include "globals.h"
 
-// Same as func_8003395C, but the value is the word selected by a stream byte
-// in the table at ctx + 8.
 s32 func_800339A0(ScriptCtx* ctx) {
     u8 index = *D_8007782C;
     EntityData* target;

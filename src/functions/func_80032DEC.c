@@ -3,7 +3,6 @@
 #include "types.h"
 #include "script.h"
 
-// Copies the word a stream byte selects in the table at ctx + 8.
 s32 func_80032DEC(ScriptCtx* ctx) {
     u8 index;
     EntityData* target;

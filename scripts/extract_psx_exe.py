@@ -1,17 +1,15 @@
 #!/usr/bin/env python3
-"""Extract the PS-X EXE (boot executable) from a Redump-style PS1 .cue/.bin
+"""Extract the PS-X EXE (boot executable) from a Redump-style PS1 .cue/.bin.
 
 Usage:
     python3 extract_psx_exe.py "Wild 9 (USA).cue"
     python3 extract_psx_exe.py "Wild 9 (USA).bin"
     python3 extract_psx_exe.py "Wild 9 (USA).cue" SLUS_004.25
 
-Redump filenames contain spaces and parentheses, so always quote the path
-(or let your shell's tab-completion escape it for you):
+Quote the path: Redump file names contain spaces and parentheses.
 
-    python3 extract_psx_exe.py "/path/to/your/ROMS/Wild 9/Wild 9 (USA).bin"
-
-Works with MODE2/2352 raw dumps (typical .bin) and cooked 2048-byte ISOs.
+Reads raw MODE2/2352 dumps (a typical .bin) and cooked 2048-byte ISOs. The
+executable is written to the current directory unless an output path is given.
 """
 
 from __future__ import annotations
@@ -21,9 +19,9 @@ import struct
 import sys
 from pathlib import Path
 
-DST_SEC = 2352  # raw sector size
-USER = 2048  # user data bytes per sector
-USER_OFF = 24  # offset of user data inside a raw MODE2 sector
+RAW_SECTOR_SIZE = 2352
+USER_DATA_SIZE = 2048
+RAW_USER_DATA_OFFSET = 24
 SYNC = bytes([0x00] + [0xFF] * 10 + [0x00])
 
 
@@ -56,15 +54,15 @@ def resolve_bin(cue_path: Path, name: str) -> Path:
 
 
 def read_user_raw(data: bytes, lba: int) -> bytes:
-    off = lba * DST_SEC
+    off = lba * RAW_SECTOR_SIZE
     if data[off : off + 12] != SYNC:
         raise KeyError(lba)
-    return data[off + USER_OFF : off + USER_OFF + USER]
+    return data[off + RAW_USER_DATA_OFFSET : off + RAW_USER_DATA_OFFSET + USER_DATA_SIZE]
 
 
 def read_user_cooked(data: bytes, lba: int) -> bytes:
-    off = lba * USER
-    return data[off : off + USER]
+    off = lba * USER_DATA_SIZE
+    return data[off : off + USER_DATA_SIZE]
 
 
 def parse_root(pvd_root: bytes) -> dict[str, tuple[int, int]]:
@@ -73,7 +71,7 @@ def parse_root(pvd_root: bytes) -> dict[str, tuple[int, int]]:
     while i < len(pvd_root):
         reclen = pvd_root[i]
         if reclen == 0:
-            i = ((i // USER) + 1) * USER
+            i = ((i // USER_DATA_SIZE) + 1) * USER_DATA_SIZE
             if i >= len(pvd_root):
                 break
             continue
@@ -94,7 +92,7 @@ def read_file(read_user, data: bytes, extent: int, size: int) -> bytes:
     lba, rem = extent, size
     while rem > 0:
         sec = read_user(data, lba)
-        take = min(USER, rem)
+        take = min(USER_DATA_SIZE, rem)
         out += sec[:take]
         rem -= take
         lba += 1
@@ -111,7 +109,7 @@ def parse_system_cnf(cnf: bytes) -> str:
 
 
 def normalize_exe_name(token: str) -> str:
-    """SLUS_005.62  ->  SLUS_005.62 (uppercase, canonical form)."""
+    """Return a boot file name in the canonical `SLUS_005.62` form, uppercase."""
     s = "".join(c for c in token.upper() if c.isalnum())
     if len(s) >= 9 and not ("_" in token and "." in token):
         return f"{s[:4]}_{s[4:7]}.{s[7:9]}"
@@ -131,10 +129,11 @@ def extract(cue_or_bin: Path, out: Path | None = None) -> Path:
     data = bin_path.read_bytes()
 
     cooked = (
-        len(data) >= 17 * USER
-        and data[16 * USER + 1 : 16 * USER + 6] == b"CD001"
+        len(data) >= 17 * USER_DATA_SIZE
+        and data[16 * USER_DATA_SIZE + 1 : 16 * USER_DATA_SIZE + 6] == b"CD001"
         and not (
-            len(data) >= 17 * DST_SEC and data[16 * DST_SEC : 16 * DST_SEC + 12] == SYNC
+            len(data) >= 17 * RAW_SECTOR_SIZE
+            and data[16 * RAW_SECTOR_SIZE : 16 * RAW_SECTOR_SIZE + 12] == SYNC
         )
     )
     read_user = read_user_cooked if cooked else read_user_raw
@@ -146,12 +145,13 @@ def extract(cue_or_bin: Path, out: Path | None = None) -> Path:
 
     root_extent = struct.unpack_from("<I", pvd, 158)[0]
     root_size = struct.unpack_from("<I", pvd, 166)[0]
+    root_sectors = (root_size + USER_DATA_SIZE - 1) // USER_DATA_SIZE
     root = b"".join(
-        read_user(data, root_extent + i) for i in range((root_size + USER - 1) // USER)
+        read_user(data, root_extent + i) for i in range(root_sectors)
     )[:root_size]
     entries = parse_root(root)
 
-    # SYSTEM.CNF (or PSX.EXE fallback for very early titles)
+    # Very early titles have no SYSTEM.CNF and boot PSX.EXE.
     if "SYSTEM.CNF" in entries:
         ext, sz = entries["SYSTEM.CNF"]
         token = parse_system_cnf(read_file(read_user, data, ext, sz))
@@ -162,7 +162,6 @@ def extract(cue_or_bin: Path, out: Path | None = None) -> Path:
         token = psx
 
     exe_name = normalize_exe_name(token)
-    # Find the actual entry on disc (case-insensitive)
     disc_name = next(
         (k for k in entries if k.upper() in (token.upper(), exe_name.upper())),
         None,

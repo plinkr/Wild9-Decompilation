@@ -3,7 +3,6 @@
 #include "types.h"
 #include "globals.h"
 
-// Runs command `index` of the table D_8006FC94.
 void func_8004AE80(ScriptCtx* ctx, s32 index) {
     if (index < 0 || index >= 0x11) {
         D_80077558++;

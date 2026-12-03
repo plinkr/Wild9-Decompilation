@@ -65,10 +65,8 @@ SMALL_DATA_LIMIT := 8
 SPLAT_STAMP := $(BUILD)/.splat.stamp
 SPLIT_STAMP := $(BUILD)/.split-functions.stamp
 
-# ---------------------------------------------------------------------------
-# Toolchain: GCC 2.8.1 PSX (game), GCC cygnus-2.7.2 pre970318 (Sony
-# library) and binutils 2.42, all extracted in-tree
-# ---------------------------------------------------------------------------
+# GCC 2.8.1 PSX builds the game, GCC cygnus-2.7.2 pre970318 the Sony library;
+# both and binutils 2.42 are extracted in-tree.
 TOOLCHAIN_DIR := tools/toolchain
 GCC_DIR       := $(TOOLCHAIN_DIR)/gcc-2.8.1-psx
 SDK_GCC_DIR   := $(TOOLCHAIN_DIR)/gcc-cygnus-2.7.2-pre970318
@@ -146,18 +144,11 @@ SDK_ASFLAGS := \
 # Prints `sdk` or `game`: which toolchain builds a function.
 function_toolchain = $$($(PY) scripts/layout.py toolchain $(1))
 
-# Per-function compiler flags, declared inside the function's own C file with
-# a line such as:
-#
-#   // CFLAGS: <flag>
-#
-# Some parts of the original were compiled with different flags; keeping the
-# directive next to the code documents that and cannot go stale when a file is
-# renamed or removed. Only flags in FUNCTION_CFLAGS_ALLOWED are accepted.
-# They apply to the standalone build (make match/build/verify), which produces
-# the patched executable; src/main.c (make c) is a single translation unit and
-# ignores them. The list is empty: add a flag only once a function proves it
-# needs one.
+# Flags a function declares with a `// CFLAGS: <flag>` line in its own C file,
+# so the declaration cannot go stale when the file is renamed or removed. Only
+# the standalone build (make match/build/verify) applies them; src/main.c is
+# one translation unit and ignores them. Add a flag here only once a function
+# proves it needs one (README.md, "Per-function compiler flags").
 FUNCTION_CFLAGS_ALLOWED :=
 
 function_cflags = $(shell sed -n 's|^//[[:space:]]*CFLAGS:[[:space:]]*||p' "$(FUNCTION_SRC_DIR)/$(1).c" 2>/dev/null)
@@ -237,7 +228,7 @@ help:
 		'make venv              Create the local Python virtual environment' \
 		'make install           Install pinned Python dependencies' \
 		'make tools             Initialize the Git submodules' \
-		'make toolchain         Install GCC 2.8.1 PSX and binutils 2.42 in-tree' \
+		'make toolchain         Install GCC 2.8.1 PSX, GCC pre970318 and binutils 2.42 in-tree' \
 		'make check-toolchain   Report whether the in-tree toolchain is present' \
 		'make versions          Print Python/splat/spimdisasm versions' \
 		'make info              Inspect SLUS_004.25 and print PS-X EXE header fields' \
@@ -258,6 +249,8 @@ help:
 		'make link              Link the canonical all-assembly ELF' \
 		'make build             Build final SLUS_004.25 binary' \
 		'make verify            Compare build/SLUS_004.25 with the original' \
+		'make sort-declarations Sort declarations in functions.h and globals.h' \
+		'make objdiff-report    Write .decomp/report.json (needs objdiff-cli)' \
 		'make clean             Remove generated build files' \
 		'make distclean         Remove generated build files and the virtualenv'
 
@@ -271,11 +264,9 @@ install: venv
 tools:
 	git submodule update --init --recursive
 
-# ---------------------------------------------------------------------------
-# GCC PSX builds (decompals/old-gcc release 0.17, precompiled). The archives
-# hold the binaries at their top level.
+# Precompiled GCC PSX builds from decompals/old-gcc release 0.17, whose
+# archives hold the binaries at their top level.
 # $(call install_old_gcc,version,dir,sha256)
-# ---------------------------------------------------------------------------
 define install_old_gcc
 	@set -e; \
 	if [ -x "$(2)/cc1" ] && [ -x "$(2)/gcc" ]; then \
@@ -329,9 +320,7 @@ $(SDK_GCC_STAMP):
 	echo "GCC cygnus-2.7.2 pre970318 installed at $(SDK_GCC_DIR)"; \
 	touch "$@"
 
-# ---------------------------------------------------------------------------
-# binutils 2.42 (Ubuntu Noble amd64 .deb, extracted in-tree)
-# ---------------------------------------------------------------------------
+# binutils 2.42 from the Ubuntu Noble amd64 packages, extracted in-tree.
 $(BINUTILS_STAMP):
 	@set -e; \
 	if [ -x "$(BINUTILS_DIR)/usr/bin/mipsel-linux-gnu-as" ] \
