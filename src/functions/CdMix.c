@@ -3,7 +3,7 @@
 #include "types.h"
 #include "functions.h"
 
-s32 CdMix(void* arg0) {
-    CD_vol(arg0);
+s32 CdMix(CdlATV* vol) {
+    CD_vol(vol);
     return 1;
 }

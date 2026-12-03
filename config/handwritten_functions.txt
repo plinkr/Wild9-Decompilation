@@ -53,9 +53,15 @@ StartCARD2           # BIOS B0h function 0x4B
 EnablePAD            # jr through the vector at D_80078678
 DisablePAD           # jr through the vector at D_8007867C
 
-# Hand-written arithmetic: 64-bit mult plus a shift-right-double through $at
-# and the trapping sub.
+# Hand-written vector helpers: GTE setup and transforms with fixed $t
+# registers, 64-bit mult plus a shift-right-double through $at, trapping
+# add/sub.
+func_80024240        # GTE mvmva with fixed $t registers, no frame
+func_800242D8        # ctc2 to the GTE control registers
 func_80024300        # $at and trapping sub
+func_80024450        # $at argument swap and trapping add
+func_80024578        # trapping add, fixed $t registers
+func_800245B8        # $at argument swap; func_8002461C enters at +0xC
 # libpress: $t0 base register, $at scratch and a trapping addi.
 DecDCTvlcSize2       # $at, $t0 and trapping addi
 DecDCTvlc2           # fixed $t registers, trapping add/addi, mfc0/mtc0, no frame

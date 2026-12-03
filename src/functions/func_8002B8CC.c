@@ -58,7 +58,7 @@ void func_8002B8CC(ScriptCtx* ctx) {
             func_80022644(&obj->unk18.t[0], -n * 2, 0);
             objData->unk190.unk0 |= 0x10;
             n = 200;
-            if (D_8007B350.unk12C > 8) {
+            if (D_8007B350.vars.unk12C > 8) {
                 n = 0;
             }
             if (func_8002A0A8(objData, -n) == 0) {
@@ -79,19 +79,19 @@ void func_8002B8CC(ScriptCtx* ctx) {
             state->unk160 = 0;
         }
     }
-    base[0] = func_8002AA9C(&other->unk2CC, &objData->unk2BC);
-    base[1] = objData->unk2C0 - out->unk4[1];
-    D_8007B350.unkEC = func_80022870(base[0], base[1]);
+    base[0] = func_8002AA9C(&other->unk2CC, &objData->unk190.unk12C);
+    base[1] = objData->unk190.unk130 - out->unk4[1];
+    D_8007B350.vars.unkEC = func_80022870(base[0], base[1]);
     pos[0] = base[0];
     pos[1] = base[1];
     angle = -func_800228AC(base[0] >> 9, base[1] >> 9) + 0x800;
     f = objData->unk190.unk3A;
-    if (!(f & 2) && (D_8007B350.unk2E8 != 0 || !(f & 1))) {
-        d = D_8007B350.unkEC >> 12;
+    if (!(f & 2) && (D_8007B350.vars.unk2E8 != 0 || !(f & 1))) {
+        d = D_8007B350.vars.unkEC >> 12;
         push = 0;
         if (d < 3000) {
             push = (3000 - d) >> 1;
-        } else if (D_8007B350.unkEC > 0xCB2000) {
+        } else if (D_8007B350.vars.unkEC > 0xCB2000) {
             push = (0xCB2 - d) >> 1;
         }
         if (push > 250) {
@@ -183,13 +183,13 @@ void func_8002B8CC(ScriptCtx* ctx) {
         k = 0x100;
     } else {
         if (f & 1) {
-            if (D_8007B350.unk2E8 != 0) {
+            if (D_8007B350.vars.unk2E8 != 0) {
                 goto block;
             }
             k = 0x100;
         } else {
             k = 0x96;
-            if (D_8007B350.unk2E8 != 0) {
+            if (D_8007B350.vars.unk2E8 != 0) {
             block:
                 k = 0x96;
                 if (!(objData->unk190.unk3A & 0x20)) {

@@ -6,7 +6,7 @@
 #include "types.h"
 #include "functions.h"
 #include "globals.h"
-u32 StGetNext(u32** addr, u32** header) {
+u32 StGetNext(u32** addr, StHEADER** header) {
     volatile StHEADER* ptr;
 
     ptr = (volatile StHEADER*)D_80080F3C + D_80080F18;
@@ -20,7 +20,7 @@ u32 StGetNext(u32** addr, u32** header) {
     if (ptr->id == 2) {
         ptr->id = 4;
         *addr = (u32*)((StHEADER*)D_80080F3C + D_800812B4) + D_80080F18 * 0x1F8;
-        *header = (u32*)ptr;
+        *header = (StHEADER*)ptr;
         return 0;
     } else {
         return 1;

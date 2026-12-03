@@ -16,10 +16,10 @@ s32 func_8003B014(ScriptCtx* ctx) {
     step = func_8003BE8C_inline();
     step = ctx->unk8[step];
     data = ctx->unk44->data;
-    if (data->unk2CC.unk0 == 0 || !(data->unk2AC & 1)) {
+    if (data->unk2CC.unk0 == 0 || !(data->unk190.unk11C & 1)) {
         return 1;
     }
-    other = data->unk2B0->data;
+    other = data->unk190.unk120->data;
     if (mode == 1) {
         step = 10 - step;
     }
@@ -34,7 +34,7 @@ s32 func_8003B014(ScriptCtx* ctx) {
     if (res.unk18 == -1) {
         angle = -angle;
     }
-    if (data->unk2B8 == -1) {
+    if (data->unk190.unk128 == -1) {
         angle += (other->unk190.unk48 + data->unk190.unk48) << 11;
         if (step >= 0 && step < 6) {
             angle -= (data->unk190.unk48 << 12) * (5 - step) / 5;

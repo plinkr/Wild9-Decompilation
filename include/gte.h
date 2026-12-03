@@ -96,6 +96,28 @@
         : "r"(r0)                                                              \
         : "$12", "$13", "$14", "$15")
 
+// Geometry offset ($24, $25, 16.16) and projection distance ($26); each value
+// goes through $t4/$t5 first (func_8001ED9C).
+#define gte_SetGeomOffset(r0, r1)                                              \
+    do {                                                                       \
+        GTE_MOVE_T4(r0);                                                       \
+        GTE_MOVE_T5(r1);                                                       \
+        __asm__ volatile(                                                      \
+            "sll $12,$12,16\n\t"                                               \
+            "sll $13,$13,16\n\t"                                               \
+            "ctc2 $12,$24\n\t"                                                 \
+            "ctc2 $13,$25"                                                     \
+            :                                                                  \
+            :                                                                  \
+            : "$12", "$13");                                                   \
+    } while (0)
+
+#define gte_SetGeomScreen(r0)                                                  \
+    do {                                                                       \
+        GTE_MOVE_T4(r0);                                                       \
+        __asm__ volatile("ctc2 $12,$26" : : : "$12");                          \
+    } while (0)
+
 #define gte_ldv0(r0)                                                           \
     __asm__ volatile(                                                          \
         "move $12,%0\n\t"                                                      \
@@ -131,6 +153,14 @@
         :                                                                      \
         : "r"(r0)                                                              \
         : "$12")
+
+// IR0, the interpolation factor of gpf/gpl.
+#define gte_lddp(r0)                                                           \
+    __asm__ volatile("move $12,%0\n\t"                                         \
+                     "mtc2 $12,$8"                                             \
+                     :                                                         \
+                     : "r"(r0)                                                 \
+                     : "$12")
 
 #define gte_ldrgb(r0)                                                          \
     __asm__ volatile("move $12,%0\n\t"                                         \

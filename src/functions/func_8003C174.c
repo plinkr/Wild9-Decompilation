@@ -8,10 +8,10 @@ void func_8003C174(Entity* ent, s32 clearIndex, s32 setIndex) {
     for (child = ent->unk8; (clearIndex >= 0 || setIndex >= 0) && child != NULL;
          child = child->next) {
         if (--setIndex == -1) {
-            child->unkC |= 0x1002;
+            child->unkC.half[0] |= 0x1002;
         }
         if (--clearIndex == -1) {
-            child->unkC &= ~0x1002;
+            child->unkC.half[0] &= ~0x1002;
         }
     }
 }

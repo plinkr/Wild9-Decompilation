@@ -2,8 +2,8 @@
 
 #include "functions.h"
 
-// Unlinks `node` from its list and releases it.
-void func_80029030(void* node) {
-    func_80029178(node);
-    func_80028A8C(node);
+// Unlinks `ent` from its list and releases it.
+void func_80029030(Entity* ent) {
+    func_80029178(ent);
+    func_80028A8C(ent);
 }

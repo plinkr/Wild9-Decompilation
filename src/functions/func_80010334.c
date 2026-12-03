@@ -36,7 +36,7 @@ void func_80010334(void) {
     }
     DrawSyncCallback(func_800101A4);
     func_800550DC();
-    object = &D_8007B350;
+    object = &D_8007B350.vars;
     __asm__ volatile("" : "+r"(object));
     __asm__("" : "=r"(t1) : "0"(1) : "memory");
     object->unkC = 4;

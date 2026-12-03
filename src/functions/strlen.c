@@ -5,7 +5,7 @@
 
 #include "types.h"
 #include "functions.h" // IWYU pragma: keep
-s32 strlen(s8* s) {
+s32 strlen(char* s) {
     s32 n = 0;
 
     if (s == 0) {

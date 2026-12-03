@@ -3,4 +3,4 @@
 #include "types.h"
 #include "functions.h"
 
-void DecDCTout(s32 arg0, u32 arg1) { func_80067C48(arg0, arg1); }
+void DecDCTout(u32* buf, s32 size) { func_80067C48(buf, size); }

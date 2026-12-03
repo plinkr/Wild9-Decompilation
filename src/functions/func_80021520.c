@@ -18,7 +18,7 @@ void func_80021520(Entity* arg0) {
     s32 z;
     EntityData* p;
 
-    if (arg0 != NULL && arg0->unkE == 1) {
+    if (arg0 != NULL && arg0->unkC.half[1] == 1) {
         obj = arg0->data;
         pitch = (obj->unk4 + D_8006C3A0[0]) & 0xFFF;
         yaw = (obj->unk6 + D_8006C3A0[1]) & 0xFFF;
@@ -104,7 +104,7 @@ void func_80021520(Entity* arg0) {
             }
         }
         a.vx = obj->unk18 >> 1;
-        a.vy = (obj->unk1C >> 1) - (obj->unk4C << 12);
+        a.vy = (obj->unk1C >> 1) - (obj->unk48[1] << 12);
         a.vz = obj->unk20 >> 1;
         b.vx = obj->unkC >> 1;
         b.vy = (obj->unk10 + (D_8006C394[1] << 12)) >> 1;
@@ -129,7 +129,7 @@ void func_80021520(Entity* arg0) {
         D_8007F6F0[0] = (out.vx + a.vx) * 2;
         D_8007F6F0[1] = (out.vy + a.vy) * 2;
         D_8007F6F0[2] = (out.vz + a.vz) * 2;
-        if (D_80081258[0] > 0x140) {
+        if (D_80081258.unk0 > 0x140) {
             D_80077BA4->m[0][0] =
                 func_80024300(0x1000, D_80077BA4->m[0][0], 12);
             D_80077BA4->m[0][1] =
@@ -195,10 +195,10 @@ void func_80021520(Entity* arg0) {
         }
         D_8007758C = 0;
         func_80022258(obj, D_80077938);
-        D_80077BA4->t[2] += obj->unk50;
+        D_80077BA4->t[2] += obj->unk48[2];
         D_80077BA4->t[2] += D_8007766C;
-        f = obj->unk48;
-        z = (b.vz >> 12) + obj->unk50 + D_8007766C;
+        f = obj->unk48[0];
+        z = (b.vz >> 12) + obj->unk48[2] + D_8007766C;
         q = z;
         if (z < 0) {
             // !FAKE: hides q == z from CSE so the negation reads q.

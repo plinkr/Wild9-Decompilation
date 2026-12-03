@@ -13,14 +13,14 @@ void func_8002AB50(ScriptCtx* ctx) {
     data->unk16C = 1;
     D_80077864 = NULL;
     data->unk160 = 0;
-    data->unk24E |= 0x4000;
+    data->unk190.unkBE[0].unk0 |= 0x4000;
     holder = data->unk3D0->data;
     holder->unk180 = 0;
     data->unk3B4.unk0 = holder->unk3B4.unk0;
     func_80018A28(&holder->unk2CC, &data->unk2CC);
     data->unk3E4 = func_8004C464(&data->unk2CC.unk20);
     if (data->unk3E4 == NULL) {
-        data->unk4 |= 0x10;
+        data->unk4.half[0] |= 0x10;
         return;
     }
     if (holder->unk190.unk45 == -1) {

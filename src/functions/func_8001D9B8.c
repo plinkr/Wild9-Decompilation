@@ -3,8 +3,8 @@
 #include "types.h"
 #include "globals.h"
 
-void func_8001D9B8(s32 arg0, s32 arg1) {
-    if ((D_8007B350.unk2C != 0 && D_8007754C != 6) || (arg1 & 0xFF) == 0) {
+void func_8001D9B8(s32 arg0, u8 arg1) {
+    if ((D_8007B350.vars.unk2C != 0 && D_8007754C != 6) || arg1 == 0) {
         D_800776F8[arg0][1] = arg1;
     }
 }

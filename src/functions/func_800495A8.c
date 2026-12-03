@@ -17,18 +17,22 @@ void func_800495A8(ScriptCtx* ctx) {
     }
     if (z < D_8007C828.unk8 + 0x2A0 && z > D_8007C828.unk8 - 0x540 &&
         D_80077834[index]->unkC == 13) {
-        D_8007C828.unk10 -= D_8006FE08[(data->unk26C + 0xF00) & 0xFFF] >> 23;
-        D_8007C828.unk14 -= D_8006FE08[(data->unk26C + 0xB00) & 0xFFF] >> 23;
+        D_8007C828.unk10 -=
+            D_8006FE08[(data->unk190.unkBE[2].unk2 + 0xF00) & 0xFFF] >> 23;
+        D_8007C828.unk14 -=
+            D_8006FE08[(data->unk190.unkBE[2].unk2 + 0xB00) & 0xFFF] >> 23;
     }
     if (z < D_8007F630.unk8 + 0x2A00 && z > D_8007F630.unk8 - 0x540 &&
         D_80077834[index]->unkC == 13 && z < D_8007F630.unk8 + 0xA80) {
-        D_8007F630.unk10 -= D_8006FE08[(data->unk26C + 0xF00) & 0xFFF] >> 24;
-        D_8007F630.unk14 -= D_8006FE08[(data->unk26C + 0xB00) & 0xFFF] >> 24;
+        D_8007F630.unk10 -=
+            D_8006FE08[(data->unk190.unkBE[2].unk2 + 0xF00) & 0xFFF] >> 24;
+        D_8007F630.unk14 -=
+            D_8006FE08[(data->unk190.unkBE[2].unk2 + 0xB00) & 0xFFF] >> 24;
     }
     if (D_80077B58 == index && z > D_80077820[14] - 0x320) {
-        data->unk4 |= 0x10;
+        data->unk4.half[0] |= 0x10;
     } else {
-        data->unk26C += D_80077834[index]->unk14;
+        data->unk190.unkBE[2].unk2 += D_80077834[index]->unk14;
         data->unk2CC.unk20 = (D_80077C08[0] + D_8007BF40[0] + D_80077A6C) << 12;
         data->unk2CC.unk24 = (D_80077C08[1] + D_8007BF40[1] + D_80077A70) << 12;
         data->unk2CC.unk28 = (D_80077C08[2] + z) << 12;

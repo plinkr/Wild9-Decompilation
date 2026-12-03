@@ -3,7 +3,8 @@
 #include "functions.h"
 #include "globals.h"
 
-void func_80052ED4(s32 arg0, s32 arg1, void* arg2, s32* arg3, s32 arg4) {
+void func_80052ED4(
+    s32 arg0, s32 arg1, void* arg2, func_800539C0_Gauge* gauge, s32 arg4) {
     D_800278E0_Sprite obj;
     MATRIX m;
     MATRIX cam;
@@ -83,9 +84,9 @@ void func_80052ED4(s32 arg0, s32 arg1, void* arg2, s32* arg3, s32 arg4) {
     m.m[1][2] = 0;
     m.m[2][2] = 0x1000;
     m.t[2] = 1;
-    x1 = D_80081258[2] - 0x10C;
+    x1 = D_80081258.unk4 - 0x10C;
     m.t[0] = D_8007793C - x1;
-    m.t[1] = 0x3F - D_80081258[3];
+    m.t[1] = 0x3F - D_80081258.unk6;
     if (shift == 1) {
         m.t[0] -= 2;
         m.t[1] -= 0x35;
@@ -97,10 +98,10 @@ void func_80052ED4(s32 arg0, s32 arg1, void* arg2, s32* arg3, s32 arg4) {
     obj.unk18 = D_8007C8C0[0x63].obj;
     p -= func_80026B20(&obj, &m, (POLY_FT4*)p);
 
-    i = 0x6E3 - (*arg3 * 0x28000) / 359640;
-    x2 = D_80081258[2] - 0x115;
+    i = 0x6E3 - (gauge->unk0 * 0x28000) / 359640;
+    x2 = D_80081258.unk4 - 0x115;
     m.t[0] = D_8007793C - x2;
-    m.t[1] = 0x58 - D_80081258[3];
+    m.t[1] = 0x58 - D_80081258.unk6;
     if (shift == 1) {
         m.t[0] -= 1;
         m.t[1] -= 0x35;
@@ -124,9 +125,9 @@ void func_80052ED4(s32 arg0, s32 arg1, void* arg2, s32* arg3, s32 arg4) {
     p -= func_80026B20(&obj, &m, (POLY_FT4*)p);
 
     m.t[2] = 1;
-    x3 = D_80081258[2] - 0x132;
+    x3 = D_80081258.unk4 - 0x132;
     m.t[0] = D_8007793C - x3;
-    m.t[1] = 0x59 - D_80081258[3];
+    m.t[1] = 0x59 - D_80081258.unk6;
     if (shift == 1) {
         m.t[0] -= 2;
         m.t[1] -= 0x35;
@@ -142,7 +143,7 @@ void func_80052ED4(s32 arg0, s32 arg1, void* arg2, s32* arg3, s32 arg4) {
     m.m[2][2] = 0x1000;
     obj.unk8.c.r = 0;
     obj.unk8.c.b = 0;
-    if (*arg3 < 0x14E && !((D_8007755C >> 1) & (*arg3 / 111))) {
+    if (gauge->unk0 < 0x14E && !((D_8007755C >> 1) & (gauge->unk0 / 111))) {
         obj.unkD = 0;
         obj.unk8.c.g = 0x80;
     } else {
@@ -173,9 +174,9 @@ void func_80052ED4(s32 arg0, s32 arg1, void* arg2, s32* arg3, s32 arg4) {
         obj.unk8.c.g = 0x80;
         obj.unk8.c.b = 0x80;
     }
-    x4 = D_80081258[2] - 0x10C;
+    x4 = D_80081258.unk4 - 0x10C;
     m.t[0] = D_8007793C - x4;
-    m.t[1] = 0x3F - D_80081258[3];
+    m.t[1] = 0x3F - D_80081258.unk6;
     if (shift == 1) {
         m.t[0] += 0x14;
         m.t[1] -= 0x1B;

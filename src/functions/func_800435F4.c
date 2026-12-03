@@ -13,7 +13,7 @@ void func_800435F4(ScriptCtx* ctx) {
     data = ent->data;
     index = data->unk160;
     if (D_80077848[index] == 0 || D_80077924 > 0) {
-        data->unk4 |= 0x10;
+        data->unk4.half[0] |= 0x10;
         D_800777C4--;
     }
     if (data->unk2CC.unk28 > 0x1838000) {
@@ -27,6 +27,6 @@ void func_800435F4(ScriptCtx* ctx) {
     data->unk2CC.unk28 =
         (D_8007792C[index].vz << 12) +
         (D_8006FE08[(D_80077AC0[index] + 0x400) & 0xFFF] >> 16) * 400;
-    data->unk25E = D_80077AC0[index] + 0x400;
+    data->unk190.unkBE[1].unk2 = D_80077AC0[index] + 0x400;
     D_80077AC0[index] = (D_80077AC0[index] - 0x20) & 0xFFF;
 }

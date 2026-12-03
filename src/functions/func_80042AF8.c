@@ -29,9 +29,9 @@ void func_80042AF8(ScriptCtx* ctx) {
             data->unk2CC.unk20 = D_8007792C[slot].vx << 12;
             data->unk2CC.unk24 = D_8007792C[slot].vy << 12;
             data->unk2CC.unk28 = D_8007792C[slot].vz << 12;
-            data->unk250 = 0;
+            data->unk190.unkBE[0].unk2 = 0;
             // !FAKE: negated operand first; `a - b` loads D_80077808 too late.
-            data->unk25E = -D_80077808 + D_80077AC0[slot];
+            data->unk190.unkBE[1].unk2 = -D_80077808 + D_80077AC0[slot];
             if (D_80077A44 != &D_8006F8B4) {
                 // !FAKE: goes through `u`; a ternary stores the zero directly.
                 if (D_80077A0C[slot] == 2 || D_80077A0C[slot] == 3) {
@@ -39,16 +39,16 @@ void func_80042AF8(ScriptCtx* ctx) {
                 } else {
                     u = 0;
                 }
-                data->unk26C = u;
+                data->unk190.unkBE[2].unk2 = u;
             }
-            data->unk4 &= ~4;
+            data->unk4.half[0] &= ~4;
             data->unk190.unk0 |= 0x40;
             if (D_80077A44->unk18 == 1) {
                 v = D_80077A0C[slot];
                 if (v < 2) {
                     if (slot == D_80077910 && D_80077A94 >= 6) {
                         anim = 0;
-                        data->unk25E = 0;
+                        data->unk190.unkBE[1].unk2 = 0;
                     } else if (data->unk2CC.unk28 > 0xFA0000) {
                         anim = D_80077A0C[slot] * 3 + 1;
                     } else {
@@ -87,15 +87,16 @@ void func_80042AF8(ScriptCtx* ctx) {
                     spawnData = spawn->data;
                     spawnData->unk164 = -1;
                     spawnData->unk168 = 2;
-                    spawnData->unk4 |= 0x100;
+                    spawnData->unk4.half[0] |= 0x100;
                     spawnData->unk160 = slot;
                     spawnData->unk16C = 0x1E;
                     spawnData->unk190.unk0 &= ~0x80;
                     spawnData->unk2CC.unk20 = D_8007792C[slot].vx << 12;
                     spawnData->unk2CC.unk24 = D_8007792C[slot].vy << 12;
                     spawnData->unk2CC.unk28 = D_8007792C[slot].vz << 12;
-                    spawnData->unk25E = D_80077AC0[slot] - D_80077808;
-                    spawnData->unk26C = D_80077B5C[slot];
+                    spawnData->unk190.unkBE[1].unk2 =
+                        D_80077AC0[slot] - D_80077808;
+                    spawnData->unk190.unkBE[2].unk2 = D_80077B5C[slot];
                     func_8003C104(spawn);
                     func_8003C174(spawn, 0, -1);
                 }
@@ -153,20 +154,23 @@ void func_80042AF8(ScriptCtx* ctx) {
                         } else {
                             n = 2;
                         }
-                        spawnData->unk4 |= 0x100;
+                        spawnData->unk4.half[0] |= 0x100;
                         spawnData->unk168 = n;
                         spawnData->unk190.unk0 &= ~0x80;
                         spawnData->unk2CC.unk20 = D_8007792C[slot].vx << 12;
                         spawnData->unk2CC.unk24 = D_8007792C[slot].vy << 12;
                         spawnData->unk2CC.unk28 = D_8007792C[slot].vz << 12;
-                        spawnData->unk25E = D_80077AC0[slot] - D_80077808;
-                        spawnData->unk26C = D_80077B5C[slot];
+                        spawnData->unk190.unkBE[1].unk2 =
+                            D_80077AC0[slot] - D_80077808;
+                        spawnData->unk190.unkBE[2].unk2 = D_80077B5C[slot];
                         if (D_80077A0C[slot] == 0x800) {
-                            spawnData->unk250 = 0;
+                            spawnData->unk190.unkBE[0].unk2 = 0;
                             D_80077B60[slot] =
                                 (D_80077808 - D_80077AC0[slot] - 0x400) & 0xFFF;
-                            spawnData->unk25E =
-                                (spawnData->unk25E + D_80077B60[slot]) & 0xFFF;
+                            spawnData->unk190.unkBE[1].unk2 =
+                                (spawnData->unk190.unkBE[1].unk2 +
+                                 D_80077B60[slot]) &
+                                0xFFF;
                         }
                         func_8003C104(spawn);
                         if (spawnData->unk2CC.unk28 > 0x1838000) {
@@ -186,42 +190,43 @@ void func_80042AF8(ScriptCtx* ctx) {
                 }
             }
         } else {
-            data->unk4 |= 4;
+            data->unk4.half[0] |= 4;
             data->unk190.unk0 &= ~0x40;
         }
         data->unk160 = slot;
         return;
     }
     if (D_80077924 >= 20) {
-        data->unk4 |= 0x10;
+        data->unk4.half[0] |= 0x10;
     }
     func_8003C104(self);
     // !FAKE: same operand order as above, for negu + addu.
-    data->unk25E = -D_80077808 + D_80077AC0[slot];
+    data->unk190.unkBE[1].unk2 = -D_80077808 + D_80077AC0[slot];
     data->unk2CC.unk20 = D_8007792C[slot].vx << 12;
     data->unk2CC.unk24 = D_8007792C[slot].vy << 12;
     data->unk2CC.unk28 = D_8007792C[slot].vz << 12;
-    data->unk25E = (-D_80077808 + D_80077AC0[slot]) & 0xFFF;
+    data->unk190.unkBE[1].unk2 = (-D_80077808 + D_80077AC0[slot]) & 0xFFF;
     if (D_80077A44 == &D_8006F8B4) {
         func_8003C174(self, 0, -1);
         if (data->unk16C == 0) {
             data->unk2CC.unk24 = D_80077B5C[slot] << 12;
             if ((D_80077B5C[slot] -= 100) < -3000) {
-                data->unk4 |= 0x10;
+                data->unk4.half[0] |= 0x10;
             }
         } else if (--data->unk16C == 0) {
             func_8004F5F4(0x57, 0xFFF, 0x40, 1);
         }
     } else if (D_80077A44 == &D_8006FB84) {
-        data->unk25E = 0;
+        data->unk190.unkBE[1].unk2 = 0;
         func_8003C174(self, 7, -1);
     } else if (D_80077A44 == &D_8006FA94) {
-        data->unk26C = D_80077B5C[slot];
+        data->unk190.unkBE[2].unk2 = D_80077B5C[slot];
         if (data->unk168 == 2) {
-            data->unk25E = (data->unk25E + D_80077B60[slot]) & 0xFFF;
+            data->unk190.unkBE[1].unk2 =
+                (data->unk190.unkBE[1].unk2 + D_80077B60[slot]) & 0xFFF;
         }
         if (D_80077848[slot] == 0 || D_80077A0C[slot] != 0x100) {
-            data->unk4 |= 0x10;
+            data->unk4.half[0] |= 0x10;
         }
         if (data->unk2CC.unk28 > 0x1838000) {
             func_8003C174(self, 0, -1);

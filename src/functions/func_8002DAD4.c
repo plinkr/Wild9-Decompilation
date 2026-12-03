@@ -29,9 +29,9 @@ void func_8002DAD4(ScriptCtx* ctx) {
     box = data->unk314[list];
     for (i = 0; i < data->unk30C[list]; i++, box = box->next) {
         if (box->unk5 == kind) {
-            mid[0] = (box->unk8[0] + box->unk14[0]) >> 1;
-            mid[1] = (box->unk8[1] + box->unk14[1]) >> 1;
-            mid[2] = (box->unk8[2] + box->unk14[2]) >> 1;
+            mid[0] = (box->unk8.min[0] + box->unk8.max[0]) >> 1;
+            mid[1] = (box->unk8.min[1] + box->unk8.max[1]) >> 1;
+            mid[2] = (box->unk8.min[2] + box->unk8.max[2]) >> 1;
             secondData = second->data;
             state = &secondData->unk2CC;
             value = data->unk2CC.unk34;

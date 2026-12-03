@@ -25,27 +25,27 @@ void func_8004AC80(ScriptCtx* ctx) {
     }
     D_80077944 = 1;
     // !FAKE: `dir` first holds the other box's x, which puts both in $v1.
-    dir = other->unk3DC->unk8[0];
+    dir = other->unk3DC->unk8.min[0];
     if (dir > 0) {
-        if (dir >= data->unk3DC->unk8[0]) {
+        if (dir >= data->unk3DC->unk8.min[0]) {
             dir = 1;
         } else {
             dir = 2;
         }
     } else {
-        if (data->unk3DC->unk8[0] >= dir) {
+        if (data->unk3DC->unk8.min[0] >= dir) {
             dir = 2;
         } else {
             dir = 1;
         }
     }
-    if (other->unk3DC->unk8[1] > 0) {
-        if (other->unk3DC->unk8[1] < data->unk3DC->unk8[1]) {
+    if (other->unk3DC->unk8.min[1] > 0) {
+        if (other->unk3DC->unk8.min[1] < data->unk3DC->unk8.min[1]) {
             dir |= 8;
         } else {
             dir |= 4;
         }
-    } else if (data->unk3DC->unk8[1] < other->unk3DC->unk8[1]) {
+    } else if (data->unk3DC->unk8.min[1] < other->unk3DC->unk8.min[1]) {
         dir |= 4;
     } else {
         dir |= 8;

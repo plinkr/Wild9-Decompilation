@@ -6,7 +6,7 @@
 
 s32 func_80034920(ScriptCtx* ctx) {
     EntityData* data = ctx->unk44->data;
-    s32 value = ((data->unk3F8 - D_80081258[2]) >> 2) + 0x40;
+    s32 value = ((data->unk3F8 - D_80081258.unk4) >> 2) + 0x40;
 
     if (value < 0x20) {
         value = 0x20;

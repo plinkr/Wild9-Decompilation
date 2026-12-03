@@ -27,24 +27,25 @@ void func_80017580(EntityData* obj) {
     s32 bob;
 
     if (!(obj->unk190.unk0 & 0x80000)) {
-        obj->unk29E = obj->unk2CC.unk36;
+        obj->unk190.unk10E = obj->unk2CC.unk36;
     }
     if ((obj->unk190.unk0 & 3) == 3) {
-        obj->unk244 = delta = obj->unk240 - obj->unk190.unk46;
+        obj->unk190.unkB4 = delta = obj->unk190.unkB0 - obj->unk190.unk46;
         if (delta > 0x800) {
-            obj->unk244 = delta - 0x1000;
+            obj->unk190.unkB4 = delta - 0x1000;
         } else if (delta < -0x800) {
-            obj->unk244 = delta + 0x1000;
+            obj->unk190.unkB4 = delta + 0x1000;
         }
-        obj->unk244 = func_80024300(obj->unk244, obj->unk242, 0xC);
+        obj->unk190.unkB4 =
+            func_80024300(obj->unk190.unkB4, obj->unk190.unkB2, 0xC);
     }
-    diff = (obj->unk190.unk46 - obj->unk240) & 0xFFF;
-    obj->unk190.unk46 = (obj->unk190.unk46 + obj->unk244) & 0xFFF;
-    newDiff = (obj->unk190.unk46 - obj->unk240) & 0xFFF;
+    diff = (obj->unk190.unk46 - obj->unk190.unkB0) & 0xFFF;
+    obj->unk190.unk46 = (obj->unk190.unk46 + obj->unk190.unkB4) & 0xFFF;
+    newDiff = (obj->unk190.unk46 - obj->unk190.unkB0) & 0xFFF;
     if ((diff < 0x800 && newDiff >= 0x800) ||
         (diff > 0x800 && newDiff <= 0x800)) {
-        obj->unk244 = 0;
-        obj->unk190.unk46 = obj->unk240;
+        obj->unk190.unkB4 = 0;
+        obj->unk190.unk46 = obj->unk190.unkB0;
     }
 
     if (obj->unk190.unk0 & 0xC0000) {
@@ -54,9 +55,9 @@ void func_80017580(EntityData* obj) {
             entry = &D_8006A308[obj->unk2CC.unk39];
         }
         if (obj->unk190.unk45 == -1) {
-            angle = -obj->unk29E & 0xFFF;
+            angle = -obj->unk190.unk10E & 0xFFF;
         } else {
-            angle = obj->unk29E & 0xFFF;
+            angle = obj->unk190.unk10E & 0xFFF;
         }
         speed = 0x100;
         if (angle <= 0x400) {

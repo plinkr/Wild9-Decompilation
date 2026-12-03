@@ -48,45 +48,45 @@ void func_80050024(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
     } else if (arg3 > 0x40) {
         volL = (volL * (0x7F - arg3)) / 64;
     }
-    if (D_8007B350.unk10 != 0x100) {
-        volL = (volL * D_8007B350.unk10) >> 8;
-        volR = (volR * D_8007B350.unk10) >> 8;
+    if (D_8007B350.vars.unk10 != 0x100) {
+        volL = (volL * D_8007B350.vars.unk10) >> 8;
+        volR = (volR * D_8007B350.vars.unk10) >> 8;
     }
     pitch = 0;
     if (!(D_80078090[arg0].unk24 & 1)) {
-        if (D_80077730 != 0) {
+        if (D_80077730[0] != 0) {
             scale = snd->unkC >> 4;
-            if (D_80077730 < D_800776A0) {
-                scale = (scale * D_80077730) / D_800776A0;
+            if (D_80077730[0] < D_800776A0) {
+                scale = (scale * D_80077730[0]) / D_800776A0;
             }
-            if (D_80077F10[arg0][0] < D_80077730) {
+            if (D_80077F10[arg0][0] < D_80077730[0]) {
                 scale = -scale;
             }
-            dist0 = D_80077738 - D_80077FD0[arg0][0];
+            dist0 = D_80077738[0] - D_80077FD0[arg0][0];
             dist0 = dist0 >= 0 ? dist0 : -dist0;
             pitch = (scale * dist0) / D_800776A8;
         }
-        if (D_80077732 != 0) {
+        if (D_80077732[0] != 0) {
             scale = snd->unkC >> 4;
-            if (D_80077732 < D_800776A0) {
-                scale = (scale * D_80077732) / D_800776A0;
+            if (D_80077732[0] < D_800776A0) {
+                scale = (scale * D_80077732[0]) / D_800776A0;
             }
-            if (D_80077F10[arg0][1] < D_80077732) {
+            if (D_80077F10[arg0][1] < D_80077732[0]) {
                 scale = -scale;
             }
-            dist1 = D_8007773A - D_80077FD0[arg0][1];
+            dist1 = D_8007773A[0] - D_80077FD0[arg0][1];
             dist1 = dist1 >= 0 ? dist1 : -dist1;
             pitch += (scale * dist1) / D_800776A8;
         }
-        if (D_80077734 != 0) {
+        if (D_80077734[0] != 0) {
             scale = snd->unkC >> 4;
-            if (D_80077734 < D_800776A0) {
-                scale = (scale * D_80077734) / D_800776A0;
+            if (D_80077734[0] < D_800776A0) {
+                scale = (scale * D_80077734[0]) / D_800776A0;
             }
-            if (D_80077F10[arg0][2] < D_80077734) {
+            if (D_80077F10[arg0][2] < D_80077734[0]) {
                 scale = -scale;
             }
-            dist2 = D_8007773C - D_80077FD0[arg0][2];
+            dist2 = D_8007773C[0] - D_80077FD0[arg0][2];
             dist2 = dist2 >= 0 ? dist2 : -dist2;
             pitch += (scale * dist2) / D_800776A8;
         }

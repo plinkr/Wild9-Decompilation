@@ -15,7 +15,7 @@ s32 func_80035924(ScriptCtx* ctx) {
         }
         break;
     case 0x1D:
-        if (data->unk244 == 0) {
+        if (data->unk190.unkB4 == 0) {
             return 1;
         }
         break;

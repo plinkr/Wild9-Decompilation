@@ -23,7 +23,7 @@ s32 func_8003BBA0(ScriptCtx* ctx) {
     width = ctx->unk8[index1];
     height = ctx->unk8[index2];
     data = ent->data;
-    if (data->unk4 & 0x200) {
+    if (data->unk4.half[0] & 0x200) {
         return 1;
     }
     offset.vx = 0;

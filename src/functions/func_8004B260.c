@@ -4,7 +4,7 @@
 
 // Copies the first 0x30 bytes of `saved` over the spawn point, keeping its
 // link and its spawned object.
-void func_8004B260(D_8007768C_Node* node, void* saved) {
+void func_8004B260(D_8007768C_Node* node, D_8007768C_Node* saved) {
     D_8007768C_Node* next = node->next;
     Entity* ent = node->unk8;
 

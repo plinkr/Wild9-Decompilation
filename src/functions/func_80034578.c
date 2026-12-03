@@ -15,12 +15,12 @@ s32 func_80034578(ScriptCtx* ctx) {
 
     mask = func_8003BE8C_inline();
     data = ctx->unk44->data;
-    value = (func_8003BF24_inline() * data->unk278) >> 8;
+    value = (func_8003BF24_inline() * data->unk190.unkE8) >> 8;
     factor = func_8003BF24_inline();
     if (factor != 0) {
-        prev[0] = data->unk27A[0];
-        prev[1] = data->unk27A[1];
-        prev[2] = data->unk27A[2];
+        prev[0] = data->unk190.unkEA[0];
+        prev[1] = data->unk190.unkEA[1];
+        prev[2] = data->unk190.unkEA[2];
     } else {
         prev[0] = value;
         prev[1] = value;
@@ -28,13 +28,13 @@ s32 func_80034578(ScriptCtx* ctx) {
     }
     for (i = 0; i < 3; i++) {
         if ((mask >> i) & 1) {
-            delta = ((value - data->unk27A[i]) * factor) >> 12;
+            delta = ((value - data->unk190.unkEA[i]) * factor) >> 12;
             if (delta < 0) {
                 delta = -delta;
             }
-            data->unk286[i] = delta;
-            data->unk280[i] = value;
-            data->unk27A[i] = prev[i];
+            data->unk190.unkF6[i] = delta;
+            data->unk190.unkF0[i] = value;
+            data->unk190.unkEA[i] = prev[i];
         }
     }
     return 1;

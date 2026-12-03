@@ -13,10 +13,10 @@ s32 func_80036B50(ScriptCtx* ctx) {
     D_8007782C += 1;
     data = ctx->unk44->data;
     if (temp_v1 & 0xFF) {
-        var_v0 = data->unk4 & 0xFFFB;
+        var_v0 = data->unk4.half[0] & 0xFFFB;
     } else {
-        var_v0 = data->unk4 | 4;
+        var_v0 = data->unk4.half[0] | 4;
     }
-    data->unk4 = var_v0;
+    data->unk4.half[0] = var_v0;
     return 1;
 }

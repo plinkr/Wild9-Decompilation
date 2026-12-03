@@ -14,12 +14,12 @@ s32 func_80034468(ScriptCtx* ctx) {
     s32 z;
 
     factor = func_8003BF24_inline();
-    value = (factor * data->unk278) >> 8;
+    value = (factor * data->unk190.unkE8) >> 8;
     inverse = 0x10000 / value;
     factor = func_8003BF24_inline();
-    x = ((inverse - data->unk27A[0]) * factor) >> 12;
-    y = ((value - data->unk27A[1]) * factor) >> 12;
-    z = ((inverse - data->unk27A[2]) * factor) >> 12;
+    x = ((inverse - data->unk190.unkEA[0]) * factor) >> 12;
+    y = ((value - data->unk190.unkEA[1]) * factor) >> 12;
+    z = ((inverse - data->unk190.unkEA[2]) * factor) >> 12;
     if (x < 0) {
         x = -x;
     }
@@ -29,11 +29,11 @@ s32 func_80034468(ScriptCtx* ctx) {
     if (z < 0) {
         z = -z;
     }
-    data->unk286[0] = x;
-    data->unk280[0] = inverse;
-    data->unk280[1] = value;
-    data->unk280[2] = inverse;
-    data->unk286[1] = y;
-    data->unk286[2] = z;
+    data->unk190.unkF6[0] = x;
+    data->unk190.unkF0[0] = inverse;
+    data->unk190.unkF0[1] = value;
+    data->unk190.unkF0[2] = inverse;
+    data->unk190.unkF6[1] = y;
+    data->unk190.unkF6[2] = z;
     return 1;
 }

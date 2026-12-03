@@ -1,0 +1,25 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+#include "functions.h"
+
+void func_8005197C(void* pos, s32 value) {
+    s32 vel[3];
+    D_80077B14_Node* node;
+    s32 rnd;
+
+    vel[0] = 0;
+    vel[1] = 0;
+    vel[2] = 0;
+    node = func_80027B64(7, pos, vel, 0x20);
+    if (node != NULL) {
+        rnd = func_8001F7B4() & 0x1F;
+        node->unkC.c.r = 0x80 - rnd;
+        node->unkC.c.g = 0x70 - rnd;
+        node->unkC.c.b = 0x60 - rnd;
+        rnd = func_8001F820(-16, -12);
+        node->unkC.c.unk3 = rnd;
+        node->unk10 = rnd;
+        node->unk11 = rnd;
+        node->sprite->unk4 = value;
+    }
+}

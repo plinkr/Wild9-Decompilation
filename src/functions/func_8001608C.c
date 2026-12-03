@@ -18,7 +18,7 @@ void func_8001608C(void) {
         do {
             EntityData* data = node->data;
 
-            if ((data->unk4 & 0x211) == 0) {
+            if ((data->unk4.half[0] & 0x211) == 0) {
                 void (*fn)(Entity*) = data->unk400;
 
                 if (fn != NULL) {

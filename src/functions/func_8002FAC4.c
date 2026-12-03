@@ -42,16 +42,16 @@ void func_8002FAC4(ScriptCtx* ctx) {
     }
     if (flags & 0x40000000) {
         if (flags & 1) {
-            data->unk250 = value >> 16;
-            data->unk252 = value >> 16;
+            data->unk190.unkBE[0].unk2 = value >> 16;
+            data->unk190.unkBE[0].unk4 = value >> 16;
         }
         if (flags & 2) {
-            data->unk25E = value >> 16;
-            data->unk260 = value >> 16;
+            data->unk190.unkBE[1].unk2 = value >> 16;
+            data->unk190.unkBE[1].unk4 = value >> 16;
         }
         if (flags & 4) {
-            data->unk26C = value >> 16;
-            data->unk26E = value >> 16;
+            data->unk190.unkBE[2].unk2 = value >> 16;
+            data->unk190.unkBE[2].unk4 = value >> 16;
         }
     } else {
         if (flags & 1) {

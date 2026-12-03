@@ -62,7 +62,7 @@ s32 func_80032E20(ScriptCtx* ctx) {
         }
         break;
     }
-    D_8007B350.unk31C = result;
+    D_8007B350.vars.unk31C = result;
     if (!found) {
         func_8003BF84_inline();
     }

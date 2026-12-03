@@ -5,7 +5,8 @@
 
 #include "types.h"
 #include "functions.h" // IWYU pragma: keep
-s8* memset(s8* p, s8 c, s32 n) {
+void* memset(void* dst, s8 c, s32 n) {
+    s8* p = dst;
     s8* ret;
 
     if (p == 0) {

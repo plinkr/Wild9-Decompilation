@@ -34,13 +34,9 @@ void func_80041D48(ScriptCtx* ctx) {
         dist = dx >= 0 ? dx : -dx;
         if (state == 0x10) {
             if (D_80077A44->unk40 == flag) {
-                if (target->unk248 == 0xF) {
+                if (target->unk190.unkB8 == 0xF) {
                     D_80077964 = 0x1E;
-                    obj->unk248 = 0x15;
-                    obj->unk24A = 0x15;
-                    obj->unk24C = 0x15;
-                    obj->unk24 = 0;
-                    obj->unk1C &= 0x7F;
+                    ENTITY_SET_UNKB8(obj, 0x15);
                     func_8004F5F4(0x79, 0x3FFF, 0x40, 1);
                     if (D_800779FC < 0xC9) {
                         D_800779FC = 0xC8;
@@ -52,20 +48,16 @@ void func_80041D48(ScriptCtx* ctx) {
                     }
                     func_8002A0A8(obj, -0x96);
                     if (obj->unk190.unk32 == 0) {
-                        obj->unk248 = 0x11;
-                        obj->unk24A = 0x11;
-                        obj->unk24C = 0x11;
-                        obj->unk24 = 0;
-                        obj->unk1C &= 0x7F;
+                        ENTITY_SET_UNKB8(obj, 0x11);
                         func_8004F5F4(0x86, 0x3FFF, 0x40, 1);
                     }
                 } else {
                     func_8004F5F4(0x7B, 0x3FFF, 0x40, 1);
                     func_8004F5F4(0x81, 0x3FFF, 0x40, 1);
                     obj->unk1C &= 0x7F;
-                    obj->unk248 = state;
-                    obj->unk24A = state;
-                    obj->unk24C = state;
+                    obj->unk190.unkB8 = state;
+                    obj->unk190.unkBA = state;
+                    obj->unk190.unkBC = state;
                     obj->unk24 = 0;
                     D_80077788 = 0x50;
                     D_800779B8--;
@@ -125,9 +117,9 @@ void func_80041D48(ScriptCtx* ctx) {
                 D_80077964 = 0x3C;
                 obj->unk24 = 0;
                 obj->unk1C &= 0x7F;
-                obj->unk248 = 0x11;
-                obj->unk24A = 0x11;
-                obj->unk24C = 0x11;
+                obj->unk190.unkB8 = 0x11;
+                obj->unk190.unkBA = 0x11;
+                obj->unk190.unkBC = 0x11;
                 if (D_800779FC < 0xC9) {
                     D_800779FC = 0xC8;
                     D_800779F4 = 3;
@@ -149,12 +141,13 @@ void func_80041D48(ScriptCtx* ctx) {
             } else if (D_80077A44->unk40 == 0) {
                 if (dist < 0xFA) {
                     if (D_80077824 >= 0xC9 &&
-                        (D_8007B350.unk24 == 0 ? dist < 0x32 : dist < 0x78) &&
+                        (D_8007B350.vars.unk24 == 0 ? dist < 0x32
+                                                    : dist < 0x78) &&
                         (D_80077984 == 0 || D_80077910 == target->unk160) &&
                         D_800779B8 > 0) {
                         D_80077910 = target->unk160;
                         if (D_80077A94 == 0) {
-                            D_8007B350.unkC--;
+                            D_8007B350.vars.unkC--;
                         }
                         if (D_800779FC < 0x100) {
                             D_800779FC = 0xFF;
@@ -184,7 +177,7 @@ void func_80041D48(ScriptCtx* ctx) {
                             obj->unk160 = target->unk160;
                             obj->unk164 = -1;
                             obj->unk168 = 2;
-                            obj->unk4 |= 0x100;
+                            obj->unk4.half[0] |= 0x100;
                             obj->unk190.unk0 &= ~0x80;
                             obj->unk2CC.unk20 =
                                 D_8007792C[target->unk160].vx << 12;
@@ -262,11 +255,7 @@ void func_80041D48(ScriptCtx* ctx) {
                     }
                     func_8004F5F4(
                         func_8001F7B4() & 1 ? 0x38 : 0x39, 0x3FFF, 0x40, 1);
-                    obj->unk248 = 1;
-                    obj->unk24A = 1;
-                    obj->unk24C = 1;
-                    obj->unk24 = 0;
-                    obj->unk1C &= 0x7F;
+                    ENTITY_SET_UNKB8(obj, 1);
                 }
             } else if (target->unk168 != 0 || kind != 0x100) {
                 if (kind == 0x200) {
@@ -281,7 +270,7 @@ void func_80041D48(ScriptCtx* ctx) {
                     func_8004F5F4(
                         func_8001F7B4() & 1 ? 0x89 : 0x8A, 0x3FFF, 0x40, 1);
                     D_80077A0C[target->unk160] = 0;
-                    target->unk4 |= 0x10;
+                    target->unk4.half[0] |= 0x10;
                     pos[0] = other->unk18.t[0];
                     pos[1] = other->unk18.t[1];
                     D_800777C4--;
@@ -316,11 +305,7 @@ void func_80041D48(ScriptCtx* ctx) {
                         if (D_80077964 == 0) {
                             func_8002A0A8(obj, -0x96);
                             D_80077964 = 0x3C;
-                            obj->unk248 = 0x11;
-                            obj->unk24A = 0x11;
-                            obj->unk24C = 0x11;
-                            obj->unk24 = 0;
-                            obj->unk1C &= 0x7F;
+                            ENTITY_SET_UNKB8(obj, 0x11);
                             func_8004F5F4(0x86, 0x3FFF, 0x40, 1);
                         }
                     }

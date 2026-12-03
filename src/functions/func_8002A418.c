@@ -1,0 +1,52 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+#include "types.h"
+#include "functions.h"
+#include "globals.h"
+#include "decomp.h"
+
+// Like func_8002A2F4, over the lists D_8006E4D8 names (up to -1), for the
+// objects with flag 0x40 of unk190 set and its sign bit clear, other than
+// type 0x89 and not flagged 0x80 in their animation state.
+Entity* func_8002A418(Entity* ent) {
+    s32 best = 0x7FFFFFFF;
+    Entity* found = NULL;
+    Entity* other;
+    VECTOR delta;
+    s32 dist;
+    s32 i;
+
+    for (i = 0; D_8006E4D8[i] != -1; i++) {
+        for (other = D_80081218[D_8006E4D8[i]]; other != NULL;
+             other = other->next) {
+            EntityData* data;
+            s32 dy;
+
+            if (ent == other) {
+                continue;
+            }
+            dy = ent->unk18.t[1] - other->unk18.t[1];
+            if ((dy >= 0 ? dy : -dy) > 0xFA0000) {
+                continue;
+            }
+            data = other->data;
+            if ((data->unk4.half[0] & 0x11) || data->unkA == 0x89) {
+                continue;
+            }
+            if (!(data->unk190.unk0 & 0x40) || data->unk190.unk0 < 0) {
+                continue;
+            }
+            if (data->unk2CC.unk8.half[0] & 0x80) {
+                continue;
+            }
+            delta.vx = other->unk18.t[0] - ent->unk18.t[0];
+            delta.vz = other->unk18.t[2] - ent->unk18.t[2];
+            dist = func_80022870(delta.vx, delta.vz);
+            if (dist < best) {
+                best = dist;
+                found = other;
+            }
+        }
+    }
+    return found;
+}

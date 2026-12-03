@@ -57,7 +57,7 @@ void func_8004C8F0(func_8004C8F0_Obj* arg0, s32 bright) {
     col.vx = bright;
     col.vy = bright;
     col.vz = bright;
-    if (D_8007B350.unk2E8 != 0) {
+    if (D_8007B350.vars.unk2E8 != 0) {
         dcol.vx = -bright / 64;
     } else {
         dcol.vx = 0;

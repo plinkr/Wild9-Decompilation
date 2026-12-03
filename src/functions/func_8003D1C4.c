@@ -41,7 +41,7 @@ void func_8003D1C4(void) {
         data->unk160 = -1;
         data->unk164 = -1;
         data->unk168 = 0;
-        data->unk4 |= 0x104;
+        data->unk4.half[0] |= 0x104;
         data->unk190.unk0 &= ~0xC0;
         func_8003C104(ent);
 

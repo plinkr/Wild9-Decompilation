@@ -4,6 +4,6 @@
 
 void func_8003023C(D_80077B14_Node* node) {
     if (node->unk12 == 1) {
-        func_800306DC(node->unk50.ptr, 0, &node->unk14, 0);
+        func_800306DC(node->unk50.ptr, NULL, &node->unk14, 0);
     }
 }

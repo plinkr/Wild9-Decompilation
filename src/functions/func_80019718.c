@@ -52,10 +52,10 @@ void func_80019718(EntityData* obj, func_80019718_Out* out, s32 mode) {
             d = next->unk8 + nextFrame->unk14 - key->unk8 - frame->unk14;
             w = d * st->unk10 / n + key->unk8 + frame->unk14;
             if (mode & 4) {
-                d = (pos - obj->unk2C0) >> 12;
+                d = (pos - obj->unk190.unk130) >> 12;
                 w -= d;
             } else {
-                dist = pos - obj->unk2C0;
+                dist = pos - obj->unk190.unk130;
                 d = dist >> 12;
                 if (d >= 2500) {
                     if (d >= 5000) {

@@ -17,8 +17,9 @@ s32 func_80039944(ScriptCtx* ctx) {
     b = func_8003BF24_inline();
     data = ent->data;
     data->unk190.unk2E = func_8003BF24_inline();
-    data->unk190.unk40 = func_80024300(data->unk278, func_8003BEA8_inline(), 8);
-    data->unk240 = data->unk190.unk46;
+    data->unk190.unk40 =
+        func_80024300(data->unk190.unkE8, func_8003BEA8_inline(), 8);
+    data->unk190.unkB0 = data->unk190.unk46;
     half = a >> 1;
     nb = -b;
     for (child = ent->unk8; child != NULL; child = child->next) {
@@ -28,7 +29,7 @@ s32 func_80039944(ScriptCtx* ctx) {
         child->unk3E = 0;
         child->unk40 = 0;
         child->unk42 = 0;
-        child->unkC |= 0x2000;
+        child->unkC.half[0] |= 0x2000;
         child->unk44 = func_8001F820(nb, b) << 12;
         child->unk48 = func_8001F820(half, a) << 12;
         child->unk4C = func_8001F820(nb, b) << 12;

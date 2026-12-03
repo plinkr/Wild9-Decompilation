@@ -40,35 +40,35 @@ s32 func_80034BE8(ScriptCtx* ctx) {
             angle = -0x800;
         }
     }
-    if (data->unk240 == angle) {
+    if (data->unk190.unkB0 == angle) {
         return 1;
     }
-    data->unk240 = angle;
+    data->unk190.unkB0 = angle;
     switch (data->unk190.unk0 & 3) {
     case 0:
-        data->unk244 = 0;
-        data->unk190.unk46 = data->unk240;
+        data->unk190.unkB4 = 0;
+        data->unk190.unk46 = data->unk190.unkB0;
         break;
 
     case 1:
-        diff = (data->unk190.unk46 - data->unk240) & 0xFFF;
+        diff = (data->unk190.unk46 - data->unk190.unkB0) & 0xFFF;
         if (diff == 0) {
-            data->unk244 = 0;
+            data->unk190.unkB4 = 0;
         } else if (diff > 0x800) {
-            data->unk244 = data->unk242;
+            data->unk190.unkB4 = data->unk190.unkB2;
         } else {
-            data->unk244 = -data->unk242;
+            data->unk190.unkB4 = -data->unk190.unkB2;
         }
         break;
 
     case 2:
-        diff = data->unk240 - data->unk190.unk46;
+        diff = data->unk190.unkB0 - data->unk190.unk46;
         if (diff > 0x800) {
             diff -= 0x1000;
         } else if (diff < -0x800) {
             diff += 0x1000;
         }
-        data->unk244 = (diff * data->unk242) >> 12;
+        data->unk190.unkB4 = (diff * data->unk190.unkB2) >> 12;
         break;
     }
     return 1;

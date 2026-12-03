@@ -13,7 +13,8 @@ s32 func_800331D4(ScriptCtx* ctx) {
 
     data = ent->data;
     other = func_8001BC64(ent, which);
-    if (ent->unkE != 5 || other == NULL || other->unkE != ent->unkE) {
+    if (ent->unkC.half[1] != 5 || other == NULL ||
+        other->unkC.half[1] != ent->unkC.half[1]) {
         return 1;
     }
     otherData = other->data;

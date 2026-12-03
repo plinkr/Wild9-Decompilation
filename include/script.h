@@ -28,9 +28,9 @@ static inline s32 func_8003BF08_inline(void) {
     return value;
 }
 
-static inline u16 func_8003BEA8_inline(void) {
+static inline s32 func_8003BEA8_inline(void) {
     u8* cursor = D_8007782C;
-    u16 value = cursor[0] | (cursor[1] << 8);
+    s32 value = cursor[0] | (cursor[1] << 8);
 
     D_8007782C = cursor + 2;
     return value;

@@ -10,7 +10,7 @@ s32 func_8003346C(ScriptCtx* ctx) {
     EntityData* data;
     D_80077B14_Node* node;
 
-    switch (ent->unkE) {
+    switch (ent->unkC.half[1]) {
     case 5:
         data = ent->data;
         if (arg & 0x80) {

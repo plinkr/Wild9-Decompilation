@@ -3,10 +3,9 @@
 // decomp/SLUS_006.28/src/libc2_strcat.c (MIT, (c) 2026 Bash Alarmist),
 // derived from Sony's PsyQ libraries.
 
-#include "types.h"
 #include "functions.h" // IWYU pragma: keep
-s8* strcat(s8* dst, s8* src) {
-    s8* ret;
+char* strcat(char* dst, char* src) {
+    char* ret;
 
     if (dst == 0 || src == 0) {
         return 0;

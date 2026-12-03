@@ -43,7 +43,7 @@ s32 func_80026B20(D_800278E0_Sprite* obj, MATRIX* m, POLY_FT4* prim) {
             func_800268E0(m, 3, obj->unk4 << 4, 0);
         }
         gte_SetRotMatrix(m);
-        m->t[2] = D_80081274;
+        m->t[2] = D_80081258.unk1C;
         gte_SetTransMatrix(m);
         q[2].vx = q[0].vx = frame->x0;
         q[1].vx = q[3].vx = frame->x1;
@@ -140,7 +140,7 @@ s32 func_80026B20(D_800278E0_Sprite* obj, MATRIX* m, POLY_FT4* prim) {
         FUNC_80026B20_strgb(&prim->r0);
         gte_stsxy(&obj->unk10);
     }
-    if (otz >= 2 && otz <= D_8008126C) {
+    if (otz >= 2 && otz <= D_80081258.unk14) {
         copyUV0Clut(prim, frame);
         copyUV1TPage(prim, frame);
         prim->v1 = frame->v0;

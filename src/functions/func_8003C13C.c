@@ -6,6 +6,6 @@ void func_8003C13C(Entity* ent) {
     Entity* child;
 
     for (child = ent->unk8; child != NULL; child = child->next) {
-        child->unkC &= ~0x1002;
+        child->unkC.half[0] &= ~0x1002;
     }
 }

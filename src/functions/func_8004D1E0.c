@@ -5,7 +5,7 @@
 #include "globals.h"
 
 void func_8004D1E0(Entity* ent, EntityData* data, func_80043764_Spot* spot) {
-    D_8007B350_Type* state = &D_8007B350;
+    D_8007B350_Type* state = &D_8007B350.vars;
     s32 index;
     s32 base;
     s32 sound;
@@ -34,5 +34,5 @@ void func_8004D1E0(Entity* ent, EntityData* data, func_80043764_Spot* spot) {
             node->sprite->unkC |= 1;
         }
     }
-    D_8007B350.unk130 = 2;
+    D_8007B350.vars.unk130 = 2;
 }

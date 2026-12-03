@@ -76,8 +76,8 @@ void func_80012A38(void) {
 
                 callBuffer = renderBuffer;
                 callFormat = D_800774CC;
-                if (frame->unk2 < 3) {
-                    entry1 = D_80069DC4[frame->unk2];
+                if (frame->unk2[0] < 3) {
+                    entry1 = D_80069DC4[frame->unk2[0]];
                 } else {
                     entry1 = D_80069DD0[0];
                 }
@@ -88,8 +88,8 @@ void func_80012A38(void) {
 
                 callBuffer = renderBuffer;
                 callFormat = D_800774CC;
-                if (frame->unk3 < 3) {
-                    entry2 = D_80069DC4[frame->unk3];
+                if (frame->unk2[1] < 3) {
+                    entry2 = D_80069DC4[frame->unk2[1]];
                 } else {
                     entry2 = D_80069DD0[0];
                 }

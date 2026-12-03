@@ -47,6 +47,6 @@ void func_800458A8(ScriptCtx* ctx) {
     offset[2] = -0x320000;
     func_8003DB94(ent, offset);
     D_80077828 = 10;
-    data->unk4 |= 0x10;
+    data->unk4.half[0] |= 0x10;
     slot->unk14 = 0;
 }

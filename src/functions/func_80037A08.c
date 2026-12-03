@@ -18,7 +18,7 @@ s32 func_80037A08(ScriptCtx* ctx) {
     box.unkE = box.unkA = func_8003BF24_inline();
     box.unkC = func_8003BF24_inline();
     data = ent->data;
-    if (data->unk4 & 0x200) {
+    if (data->unk4.half[0] & 0x200) {
         return 1;
     }
     box.unk4 =

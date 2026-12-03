@@ -4,17 +4,6 @@
 #include "globals.h"
 #include "gte.h"
 
-// !FAKE: plain braces, a do { } while (0) changes the generated code.
-#define SET_ANIM(obj, n)                                                       \
-    {                                                                          \
-        (obj)->unk248 = (n);                                                   \
-        (obj)->unk24A = (n);                                                   \
-        (obj)->unk24C = (n);                                                   \
-        (obj)->unk24 = 0;                                                      \
-        (obj)->unk1C &= 0x7F;                                                  \
-    }
-#define COS(i) (D_8006FE08[i] >> 16)
-
 void func_80043764(ScriptCtx* ctx) {
     s16 sv[4];
     s32 out[4];
@@ -46,7 +35,7 @@ void func_80043764(ScriptCtx* ctx) {
             func_8003F3C0(obj, D_80077A18);
         }
         if (D_800779B8 > 0) {
-            func_800539C0(D_8007BF50, (D_800779B8 * 999) / D_80077A44->unk48);
+            func_800539C0(&D_8007BF50, (D_800779B8 * 999) / D_80077A44->unk48);
             if (D_80077A44 == &D_8006FA94) {
                 spot = data->unk334;
                 for (i = 0; i < data->unk30C[5]; i++, spot++) {
@@ -193,15 +182,17 @@ void func_80043764(ScriptCtx* ctx) {
             if (dz >= 0x47D1 || (adx = sv[0] >= 0 ? sv[0] : -sv[0]) >= 0x2711 ||
                 D_80077BBC > 0x80) {
                 D_800777A4 = D_80077808;
-                data->unk4 |= 4;
+                data->unk4.half[0] |= 4;
                 data->unk190.unk0 &= ~0x40;
                 D_80077BBC = 0;
                 D_80077A8C = 0;
                 D_80077870 = 0;
                 angle = D_800777A4;
-                D_8007B2D0[0] = D_8007BF40[0] + ((COS(angle) * 0x21EF) >> 11);
-                D_8007B2D0[2] = D_8007BF40[2] +
-                                ((COS((angle + 0x400) & 0xFFF) * 0x43E8) >> 12);
+                D_8007B2D0[0] =
+                    D_8007BF40[0] + ((D_8006FE08_HI(angle) * 0x21EF) >> 11);
+                D_8007B2D0[2] =
+                    D_8007BF40[2] +
+                    ((D_8006FE08_HI((angle + 0x400) & 0xFFF) * 0x43E8) >> 12);
                 speed = D_80077824 - 2;
                 if (D_80077A44->unk40 == 0) {
                     speed = D_80077824 - 0xC;
@@ -212,7 +203,7 @@ void func_80043764(ScriptCtx* ctx) {
             } else if (adx > dz + D_80077A44->unk84) {
                 D_80077BBC++;
                 D_800777A4 = D_80077808;
-                data->unk4 |= 4;
+                data->unk4.half[0] |= 4;
                 data->unk190.unk0 &= ~0x40;
                 D_80077A8C = 0;
                 D_80077870 = 0;
@@ -230,9 +221,9 @@ void func_80043764(ScriptCtx* ctx) {
                 } else {
                     D_80077BBC = 0;
                     D_80077A8C++;
-                    data->unk4 &= ~4;
+                    data->unk4.half[0] &= ~4;
                     data->unk190.unk0 |= 0x40;
-                    if (data->unk248 == 0 && D_80077A08 != 0 &&
+                    if (data->unk190.unkB8 == 0 && D_80077A08 != 0 &&
                         D_80077B70 == 0) {
                         D_80077A08 = 0;
                         if (D_80077A44->unk40 == 0) {
@@ -265,18 +256,18 @@ void func_80043764(ScriptCtx* ctx) {
                             func_8004F5F4(sound, 0x3FFF, 0x40, 1);
                         }
                         if (func_8001F7B4() & 1) {
-                            SET_ANIM(data, 7);
+                            ENTITY_SET_UNKB8(data, 7);
                         } else {
-                            SET_ANIM(data, 0xA);
+                            ENTITY_SET_UNKB8(data, 0xA);
                         }
                     }
                 }
             } else {
                 if (dz > 0x4000) {
-                    data->unk4 |= 4;
+                    data->unk4.half[0] |= 4;
                     data->unk190.unk0 &= ~0x40;
                 } else {
-                    data->unk4 &= ~4;
+                    data->unk4.half[0] &= ~4;
                     data->unk190.unk0 |= 0x40;
                 }
                 D_80077BBC = 0;
@@ -289,7 +280,7 @@ void func_80043764(ScriptCtx* ctx) {
                     speed = D_800778B8 - 0x14;
                 }
             }
-            if (D_8007B350.unk24 == 0) {
+            if (D_8007B350.vars.unk24 == 0) {
                 D_800778B8 = D_80077A44->unk30;
             } else {
                 D_800778B8 = D_80077A44->unk2C;
@@ -300,19 +291,19 @@ void func_80043764(ScriptCtx* ctx) {
             if (sv[0] < 0) {
                 sv[0] = -sv[0];
             }
-            data->unk27A[0] = D_800777B0;
+            data->unk190.unkEA[0] = D_800777B0;
             if (sv[0] > 0x1F4 && sv[2] < 0x1000) {
-                data->unk27A[0] =
+                data->unk190.unkEA[0] =
                     D_800777B0 +
                     ((((sv[0] - 0x1F4) >> 7) * (0x1000 - sv[0])) >> 12);
             }
-            data->unk27A[1] = data->unk27A[0];
-            data->unk27A[2] = data->unk27A[0];
+            data->unk190.unkEA[1] = data->unk190.unkEA[0];
+            data->unk190.unkEA[2] = data->unk190.unkEA[0];
             if (D_80077788 == 0) {
                 D_800777C0 = speed;
             } else {
                 if (D_80077788 == 0x50) {
-                    SET_ANIM(data, 0xE);
+                    ENTITY_SET_UNKB8(data, 0xE);
                     pos[0] = obj->unk18.t[0];
                     pos[1] = obj->unk18.t[1];
                     pos[2] = obj->unk18.t[2];
@@ -334,9 +325,9 @@ void func_80043764(ScriptCtx* ctx) {
                 D_80077788--;
             }
             if (D_80077924 == 0) {
-                D_8007B2D0[0] += (COS(angle) * D_800777C0) >> 12;
+                D_8007B2D0[0] += (D_8006FE08_HI(angle) * D_800777C0) >> 12;
                 D_8007B2D0[2] +=
-                    (COS((angle + 0x400) & 0xFFF) * D_800777C0) >> 12;
+                    (D_8006FE08_HI((angle + 0x400) & 0xFFF) * D_800777C0) >> 12;
             }
             if ((D_80077870 < 0 ? -D_80077870 : D_80077870) > 0x40 &&
                 (D_800778B8 >> 1) < D_800777C0) {
@@ -415,7 +406,7 @@ void func_80043764(ScriptCtx* ctx) {
                 }
             }
         } else {
-            func_800539C0(D_8007BF50, 0);
+            func_800539C0(&D_8007BF50, 0);
             if (D_800779B8 >= -0x1387) {
                 s16 c;
 
@@ -459,7 +450,7 @@ void func_80043764(ScriptCtx* ctx) {
                         s32 sound;
 
                         D_800777A4 = 0x100;
-                        SET_ANIM(data, 0xD);
+                        ENTITY_SET_UNKB8(data, 0xD);
                         D_800779B8 = -0xBB8;
                         if (D_80077A44 != &D_8006FA94) {
                             func_8003C174(obj, -1, 0);
@@ -477,7 +468,7 @@ void func_80043764(ScriptCtx* ctx) {
                         func_8004F5F4(sound, 0x3FFF, 0x40, 1);
                     }
                 } else {
-                    c = COS(D_800777A4);
+                    c = D_8006FE08_HI(D_800777A4);
                     D_8007B2D0[0] += (D_80077AA4 * D_80077824) >> 11;
                     D_8007B2D0[2] += (D_80077A9C * D_80077824) >> 11;
                     D_800777A4 = (D_800777A4 + 0x40) & 0xFFF;
@@ -492,13 +483,13 @@ void func_80043764(ScriptCtx* ctx) {
                 D_800779B8--;
                 if (D_80077A44 == &D_8006F8B4) {
                     D_800777A4 += 0xD;
-                    data->unk250 += 0x1D;
+                    data->unk190.unkBE[0].unk2 += 0x1D;
                     D_8007B2D0[0] += (D_80077AA4 << 5) >> 11;
                     D_8007B2D0[2] += (D_80077A9C << 5) >> 11;
                 } else if (D_80077A44 == &D_8006F9A4 && D_800779B8 == -0x13B5) {
                     func_8004F5F4(0x65, 0x3FFF, 0x40, 1);
                 } else if (D_80077A44->unk40 == 1 && D_800779B8 == -0x13CE) {
-                    SET_ANIM(data, 0x10);
+                    ENTITY_SET_UNKB8(data, 0x10);
                 }
                 if (!(D_80077838 & 7)) {
                     pos[0] = 0;
@@ -519,31 +510,37 @@ void func_80043764(ScriptCtx* ctx) {
         }
         if (data->unk1C & 0x80) {
             if (D_80077A44->unk40 == 1) {
-                if ((D_8007B350.unk24 == 0 && D_800777B8 != 3) ||
+                if ((D_8007B350.vars.unk24 == 0 && D_800777B8 != 3) ||
                     (data->unk2CC.unk28 >> 12) - D_80077C08[2] > 0x7D0 ||
-                    data->unk248 == 0xF || D_800779B8 <= 0) {
+                    data->unk190.unkB8 == 0xF || D_800779B8 <= 0) {
                     D_800777B8++;
                     if (D_800777B8 >= 4) {
                         D_800777B8 = 0;
                     }
-                    data->unk248 = D_80077A44->unk8C[data->unk248 * 8 + anim];
-                    data->unk24A = D_80077A44->unk8C[data->unk248 * 8 + anim];
-                    data->unk24C = D_80077A44->unk8C[data->unk248 * 8 + anim];
+                    data->unk190.unkB8 =
+                        D_80077A44->unk8C[data->unk190.unkB8 * 8 + anim];
+                    data->unk190.unkBA =
+                        D_80077A44->unk8C[data->unk190.unkB8 * 8 + anim];
+                    data->unk190.unkBC =
+                        D_80077A44->unk8C[data->unk190.unkB8 * 8 + anim];
                     data->unk1C &= 0x7F;
                     data->unk24 = 0;
                 } else {
                     D_800777B8 = 0;
                     data->unk1C &= 0x7F;
-                    data->unk248 = 0xF;
-                    data->unk24A = 0xF;
-                    data->unk24C = 0xF;
+                    data->unk190.unkB8 = 0xF;
+                    data->unk190.unkBA = 0xF;
+                    data->unk190.unkBC = 0xF;
                     data->unk24 = 0;
                     func_8004F5F4(0x80, D_800779CC, 0x40, 1);
                 }
             } else {
-                data->unk248 = D_80077A44->unk8C[data->unk248 * 8 + anim];
-                data->unk24A = D_80077A44->unk8C[data->unk248 * 8 + anim];
-                data->unk24C = D_80077A44->unk8C[data->unk248 * 8 + anim];
+                data->unk190.unkB8 =
+                    D_80077A44->unk8C[data->unk190.unkB8 * 8 + anim];
+                data->unk190.unkBA =
+                    D_80077A44->unk8C[data->unk190.unkB8 * 8 + anim];
+                data->unk190.unkBC =
+                    D_80077A44->unk8C[data->unk190.unkB8 * 8 + anim];
                 data->unk1C &= 0x7F;
                 data->unk24 = 0;
             }
@@ -552,7 +549,7 @@ void func_80043764(ScriptCtx* ctx) {
             D_80077998 = 0;
             D_80077B70 = 0;
         } else {
-            D_80077998 = D_80077B70 * COS(D_80077B2C);
+            D_80077998 = D_80077B70 * D_8006FE08_HI(D_80077B2C);
             D_80077B2C += 0x80 + ((D_800777C0 - D_80077824) >> 1);
             if (D_80077B2C >= 0x800) {
                 D_80077B2C -= 0x800;
@@ -573,14 +570,14 @@ void func_80043764(ScriptCtx* ctx) {
         if (D_800779B8 <= 0) {
             func_8003C104(obj);
         }
-        data->unk26C = 0;
+        data->unk190.unkBE[2].unk2 = 0;
     } else {
-        data->unk26C = D_80077870 >> 2;
+        data->unk190.unkBE[2].unk2 = D_80077870 >> 2;
     }
     gte_ldv0(sv);
     gte_rtv0tr();
     gte_stlvl(out);
-    data->unk25E = angle - D_80077808 - (s16)(D_80077898 - 0x800);
+    data->unk190.unkBE[1].unk2 = angle - D_80077808 - (s16)(D_80077898 - 0x800);
     data->unk2CC.unk20 = out[0] << 12;
     data->unk2CC.unk28 = out[2] << 12;
     if (data->unk160 == 1) {

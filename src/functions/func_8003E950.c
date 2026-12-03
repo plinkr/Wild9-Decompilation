@@ -11,7 +11,7 @@ void func_8003E950(ScriptCtx* ctx) {
     data = ent->data;
     if (data->unkA == 2) {
         D_80077BF8 = ent;
-        switch (D_8007B350.unk300) {
+        switch (D_8007B350.vars.unk300) {
         case 1:
             D_80077A44 = &D_8006F8B4;
             SetFogNearFar(10000, 0x4844, 0x105);
@@ -59,7 +59,7 @@ void func_8003E950(ScriptCtx* ctx) {
         D_80077C00 = func_80028B98(0xB6, 2);
         data = D_80077C00->data;
         data->unk190.unk0 &= ~0xC0;
-        data->unk4 |= 0x100;
+        data->unk4.half[0] |= 0x100;
     } else {
         data->unk190.unk0 &= ~0xC0;
     }

@@ -60,7 +60,7 @@ void func_8004BB54(D_8007768C_List* arg0) {
     list = arg0;
     if (list != NULL) {
         camera = NULL;
-        spawn = D_8007B350.unk108;
+        spawn = D_8007B350.vars.unk108;
         if (spawn != NULL) {
             camera = spawn->data;
         }
@@ -68,8 +68,8 @@ void func_8004BB54(D_8007768C_List* arg0) {
         sv.vx = 0;
         sv.vy = 0;
         sv.vz = 0;
-        width = D_80081258[0];
-        height = D_80081258[1];
+        width = D_80081258.unk0;
+        height = D_80081258.unk2;
         gte_SetRotMatrix(&m);
         link = &list->unk10;
         for (node = list->unk10; node != NULL; node = node->next) {
@@ -81,12 +81,12 @@ void func_8004BB54(D_8007768C_List* arg0) {
             if (spawn != NULL) {
                 obj = spawn->data;
             }
-            if (obj != NULL && (obj->unk4 & 0x10)) {
+            if (obj != NULL && (obj->unk4.half[0] & 0x10)) {
                 func_80029EF4(obj, 8);
                 func_80029030(spawn);
                 node->unk8 = NULL;
-                if (obj->unk4 & 2) {
-                    if ((node->unk10 & 8) && !(node->unk40 & 8)) {
+                if (obj->unk4.half[0] & 2) {
+                    if ((node->unk10 & 8) && !(node[1].unk10 & 8)) {
                         list->unk0--;
                         func_8001EA44(node);
                         continue;
@@ -120,7 +120,7 @@ void func_8004BB54(D_8007768C_List* arg0) {
                         node->unk8 = spawn;
                         obj = spawn->data;
                         obj->unk3E0 = node;
-                        obj->unk4 |= 0x80;
+                        obj->unk4.half[0] |= 0x80;
                         obj->unk3E8 = node->unk18;
                         obj->unk3EA = node->unk1A;
                         obj->unk3EC = node->unk1C;
@@ -140,13 +140,16 @@ void func_8004BB54(D_8007768C_List* arg0) {
                         }
                         obj->unk2CC.unk24 = spawn->unk18.t[1] =
                             node->unk24 << 12;
-                        obj->unk252 = obj->unk250 = node->unk2C;
-                        obj->unk260 = obj->unk25E = node->unk2E;
+                        obj->unk190.unkBE[0].unk4 = obj->unk190.unkBE[0].unk2 =
+                            node->unk2C;
+                        obj->unk190.unkBE[1].unk4 = obj->unk190.unkBE[1].unk2 =
+                            node->unk2E;
                     }
                 }
             } else if (obj != NULL) {
-                if (!(obj->unk4 & 0x140) &&
-                    (D_8007B350.unk2FC == 0 || !(obj->unk4 & 0x400)) &&
+                if (!(obj->unk4.half[0] & 0x140) &&
+                    (D_8007B350.vars.unk2FC == 0 ||
+                     !(obj->unk4.half[0] & 0x400)) &&
                     !(obj->unk190.unk0 & 0x01000000)) {
                     func_8004BB54_PROJECT(
                         spawn->unk18.t[0] >> 12, spawn->unk18.t[1] >> 12,
@@ -158,7 +161,7 @@ void func_8004BB54(D_8007768C_List* arg0) {
                         (u32)sy >=
                             (u32)(height + (obj->unk3EC - obj->unk3EA)) ||
                         (u32)z >= (u32)obj->unk3EE) {
-                        obj->unk4 |= 0x10;
+                        obj->unk4.half[0] |= 0x10;
                     }
                 }
             }

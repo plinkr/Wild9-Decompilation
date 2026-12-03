@@ -10,7 +10,7 @@ void func_80010000(void) {
     s32 temp_v0;
     s32 temp_v1;
 
-    base = &D_8007B350;
+    base = &D_8007B350.vars;
 
     if (base->unkF0 != 0) {
         temp_v1 = D_8007C788[0].unk4;
@@ -40,6 +40,6 @@ void func_80010000(void) {
             return;
         }
 
-        D_8007B350.unk3C = 0x3C;
+        D_8007B350.vars.unk3C = 0x3C;
     }
 }

@@ -1,0 +1,67 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+#include "functions.h"
+#include "globals.h"
+
+void func_8003CA88(void) {
+    EntityData* data = D_800778E4->data;
+
+    data->unk190.unk32 = 999;
+    data->unk4.half[0] |= 0x100;
+    data->unk190.unk0 &= ~0x80;
+    D_80077AEC = func_8001F820(0x10, 0x40);
+    D_800779B8 = D_80077A44->unk48;
+    D_80077870 = (func_8001F7B4() & 1) ? 0x200 : -0x200;
+    D_80077994 = 0;
+    D_80077A8C = 0;
+    D_80077BBC = 0;
+    D_800778D4 = 0;
+    D_800777C8 = 0;
+    D_80077788 = 0;
+    D_80077B70 = 0;
+    D_80077998 = 0;
+    D_80077B2C = 0;
+    D_80077B50 = -200;
+    D_80077A08 = 0;
+    D_80077A18 = 0;
+    D_800779CC = 0;
+    D_800777B8 = 0;
+    D_800779D0 = 0;
+    D_800777A4 = D_80077808;
+    D_8007B2D0[0] = D_8007BF40[0];
+    D_8007B2D0[1] = D_8007BF40[1] - 0xA0;
+    D_8007B2D0[2] = D_8007BF40[2] + 0x1000;
+    D_800777C0 = D_800778B8 * 4;
+    memset(&D_8007BF50, 0, sizeof(D_8007BF50));
+    memset(D_8007AFA8, 0, 0xC);
+    memset(D_8007D3C0, 0, 0xC);
+    memset(&D_8007F618, 0, sizeof(D_8007F618));
+    data->unk2CC.unk20 = D_80077C08[0] << 12;
+    data->unk2CC.unk24 = D_80077C08[1] << 12;
+    D_800777B0 = data->unk190.unkEA[0];
+    data->unk2CC.unk28 = D_80077C08[2] << 12;
+    data->unk160 = 0;
+    func_8003C13C(D_800778E4);
+    if (D_80077A44 == &D_8006F8B4) {
+        func_8003C174(D_800778E4, -1, 0xE);
+    } else if (D_80077A44 == &D_8006F9A4) {
+        func_8003C174(D_800778E4, -1, 0x13);
+    } else if (D_80077A44 == &D_8006FB84) {
+        func_8003C174(D_800778E4, -1, 9);
+    }
+    if (D_80077A44->unk4C == 1) {
+        data = D_80077928->data;
+        data->unk4.half[0] |= 0x100;
+        data->unk190.unk0 &= ~0xC0;
+        data->unk2CC.unk20 = D_80077C08[0] << 12;
+        data->unk2CC.unk24 = D_80077C08[1] << 12;
+        data->unk2CC.unk28 = D_80077C08[2] << 12;
+        data->unk160 = 1;
+        func_8003C104(D_80077928);
+        if (D_80077A44 == &D_8006F9A4) {
+            func_8003C174(D_80077928, 0x13, -1);
+        } else if (D_80077A44 == &D_8006FB84) {
+            func_8003C174(D_80077928, 9, -1);
+        }
+    }
+}

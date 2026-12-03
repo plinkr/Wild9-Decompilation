@@ -15,8 +15,6 @@
         __asm__ volatile("swc2 $11,8($12)" : : : "memory");                    \
     }
 
-#define FUNC_800451E8_COS(i) (D_8006FE08[i] >> 16)
-
 void func_800451E8(ScriptCtx* ctx) {
     s16 sv[4];
     s32 out[4];
@@ -32,7 +30,7 @@ void func_800451E8(ScriptCtx* ctx) {
     data = ctx->unk44->data;
     slot = &D_8007BD18[data->unk160];
     if (D_80077924 >= 20) {
-        data->unk4 |= 0x10;
+        data->unk4.half[0] |= 0x10;
     }
     switch (slot->unk14) {
     case 1:
@@ -79,7 +77,7 @@ void func_800451E8(ScriptCtx* ctx) {
         // !FAKE: an int temporary stops the s16 store from narrowing the
         // slot->unk10 load to lhu.
         angle = (slot->unk10 + 0x800) & 0xFFF;
-        data->unk25E = angle - D_80077808;
+        data->unk190.unkBE[1].unk2 = angle - D_80077808;
         if (slot->unk14 == 3) {
             if (slot->unk1C == 1) {
                 slot->unk10 = D_800777A4 & 0xFFF;
@@ -101,12 +99,10 @@ void func_800451E8(ScriptCtx* ctx) {
                 } else {
                     slot->unk8 += diff >> 3;
                 }
-                slot->unk0 +=
-                    (FUNC_800451E8_COS(slot->unk10) * D_800777C0) >> 12;
-                slot->unk8 +=
-                    (FUNC_800451E8_COS((slot->unk10 + 0x400) & 0xFFF) *
-                     D_800777C0) >>
-                    12;
+                slot->unk0 += (D_8006FE08_HI(slot->unk10) * D_800777C0) >> 12;
+                slot->unk8 += (D_8006FE08_HI((slot->unk10 + 0x400) & 0xFFF) *
+                               D_800777C0) >>
+                              12;
             } else {
                 if (D_80077A44 == &D_8006FB84) {
                     slot->unk18 += (D_80077824 + 0x104 - slot->unk18) >> 2;
@@ -116,12 +112,10 @@ void func_800451E8(ScriptCtx* ctx) {
                 slot->unk10 = (D_80077808 - D_80077BC8 -
                                ((D_80077B88 + D_800777F0) >> 6)) &
                               0xFFF;
-                slot->unk0 +=
-                    (slot->unk18 * FUNC_800451E8_COS(slot->unk10)) >> 12;
-                slot->unk8 +=
-                    (slot->unk18 *
-                     FUNC_800451E8_COS((slot->unk10 + 0x400) & 0xFFF)) >>
-                    12;
+                slot->unk0 += (slot->unk18 * D_8006FE08_HI(slot->unk10)) >> 12;
+                slot->unk8 += (slot->unk18 *
+                               D_8006FE08_HI((slot->unk10 + 0x400) & 0xFFF)) >>
+                              12;
             }
             pos[0] = 0;
             pos[1] = 0;
@@ -155,7 +149,7 @@ void func_800451E8(ScriptCtx* ctx) {
         data->unk2CC.unk28 = out[2] << 12;
         if (out[2] < -6000 || out[2] > 8192) {
             D_80077A08 = 1;
-            data->unk4 |= 0x10;
+            data->unk4.half[0] |= 0x10;
             slot->unk14 = 0;
         }
         break;
@@ -164,10 +158,9 @@ void func_800451E8(ScriptCtx* ctx) {
         part = slot->unkC4[i];
         if (part != NULL) {
             slot->unk24[i][0] -=
-                (slot->unk18 * FUNC_800451E8_COS(slot->unk10)) >> 14;
+                (slot->unk18 * D_8006FE08_HI(slot->unk10)) >> 14;
             slot->unk24[i][2] -=
-                (slot->unk18 *
-                 FUNC_800451E8_COS((slot->unk10 + 0x400) & 0xFFF)) >>
+                (slot->unk18 * D_8006FE08_HI((slot->unk10 + 0x400) & 0xFFF)) >>
                 14;
             gte_ldv0(slot->unk24[i]);
             gte_rtv0tr();
@@ -179,5 +172,4 @@ void func_800451E8(ScriptCtx* ctx) {
     }
 }
 
-#undef FUNC_800451E8_COS
 #undef FUNC_800451E8_stlvl

@@ -6,7 +6,7 @@
 
 void func_8002CD34(ScriptCtx* ctx) {
     s32 offset[3];
-    s32 delta[3];
+    VECTOR delta;
     Entity* ent = ctx->unk44;
     EntityData* data = ent->data;
     D_80077B14_Node* node;
@@ -18,10 +18,10 @@ void func_8002CD34(ScriptCtx* ctx) {
     if (D_800777E0 == NULL) {
         value = 0x100;
     } else {
-        delta[0] = (D_800777E0->unk2CC.unk20 - data->unk2CC.unk20) >> 12;
-        delta[1] = (D_800777E0->unk2CC.unk24 - data->unk2CC.unk24) >> 12;
-        delta[2] = (D_800777E0->unk2CC.unk28 - data->unk2CC.unk28) >> 12;
-        value = func_80027CA8(delta);
+        delta.vx = (D_800777E0->unk2CC.unk20 - data->unk2CC.unk20) >> 12;
+        delta.vy = (D_800777E0->unk2CC.unk24 - data->unk2CC.unk24) >> 12;
+        delta.vz = (D_800777E0->unk2CC.unk28 - data->unk2CC.unk28) >> 12;
+        value = func_80027CA8(&delta);
         if (value < 1000) {
             value = 0x100;
         }

@@ -5,15 +5,15 @@
 #include "globals.h"
 
 void func_8001D418(void) {
-    u8 buf[4];
+    CdlATV vol;
     s32 value;
 
-    buf[0] = 0xFF;
-    buf[1] = 0;
-    buf[2] = 0xFF;
-    buf[3] = 0;
-    CdMix(buf);
+    vol.val0 = 0xFF;
+    vol.val1 = 0;
+    vol.val2 = 0xFF;
+    vol.val3 = 0;
+    CdMix(&vol);
     SpuSetCommonCDMix(1);
-    value = (D_8007B350.unk14 * 0x266600) >> 16;
+    value = (D_8007B350.vars.unk14 * 0x266600) >> 16;
     SpuSetCommonCDVolume(value, value);
 }

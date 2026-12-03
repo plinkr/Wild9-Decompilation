@@ -3,9 +3,9 @@
 #include "types.h"
 #include "globals.h"
 
-// Clears the 50 words of D_8007B350.
+// Clears the 50 words of D_8007B350.vars.
 void func_800550DC(void) {
-    s32* p = &D_8007B350.unk0;
+    s32* p = &D_8007B350.vars.unk0;
     s32 i;
 
     for (i = 49; i >= 0; i--) {

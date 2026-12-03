@@ -10,7 +10,7 @@ s32 func_80034DA8(ScriptCtx* ctx) {
 
     value = func_8003BF24_inline();
     data = ctx->unk44->data;
-    data->unk242 = value;
+    data->unk190.unkB2 = value;
     data->unk190.unk0 = (data->unk190.unk0 & ~3) | mode;
     return 1;
 }

@@ -18,7 +18,7 @@ void func_80052604(void) {
     s32 size = 0x7D0;
     // !FAKE: a local copy of the address is spilled and rematerialized at each
     // use (lui/addiu into a temporary), like the ROM.
-    s32* gs;
+    D_8007B2F0_Type* gs;
     s32 t;
 
     if (D_800777E0 == 0) {
@@ -29,12 +29,12 @@ void func_80052604(void) {
     if (node == NULL) {
         return;
     }
-    gs = D_8007B2F0;
+    gs = &D_8007B2F0;
     saved = D_80077BA4;
     D_80077BA4 = &cam;
     cam = *saved;
-    p -= func_8005231C(0x67, 0x1F, &gs[15], p);
-    p -= func_8005231C(0x19, 0x1F, &gs[12], p);
+    p -= func_8005231C(0x67, 0x1F, gs->unk3C, p);
+    p -= func_8005231C(0x19, 0x1F, gs->unk30, p);
     p += 0xC;
 
     obj.unk4 = 0x100;
@@ -56,8 +56,8 @@ void func_80052604(void) {
     obj.unk8.c.g = 0x80;
     obj.unk8.c.b = 0x80;
     obj.unkD = 2;
-    m.t[0] = 0x40 - D_80081258[2];
-    m.t[1] = 0x22 - D_80081258[3];
+    m.t[0] = 0x40 - D_80081258.unk4;
+    m.t[1] = 0x22 - D_80081258.unk6;
     obj.unk18 = D_8007C8C0[0x96].obj;
     p -= func_80026B20(&obj, &m, (POLY_FT4*)p);
 
@@ -68,7 +68,7 @@ void func_80052604(void) {
     obj.unk18 = D_8007C8C0[0x97].obj;
     p -= func_80026B20(&obj, &m, (POLY_FT4*)p);
 
-    if (D_8007B350.unk2E8 != 0) {
+    if (D_8007B350.vars.unk2E8 != 0) {
         obj.unkD = 1;
         obj.unk18 = D_8007C8C0[0x98].obj;
         p -= func_80026B20(&obj, &m, (POLY_FT4*)p);
@@ -80,8 +80,8 @@ void func_80052604(void) {
     obj.unk8.c.r = 0x80;
     obj.unk8.c.g = 0x80;
     obj.unk8.c.b = 0x80;
-    m.t[1] = 0x22 - D_80081258[3];
-    i = (gs[7] * 0x28000) / 359640 - 0x2E3;
+    m.t[1] = 0x22 - D_80081258.unk6;
+    i = (gs->unk1C.unk0 * 0x28000) / 359640 - 0x2E3;
     sc = &D_8006FE08[i & 0xFFF];
     m.m[0][0] = (*sc << 16) >> 17;
     m.m[1][0] = *sc >> 17;
@@ -95,8 +95,8 @@ void func_80052604(void) {
     obj.unk18 = D_8007C8C0[0x9A].obj;
     p -= func_80026B20(&obj, &m, (POLY_FT4*)p);
 
-    m.t[1] = 0x22 - D_80081258[3];
-    i = 0x6E3 - (gs[2] * 0x28000) / 360000;
+    m.t[1] = 0x22 - D_80081258.unk6;
+    i = 0x6E3 - (gs->unk8.unk0 * 0x28000) / 360000;
     sc2 = &D_8006FE08[i & 0xFFF];
     m.m[0][0] = (*sc2 << 16) >> 17;
     m.m[1][0] = *sc2 >> 17;
@@ -120,9 +120,9 @@ void func_80052604(void) {
     m.m[0][2] = 0;
     m.m[1][2] = 0;
     m.m[2][2] = 0x1000;
-    m.t[0] = 0x40 - D_80081258[2];
-    m.t[1] = 0x22 - D_80081258[3];
-    if (gs[0] < 0x14E && !((D_8007755C >> 1) & (gs[0] / 111))) {
+    m.t[0] = 0x40 - D_80081258.unk4;
+    m.t[1] = 0x22 - D_80081258.unk6;
+    if (gs->unk0 < 0x14E && !((D_8007755C >> 1) & (gs->unk0 / 111))) {
         obj.unkD = 0;
     } else {
         t = D_8007755C & 0xF;
@@ -140,13 +140,13 @@ void func_80052604(void) {
     p -= func_80026B20(&obj, &m, (POLY_FT4*)p);
 
     obj.unkD = 1;
-    if (D_8007B350.unk2E8 != 0) {
+    if (D_8007B350.vars.unk2E8 != 0) {
         obj.unkD = 3;
     }
-    if (D_8007B350.unk324 != 0) {
+    if (D_8007B350.vars.unk324 != 0) {
         obj.unkD = 2;
     }
-    if (gs[1] < 0x14E && D_8007755C % 8 >= gs[1] / 42) {
+    if (gs->unk4 < 0x14E && D_8007755C % 8 >= gs->unk4 / 42) {
         obj.unk8.c.r = 0x80;
         obj.unk8.c.g = 0x80;
         obj.unk8.c.b = 0x80;

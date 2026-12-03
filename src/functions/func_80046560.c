@@ -7,9 +7,9 @@ void func_80046560(ScriptCtx* ctx) {
     EntityData* data;
 
     D_800779F0 = ctx->unk44;
-    if (D_8007B350.unk300 == 0) {
+    if (D_8007B350.vars.unk300 == 0) {
         D_80077A44 = &D_8007AFB8;
-    } else if (D_8007B350.unk300 == 1) {
+    } else if (D_8007B350.vars.unk300 == 1) {
         D_80077A44 = &D_8007B0A8;
     }
     SetFogNearFar(10000, 15000, 0x105);
@@ -21,5 +21,5 @@ void func_80046560(ScriptCtx* ctx) {
     D_80077C00 = func_80028B98(0xB6, 2);
     data = D_80077C00->data;
     data->unk190.unk0 &= ~0xC0;
-    data->unk4 |= 0x100;
+    data->unk4.half[0] |= 0x100;
 }

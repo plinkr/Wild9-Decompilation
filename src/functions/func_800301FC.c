@@ -7,6 +7,6 @@
 // unk50 instead of the descriptor at unk50.
 void func_800301FC(D_80077B14_Node* node) {
     if (node->unk12 == 1) {
-        func_800306DC(D_8006E594, 0, &node->unk14, node->unk50.val);
+        func_800306DC(&D_8006E594, NULL, &node->unk14, node->unk50.val);
     }
 }

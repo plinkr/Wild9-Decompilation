@@ -6,7 +6,7 @@
 #include "globals.h"
 
 void func_80011F94(void) {
-    D_8007B350_Type* base = &D_8007B350;
+    D_8007B350_Type* base = &D_8007B350.vars;
     register s32 flags asm("v0");
     s32 original;
 

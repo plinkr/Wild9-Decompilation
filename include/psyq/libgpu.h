@@ -64,6 +64,34 @@ typedef struct {
     u32 code[2];
 } DR_STP;
 
+// Flat-shaded quad.
+typedef struct {
+    u32 tag;       /* 0x00 */
+    u8 r0, g0, b0; /* 0x04 */
+    u8 code;       /* 0x07 */
+    s16 x0, y0;    /* 0x08 */
+    s16 x1, y1;    /* 0x0C */
+    s16 x2, y2;    /* 0x10 */
+    s16 x3, y3;    /* 0x14 */
+} POLY_F4;
+
+// Texture page and drawing mode change packed as a primitive.
+typedef struct {
+    u32 tag;     /* 0x00 */
+    u32 code[1]; /* 0x04 */
+} DR_TPAGE;
+
+// Textured sprite of free size.
+typedef struct {
+    u32 tag;       /* 0x00 */
+    u8 r0, g0, b0; /* 0x04 */
+    u8 code;       /* 0x07 */
+    s16 x0, y0;    /* 0x08 */
+    u8 u0, v0;     /* 0x0C */
+    u16 clut;      /* 0x0E */
+    s16 w, h;      /* 0x10 */
+} SPRT;
+
 // Textured quad, flat shaded.
 typedef struct {
     u32 tag;       /* 0x00 */
@@ -170,5 +198,8 @@ typedef struct {
     u32 p2;
     u32 buf[21];
 } GpuQue;
+
+// PsyQ's primitive length setter (libgpu.h): the length byte of the tag.
+#define setlen(p, _len) (((P_TAG*)(p))->len = (u8)(_len))
 
 #endif

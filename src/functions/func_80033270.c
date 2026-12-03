@@ -1,0 +1,66 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+#include "types.h"
+#include "functions.h"
+#include "script.h"
+
+s32 func_80033270(ScriptCtx* ctx) {
+    Entity* ent = ctx->unk44;
+    EntityData* data = ent->data;
+    s32 x;
+    s32 y;
+    s32 z;
+    u16 index;
+    u16 indirect;
+    u16 slot;
+    D_80077B14_Node* node;
+
+    if (ent->unkC.half[1] != 4) {
+        x = func_8003BEA8_inline();
+        y = func_8003BEA8_inline();
+        z = func_8003BEA8_inline();
+        if (x & 0x4000) {
+            x = ctx->unk8[x & 0x3FFF];
+        }
+        if (y & 0x4000) {
+            y = ctx->unk8[y & 0x3FFF];
+        }
+        if (z & 0x4000) {
+            z = ctx->unk8[z & 0x3FFF];
+        }
+        if (data->unk190.unkB8 == data->unk190.unkB6) {
+            if (data->unk190.unkB6 != x) {
+                data->unk24 = 0;
+                data->unk28 = 0;
+            }
+        } else if (data->unk190.unkBA == data->unk190.unkB6) {
+            if (data->unk190.unkB6 != y) {
+                data->unk24 = 0;
+                data->unk28 = 0;
+            }
+        } else if (data->unk190.unkBC == data->unk190.unkB6 &&
+                   data->unk190.unkBC != z) {
+            data->unk24 = 0;
+            data->unk28 = 0;
+        }
+        data->unk190.unkB8 = x;
+        data->unk190.unkBA = y;
+        data->unk190.unkBC = z;
+        data->unk2C = 0x100;
+        data->unk1C &= 0x7F;
+    } else {
+        index = func_8003BEA8_inline();
+        indirect = func_8003BEA8_inline();
+        slot = func_8003BEA8_inline();
+        if (indirect != 0) {
+            index = ctx->unk8[slot];
+        }
+        node = ent->unk14;
+        if (node != NULL) {
+            func_800278E0(node->sprite, index);
+            node->unkA |= 4;
+            node->sprite->unk4 = data->unk190.unkE8;
+        }
+    }
+    return 1;
+}
