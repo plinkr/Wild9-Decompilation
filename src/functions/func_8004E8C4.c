@@ -25,7 +25,7 @@ void func_8004E8C4(Entity* ent, EntityData* data, func_80043764_Spot* spot) {
     pos[2] = spot->unk4[2];
     node = func_80027B64(0x38, pos, vel, 4);
     if (node != NULL) {
-        node->unk12 = 1;
+        node->unkC.c.unk6 = 1;
         node->sprite->unk4 = 0x180;
         node->unk3C = angle << 7;
     }

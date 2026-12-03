@@ -29,9 +29,9 @@ void func_8003E46C(Entity* ent, s32* offset, s32 shade) {
         node->unkC.c.r = shade;
         node->unkC.c.g = shade;
         node->unkC.c.b = shade;
-        node->unkC.c.unk3 = -3;
-        node->unk10 = -3;
-        node->unk11 = -3;
+        node->unkC.c.step[0] = -3;
+        node->unkC.c.step[1] = -3;
+        node->unkC.c.step[2] = -3;
         node->sprite->unk4 = 0x23;
     }
 }

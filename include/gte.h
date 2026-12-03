@@ -11,6 +11,7 @@
 #define GTE_MOVE_T4(r0) __asm__ volatile("move $12,%0" : : "r"(r0) : "$12")
 #define GTE_MOVE_T5(r0) __asm__ volatile("move $13,%0" : : "r"(r0) : "$13")
 #define GTE_MOVE_T6(r0) __asm__ volatile("move $14,%0" : : "r"(r0) : "$14")
+#define GTE_MOVE_T7(r0) __asm__ volatile("move $15,%0" : : "r"(r0) : "$15")
 
 #define GTE_CMD(word) __asm__ volatile("nop\n\tnop\n\t.word " #word)
 
@@ -118,6 +119,8 @@
         __asm__ volatile("ctc2 $12,$26" : : : "$12");                          \
     } while (0)
 
+// The memory clobber makes GCC reload locals stored before it, as the ROM does
+// in func_8001A120 (its other users match either way).
 #define gte_ldv0(r0)                                                           \
     __asm__ volatile(                                                          \
         "move $12,%0\n\t"                                                      \
@@ -125,7 +128,7 @@
         "lwc2 $1,4($12)"                                                       \
         :                                                                      \
         : "r"(r0)                                                              \
-        : "$12")
+        : "$12", "memory")
 
 // The three moves are separate statements: the compiler schedules the
 // address computations between them.
@@ -141,6 +144,30 @@
             "lwc2 $3,4($13)\n\t"                                               \
             "lwc2 $4,0($14)\n\t"                                               \
             "lwc2 $5,4($14)");                                                 \
+    } while (0)
+
+// SXY0-SXY2 and SZ0-SZ3 from values (screen positions and depths already
+// projected), in PsyQ's register order.
+#define gte_ldsxy3(r0, r1, r2)                                                 \
+    do {                                                                       \
+        GTE_MOVE_T4(r0);                                                       \
+        GTE_MOVE_T5(r1);                                                       \
+        GTE_MOVE_T6(r2);                                                       \
+        __asm__ volatile("mtc2 $12,$12\n\t"                                    \
+                         "mtc2 $14,$14\n\t"                                    \
+                         "mtc2 $13,$13");                                      \
+    } while (0)
+
+#define gte_ldsz4(r0, r1, r2, r3)                                              \
+    do {                                                                       \
+        GTE_MOVE_T4(r0);                                                       \
+        GTE_MOVE_T5(r1);                                                       \
+        GTE_MOVE_T6(r2);                                                       \
+        GTE_MOVE_T7(r3);                                                       \
+        __asm__ volatile("mtc2 $12,$16\n\t"                                    \
+                         "mtc2 $13,$17\n\t"                                    \
+                         "mtc2 $14,$18\n\t"                                    \
+                         "mtc2 $15,$19");                                      \
     } while (0)
 
 // IR1-IR3 from a VECTOR.
@@ -182,6 +209,7 @@
 #define gte_rtir_sf0() GTE_CMD(0x4A41E012)
 #define gte_llv0() GTE_CMD(0x4A4A6012)
 #define gte_llir() GTE_CMD(0x4A4BE012)
+#define gte_llir_sf0() GTE_CMD(0x4A43E012)
 #define gte_gpf12() GTE_CMD(0x4B98003D)
 
 // MAC1-MAC3 to a VECTOR.
@@ -194,6 +222,10 @@
         :                                                                      \
         : "r"(r0)                                                              \
         : "$12", "memory")
+
+// MAC3 to a word; PsyQ's form, without the move to $t4.
+#define gte_stlvnl2(r0)                                                        \
+    __asm__ volatile("swc2 $27,0(%0)" : : "r"(r0) : "memory")
 
 // IR1-IR3 to a VECTOR.
 #define gte_stlvl(r0)                                                          \
@@ -235,6 +267,29 @@
             "swc2 $12,0($12)\n\t"                                              \
             "swc2 $13,0($13)\n\t"                                              \
             "swc2 $14,0($14)"                                                  \
+            :                                                                  \
+            :                                                                  \
+            : "memory");                                                       \
+    } while (0)
+
+// MAC0, the result of nclip.
+#define gte_stopz(r0)                                                          \
+    __asm__ volatile("move $12,%0\n\t"                                         \
+                     "swc2 $24,0($12)"                                         \
+                     :                                                         \
+                     : "r"(r0)                                                 \
+                     : "$12", "memory")
+
+// SZ1-SZ3, the depths of the last rtpt.
+#define gte_stsz3(r0, r1, r2)                                                  \
+    do {                                                                       \
+        GTE_MOVE_T4(r0);                                                       \
+        GTE_MOVE_T5(r1);                                                       \
+        GTE_MOVE_T6(r2);                                                       \
+        __asm__ volatile(                                                      \
+            "swc2 $17,0($12)\n\t"                                              \
+            "swc2 $18,0($13)\n\t"                                              \
+            "swc2 $19,0($14)"                                                  \
             :                                                                  \
             :                                                                  \
             : "memory");                                                       \

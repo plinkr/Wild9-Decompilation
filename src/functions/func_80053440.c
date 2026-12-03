@@ -1,0 +1,142 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+#include "functions.h"
+#include "globals.h"
+
+// Draws the `digits` counter and sheets 98, 154 (rotated by `gauge->unk0`, as
+// in func_80052ED4) and 153, a sibling of func_80052ED4.
+void func_80053440(
+    s32 arg0, s32* digits, func_800539C0_Gauge* gauge, s32 arg3) {
+    D_800278E0_Sprite obj;
+    MATRIX m;
+    MATRIX cam;
+    MATRIX* saved;
+    u8* node;
+    u8* p;
+    // !FAKE: one local for the needle angle and the blink level (the ROM
+    // keeps both in $a2; two locals move them to $v1).
+    s32 t;
+    s32 size = 0x640;
+
+    if (D_800777E0 == 0) {
+        return;
+    }
+    node = func_8001E920(size);
+    if (node == NULL) {
+        return;
+    }
+    saved = D_80077BA4;
+    D_80077BA4 = &cam;
+    cam = *saved;
+    p = node + size - sizeof(POLY_FT4);
+    p -= 0xC;
+    p -= func_8005231C(0x3A, 0x5C, digits, p);
+    p += 0xC;
+
+    obj.unk4 = 0x100;
+    obj.unkC = 4;
+    obj.unkD = arg0;
+    m.m[0][0] = 0x1000;
+    m.m[1][0] = 0;
+    m.m[2][0] = 0;
+    m.m[0][1] = 0;
+    m.m[1][1] = 0x1000;
+    m.m[2][1] = 0;
+    m.m[0][2] = 0;
+    m.m[1][2] = 0;
+    m.m[2][2] = 0x1000;
+    m.t[2] = 1;
+    m.t[0] = 0x35 - D_80081258.unk4;
+    m.t[1] = 0x3D - D_80081258.unk6;
+    obj.unk8.c.r = 0x30;
+    obj.unk8.c.g = 0x30;
+    obj.unk8.c.b = 0x30;
+    obj.unkD = arg0 + 1;
+    obj.unk18 = D_8007C8C0[0x62].obj;
+    p -= func_80026B20(&obj, &m, (POLY_FT4*)p);
+
+    t = (gauge->unk0 * 0x28000) / 359640 - 0x2E3;
+    m.t[0] = 0x2E - D_80081258.unk4;
+    m.t[1] = 0x56 - D_80081258.unk6;
+    m.m[0][0] = (D_8006FE08[t & 0xFFF] << 16) >> 17;
+    m.m[1][0] = D_8006FE08[t & 0xFFF] >> 17;
+    m.m[2][0] = 0;
+    m.m[0][1] = -D_8006FE08_HI(t & 0xFFF) >> 1;
+    m.m[1][1] = (D_8006FE08[t & 0xFFF] << 16) >> 17;
+    m.m[2][1] = 0;
+    m.m[0][2] = 0;
+    m.m[1][2] = 0;
+    m.m[2][2] = 0x1000;
+    obj.unk8.c.r = 0x80;
+    obj.unk8.c.g = 0x80;
+    obj.unk8.c.b = 0x80;
+    obj.unkD = arg0;
+    obj.unk18 = D_8007C8C0[0x9A].obj;
+    p -= func_80026B20(&obj, &m, (POLY_FT4*)p);
+
+    m.t[2] = 1;
+    m.m[0][0] = 0x1000;
+    m.m[1][0] = 0;
+    m.m[2][0] = 0;
+    m.m[0][1] = 0;
+    m.m[1][1] = 0x1000;
+    m.m[2][1] = 0;
+    m.m[0][2] = 0;
+    m.m[1][2] = 0;
+    m.m[2][2] = 0x1000;
+    m.t[0] = 0x31 - D_80081258.unk4;
+    m.t[1] = 0x57 - D_80081258.unk6;
+    if (gauge->unk0 < 0x14E && !((D_8007755C >> 1) & (gauge->unk0 / 111))) {
+        obj.unkD = arg0;
+    } else {
+        t = D_8007755C & 0xF;
+        if (t >= 8) {
+            t = 0x10 - t;
+        }
+        t <<= 3;
+        t += 0x80;
+        obj.unk8.c.r = t;
+        obj.unk8.c.g = t;
+        obj.unk8.c.b = t;
+        obj.unkD = arg0 + 1;
+    }
+    obj.unk18 = D_8007C8C0[0x99].obj;
+    p -= func_80026B20(&obj, &m, (POLY_FT4*)p);
+
+    if (arg3 == 1) {
+        t = D_8007755C & 0xF;
+        if (t >= 8) {
+            t = 0x10 - t;
+        }
+        t <<= 3;
+        t += 0x80;
+        obj.unk8.c.r = t;
+        obj.unk8.c.g = t;
+        obj.unk8.c.b = t;
+    } else {
+        obj.unk8.c.r = 0x80;
+        obj.unk8.c.g = 0x80;
+        obj.unk8.c.b = 0x80;
+    }
+    m.m[0][0] = 0x1000;
+    m.m[1][0] = 0;
+    m.m[2][0] = 0;
+    m.m[0][1] = 0;
+    m.m[1][1] = 0x1000;
+    m.m[2][1] = 0;
+    m.m[0][2] = 0;
+    m.m[1][2] = 0;
+    m.m[2][2] = 0x1000;
+    obj.unkD = arg0;
+    m.t[0] = 0x35 - D_80081258.unk4;
+    m.t[1] = 0x3D - D_80081258.unk6;
+    obj.unk18 = D_8007C8C0[0x62].obj;
+    p -= func_80026B20(&obj, &m, (POLY_FT4*)p);
+
+    if (p == node + size - sizeof(POLY_FT4)) {
+        func_8001EA44(node);
+    } else {
+        func_8001EBF8(func_8001E628(node, p));
+    }
+    D_80077BA4 = saved;
+}

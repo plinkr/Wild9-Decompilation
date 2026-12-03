@@ -30,21 +30,21 @@ void func_8004CEF8(func_8004C8F0_Obj* trail, s32 type, s32 range, s32* from) {
         }
         node = func_80027B64(type, pos, offset, 0);
         if (node != NULL) {
-            node->unk12 = 0x20;
+            node->unkC.c.unk6 = 0x20;
             if (type == 6) {
                 node->unkC.c.r = 0x40;
                 node->unkC.c.g = 0x40;
                 node->unkC.c.b = 0x80;
-                node->unkC.c.unk3 = -2;
-                node->unk10 = -2;
-                node->unk11 = -4;
+                node->unkC.c.step[0] = -2;
+                node->unkC.c.step[1] = -2;
+                node->unkC.c.step[2] = -4;
             } else {
                 node->unkC.c.r = 0x80;
                 node->unkC.c.g = 0x80;
                 node->unkC.c.b = 0x80;
-                node->unkC.c.unk3 = -4;
-                node->unk10 = -4;
-                node->unk11 = -4;
+                node->unkC.c.step[0] = -4;
+                node->unkC.c.step[1] = -4;
+                node->unkC.c.step[2] = -4;
             }
             node->unk2C = -node->unk20 >> 4;
             node->unk30 = 0x8000 - (node->unk24 >> 4);

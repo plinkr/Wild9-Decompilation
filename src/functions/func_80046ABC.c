@@ -306,7 +306,7 @@ void func_80046ABC(ScriptCtx* ctx) {
     D_800778D8 = dir;
 
     if (obj->unk190.unkB8 == 0x10 &&
-        (obj->unk24 >> 8) == (obj->unk14[1] >> 1)) {
+        (obj->unk24 >> 8) == (obj->unk14->count >> 1)) {
         func_8004F5F4(0xA2, 0x3FFF, 0x40, 1);
     }
 

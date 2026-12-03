@@ -16,7 +16,7 @@ s32 func_8003346C(ScriptCtx* ctx) {
         if (arg & 0x80) {
             ctx->unk8[arg & 0x7F] = data->unk24 >> 8;
         } else {
-            ctx->unk8[arg & 0x7F] = data->unk14[1];
+            ctx->unk8[arg & 0x7F] = data->unk14->count;
         }
         break;
 

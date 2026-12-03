@@ -15,8 +15,8 @@ void func_8004DF78(Entity* ent, EntityData* data, func_80043764_Spot* spot) {
         node->unkC.c.r = 0x80;
         node->unkC.c.g = 0x40;
         node->unkC.c.b = 0x40;
-        node->unkC.c.unk3 = -0x10;
-        node->unk10 = -0x10;
-        node->unk11 = -0x10;
+        node->unkC.c.step[0] = -0x10;
+        node->unkC.c.step[1] = -0x10;
+        node->unkC.c.step[2] = -0x10;
     }
 }

@@ -43,10 +43,7 @@ void func_800172A4(EntityData* data) {
 
     x = data->unk190.unk4C[0].unk0;
     if (data->unk190.unk0 & 0x08000000) {
-        // !FAKE: `y` holds the test, which gives the ROM's $s0/$s1 for `y`
-        // and `data` (as the y axis temporaries of func_80017580).
-        y = data->unk190.unk4C[0].unk4 == 0;
-        if (y) {
+        if (data->unk190.unk4C[0].unk4 == 0) {
             step = data->unk190.unk14;
         } else {
             step = data->unk190.unk10;
@@ -88,12 +85,12 @@ void func_800172A4(EntityData* data) {
     x += data->unk190.unk4C[0].unk10;
     y += data->unk190.unk4C[1].unk10;
     z += data->unk190.unk4C[2].unk10;
-    data->unk2CC.unk20 += x;
-    data->unk2CC.unk24 += y;
-    data->unk2CC.unk28 += z;
     data->unk190.unk4C[0].unk14 = x;
     data->unk190.unk4C[1].unk14 = y;
     data->unk190.unk4C[2].unk14 = z;
+    data->unk2CC.unk20 += x;
+    data->unk2CC.unk24 += y;
+    data->unk2CC.unk28 += z;
     data->unk190.unk4C[0].unk1C = data->unk190.unk4C[0].unk18;
     data->unk190.unk4C[1].unk1C = data->unk190.unk4C[1].unk18;
     data->unk190.unk4C[2].unk1C = data->unk190.unk4C[2].unk18;

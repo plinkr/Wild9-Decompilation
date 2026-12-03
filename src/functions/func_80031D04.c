@@ -17,13 +17,13 @@ void func_80031D04(ScriptCtx* ctx) {
         node = func_80027B64(id, ent->unk18.t, vel, 0x24);
         if (node != NULL) {
             node->unkB = func_8001F7B4() & 3;
-            node->unk12 = 0x78;
+            node->unkC.c.unk6 = 0x78;
             node->unkC.c.r = func_8001F820(0x6E, 0x8C);
             node->unkC.c.g = func_8001F820(0x6E, 0x8C);
             node->unkC.c.b = func_8001F820(0x6E, 0x8C);
-            node->unkC.c.unk3 = -4;
-            node->unk10 = -4;
-            node->unk11 = -4;
+            node->unkC.c.step[0] = -4;
+            node->unkC.c.step[1] = -4;
+            node->unkC.c.step[2] = -4;
             node->unk30 = 0x4000;
             if (func_8001F7B4() & 1) {
                 node->unk42 = 0x1C7;

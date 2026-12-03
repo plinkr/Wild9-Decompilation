@@ -10,8 +10,8 @@ void func_8001BBE0(Entity* ent) {
     ent->unkC.half[1] = 0;
     ent->data = NULL;
     ent->unk14 = 0;
-    ent->unk38 = 0x1000;
-    ent->unk3A = 0x1000;
+    ent->unk38.half[0] = 0x1000;
+    ent->unk38.half[1] = 0x1000;
     ent->unk3C = 0x1000;
     ent->unk3E = 0;
     ent->unk40 = 0;

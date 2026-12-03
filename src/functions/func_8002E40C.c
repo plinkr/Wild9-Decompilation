@@ -20,11 +20,11 @@ void func_8002E40C(ScriptCtx* ctx) {
         node->unkC.c.r = 0x40;
         node->unkC.c.g = 0x80;
         node->unkC.c.b = 0x80;
-        node->unkC.c.unk3 = -2;
-        node->unk10 = -4;
-        node->unk11 = -8;
+        node->unkC.c.step[0] = -2;
+        node->unkC.c.step[1] = -4;
+        node->unkC.c.step[2] = -8;
         node->unk4C = func_8002E3CC;
-        node->unk12 = 0x20;
+        node->unkC.c.unk6 = 0x20;
         node->sprite->unkC |= 8;
         node->sprite->unk4 = 0x26;
         node->unk3A = data->unk2CC.unk34 - 0x400;

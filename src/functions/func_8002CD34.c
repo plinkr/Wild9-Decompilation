@@ -57,9 +57,9 @@ void func_8002CD34(ScriptCtx* ctx) {
             if (type == 0x11) {
                 node->unkC.c.b = node->unkC.c.r = node->unkC.c.g >> 2;
             }
-            node->unkC.c.unk3 = 0;
-            node->unk10 = 0;
-            node->unk11 = 0;
+            node->unkC.c.step[0] = 0;
+            node->unkC.c.step[1] = 0;
+            node->unkC.c.step[2] = 0;
             node->unk30 = 0x4000;
             node->unk3C = func_8001F7B4();
             node->sprite->unk4 = func_8001F820(0x200, 0x280);

@@ -25,10 +25,10 @@ void func_8002E2A8(ScriptCtx* ctx) {
         node->unkC.c.r = 0x30;
         node->unkC.c.g = 0x30;
         node->unkC.c.b = 0x40;
-        node->unkC.c.unk3 = delta * 3 / 8;
-        node->unk10 = delta * 3 / 8;
-        node->unk11 = delta / 2;
-        node->unk12 = value0 * 2;
+        node->unkC.c.step[0] = delta * 3 / 8;
+        node->unkC.c.step[1] = delta * 3 / 8;
+        node->unkC.c.step[2] = delta / 2;
+        node->unkC.c.unk6 = value0 * 2;
         node->sprite->unk4 = value1;
         node->unk38 = 0x400;
     }

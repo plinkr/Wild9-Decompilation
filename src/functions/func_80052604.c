@@ -14,7 +14,6 @@ void func_80052604(void) {
     // !FAKE: one pointer per block, a shared one changes register allocation.
     s32* sc2;
     s32 i;
-    // !FAKE: a variable keeps `node + size - 0x28` from folding into one add.
     s32 size = 0x7D0;
     // !FAKE: a local copy of the address is spilled and rematerialized at each
     // use (lui/addiu into a temporary), like the ROM.
@@ -25,7 +24,7 @@ void func_80052604(void) {
         return;
     }
     node = func_8001E920(size);
-    p = node + 0x79C;
+    p = node + size - sizeof(func_800524A4_Quad);
     if (node == NULL) {
         return;
     }
@@ -35,7 +34,7 @@ void func_80052604(void) {
     cam = *saved;
     p -= func_8005231C(0x67, 0x1F, gs->unk3C, p);
     p -= func_8005231C(0x19, 0x1F, gs->unk30, p);
-    p += 0xC;
+    p += sizeof(func_800524A4_Quad) - sizeof(POLY_FT4);
 
     obj.unk4 = 0x100;
     obj.unkC = 4;
@@ -177,7 +176,7 @@ void func_80052604(void) {
     p -= func_80026B20(&obj, &m, (POLY_FT4*)p);
 
     D_80077BA4 = saved;
-    if (p == node + size - 0x28) {
+    if (p == node + size - sizeof(POLY_FT4)) {
         func_8001EA44(node);
         return;
     }

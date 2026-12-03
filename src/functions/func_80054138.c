@@ -10,12 +10,10 @@ void func_80054138(Entity* ent) {
     MATRIX m;
     u8* node;
     u8* p;
-    // !FAKE: a variable keeps `node + size - 0x28` from folding into one add
-    // (same as func_80052604).
     s32 size = 0x7D0;
 
     node = func_8001E920(size);
-    p = node + 0x7A8;
+    p = node + size - sizeof(POLY_FT4);
     if (node == NULL) {
         return;
     }
@@ -79,7 +77,7 @@ void func_80054138(Entity* ent) {
         m.t[1] = 0x8B - D_80081258.unk6;
         p -= func_80026B20(&obj, &m, (POLY_FT4*)p);
     }
-    if (p == node + size - 0x28) {
+    if (p == node + size - sizeof(POLY_FT4)) {
         func_8001EA44(node);
         return;
     }

@@ -14,13 +14,13 @@ void func_8004E74C(Entity* ent, EntityData* data, func_80043764_Spot* spot) {
         vel[1] = -(func_8001F7B4() & 0x7F) << 12;
         node = func_80027B64(7, spot->unk4, vel, 0x24);
         if (node != NULL) {
-            node->unk12 = 0x40;
+            node->unkC.c.unk6 = 0x40;
             node->unkC.c.r = 0x60;
             node->unkC.c.g = 0x80;
             node->unkC.c.b = 0x60;
-            node->unkC.c.unk3 = -8;
-            node->unk10 = -8;
-            node->unk11 = -8;
+            node->unkC.c.step[0] = -8;
+            node->unkC.c.step[1] = -8;
+            node->unkC.c.step[2] = -8;
             node->unk30 = 0x8000;
             node->sprite->unk4 = func_8001F820(0x100, 0x200);
         }

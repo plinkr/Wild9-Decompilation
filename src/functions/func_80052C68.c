@@ -11,15 +11,13 @@ void func_80052C68(void) {
     u8* node;
     u8* p;
     D_8007B2F0_Type* hud;
-    // !FAKE: a variable keeps `node + size - 0x28` from folding into one add
-    // (same as func_80052604).
     s32 size = 0x7D0;
 
     if (D_800777E0 == 0) {
         return;
     }
     node = func_8001E920(size);
-    p = node + 0x7A8;
+    p = node + size - sizeof(POLY_FT4);
     if (node == NULL) {
         return;
     }
@@ -66,7 +64,7 @@ void func_80052C68(void) {
         p -= func_80026B20(&obj, &m, (POLY_FT4*)p);
     }
     D_80077BA4 = saved;
-    if (p == node + size - 0x28) {
+    if (p == node + size - sizeof(POLY_FT4)) {
         func_8001EA44(node);
         return;
     }

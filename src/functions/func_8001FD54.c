@@ -170,9 +170,9 @@ void func_8001FD54(func_8001FD54_Chunk* chunk, void* data) {
                 for (j = 0; j < obj->count; j++) {
                     func_8001FD54_KxpsEntry* e = &obj->entries[j];
 
-                    e->unk4 = (u8*)obj + (s32)e->unk4;
-                    e->unk8 = (u8*)obj + (s32)e->unk8;
-                    e->unkC = (u8*)obj + (s32)e->unkC;
+                    e->unk4 = (func_8002461C_Key*)((u8*)obj + (s32)e->unk4);
+                    e->unk8 = (func_80025304_Arg*)((u8*)obj + (s32)e->unk8);
+                    e->unkC = (func_80024FD0_Spot*)((u8*)obj + (s32)e->unkC);
                 }
             }
             D_80077570->kxps = data;
@@ -248,7 +248,9 @@ void func_8001FD54(func_8001FD54_Chunk* chunk, void* data) {
             anim->unk8 = &D_80077A40[(s32)anim->unk8];
             anim->unkC = &D_80077770[(s32)anim->unkC];
             for (j = 0; j < anim->unk0; j++) {
-                anim->unkC[j].unk14 = D_8007775C + (s32)anim->unkC[j].unk14;
+                anim->unkC[j].unk14 =
+                    (func_80019718_KeyList*)(D_8007775C +
+                                             (s32)anim->unkC[j].unk14);
             }
             D_80077B1C++;
         }

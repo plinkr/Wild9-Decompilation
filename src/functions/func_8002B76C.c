@@ -44,9 +44,9 @@ void func_8002B76C(ScriptCtx* ctx) {
         if (point->unk0 & 1) {
             continue;
         }
-        arg.unk4 = (point->unk4[0] - pos[0]) >> 12;
-        arg.unk6 = (point->unk4[1] - pos[1]) >> 12;
-        arg.unk8 = (point->unk4[2] - pos[2]) >> 12;
+        arg.unk4.half = (point->unk4[0] - pos[0]) >> 12;
+        arg.unk6.half = (point->unk4[1] - pos[1]) >> 12;
+        arg.unk8.half = (point->unk4[2] - pos[2]) >> 12;
         box = func_80025304(data, pos, &arg);
         if (box != NULL) {
             box->unk5 = slot;

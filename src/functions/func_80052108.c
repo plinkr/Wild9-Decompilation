@@ -19,7 +19,7 @@ void func_80052108(void) {
     vel[2] = 0;
     node = func_80027B64(0x1C, pos, vel, 4);
     if (node != NULL) {
-        node->unk12 = 0x20;
+        node->unkC.c.unk6 = 0x20;
         node->unkC.c.r = 0x10;
         node->unkC.c.g = 0x30;
         node->unkC.c.b = 0;

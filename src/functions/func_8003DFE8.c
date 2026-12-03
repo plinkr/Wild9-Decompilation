@@ -29,9 +29,9 @@ void func_8003DFE8(Entity* ent, s32* offset) {
         node->unkC.c.r = 0x80;
         node->unkC.c.g = 0x80;
         node->unkC.c.b = 0xFF;
-        node->unkC.c.unk3 = func_8001F820(-0x18, -0x10);
-        node->unk10 = func_8001F820(-0x20, -0x18);
-        node->unk11 = func_8001F820(-4, -2);
+        node->unkC.c.step[0] = func_8001F820(-0x18, -0x10);
+        node->unkC.c.step[1] = func_8001F820(-0x20, -0x18);
+        node->unkC.c.step[2] = func_8001F820(-4, -2);
         node->unk3A = -D_80077BC8;
     }
     if (D_80077A44->unk40 == 0 && D_80077A44->unk3C == 1) {
@@ -43,9 +43,9 @@ void func_8003DFE8(Entity* ent, s32* offset) {
             node->unkC.c.r = 0x20;
             node->unkC.c.g = 0x20;
             node->unkC.c.b = 0x40;
-            node->unkC.c.unk3 = func_8001F820(-0x18, -0x10);
-            node->unk10 = func_8001F820(-0x20, -0x18);
-            node->unk11 = func_8001F820(-4, -2);
+            node->unkC.c.step[0] = func_8001F820(-0x18, -0x10);
+            node->unkC.c.step[1] = func_8001F820(-0x20, -0x18);
+            node->unkC.c.step[2] = func_8001F820(-4, -2);
             node->unk3A = -D_80077BC8;
         }
     }

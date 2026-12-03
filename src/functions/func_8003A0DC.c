@@ -60,13 +60,13 @@ s32 func_8003A0DC(ScriptCtx* ctx) {
         pos[2] = base[2] + (pos[2] << 12);
         node = func_80027B64(type, pos, vel, 0x24);
         if (node != NULL) {
-            node->unk12 = 30;
+            node->unkC.c.unk6 = 30;
             node->unkC.c.r = 0x80;
             node->unkC.c.g = 0x80;
             node->unkC.c.b = 0x80;
-            node->unkC.c.unk3 = -8;
-            node->unk10 = -8;
-            node->unk11 = -8;
+            node->unkC.c.step[0] = -8;
+            node->unkC.c.step[1] = -8;
+            node->unkC.c.step[2] = -8;
             node->sprite->unk4 = func_8001F820(lo, hi);
         }
     }

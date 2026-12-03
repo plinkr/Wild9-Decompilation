@@ -9,7 +9,7 @@ D_80077B14_Node* func_80027AD8(s32 arg0) {
     D_80077B14_Node* node = func_80027A24(arg0);
 
     if (node != NULL) {
-        node->unk12 = 0x96;
+        node->unkC.c.unk6 = 0x96;
         node->unkA = 0;
         node->unkB = 0;
         node->unk20 = 0;
@@ -22,9 +22,9 @@ D_80077B14_Node* func_80027AD8(s32 arg0) {
         node->unkC.c.r = 0x80;
         node->unkC.c.g = 0x80;
         node->unkC.c.b = 0x80;
-        node->unkC.c.unk3 = 0;
-        node->unk10 = 0;
-        node->unk11 = 0;
+        node->unkC.c.step[0] = 0;
+        node->unkC.c.step[1] = 0;
+        node->unkC.c.step[2] = 0;
         node->unk38 = 0;
         node->unk3A = 0;
         node->unk3C = 0;

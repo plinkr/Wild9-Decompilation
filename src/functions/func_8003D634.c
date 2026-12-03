@@ -40,9 +40,9 @@ void func_8003D634(D_80077B14_Node* node) {
             node->unkC.c.r = 0x54;
             node->unkC.c.g = 0x54;
             node->unkC.c.b = 0x94;
-            node->unkC.c.unk3 = -4;
-            node->unk10 = -4;
-            node->unk11 = -10;
+            node->unkC.c.step[0] = -4;
+            node->unkC.c.step[1] = -4;
+            node->unkC.c.step[2] = -10;
             node->unk38 = 0x400;
             node->unk3A = -D_80077808;
             node->sprite->unk4 = 0x19;

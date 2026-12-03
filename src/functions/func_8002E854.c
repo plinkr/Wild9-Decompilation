@@ -27,7 +27,7 @@ void func_8002E854(ScriptCtx* ctx) {
         vel[2] = 0;
         node = func_80027B64(0x52, pos, vel, 4);
         if (node != NULL) {
-            node->unk12 = slot6;
+            node->unkC.c.unk6 = slot6;
             node->sprite->unk4 = (func_8001F7B4() & 0x3F) + 0x20;
             node->unkC.c.r = 0x40;
             node->unkC.c.g = 0x40;

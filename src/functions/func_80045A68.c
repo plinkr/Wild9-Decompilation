@@ -18,9 +18,9 @@ void func_80045A68(Entity* ent, D_8007C828_Type* data) {
         pos[1] = ent->unk18.t[1] + (((func_8001F7B4() & 0xFF) - 0x80) << 12);
         node = func_80027B64(1, pos, offset, 0);
         if (node != NULL) {
-            node->unkC.c.unk3 = -5;
-            node->unk10 = -5;
-            node->unk11 = -5;
+            node->unkC.c.step[0] = -5;
+            node->unkC.c.step[1] = -5;
+            node->unkC.c.step[2] = -5;
             node->unk30 = 0x4000;
             node->sprite->unk4 = func_8001F820(5, 20);
         }

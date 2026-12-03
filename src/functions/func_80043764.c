@@ -112,9 +112,9 @@ void func_80043764(ScriptCtx* ctx) {
                     } else {
                         color = 0x30;
                     }
-                    part->unkC.c.unk3 = -3;
-                    part->unk10 = -3;
-                    part->unk11 = -3;
+                    part->unkC.c.step[0] = -3;
+                    part->unkC.c.step[1] = -3;
+                    part->unkC.c.step[2] = -3;
                     part->unkC.c.r = color;
                     part->unkC.c.g = color;
                     part->unkC.c.b = color;
@@ -138,9 +138,9 @@ void func_80043764(ScriptCtx* ctx) {
                     part->unkC.c.r = color;
                     part->unkC.c.g = color;
                     part->unkC.c.b = color;
-                    part->unkC.c.unk3 = -3;
-                    part->unk10 = -3;
-                    part->unk11 = -3;
+                    part->unkC.c.step[0] = -3;
+                    part->unkC.c.step[1] = -3;
+                    part->unkC.c.step[2] = -3;
                     part->sprite->unk4 = func_8001F820(0x64, 0x96);
                 }
             }

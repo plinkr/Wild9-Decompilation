@@ -4,7 +4,7 @@
 #include "globals.h"
 
 void func_80030160(D_80077B14_Node* node) {
-    if (node->unk12 == 1) {
+    if (node->unkC.c.unk6 == 1) {
         if ((node->sprite->unk18 = D_8007C8C0[17].obj) != NULL) {
             node->unkA = 0;
             node->sprite->unk4 = 0x300;
@@ -12,7 +12,7 @@ void func_80030160(D_80077B14_Node* node) {
             node->sprite->unk2 = 0x100;
             node->unk24 = -node->unk24 / 2;
             node->unk3C = func_8001F7B4();
-            node->unk12 = 100;
+            node->unkC.c.unk6 = 100;
             node->unk4C = NULL;
         }
     }

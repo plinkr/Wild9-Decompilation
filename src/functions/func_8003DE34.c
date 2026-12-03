@@ -36,9 +36,9 @@ void func_8003DE34(Entity* ent, s32* offset, s32 arg2, s32 arg3) {
             node->unkC.c.r = shade;
             node->unkC.c.g = shade;
             node->unkC.c.b = shade;
-            node->unkC.c.unk3 = -3;
-            node->unk10 = -3;
-            node->unk11 = -3;
+            node->unkC.c.step[0] = -3;
+            node->unkC.c.step[1] = -3;
+            node->unkC.c.step[2] = -3;
             node->unk30 = 0x8000;
             if (arg3 < 0) {
                 node->sprite->unk4 = func_8001F820(3, 5);

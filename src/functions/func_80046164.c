@@ -6,7 +6,6 @@
 void func_80046164(void) {
     D_8007B350_Type* state;
     EntityData* data;
-    s32 mode;
 
     func_8003C104(D_8007776C);
     data = D_8007776C->data;
@@ -26,9 +25,11 @@ void func_80046164(void) {
     D_80077B40[1] = func_8001F820(-D_8007F630.unk24, D_8007F630.unk24);
     D_80077B40[2] = 0;
     D_8007791C = -1;
-    // !FAKE: reading unk300 before the next store gives the ternary $v0.
-    mode = state->unk300;
     D_80077AC8 = 0;
-    D_80077A98 = mode == 0 ? 3 : 5;
+    if (state->unk300 == 0) {
+        D_80077A98 = 3;
+    } else {
+        D_80077A98 = 5;
+    }
     ENTITY_SET_UNKB8(data, 0);
 }

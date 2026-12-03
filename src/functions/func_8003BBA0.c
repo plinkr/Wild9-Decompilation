@@ -32,15 +32,15 @@ s32 func_8003BBA0(ScriptCtx* ctx) {
     arg.unkA = width;
     arg.unkE = width;
     arg.unkC = height;
-    arg.unk4 =
+    arg.unk4.half =
         (ent->unk18.m[0][0] * offset.vx + ent->unk18.m[0][1] * offset.vy +
          ent->unk18.m[0][2] * offset.vz) >>
         12;
-    arg.unk6 =
+    arg.unk6.half =
         (ent->unk18.m[1][0] * offset.vx + ent->unk18.m[1][1] * offset.vy +
          ent->unk18.m[1][2] * offset.vz) >>
         12;
-    arg.unk8 =
+    arg.unk8.half =
         (ent->unk18.m[2][0] * offset.vx + ent->unk18.m[2][1] * offset.vy +
          ent->unk18.m[2][2] * offset.vz) >>
         12;

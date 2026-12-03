@@ -75,6 +75,23 @@ typedef struct {
     s16 x3, y3;    /* 0x14 */
 } POLY_F4;
 
+// Gouraud-shaded quad.
+typedef struct {
+    u32 tag;       /* 0x00 */
+    u8 r0, g0, b0; /* 0x04 */
+    u8 code;       /* 0x07 */
+    s16 x0, y0;    /* 0x08 */
+    u8 r1, g1, b1; /* 0x0C */
+    u8 pad1;       /* 0x0F */
+    s16 x1, y1;    /* 0x10 */
+    u8 r2, g2, b2; /* 0x14 */
+    u8 pad2;       /* 0x17 */
+    s16 x2, y2;    /* 0x18 */
+    u8 r3, g3, b3; /* 0x1C */
+    u8 pad3;       /* 0x1F */
+    s16 x3, y3;    /* 0x20 */
+} POLY_G4;
+
 // Texture page and drawing mode change packed as a primitive.
 typedef struct {
     u32 tag;     /* 0x00 */
@@ -201,5 +218,21 @@ typedef struct {
 
 // PsyQ's primitive length setter (libgpu.h): the length byte of the tag.
 #define setlen(p, _len) (((P_TAG*)(p))->len = (u8)(_len))
+
+// PsyQ's primitive member setters (libgpu.h).
+#define setcode(p, _code) (((P_TAG*)(p))->code = (u8)(_code))
+#define setRGB0(p, _r0, _g0, _b0)                                              \
+    ((p)->r0 = (_r0), (p)->g0 = (_g0), (p)->b0 = (_b0))
+#define setXY4(p, _x0, _y0, _x1, _y1, _x2, _y2, _x3, _y3)                      \
+    ((p)->x0 = (_x0), (p)->y0 = (_y0), (p)->x1 = (_x1), (p)->y1 = (_y1),       \
+     (p)->x2 = (_x2), (p)->y2 = (_y2), (p)->x3 = (_x3), (p)->y3 = (_y3))
+
+// PsyQ's draw mode command (libgpu.h `_get_mode`, `setDrawTPage`), for a
+// DR_TPAGE: 0xE1 with the dither and draw-on-display bits and the page.
+#define _get_mode(dfe, dtd, tpage)                                             \
+    ((0xE1000000) | ((dtd) ? 0x0200 : 0) | ((dfe) ? 0x0400 : 0) |              \
+     ((tpage) & 0x9FF))
+#define setDrawTPage(p, dfe, dtd, tpage)                                       \
+    setlen(p, 1), (p)->code[0] = _get_mode(dfe, dtd, tpage)
 
 #endif

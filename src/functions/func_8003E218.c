@@ -27,10 +27,9 @@ void func_8003E218(Entity* ent, s32* offset) {
     if (node != NULL) {
         node->sprite->unk4 = 0x64;
         node->unk44 = -0x32;
-        // The ROM doubles the low byte (lbu), not the word (lw in the else).
-        node->unkC.c.r = (u8)D_80077A44->unk54 * 2;
-        node->unkC.c.g = (u8)D_80077A44->unk58 * 2;
-        node->unkC.c.b = (u8)D_80077A44->unk5C * 2;
+        node->unkC.c.r = D_80077A44->unk54 << 1;
+        node->unkC.c.g = D_80077A44->unk58 << 1;
+        node->unkC.c.b = D_80077A44->unk5C << 1;
         node->unk3A = -D_80077898;
     }
     if (D_80077A44->unk4C == 1) {

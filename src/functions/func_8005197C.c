@@ -17,9 +17,9 @@ void func_8005197C(void* pos, s32 value) {
         node->unkC.c.g = 0x70 - rnd;
         node->unkC.c.b = 0x60 - rnd;
         rnd = func_8001F820(-16, -12);
-        node->unkC.c.unk3 = rnd;
-        node->unk10 = rnd;
-        node->unk11 = rnd;
+        node->unkC.c.step[0] = rnd;
+        node->unkC.c.step[1] = rnd;
+        node->unkC.c.step[2] = rnd;
         node->sprite->unk4 = value;
     }
 }

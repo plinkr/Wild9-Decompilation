@@ -20,7 +20,7 @@ D_80077B14_Node* func_80027B64(s32 index, s32* pos, s32* vel, s32 flags) {
         node->unk20 = vel[0];
         node->unk24 = vel[1];
         node->unk28 = vel[2];
-        node->unk12 = node->sprite->unk18->unk4;
+        node->unkC.c.unk6 = node->sprite->unk18->unk4;
         node->unkA = flags;
     }
     return node;

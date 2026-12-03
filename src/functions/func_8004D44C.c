@@ -17,7 +17,7 @@ void func_8004D44C(Entity* ent, EntityData* data, func_80043764_Spot* spot) {
             vel[2] = ((func_8001F7B4() & 0xF) - 8) << 12;
             node = func_80027B64(7, spot->unk4, vel, 0x24);
             if (node != NULL) {
-                node->unk12 = 0x40;
+                node->unkC.c.unk6 = 0x40;
                 if (D_80077864 != NULL &&
                     ((other = D_80077864->data)->unk190.unk3A & 0x10)) {
                     node->unkC.c.r = 0x18;
@@ -32,9 +32,9 @@ void func_8004D44C(Entity* ent, EntityData* data, func_80043764_Spot* spot) {
                     node->unkC.c.g = 0x20;
                     node->unkC.c.b = 0x30;
                 }
-                node->unkC.c.unk3 = -1;
-                node->unk10 = -1;
-                node->unk11 = -1;
+                node->unkC.c.step[0] = -1;
+                node->unkC.c.step[1] = -1;
+                node->unkC.c.step[2] = -1;
             }
         }
     }

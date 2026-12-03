@@ -18,9 +18,9 @@ void func_800518B4(func_80051194_Obj* obj, EntityData* data) {
     arg.unkE = 0xC0;
     pt = obj->pts;
     for (i = 0; i < 17; i++) {
-        arg.unk4 = pt->vx;
-        arg.unk6 = pt->vy;
-        arg.unk8 = pt->vz;
+        arg.unk4.half = pt->vx;
+        arg.unk6.half = pt->vy;
+        arg.unk8.half = pt->vz;
         pt++;
         func_80025304(data, pos, &arg);
     }

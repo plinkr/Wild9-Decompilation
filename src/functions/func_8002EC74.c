@@ -1,0 +1,81 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+#include "functions.h"
+#include "globals.h"
+
+void func_8002EC74(ScriptCtx* ctx) {
+    s32 pos[3];
+    s32 vel[3];
+    func_80025304_Arg rec;
+    D_80077B14_Node* node;
+    s32 sc1;
+    s32 sc2;
+    s32 pitch;
+    s32 yaw;
+    s32 speed;
+    s32 value;
+    s32 delta;
+    s32 i;
+    Entity* ent = ctx->unk44;
+    EntityData* data = ent->data;
+
+    pos[0] = ent->unk18.t[0];
+    pos[1] = ent->unk18.t[1];
+    pos[2] = ent->unk18.t[2];
+    value = func_8001F7B4();
+    pitch = data->unk190.unkBE[0].unk2;
+    speed = ctx->unk8[4] - 0x20;
+    yaw = data->unk190.unkBE[1].unk2;
+    delta = -ctx->unk8[7];
+    sc1 = D_8006FE08[pitch & 0xFFF];
+    vel[1] = sc1 >> 16;
+    vel[2] = (s16)sc1;
+    sc2 = D_8006FE08[yaw & 0xFFF];
+    vel[0] = (vel[2] * (sc2 >> 16)) >> 12;
+    vel[2] = (vel[2] * (s16)sc2) >> 12;
+    speed += value & 0x3F;
+    vel[0] += (vel[0] * speed) >> 2;
+    vel[1] += (vel[1] * speed) >> 2;
+    vel[2] += (vel[2] * speed) >> 2;
+    if (!(D_8007755C & 3)) {
+        node = func_80027B64(0x3D, pos, vel, 0x24);
+        if (node != NULL) {
+            if (ctx->unk8[5] != 0) {
+                node->unk4C = func_8002EB3C;
+            }
+            node->unkC.c.unk6 = 0x78;
+            node->unk44 = 0x19;
+            node->unkC.c.r = 0xC0;
+            node->unkC.c.g = 0xC0;
+            node->unkC.c.b = 0xC0;
+            node->unkC.c.step[0] = delta;
+            node->unkC.c.step[1] = delta;
+            node->unkC.c.step[2] = delta * 2;
+            node->unk30 = (node->unk24 >> 5) + (node->unk24 >> 3);
+            node->unk42 = (func_8001F7B4() & 0x1F) + 0x14;
+            if (D_8007755C & 4) {
+                node->unk42 = -node->unk42;
+            }
+            node->sprite->unk4 = func_8001F820(0x33, 0x80);
+        }
+    }
+    if (data->unk190.unk0 & 0x40) {
+        rec.unk0 = 1;
+        rec.unk1 = 100;
+        rec.unkA = 0xC0;
+        rec.unkC = 0xC0;
+        rec.unkE = 0xC0;
+        rec.unk4.half = 0;
+        rec.unk6.half = 0;
+        rec.unk8.half = 0;
+        for (i = 4; i != 0; i--) {
+            func_80025304(data, ent->unk18.t, &rec);
+            rec.unk4.half += vel[0] >> 9;
+            rec.unk6.half += vel[1] >> 9;
+            rec.unk8.half += vel[2] >> 9;
+            rec.unkA += 0xC8;
+            rec.unkC += 0xC8;
+            rec.unkE += 0xC8;
+        }
+    }
+}

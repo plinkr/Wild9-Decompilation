@@ -14,10 +14,10 @@ void func_80031F4C(ScriptCtx* ctx) {
     node = func_80027B64(0x45, pos, D_80077E90, 4);
     D_80077710 = node;
     if (node != NULL) {
-        node->unkC.c.unk3 = -2;
-        node->unk12 = 0x40;
-        D_80077710->unk10 = -2;
-        D_80077710->unk11 = -2;
+        node->unkC.c.step[0] = -2;
+        node->unkC.c.unk6 = 0x40;
+        D_80077710->unkC.c.step[1] = -2;
+        D_80077710->unkC.c.step[2] = -2;
         D_80077710->unk38 = -0x400;
         D_80077710->sprite->unk4 = (func_8001F7B4() & 0xFF) + 0x1CC;
     }

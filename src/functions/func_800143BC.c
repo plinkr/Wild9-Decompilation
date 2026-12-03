@@ -1,0 +1,121 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+#include "functions.h"
+#include "globals.h"
+#include "prim.h"
+
+void func_800143BC(D_8007B350_Slot* slot) {
+    func_80026B20_Sheet* sheet;
+    func_80026B20_Frame* rowFrames;
+    func_80026B20_Frame* frame;
+    POLY_FT4* prim;
+    s32 scrollX;
+    s32 scrollY;
+    s32 rgbc;
+    s32 value;
+    s32 cols;
+    s32 rows;
+    s32 flag;
+    s32 row;
+    s32 col;
+    s32 index;
+    s32 phase;
+    s32 wave;
+    s32 slope;
+    s32 offset;
+    s32 x;
+
+    scrollX = slot->unk14;
+    scrollY = slot->unk18;
+    sheet = D_8007C8C0[slot->unk0].obj;
+    if (sheet == NULL || sheet->unk10 == 0 || sheet->unk12 == 0) {
+        SET_BG_COLOR();
+        return;
+    }
+    D_80077948->draw.isbg = 0;
+    value = slot->unk24 + 0x80;
+    rgbc = value | (value << 8) | (value << 16) | 0x2C000000;
+    if (sheet->frames[0].flags & 0x10) {
+        rgbc |= 0x02000000;
+    }
+    cols = ((D_80081258.unk0 + 31) >> 5) + 3;
+    rows = ((D_80081258.unk2 + 31) >> 5) + 1;
+    if (sheet->unk10 + 1 < cols) {
+        cols = sheet->unk10;
+        scrollX--;
+    }
+    flag = 0;
+    if (sheet->unk12 + 1 < rows) {
+        flag = 1;
+        rows = sheet->unk12;
+        SET_BG_COLOR();
+    }
+    prim = func_8001E7BC(cols * 2 * rows * sizeof(POLY_FT4));
+    if (prim == NULL) {
+        SET_BG_COLOR();
+        return;
+    }
+    func_8001EBF8(prim);
+    phase = D_80077504;
+    for (row = 0; row < rows; row++) {
+        if (flag) {
+            rowFrames = &sheet->frames[row * sheet->unk10];
+        } else {
+            index = row - 1 - (scrollY >> 5);
+            if (index >= 0) {
+                index %= sheet->unk12;
+            } else {
+                index = -index % sheet->unk12;
+                if (index != 0) {
+                    index = sheet->unk12 - index;
+                }
+            }
+            rowFrames = &sheet->frames[index * sheet->unk10];
+        }
+        wave = D_8006FE08[phase] >> 25;
+        if (row == 0) {
+            wave = 0;
+        }
+        phase = (phase + 0x400) & 0xFFF;
+        slope = D_8006FE08[phase] >> 25;
+        slope -= wave;
+        for (col = 0; col < cols; col++) {
+            index = col - (scrollX >> 5) - 2;
+            x = (scrollX & 0x1F) + col * 32;
+            if (index >= 0) {
+                index %= sheet->unk10;
+            } else {
+                index = -index % sheet->unk10;
+                if (index != 0) {
+                    index = sheet->unk10 - index;
+                }
+            }
+            offset = wave - 0x40;
+            prim->x0 = x + offset;
+            prim->x2 = prim->x0 + slope;
+            prim->x1 = prim->x0 + 32;
+            prim->x3 = prim->x2 + 32;
+            frame = &rowFrames[index];
+            if (flag) {
+                prim->y0 = scrollY + row * 32;
+                prim->y1 = scrollY + row * 32;
+            } else {
+                prim->y0 = (scrollY & 0x1F) + row * 32 - 32;
+                prim->y1 = (scrollY & 0x1F) + row * 32 - 32;
+            }
+            prim->y2 = prim->y3 = prim->y0 + 32;
+            copyUV0Clut(prim, frame);
+            copyUV1TPage(prim, frame);
+            prim->v1 = frame->v0;
+            prim->u2 = frame->u0;
+            prim->v2 = frame->v1;
+            copyUV3(prim, &frame->u1);
+            setRGBC0(prim, rgbc);
+            addPrimLen(&D_800779A4[0][0x3FF], prim, 9);
+            prim++;
+        }
+    }
+    if (D_8007B350.vars.unk308 == 0) {
+        D_80077504 = (D_80077504 + 0x40) & 0xFFF;
+    }
+}

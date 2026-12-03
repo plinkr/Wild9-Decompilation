@@ -3,7 +3,7 @@
 #include "functions.h"
 
 void func_8002F5C4(ScriptCtx* ctx) {
-    SVECTOR points[12];
+    func_8002EF38_Point points[12];
     Entity* ent = ctx->unk44;
     EntityData* data = ent->data;
 

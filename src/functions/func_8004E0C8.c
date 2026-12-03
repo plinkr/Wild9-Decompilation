@@ -15,13 +15,13 @@ void func_8004E0C8(Entity* ent, EntityData* data, func_80043764_Spot* spot) {
     vel[2] = 0;
     node = func_80027B64(0x12, spot->unk4, vel, 0x24);
     if (node != NULL) {
-        node->unk12 = 4;
+        node->unkC.c.unk6 = 4;
         node->unkC.c.r = 0x80;
         node->unkC.c.g = 0x80;
         node->unkC.c.b = 0x80;
-        node->unkC.c.unk3 = -0x20;
-        node->unk10 = -0x20;
-        node->unk11 = -0x20;
+        node->unkC.c.step[0] = -0x20;
+        node->unkC.c.step[1] = -0x20;
+        node->unkC.c.step[2] = -0x20;
     }
     func_80018A28(&data->unk2CC, &state);
     func_80017F00(
@@ -35,14 +35,14 @@ void func_8004E0C8(Entity* ent, EntityData* data, func_80043764_Spot* spot) {
     if ((func_8001F7B4() & 3) == 0) {
         node = func_80027B64(0x13, pos, vel, 0x24);
         if (node != NULL) {
-            node->unk12 = 0xF;
+            node->unkC.c.unk6 = 0xF;
             node->unk44 = 0x40;
             node->unkC.c.r = 0x80;
             node->unkC.c.g = 0x80;
             node->unkC.c.b = 0x80;
-            node->unkC.c.unk3 = -8;
-            node->unk10 = -8;
-            node->unk11 = -8;
+            node->unkC.c.step[0] = -8;
+            node->unkC.c.step[1] = -8;
+            node->unkC.c.step[2] = -8;
             node->unk3A = state.unk34 + 0x400;
             node->sprite->unkC |= 8;
             node->sprite->unk4 = func_8001F820(0x40, 0x200);

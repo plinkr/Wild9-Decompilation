@@ -23,8 +23,8 @@ s32 func_80039944(ScriptCtx* ctx) {
     half = a >> 1;
     nb = -b;
     for (child = ent->unk8; child != NULL; child = child->next) {
-        child->unk38 = 0x1000;
-        child->unk3A = 0x1000;
+        child->unk38.half[0] = 0x1000;
+        child->unk38.half[1] = 0x1000;
         child->unk3C = 0x1000;
         child->unk3E = 0;
         child->unk40 = 0;

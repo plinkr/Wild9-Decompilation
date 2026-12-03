@@ -20,9 +20,9 @@ void func_8004DC48(Entity* ent, EntityData* data, func_80043764_Spot* spot) {
             node->unkC.c.r = func_8001F820(0x40, 0x80);
             node->unkC.c.g = func_8001F820(0x40, 0x80);
             node->unkC.c.b = func_8001F820(0x40, 0x80);
-            node->unkC.c.unk3 = 0;
-            node->unk10 = 0;
-            node->unk11 = 0;
+            node->unkC.c.step[0] = 0;
+            node->unkC.c.step[1] = 0;
+            node->unkC.c.step[2] = 0;
             node->unk30 = 0x4000;
             node->sprite->unk4 = func_8001F820(0x200, 0x280);
         }

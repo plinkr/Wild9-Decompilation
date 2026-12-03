@@ -9,7 +9,7 @@ void func_80027790(void) {
     for (var_s0 = D_800779A0; var_s0 != NULL; var_s0 = var_s0->next) {
         if ((var_s0->unkB == 0) && (func_80027810(var_s0->sprite) != 0) &&
             !(var_s0->unkA & 4)) {
-            var_s0->unk12 = 1;
+            var_s0->unkC.c.unk6 = 1;
         }
     }
 }

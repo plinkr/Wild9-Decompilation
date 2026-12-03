@@ -11,7 +11,6 @@ void func_800150B0(s32 x, s32 y, u32 sheet, s32 index) {
     func_80026B20_Frame* frame;
     func_800150B0_Prim* prim;
     u32* ot;
-    u32* ot2;
     u32** table;
 
     if (sheet < 0xA0) {
@@ -31,17 +30,16 @@ void func_800150B0(s32 x, s32 y, u32 sheet, s32 index) {
                 } else {
                     setRGBC0(&prim->sprt, 0x64808080);
                 }
-                ot = D_800779A4[0];
-                prim->sprt.tag = *ot | 0x04000000;
-                *ot = (u32)&prim->sprt & 0xFFFFFF;
-                setlen(&prim->tpage, 1);
-                // !FAKE: reading the OT table through a local keeps the ROM's
-                // schedule of the second link (lead: a linking macro).
+                // !FAKE: read through a local the OT is a scalar access, which
+                // GCC may schedule above the DR_TPAGE stores as in the ROM; the
+                // module likely declared D_800779A4 as a scalar
+                // (func_8001F2D0).
                 table = D_800779A4;
-                prim->tpage.code[0] = (frame->tpage & 0x9FF) | 0xE1000600;
-                ot2 = table[0];
-                prim->tpage.tag = *ot2 | (prim->tpage.tag & 0xFF000000);
-                *ot2 = (u32)&prim->tpage & 0xFFFFFF;
+                addPrimLen(table[0], &prim->sprt, 4);
+                setDrawTPage(&prim->tpage, 1, 1, frame->tpage);
+                ot = table[0];
+                prim->tpage.tag = *ot | (prim->tpage.tag & 0xFF000000);
+                *ot = (u32)&prim->tpage & 0xFFFFFF;
             }
         }
     }

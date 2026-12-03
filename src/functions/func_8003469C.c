@@ -31,10 +31,10 @@ s32 func_8003469C(ScriptCtx* ctx) {
         return 1;
     }
     if (flags & 1) {
-        node->unk38 = value;
+        node->unk38.half[0] = value;
     }
     if (flags & 2) {
-        node->unk3A = value;
+        node->unk38.half[1] = value;
     }
     if (flags & 4) {
         node->unk3C = value;

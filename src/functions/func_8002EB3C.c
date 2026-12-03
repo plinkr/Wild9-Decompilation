@@ -8,16 +8,16 @@ void func_8002EB3C(D_80077B14_Node* node) {
 
     if (node->unkC.c.r <= 0x14) {
         if ((node->sprite->unk18 = D_8007C8C0[63].obj) == NULL) {
-            node->unk12 = 1;
+            node->unkC.c.unk6 = 1;
         } else {
             node->sprite->unk2 = 0;
-            node->unk12 = 0x1E;
+            node->unkC.c.unk6 = 0x1E;
             node->unkC.c.r = 0x40;
             node->unkC.c.g = 0x40;
             node->unkC.c.b = 0x40;
-            node->unkC.c.unk3 = 0x18;
-            node->unk10 = 0x18;
-            node->unk11 = 0x18;
+            node->unkC.c.step[0] = 0x18;
+            node->unkC.c.step[1] = 0x18;
+            node->unkC.c.step[2] = 0x18;
             value = func_8001F7B4();
             if (value & 0x100) {
                 value = (value & 0x3F) + 0x10;
