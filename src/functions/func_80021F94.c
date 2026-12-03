@@ -17,7 +17,7 @@ void func_80021F94(void) {
             value = 0x400;
         }
         sine = D_8006FE08[value & 0xFFF] >> 16;
-        value = ((sine >= 0 ? sine : -sine) >> 4) + 0x20;
+        value = (ABS(sine) >> 4) + 0x20;
         if (value >= 0x100) {
             value = 0xFF;
         }

@@ -20,7 +20,7 @@ void func_800539C0(func_800539C0_Gauge* gauge, s32 target) {
     step = 0x200;
     goal = target << 8;
     cur = gauge->unk4;
-    diff = __builtin_abs(goal - cur) >> 8;
+    diff = ABS(goal - cur) >> 8;
     gauge->unk8 = goal;
     if (diff < step) {
         step = diff;

@@ -3,7 +3,6 @@
 #include "functions.h"
 #include "globals.h"
 
-// The game code calls abs(), which its compiler expanded inline (bgez/negu).
 void func_800498C0(ScriptCtx* ctx) {
     Entity* ent;
     EntityData* obj;
@@ -279,10 +278,9 @@ void func_800498C0(ScriptCtx* ctx) {
             D_8007F630.unk48 = 0;
             if (D_80077B28 != 2 && D_8007F630.unk6C == 0 && D_80077944 == 0 &&
                 D_8007F630.unk58 == 0 && D_8007F630.unk60 == 0) {
-                if (__builtin_abs(D_8007F630.unk8 - D_8007C828.unk8) < 20) {
+                if (ABS(D_8007F630.unk8 - D_8007C828.unk8) < 20) {
                     if (D_80077AF4 != 0 && D_80077B28 == 0 &&
-                        __builtin_abs(D_8007F630.unk4 - D_8007C828.unk4) <
-                            150) {
+                        ABS(D_8007F630.unk4 - D_8007C828.unk4) < 150) {
                         if (D_8007F630.unk4 < D_8007C828.unk4) {
                             moved = 1;
                             if (D_8007F630.unk4 > 0) {
@@ -308,8 +306,7 @@ void func_800498C0(ScriptCtx* ctx) {
                                 D_80077868 =
                                     D_8007B350.vars.unk24 == 0 ? 0x80 : 0x40;
                             }
-                            if (__builtin_abs(
-                                    D_8007F630.unk4 - D_8007C828.unk4) < 150) {
+                            if (ABS(D_8007F630.unk4 - D_8007C828.unk4) < 150) {
                                 if (D_8007F630.unk0 > D_8007C828.unk0) {
                                     if (D_8007F630.unk7C != 1) {
                                         if (D_8007F630.unk7C == 2) {
@@ -397,7 +394,7 @@ void func_800498C0(ScriptCtx* ctx) {
                     } else if (D_8007F630.unk0 < x) {
                         dir = 4;
                     }
-                    if (__builtin_abs(D_8007F630.unk0 - x) > 32) {
+                    if (ABS(D_8007F630.unk0 - x) > 32) {
                         D_8007F630.unk10 +=
                             (((x - D_8007F630.unk0) >> 2) - D_8007F630.unk10) >>
                             3;
@@ -405,7 +402,7 @@ void func_800498C0(ScriptCtx* ctx) {
                         D_8007F630.unk0 += (x - D_8007F630.unk0) >> 3;
                         D_8007F630.unk10 = 0;
                     }
-                    if (__builtin_abs(D_8007F630.unk4 - y) > 32) {
+                    if (ABS(D_8007F630.unk4 - y) > 32) {
                         D_8007F630.unk14 +=
                             (((y - D_8007F630.unk4) >> 2) - D_8007F630.unk14) >>
                             3;

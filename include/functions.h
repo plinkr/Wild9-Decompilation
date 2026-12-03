@@ -75,7 +75,7 @@ void func_80018CB4(void);
 void func_80018D98(EntityData* data);
 void func_80018E14(EntityData* data);
 s32 func_80018F0C(func_80018F0C_Obj* obj, s32* pos);
-s32 func_80018FC4(func_80019718_State* state, s32 flags);
+s32 func_80018FC4(func_80019718_State* state, u8 flags);
 s32 func_80019228(func_80019718_State* state, s32 index);
 s32 func_800192A0(func_80019718_State* state, s8 mode);
 s32 func_8001938C(EntityData* data, func_8001938C_Out* out);

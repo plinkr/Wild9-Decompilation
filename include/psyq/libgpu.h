@@ -235,4 +235,10 @@ typedef struct {
 #define setDrawTPage(p, dfe, dtd, tpage)                                       \
     setlen(p, 1), (p)->code[0] = _get_mode(dfe, dtd, tpage)
 
+// PsyQ's texture page and CLUT ids (libgpu.h `getTPage`, `getClut`).
+#define getTPage(tp, abr, x, y)                                                \
+    ((((tp) & 0x3) << 7) | (((abr) & 0x3) << 5) | (((y) & 0x100) >> 4) |       \
+     (((x) & 0x3FF) >> 6) | (((y) & 0x200) << 2))
+#define getClut(x, y) (((y) << 6) | (((x) >> 4) & 0x3F))
+
 #endif

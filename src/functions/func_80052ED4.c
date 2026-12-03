@@ -13,19 +13,9 @@ void func_80052ED4(
     s32 style;
     u8* node;
     u8* p;
-    s32* sc;
-    // !FAKE: a separate base pointer makes the table address load first.
-    s32* tbl;
     s32 i;
     s32 t;
-    // !FAKE: a variable keeps `node + size - 0x28` from folding into one add.
-    s32 size = 0x640;
-    // !FAKE: one temporary per position, else GCC folds `a - (b - c)` or
-    // allocates a shared one to another register.
-    s32 x1;
-    s32 x2;
-    s32 x3;
-    s32 x4;
+    s32 size;
 
     if (D_800777E0 == 0) {
         return;
@@ -42,6 +32,8 @@ void func_80052ED4(
     } else {
         style = 0;
     }
+    // Set here, not at the declaration: there it takes `saved`'s register.
+    size = 0x640;
     node = func_8001E920(size);
     if (node == NULL) {
         return;
@@ -49,7 +41,7 @@ void func_80052ED4(
     saved = D_80077BA4;
     D_80077BA4 = &cam;
     cam = *saved;
-    p = node + 0x618;
+    p = node + size - sizeof(POLY_FT4);
     switch (arg1) {
     case 0:
         if (D_8007793C > 0) {
@@ -84,8 +76,7 @@ void func_80052ED4(
     m.m[1][2] = 0;
     m.m[2][2] = 0x1000;
     m.t[2] = 1;
-    x1 = D_80081258.unk4 - 0x10C;
-    m.t[0] = D_8007793C - x1;
+    m.t[0] = 0x10C + D_8007793C - D_80081258.unk4;
     m.t[1] = 0x3F - D_80081258.unk6;
     if (shift == 1) {
         m.t[0] -= 2;
@@ -99,20 +90,17 @@ void func_80052ED4(
     p -= func_80026B20(&obj, &m, (POLY_FT4*)p);
 
     i = 0x6E3 - (gauge->unk0 * 0x28000) / 359640;
-    x2 = D_80081258.unk4 - 0x115;
-    m.t[0] = D_8007793C - x2;
+    m.t[0] = 0x115 + D_8007793C - D_80081258.unk4;
     m.t[1] = 0x58 - D_80081258.unk6;
     if (shift == 1) {
         m.t[0] -= 1;
         m.t[1] -= 0x35;
     }
-    tbl = D_8006FE08;
-    sc = &tbl[i & 0xFFF];
-    m.m[0][0] = (*sc << 16) >> 17;
-    m.m[1][0] = *sc >> 17;
+    m.m[0][0] = (D_8006FE08[i & 0xFFF] << 16) >> 17;
+    m.m[1][0] = D_8006FE08[i & 0xFFF] >> 17;
     m.m[2][0] = 0;
-    m.m[0][1] = -(*sc >> 16) >> 1;
-    m.m[1][1] = (*sc << 16) >> 17;
+    m.m[0][1] = -D_8006FE08_HI(i & 0xFFF) >> 1;
+    m.m[1][1] = (D_8006FE08[i & 0xFFF] << 16) >> 17;
     m.m[2][1] = 0;
     m.m[0][2] = 0;
     m.m[1][2] = 0;
@@ -125,8 +113,7 @@ void func_80052ED4(
     p -= func_80026B20(&obj, &m, (POLY_FT4*)p);
 
     m.t[2] = 1;
-    x3 = D_80081258.unk4 - 0x132;
-    m.t[0] = D_8007793C - x3;
+    m.t[0] = 0x132 + D_8007793C - D_80081258.unk4;
     m.t[1] = 0x59 - D_80081258.unk6;
     if (shift == 1) {
         m.t[0] -= 2;
@@ -174,15 +161,13 @@ void func_80052ED4(
         obj.unk8.c.g = 0x80;
         obj.unk8.c.b = 0x80;
     }
-    x4 = D_80081258.unk4 - 0x10C;
-    m.t[0] = D_8007793C - x4;
+    m.t[0] = 0x10C + D_8007793C - D_80081258.unk4;
     m.t[1] = 0x3F - D_80081258.unk6;
     if (shift == 1) {
         m.t[0] += 0x14;
         m.t[1] -= 0x1B;
     }
     obj.unkD = arg0;
-    // !FAKE: read as an array so its lui is scheduled before `move a2`.
     obj.unk18 = D_8007C8C0[0x63].obj;
     p -= func_80026B20(&obj, &m, (POLY_FT4*)p);
 

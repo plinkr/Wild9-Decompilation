@@ -82,19 +82,19 @@ void func_800451E8(ScriptCtx* ctx) {
             if (slot->unk1C == 1) {
                 slot->unk10 = D_800777A4 & 0xFFF;
                 diff = D_8007B2D0[0] - slot->unk0;
-                if ((diff >= 0 ? diff : -diff) < 8) {
+                if (ABS(diff) < 8) {
                     slot->unk0 = D_8007B2D0[0];
                 } else {
                     slot->unk0 += diff >> 3;
                 }
                 diff = D_8007B2D0[1] - slot->unk4;
-                if ((diff >= 0 ? diff : -diff) < 8) {
+                if (ABS(diff) < 8) {
                     slot->unk4 = D_8007B2D0[1];
                 } else {
                     slot->unk4 += diff >> 3;
                 }
                 diff = D_8007B2D0[2] - slot->unk8;
-                if ((diff >= 0 ? diff : -diff) < 8) {
+                if (ABS(diff) < 8) {
                     slot->unk8 = D_8007B2D0[2];
                 } else {
                     slot->unk8 += diff >> 3;

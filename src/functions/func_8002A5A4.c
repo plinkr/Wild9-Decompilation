@@ -22,7 +22,7 @@ Entity* func_8002A5A4(Entity* ent, s32 list, s32 type, s32 subtype) {
             continue;
         }
         dy = ent->unk18.t[1] - other->unk18.t[1];
-        if ((dy >= 0 ? dy : -dy) > 0xFA0000) {
+        if (ABS(dy) > 0xFA0000) {
             continue;
         }
         data = other->data;

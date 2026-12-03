@@ -25,7 +25,7 @@ void func_80039D4C(void) {
     D_800779E0 = (D_800779E0 + 0x38) & 0xFFF;
     D_800779E8 = phase1;
     D_80077A34 = phase2;
-    sine = sine >= 0 ? sine : -sine;
+    sine = ABS(sine);
     value = (sine >> 5) + 0x40;
     if (value > 0xFF) {
         value = 0xFF;

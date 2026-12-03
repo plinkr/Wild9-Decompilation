@@ -30,9 +30,9 @@ void func_80044EFC(ScriptCtx* ctx) {
         return;
     }
     dx = other->unk2CC.unk20 - data->unk2CC.unk20;
-    delta[0] = dx >= 0 ? dx : -dx;
+    delta[0] = ABS(dx);
     dz = other->unk2CC.unk28 - data->unk2CC.unk28;
-    delta[2] = dz >= 0 ? dz : -dz;
+    delta[2] = ABS(dz);
     if (D_80077A44 == &D_8006F8B4 && D_800779B8 <= 0) {
         if (delta[2] <= 0x63FFF) {
             D_80077A18 = 100;

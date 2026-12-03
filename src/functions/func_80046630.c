@@ -27,7 +27,7 @@ s32 func_80046630(D_8007C828_Type* data, s32* a, s32* b) {
         lo = -data->unk24;
         clamped = 1;
     }
-    mag = lo >= 0 ? lo : -lo;
+    mag = ABS(lo);
     if (mag < data->unk28) {
         limit = data->unk24 - ((mag * data->unk2C) >> 12);
     } else {

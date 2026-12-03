@@ -1,0 +1,42 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+#include "functions.h"
+#include "globals.h"
+#include "prim.h"
+
+// Adds frame `index` of sheet `slot` at (x, y) in front of `prim`; returns
+// the new start of the buffer.
+void* func_80054978(s32 x, s32 y, s32 slot, s32 index, void* buf) {
+    func_80054978_Sprite* prim = buf;
+    func_80026B20_Sheet* sheet;
+    func_80026B20_Frame* frame;
+    u32* ot;
+
+    sheet = D_8007C8C0[slot].obj;
+    if (sheet == NULL) {
+        return prim;
+    }
+    if (index >= sheet->unk4) {
+        return prim;
+    }
+    frame = &sheet->frames[index];
+    prim--;
+    prim->sprt.x0 = frame->x0 + x;
+    prim->sprt.y0 = frame->y0 + y;
+    prim->sprt.w = frame->x1 - frame->x0;
+    prim->sprt.h = frame->y1 - frame->y0;
+    copyUV0Clut(&prim->sprt, frame);
+    if (frame->flags & 0x10) {
+        setRGBC0(&prim->sprt, 0x67808080);
+    } else {
+        setRGBC0(&prim->sprt, 0x65808080);
+    }
+    addPrimLen(D_800779A4[0] + 1, &prim->sprt, 4);
+    setlen(&prim->tpage, 1);
+    // The ROM reads the OT between the two DR_TPAGE stores.
+    ot = D_800779A4[0];
+    prim->tpage.code[0] = _get_mode(1, 1, frame->tpage);
+    prim->tpage.tag = ot[1] | (prim->tpage.tag & 0xFF000000);
+    ot[1] = (u32)&prim->tpage & 0xFFFFFF;
+    return prim;
+}

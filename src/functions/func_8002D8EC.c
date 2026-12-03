@@ -45,7 +45,7 @@ void func_8002D8EC(ScriptCtx* ctx) {
             dz = spot->unk4[2] - state->unk28;
             dist = func_80022870(dx, dz);
             angle = func_800228AC(dx, dz) - value;
-            angle = angle >= 0 ? angle : -angle;
+            angle = ABS(angle);
             if (angle < 0x400) {
                 dist = -dist;
             }

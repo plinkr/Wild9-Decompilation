@@ -50,7 +50,7 @@ void func_8003D398(void) {
     z = pos.vz + 900;
     pos.vz = z - D_80077C08[2];
     pos.vx = pos.vx - D_80077C08[0];
-    pos.vx = pos.vx >= 0 ? pos.vx : -pos.vx;
+    pos.vx = ABS(pos.vx);
     if (pos.vz < 0 || D_80077924 > 0) {
         D_80077A60 = NULL;
         D_800778BC = -1;

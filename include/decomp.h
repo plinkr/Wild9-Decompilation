@@ -37,6 +37,11 @@ typedef struct {
     ((addr) <= 0x1F7FFFFFU || (u32)((addr) + 0xE07FFC00) <= 0x607FFBFFU ||     \
      (addr) > 0x80200000U)
 
+// The game's abs() calls are expanded inline (bgez, negu), which -fno-builtin
+// would turn into calls. It evaluates `x` once: `x >= 0 ? x : -x` written on a
+// difference folds into two subtractions and a branch (func_8003F558).
+#define ABS(x) __builtin_abs(x)
+
 // Draw and display environments of one frame: D_8007D2C0 holds two
 // (func_8001ED9C fills them with SetDefDrawEnv and SetDefDispEnv),
 // func_8001F010 points D_80077948 to the current one and func_800100CC puts

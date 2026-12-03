@@ -63,7 +63,7 @@ void func_80050024(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
                 scale = -scale;
             }
             dist0 = D_80077738[0] - D_80077FD0[arg0][0];
-            dist0 = dist0 >= 0 ? dist0 : -dist0;
+            dist0 = ABS(dist0);
             pitch = (scale * dist0) / D_800776A8;
         }
         if (D_80077732[0] != 0) {
@@ -75,7 +75,7 @@ void func_80050024(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
                 scale = -scale;
             }
             dist1 = D_8007773A[0] - D_80077FD0[arg0][1];
-            dist1 = dist1 >= 0 ? dist1 : -dist1;
+            dist1 = ABS(dist1);
             pitch += (scale * dist1) / D_800776A8;
         }
         if (D_80077734[0] != 0) {
@@ -87,7 +87,7 @@ void func_80050024(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
                 scale = -scale;
             }
             dist2 = D_8007773C[0] - D_80077FD0[arg0][2];
-            dist2 = dist2 >= 0 ? dist2 : -dist2;
+            dist2 = ABS(dist2);
             pitch += (scale * dist2) / D_800776A8;
         }
         if (D_80077740 < D_800776A4) {

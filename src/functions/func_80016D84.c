@@ -41,7 +41,7 @@ void func_80016D84(func_80016A9C_Rec* rec) {
         diff = ((target - value + 0x800) & 0xFFF) - 0x800;
         if ((flags & 8) && step != 0) {
             sine = D_8006FE08[diff & 0xFFF] >> 16;
-            step = func_80024300(step, sine >= 0 ? sine : -sine, 12);
+            step = func_80024300(step, ABS(sine), 12);
             if (step <= 0) {
                 step = 1;
             }

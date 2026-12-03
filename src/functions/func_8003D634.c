@@ -65,7 +65,7 @@ void func_8003D634(D_80077B14_Node* node) {
     }
     if (node->sprite->unk4 < 0x67 && depth >= 0) {
         dx = (node->unk14 >> 12) - D_80077C08[0];
-        dx = dx >= 0 ? dx : -dx;
+        dx = ABS(dx);
         if (depth >= dx) {
             return;
         }

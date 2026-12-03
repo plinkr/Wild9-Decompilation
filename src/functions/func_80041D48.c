@@ -31,7 +31,7 @@ void func_80041D48(ScriptCtx* ctx) {
         state = target->unkA;
         D_80077888 = flag;
         dx = (obj->unk2CC.unk20 - target->unk2CC.unk20) >> 12;
-        dist = dx >= 0 ? dx : -dx;
+        dist = ABS(dx);
         if (state == 0x10) {
             if (D_80077A44->unk40 == flag) {
                 if (target->unk190.unkB8 == 0xF) {

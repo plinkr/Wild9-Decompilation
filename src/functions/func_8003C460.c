@@ -23,7 +23,7 @@ void func_8003C460(void) {
     gte_stlvl(&pos);
     step.vx = pos.vx >> 1;
     step.vy = pos.vy >> 1;
-    dist = pos.vx >= 0 ? pos.vx : -pos.vx;
+    dist = ABS(pos.vx);
     if (dist < 0x2000 && pos.vz > 0) {
         shade = 0x7F - (dist >> 6);
         if (D_80077A44 == &D_8006F9A4) {

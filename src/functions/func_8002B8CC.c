@@ -3,10 +3,6 @@
 #include "functions.h"
 #include "globals.h"
 
-// Becomes ABS_EXPR, which GCC emits as one abssi2 insn: its bgez keeps a nop
-// delay slot that the if/negate form would fill.
-#define FUNC_8002B8CC_ABS(x) ((x) >= 0 ? (x) : -(x))
-
 void func_8002B8CC(ScriptCtx* ctx) {
     s32 pos[4];
     s32 base[4];
@@ -50,7 +46,7 @@ void func_8002B8CC(ScriptCtx* ctx) {
         ((objData->unk190.unk0 & 0x40000000) &&
          !(objData->unk190.unk4 & 0x40000000))) {
         v = state->unk160;
-        n = FUNC_8002B8CC_ABS(v) >> 1;
+        n = ABS(v) >> 1;
         if (n > 30) {
             if (n > 200) {
                 n = 200;
@@ -75,7 +71,7 @@ void func_8002B8CC(ScriptCtx* ctx) {
         state->unk160 = (state->unk160 >> 1) - state->unk160;
     } else if (objData->unk190.unk0 & 0xC0000) {
         v = state->unk160;
-        if (FUNC_8002B8CC_ABS(v) > 32) {
+        if (ABS(v) > 32) {
             state->unk160 = 0;
         }
     }
