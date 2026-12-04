@@ -6,7 +6,7 @@
 #include "types.h"
 #include "functions.h"
 #include "globals.h"
-s32 func_8005BE84(s32 (*func)(u32 p1, u32 p2), u32 p1, s32 len, u32 p2) {
+s32 func_8005BE84(GpuExec func, void* p1, s32 len, u32 p2) {
     s32 i;
 
     func_8005C620();
@@ -27,12 +27,12 @@ s32 func_8005BE84(s32 (*func)(u32 p1, u32 p2), u32 p1, s32 len, u32 p2) {
         SetIntrMask(D_800755A8);
         return 0;
     }
-    DMACallback(2, (Callback)func_8005C134);
+    DMACallback(2, func_8005C134);
     if (len) {
         for (i = 0; i < len / 4; i++) {
             D_8007F700[D_800755A0].buf[i] = ((u32*)p1)[i];
         }
-        D_8007F700[D_800755A0].p1 = (u32)D_8007F700[D_800755A0].buf;
+        D_8007F700[D_800755A0].p1 = (void*)D_8007F700[D_800755A0].buf;
     } else {
         D_8007F700[D_800755A0].p1 = p1;
     }

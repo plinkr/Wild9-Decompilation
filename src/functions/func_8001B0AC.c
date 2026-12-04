@@ -18,7 +18,7 @@ void func_8001B0AC(Entity* list, MATRIX* view) {
     Entity* ent;
     D_80077968_Node* mesh;
     s32 size;
-    void* buf;
+    u8* buf;
     void* prim;
 
     size = 0;
@@ -33,7 +33,7 @@ void func_8001B0AC(Entity* list, MATRIX* view) {
     size *= 0x34;
     buf = func_8001E920(size);
     if (buf != NULL) {
-        prim = (u8*)buf + size;
+        prim = buf + size;
         ent = list;
         while (ent != NULL) {
             if (!drawsMesh(ent)) {
@@ -51,7 +51,7 @@ void func_8001B0AC(Entity* list, MATRIX* view) {
             prim = func_8001AB20(prim, mesh, mesh->mrg);
             ent = ent->next;
         }
-        if (prim == (u8*)buf + size) {
+        if (prim == buf + size) {
             func_8001EA44(buf);
         } else {
             prim = func_8001E628(buf, prim);

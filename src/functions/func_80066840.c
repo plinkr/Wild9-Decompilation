@@ -22,8 +22,8 @@ s32 func_80066840(PadInfo* p) {
     D_80076438(p);
     mtap = 0;
     if (D_80076478 != 0) {
-        // !FAKE: an int copy makes the nibble shift signed (sra), as in the
-        // ROM.
+        // The ID byte goes through an int, as in _padSioRW and _padSioRW2:
+        // its high nibble is then taken with sra, as in the ROM.
         id = p->recv_buf[0];
         if ((id >> 4) == 8) {
             mtap = p->cmd_queued == 0;

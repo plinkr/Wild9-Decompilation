@@ -6,6 +6,5 @@
 
 void StoreImage(RECT* rect, u32* p) {
     func_8005A078(D_8006963C, rect);
-    D_80075470->addque2(
-        (s32 (*)(u32, u32))D_80075470->drs, (u32)rect, sizeof(RECT), (u32)p);
+    D_80075470->addque2((GpuExec)D_80075470->drs, rect, sizeof(RECT), (u32)p);
 }

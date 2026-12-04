@@ -60,5 +60,5 @@ void func_8005B130(DR_ENV* dr_env, DRAWENV* env) {
             ((u32*)dr)[len++] = *(u32*)&rect.w;
         }
     }
-    ((P_TAG*)dr)->len = (u8)(len - 1);
+    setlen(dr, len - 1);
 }

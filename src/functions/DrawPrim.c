@@ -7,7 +7,7 @@
 #include "functions.h"
 #include "globals.h"
 void DrawPrim(void* p) {
-    s32 len = ((P_TAG*)p)->len;
+    s32 len = getlen(p);
 
     D_80075470->sync(0);
     D_80075470->cwb((u32*)&((P_TAG*)p)->r0, len);

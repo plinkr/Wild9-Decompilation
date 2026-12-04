@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Sort and deduplicate function and D_XXXXXXXX declarations by address."""
 
+import itertools
 import re
 import sys
 from pathlib import Path
@@ -80,7 +81,7 @@ def sort_declarations(path: Path) -> None:
     start = matches[0].start()
     end = matches[-1].end()
 
-    for previous, current in zip(matches, matches[1:]):
+    for previous, current in itertools.pairwise(matches):
         gap = text[previous.end() : current.start()]
         if gap.strip():
             line = text.count("\n", 0, previous.end()) + 1

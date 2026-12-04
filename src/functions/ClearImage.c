@@ -8,6 +8,6 @@
 #include "globals.h"
 s32 ClearImage(RECT* rect, u8 r, u8 g, u8 b) {
     func_8005A078(D_80069618, rect);
-    return D_80075470->addque2((s32 (*)(u32, u32))D_80075470->clr, (u32)rect,
-                               sizeof(RECT), (b << 16) | (g << 8) | r);
+    return D_80075470->addque2(
+        (GpuExec)D_80075470->clr, rect, sizeof(RECT), (b << 16) | (g << 8) | r);
 }

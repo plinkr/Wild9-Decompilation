@@ -22,8 +22,9 @@ void func_80050B18(s32* pos, s32* to, func_80050B18_Arg* arg) {
     u32* ot;
     SVECTOR* p;
     SVECTOR* q;
-    // !FAKE: one local each for the last point and, in the loop, the next
-    // point (the ROM keeps both in one register: two values merged).
+    // Each holds the last point, then the next one in the loop: as global
+    // pseudos they get the ROM's $a1/$a3 (func_80051194's separate pointers
+    // get $v0/$v1).
     SVECTOR* p1;
     SVECTOR* q1;
 

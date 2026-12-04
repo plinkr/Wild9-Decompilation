@@ -13,27 +13,33 @@
 #define GTE_MOVE_T6(r0) __asm__ volatile("move $14,%0" : : "r"(r0) : "$14")
 #define GTE_MOVE_T7(r0) __asm__ volatile("move $15,%0" : : "r"(r0) : "$15")
 
-#define GTE_CMD(word) __asm__ volatile("nop\n\tnop\n\t.word " #word)
+// The $12-$15 ($t4-$t7) clobbers keep values that live across a command out
+// of those registers, as func_8003EBBC and func_8004C8F0 need.
+#define GTE_CMD(word)                                                          \
+    __asm__ volatile("nop\n\tnop\n\t.word " #word                              \
+                     :                                                         \
+                     :                                                         \
+                     : "$12", "$13", "$14", "$15")
 
 // Control registers: rotation $0-$4, translation $5-$7, light $8-$12,
 // color $16-$20. Matrices use the MATRIX layout (3x3 s16, then 3 s32).
 
+// One statement per instruction: the extra insns lengthen the lives that
+// cross it, which global-alloc's order needs (func_8003B2D0, func_8002EF38).
 #define gte_SetRotMatrix(r0)                                                   \
-    __asm__ volatile(                                                          \
-        "move $12,%0\n\t"                                                      \
-        "lw $13,0($12)\n\t"                                                    \
-        "lw $14,4($12)\n\t"                                                    \
-        "ctc2 $13,$0\n\t"                                                      \
-        "ctc2 $14,$1\n\t"                                                      \
-        "lw $13,8($12)\n\t"                                                    \
-        "lw $14,12($12)\n\t"                                                   \
-        "lw $15,16($12)\n\t"                                                   \
-        "ctc2 $13,$2\n\t"                                                      \
-        "ctc2 $14,$3\n\t"                                                      \
-        "ctc2 $15,$4"                                                          \
-        :                                                                      \
-        : "r"(r0)                                                              \
-        : "$12", "$13", "$14", "$15")
+    {                                                                          \
+        GTE_MOVE_T4(r0);                                                       \
+        __asm__ volatile("lw $13,0($12)" : : : "$13");                         \
+        __asm__ volatile("lw $14,4($12)" : : : "$14");                         \
+        __asm__ volatile("ctc2 $13,$0");                                       \
+        __asm__ volatile("ctc2 $14,$1");                                       \
+        __asm__ volatile("lw $13,8($12)" : : : "$13");                         \
+        __asm__ volatile("lw $14,12($12)" : : : "$14");                        \
+        __asm__ volatile("lw $15,16($12)" : : : "$15");                        \
+        __asm__ volatile("ctc2 $13,$2");                                       \
+        __asm__ volatile("ctc2 $14,$3");                                       \
+        __asm__ volatile("ctc2 $15,$4");                                       \
+    }
 
 #define gte_SetLightMatrix(r0)                                                 \
     __asm__ volatile(                                                          \
@@ -83,19 +89,18 @@
         : "r"(r0)                                                              \
         : "$12", "$13", "$14", "$15")
 
-// Translation from a VECTOR (offset 0).
+// Translation from a VECTOR (offset 0), one statement per instruction as
+// gte_SetRotMatrix (func_8002EF38 needs both).
 #define gte_SetTransVector(r0)                                                 \
-    __asm__ volatile(                                                          \
-        "move $12,%0\n\t"                                                      \
-        "lw $13,0($12)\n\t"                                                    \
-        "lw $14,4($12)\n\t"                                                    \
-        "lw $15,8($12)\n\t"                                                    \
-        "ctc2 $13,$5\n\t"                                                      \
-        "ctc2 $14,$6\n\t"                                                      \
-        "ctc2 $15,$7"                                                          \
-        :                                                                      \
-        : "r"(r0)                                                              \
-        : "$12", "$13", "$14", "$15")
+    {                                                                          \
+        GTE_MOVE_T4(r0);                                                       \
+        __asm__ volatile("lw $13,0($12)" : : : "$13");                         \
+        __asm__ volatile("lw $14,4($12)" : : : "$14");                         \
+        __asm__ volatile("lw $15,8($12)" : : : "$15");                         \
+        __asm__ volatile("ctc2 $13,$5");                                       \
+        __asm__ volatile("ctc2 $14,$6");                                       \
+        __asm__ volatile("ctc2 $15,$7");                                       \
+    }
 
 // Geometry offset ($24, $25, 16.16) and projection distance ($26); each value
 // goes through $t4/$t5 first (func_8001ED9C).
@@ -131,9 +136,11 @@
         : "$12", "memory")
 
 // The three moves are separate statements: the compiler schedules the
-// address computations between them.
+// address computations between them. A brace block, not a do-while: the
+// phony loop makes CSE forget the addresses before the next store macro
+// (func_8002F384 reuses them for gte_stsxy3).
 #define gte_ldv3(r0, r1, r2)                                                   \
-    do {                                                                       \
+    {                                                                          \
         GTE_MOVE_T4(r0);                                                       \
         GTE_MOVE_T5(r1);                                                       \
         GTE_MOVE_T6(r2);                                                       \
@@ -144,7 +151,7 @@
             "lwc2 $3,4($13)\n\t"                                               \
             "lwc2 $4,0($14)\n\t"                                               \
             "lwc2 $5,4($14)");                                                 \
-    } while (0)
+    }
 
 // SXY0-SXY2 and SZ0-SZ3 from values (screen positions and depths already
 // projected), in PsyQ's register order.
@@ -227,16 +234,15 @@
 #define gte_stlvnl2(r0)                                                        \
     __asm__ volatile("swc2 $27,0(%0)" : : "r"(r0) : "memory")
 
-// IR1-IR3 to a VECTOR.
+// IR1-IR3 to a VECTOR. One statement per instruction: the extra insns make
+// func_800451E8's last loop too long for GCC to hoist &out out of it.
 #define gte_stlvl(r0)                                                          \
-    __asm__ volatile(                                                          \
-        "move $12,%0\n\t"                                                      \
-        "swc2 $9,0($12)\n\t"                                                   \
-        "swc2 $10,4($12)\n\t"                                                  \
-        "swc2 $11,8($12)"                                                      \
-        :                                                                      \
-        : "r"(r0)                                                              \
-        : "$12", "memory")
+    {                                                                          \
+        GTE_MOVE_T4(r0);                                                       \
+        __asm__ volatile("swc2 $9,0($12)" : : : "memory");                     \
+        __asm__ volatile("swc2 $10,4($12)" : : : "memory");                    \
+        __asm__ volatile("swc2 $11,8($12)" : : : "memory");                    \
+    }
 
 // IR1-IR3 to a matrix column (s16 at 0, 6, 12).
 #define gte_stclmv(r0)                                                         \

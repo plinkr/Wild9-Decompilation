@@ -2,13 +2,12 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "movie.h"
 
 // DecDCTout callback: sends the decoded slice to VRAM and starts the next
 // one, as Sony's strCallback does.
 void func_80056740(void) {
     RECT rect;
-    // !FAKE: never used; the ROM frame has 8 more bytes than `rect` needs.
-    RECT unused;
     s32 id;
     s32 rest;
 
@@ -29,9 +28,7 @@ void func_80056740(void) {
     }
     if (D_80077AA0->slice.x < D_80077AA0->rect[D_80077AA0->rectid].x +
                                   D_80077AA0->rect[D_80077AA0->rectid].w) {
-        DecDCTout(
-            D_80077AA0->imgbuf[D_80077AA0->imgid],
-            (D_80077AA0->slice.w * ((D_80077AA0->slice.h + 15) & ~15)) >> 1);
+        func_80056740_SliceOut();
     } else {
         D_80077AA0->isdone = 1;
         D_80077AA0->unk44 = 1;

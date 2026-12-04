@@ -50,25 +50,43 @@ def main() -> int:
         )
 
     load_address = psx_load_address(original_exe)
-    file_offset = 0x800 + (address - load_address)
 
-    with original_exe.open("rb") as f:
-        f.seek(file_offset)
-        expected = f.read(len(actual))
+    def rom_bytes(start: int, size: int) -> bytes:
+        with original_exe.open("rb") as f:
+            f.seek(0x800 + (start - load_address))
+            return f.read(size)
 
-    if expected == actual:
+    parts = [("", rom_bytes(address, len(actual)), actual)]
+    # The jump tables scripts/link_function.py linked next to the function.
+    rodata_bin = function_bin.with_name(function_bin.stem + ".rodata.bin")
+    rodata_txt = function_bin.with_name(function_bin.stem + ".rodata.txt")
+    if rodata_bin.is_file() and rodata_txt.is_file():
+        rodata = rodata_bin.read_bytes()
+        fields = rodata_txt.read_text().split()
+        rodata_address = int(fields[0], 16)
+        span = int(fields[1], 16) if len(fields) > 1 else len(rodata)
+        # The ROM label may span padding after the table; it must be zero.
+        rodata += bytes(max(span - len(rodata), 0))
+        parts.append((" (.rodata)", rom_bytes(rodata_address, len(rodata)), rodata))
+
+    if all(expected == got for _, expected, got in parts):
         print(f"{function}: MATCH")
         return 0
 
     print(f"{function}: MISMATCH")
-    print("First differences:")
-    count = 0
-    for i, (a, b) in enumerate(zip(expected, actual), start=1):
-        if a != b:
-            print(f"{i:6d} {a:3d} {b:3d}")
-            count += 1
-            if count >= 40:
-                break
+    for label, expected, got in parts:
+        if expected == got:
+            continue
+        print(f"First differences{label}:")
+        if len(expected) != len(got):
+            print(f"  size 0x{len(got):X} != original 0x{len(expected):X}")
+        count = 0
+        for i, (a, b) in enumerate(zip(expected, got), start=1):
+            if a != b:
+                print(f"{i:6d} {a:3d} {b:3d}")
+                count += 1
+                if count >= 40:
+                    break
     return 1
 
 

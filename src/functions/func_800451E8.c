@@ -4,17 +4,6 @@
 #include "globals.h"
 #include "gte.h"
 
-// !FAKE: gte_stlvl as four asm statements (as the DMPSX-era macros emitted
-// it) makes the final loop big enough that GCC keeps the &out computation
-// inside it instead of hoisting it into $t2.
-#define FUNC_800451E8_stlvl(r0)                                                \
-    {                                                                          \
-        __asm__ volatile("move $12,%0" : : "r"(r0) : "$12");                   \
-        __asm__ volatile("swc2 $9,0($12)" : : : "memory");                     \
-        __asm__ volatile("swc2 $10,4($12)" : : : "memory");                    \
-        __asm__ volatile("swc2 $11,8($12)" : : : "memory");                    \
-    }
-
 void func_800451E8(ScriptCtx* ctx) {
     s16 sv[4];
     s32 out[4];
@@ -143,7 +132,7 @@ void func_800451E8(ScriptCtx* ctx) {
         sv[2] = slot->unk8 - D_8007BF40[2];
         gte_ldv0(sv);
         gte_rtv0tr();
-        FUNC_800451E8_stlvl(out);
+        gte_stlvl(out);
         data->unk2CC.unk20 = out[0] << 12;
         data->unk2CC.unk24 = out[1] << 12;
         data->unk2CC.unk28 = out[2] << 12;
@@ -164,12 +153,10 @@ void func_800451E8(ScriptCtx* ctx) {
                 14;
             gte_ldv0(slot->unk24[i]);
             gte_rtv0tr();
-            FUNC_800451E8_stlvl(out);
+            gte_stlvl(out);
             part->unk14 = (out[0] - 10) << 12;
             part->unk18 = out[1] << 12;
             part->unk1C = out[2] << 12;
         }
     }
 }
-
-#undef FUNC_800451E8_stlvl

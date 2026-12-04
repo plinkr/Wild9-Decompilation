@@ -197,6 +197,7 @@ ORIGINAL_LDFLAGS := \
 	link \
 	build \
 	verify \
+	relink \
 	clean \
 	distclean \
 	sort-declarations \
@@ -249,6 +250,7 @@ help:
 		'make link              Link the canonical all-assembly ELF' \
 		'make build             Build final SLUS_004.25 binary' \
 		'make verify            Compare build/SLUS_004.25 with the original' \
+		'make relink            Link one object per function and compare the image' \
 		'make sort-declarations Sort declarations in functions.h and globals.h' \
 		'make objdiff-report    Write .decomp/report.json (needs objdiff-cli)' \
 		'make clean             Remove generated build files' \
@@ -807,3 +809,86 @@ objdiff-report: objdiff-config
 	@mkdir -p "$(dir $(OBJDIFF_REPORT))"
 	objdiff-cli report generate -p . -o "$(OBJDIFF_REPORT)" -f json
 	@$(PY) -c 'import json; p="$(OBJDIFF_REPORT)"; d=json.load(open(p, encoding="utf-8")); fmt=lambda m: "%.2f%% code, %d/%d functions" % (m.get("matched_code_percent", 0.0), m.get("matched_functions", 0), m.get("total_functions", 0)); print("Objdiff: " + fmt(d["measures"])); [print("  %-12s %s" % (c["id"] + ":", fmt(c["measures"]))) for c in d.get("categories", []) if c["id"] != "main"]'
+
+# Real link: one object per function in ROM order, the C object of each
+# promoted function and the assembly object (the objdiff target) of each
+# INCLUDE_ASM entry, plus the header and data objects, linked by a generated
+# script. The image must equal the original; `make build` still patches the
+# original image and stays the gate until this replaces it.
+RELINK_BUILD := $(BUILD)/relink
+RELINK_LD_SCRIPT := $(RELINK_BUILD)/slus_004.25.ld
+RELINK_ELF := $(RELINK_BUILD)/slus_004.25.elf
+RELINK_BIN := $(RELINK_BUILD)/SLUS_004.25
+RELINK_DATA_SRC := $(RELINK_BUILD)/data/58B78.sections.s
+RELINK_DATA_OBJ := $(RELINK_BUILD)/data/58B78.sections.o
+DATA_ALIASES := config/data_aliases.txt
+
+RELINK_C_FUNCS := $(shell sed -n 's|^\#include "functions/\([A-Za-z0-9_]*\)\.c"$$|\1|p' $(MAIN_C))
+RELINK_ASM_FUNCS := $(shell sed -n 's|^INCLUDE_ASM("asm/nonmatchings/main", \([A-Za-z0-9_]*\));$$|\1|p' $(MAIN_C))
+RELINK_OBJS := \
+	$(patsubst %,$(FUNCTION_BUILD)/%.o,$(RELINK_C_FUNCS)) \
+	$(patsubst %,$(OBJDIFF_TARGET_BUILD)/%.o,$(RELINK_ASM_FUNCS))
+
+# The data segment, one section per data object.
+$(RELINK_DATA_SRC): \
+	$(DATA_SRCS) \
+	$(MAIN_ASM_SRC) \
+	$(ORIGINAL_LD_SCRIPT) \
+	$(DATA_ALIASES) \
+	scripts/split_data.py
+	@mkdir -p "$(dir $@)"
+	$(PY) scripts/split_data.py $(DATA_SRCS) \
+		--asm "$(MAIN_ASM_SRC)" \
+		--splat-ld "$(ORIGINAL_LD_SCRIPT)" \
+		--aliases "$(DATA_ALIASES)" \
+		-o "$@"
+
+$(RELINK_DATA_OBJ): $(RELINK_DATA_SRC) | $(TOOLCHAIN_STAMPS)
+	$(AS) $(ASFLAGS) "$<" -o "$@"
+
+$(RELINK_LD_SCRIPT): \
+	$(RELINK_OBJS) \
+	$(HEADER_OBJ) \
+	$(RELINK_DATA_OBJ) \
+	$(MAIN_C) \
+	$(MAIN_ASM_SRC) \
+	$(UNDEF_SYMS) \
+	$(UNDEF_FUNCS) \
+	scripts/gen_link_script.py \
+	scripts/jump_tables.py \
+	| $(TOOLCHAIN_STAMPS)
+	$(PY) scripts/gen_link_script.py \
+		--main-c "$(MAIN_C)" \
+		--asm "$(MAIN_ASM_SRC)" \
+		--c-dir "$(FUNCTION_BUILD)" \
+		--asm-dir "$(OBJDIFF_TARGET_BUILD)" \
+		--header "$(HEADER_OBJ)" \
+		--data "$(RELINK_DATA_OBJ)" \
+		--symbols "$(UNDEF_SYMS)" "$(UNDEF_FUNCS)" \
+		$(RELINK_SCRIPT_FLAGS) \
+		-o "$@"
+
+$(RELINK_ELF): $(RELINK_LD_SCRIPT) | $(TOOLCHAIN_STAMPS)
+	$(LD) -EL -nostdlib --no-check-sections --emit-relocs \
+		-T "$(RELINK_LD_SCRIPT)" \
+		-Map "$(RELINK_BUILD)/slus_004.25.map" \
+		-o "$@"
+
+# The PS-X EXE image is padded to a 2048 byte boundary; the padding is the
+# start of .sbss.
+$(RELINK_BIN): $(RELINK_ELF) | $(TOOLCHAIN_STAMPS)
+	$(OBJCOPY) -O binary "$<" "$@"
+	truncate -s %2048 "$@"
+
+relink: verify-input $(RELINK_BIN)
+	@echo "== Relinked image =="
+	@stat -c '%n %s bytes' "$(TARGET)" "$(RELINK_BIN)"
+	@sha1sum "$(TARGET)" "$(RELINK_BIN)"
+	@if cmp -s "$(TARGET)" "$(RELINK_BIN)"; then \
+		echo "MATCH"; \
+	else \
+		echo "MISMATCH"; \
+		echo "First differences:"; \
+		cmp -l "$(TARGET)" "$(RELINK_BIN)" | head -40 || true; \
+		exit 1; \
+	fi

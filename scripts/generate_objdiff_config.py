@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import TypedDict
+from typing import NotRequired, TypedDict
 
 from layout import function_address, is_sdk_function
 
@@ -31,10 +31,10 @@ class Metadata(TypedDict, total=False):
     source_path: str
 
 
-class Unit(TypedDict, total=False):
+class Unit(TypedDict):
     name: str
     target_path: str
-    base_path: str
+    base_path: NotRequired[str]
     metadata: Metadata
 
 

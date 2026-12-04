@@ -3,10 +3,9 @@
 // decomp/SLUS_006.28/src/libgpu_sys_1.c (MIT, (c) 2026 Bash Alarmist),
 // derived from Sony's PsyQ libraries.
 
-#include "types.h"
 #include "functions.h"
 #include "globals.h"
 DISPENV* GetDispEnv(DISPENV* env) {
-    memcpy((u8*)env, (u8*)&D_80075478.disp, sizeof(DISPENV));
+    memcpy(env, &D_80075478.disp, sizeof(DISPENV));
     return env;
 }

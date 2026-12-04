@@ -6,20 +6,20 @@
 #include "types.h"
 #include "functions.h"
 #include "globals.h"
+#include "psyq/libc2_stdarg.h"
 
 s32 _spu_t(s32 mode, ...) {
     u32 chcr;
     u32 i;
-    void* args;
+    char* args;
     u32 arg;
     u16 want;
     u16 cnt;
 
-    args = (char*)&mode + sizeof(s32); /* va_start(args, mode) */
+    va_start(args, mode);
     switch (mode) {
     case 2:
-        args = (char*)args + sizeof(u32); /* arg = va_arg(args, u32) */
-        arg = *(u32*)((char*)args - sizeof(u32));
+        arg = va_arg(args, u32);
         D_80075E80 = arg >> D_80075E90;
         D_80075E68->rxx.trans_addr = D_80075E80;
         break;
@@ -66,11 +66,9 @@ s32 _spu_t(s32 mode, ...) {
         } else {
             func_8005DEBC();
         }
-        args = (char*)args + sizeof(u32); /* arg = va_arg(args, u32) */
-        arg = *(u32*)((char*)args - sizeof(u32));
+        arg = va_arg(args, u32);
         D_80075EBC = arg;
-        args = (char*)args + sizeof(u32); /* arg = va_arg(args, u32) */
-        arg = *(u32*)((char*)args - sizeof(u32));
+        arg = va_arg(args, u32);
         D_80075EC0 = arg / 0x40;
         D_80075EC0 += (arg % 0x40) ? 1 : 0;
         *D_80075E6C = D_80075EBC;

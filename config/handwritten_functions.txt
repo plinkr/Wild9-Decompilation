@@ -118,5 +118,6 @@ _SN_read             # break (SNREAD.OBJ)
 _SN_write            # break (SNWRITE.OBJ)
 setjmp               # stores $ra, $gp, $sp, $fp, $s0-$s7 (SETJMP.OBJ)
 longjmp              # reloads them (SETJMP.OBJ)
+entrypoint           # trapping addi, sets $gp and $sp (SNMAIN.OBJ __SN_ENTRY_POINT)
 __main               # $t0 scratch, no frame pointer (SNMAIN.OBJ)
 __do_global_dtors    # SNMAIN.OBJ

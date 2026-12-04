@@ -4,3 +4,4 @@
 -DPERMUTER
 -fno-builtin
 -Wno-unknown-pragmas
+-Wno-pointer-sign

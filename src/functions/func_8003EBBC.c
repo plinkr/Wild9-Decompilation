@@ -4,14 +4,6 @@
 #include "globals.h"
 #include "gte.h"
 
-// !FAKE: gte_rtv0tr that also clobbers $12-$15 (t4-t7): the allocation of the
-// values live across the GTE sequence only matches with these clobbers.
-#define func_8003EBBC_gte_rtv0tr()                                             \
-    __asm__ volatile("nop\n\tnop\n\t.word 0x4A480012"                          \
-                     :                                                         \
-                     :                                                         \
-                     : "$12", "$13", "$14", "$15")
-
 void func_8003EBBC(void) {
     SVECTOR sv;
     VECTOR rel;
@@ -54,13 +46,12 @@ void func_8003EBBC(void) {
             sv.vy = D_80077AFC[i].vy - D_8007BF40[1];
             sv.vz = D_80077AFC[i].vz - D_8007BF40[2];
             gte_ldv0(&sv);
-            func_8003EBBC_gte_rtv0tr();
+            gte_rtv0tr();
             gte_stlvl(&out);
             D_8007792C[i].vx = out.vx;
             D_8007792C[i].vy = out.vy;
             D_8007792C[i].vz = out.vz;
-            // !FAKE: z in its own statement; folded into the subtraction,
-            // D_80077A44 is loaded after the D_8007792C stores.
+            // Two statements: in one expression fold reassociates the - 900.
             z = D_80077A44->unk1C - 900;
             out.vz -= D_80077C08[2] + z;
             if (out.vz > 0) {
@@ -161,7 +152,7 @@ void func_8003EBBC(void) {
         sv.vy = D_80077AFC[i].vy - D_8007BF40[1];
         sv.vz = D_80077AFC[i].vz - D_8007BF40[2];
         gte_ldv0(&sv);
-        func_8003EBBC_gte_rtv0tr();
+        gte_rtv0tr();
         gte_stlvl(&out);
         D_8007792C[i].vx = out.vx;
         D_8007792C[i].vy = out.vy;

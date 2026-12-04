@@ -90,6 +90,5 @@ void func_8001BFEC(s32* min, s32* max, u32 color, s32 value) {
     gte_stsxy(&sxy[0]);
     sprintf(D_8007C7A8, D_80077520, value);
     x = sxy[0].v.x;
-    func_80025F44(
-        D_8007C7A8, x - strlen((char*)D_8007C7A8) * 4, sxy[0].v.y, color);
+    func_80025F44(D_8007C7A8, x - strlen(D_8007C7A8) * 4, sxy[0].v.y, color);
 }

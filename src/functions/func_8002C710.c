@@ -4,6 +4,14 @@
 #include "functions.h"
 #include "globals.h"
 
+// !FAKE: a do-while (0) statement macro in the original? Its loop notes give
+// `hit` the weight that ranks it first in global-alloc (hit $a0, other $a1,
+// dist $a2).
+#define SET_TRUE(x)                                                            \
+    do {                                                                       \
+        (x) = 1;                                                               \
+    } while (0)
+
 static inline s32 func_8002C710_hit(
     EntityData* other, s32 pos, s32 limit, s32 bottom) {
     s32 hit = 0;
@@ -13,16 +21,12 @@ static inline s32 func_8002C710_hit(
     }
     if ((pos >= limit && other->unk2CC.unk24 >= pos && pos >= bottom) ||
         (other->unk190.unk4 & 0x80000)) {
-        hit = 1;
+        SET_TRUE(hit);
     }
-    // !FAKE: a do-while(0) macro in the original: its loop notes double the
-    // weight of `hit` in global-alloc (hit $a0, other $a1, dist $a2).
-    do {
-        if (other->unk2CC.unk24 - other->unk190.unk4C[1].unk14 < pos &&
-            other->unk2CC.unk24 >= pos) {
-            hit = 1;
-        }
-    } while (0);
+    if (other->unk2CC.unk24 - other->unk190.unk4C[1].unk14 < pos &&
+        other->unk2CC.unk24 >= pos) {
+        SET_TRUE(hit);
+    }
     return hit;
 }
 

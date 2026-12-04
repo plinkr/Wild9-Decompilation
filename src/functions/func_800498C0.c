@@ -9,7 +9,7 @@ void func_800498C0(ScriptCtx* ctx) {
     s32 dir;
     s32 moved;
     s32 sound;
-    // !FAKE: one scratch for three unrelated values keeps them in $a0.
+    // One local for three values: dying in 4 places, it gets the ROM's $a0.
     s32 value;
     s32 x;
     s32 y;

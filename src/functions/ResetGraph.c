@@ -12,15 +12,15 @@ s32 ResetGraph(s32 mode) {
     case 3:
         printf(D_8006953C, &D_80075430, &D_80075478);
     case 5:
-        func_8005CC78((u8*)&D_80075478, 0, sizeof(GpuEnv));
+        func_8005CC78(&D_80075478, 0, sizeof(GpuEnv));
         ResetCallback();
         GPU_cw((u32)D_80075470 & 0xFFFFFF);
         D_80075478.type = func_8005C394(mode);
         D_80075478.queue = 1;
         D_80075478.w = D_800754F8[D_80075478.type];
         D_80075478.h = D_80075504[D_80075478.type];
-        func_8005CC78((u8*)&D_80075478.draw, -1, sizeof(DRAWENV));
-        func_8005CC78((u8*)&D_80075478.disp, -1, sizeof(DISPENV));
+        func_8005CC78(&D_80075478.draw, -1, sizeof(DRAWENV));
+        func_8005CC78(&D_80075478.disp, -1, sizeof(DISPENV));
         return D_80075478.type;
     }
     if (D_80075478.level >= 2) {

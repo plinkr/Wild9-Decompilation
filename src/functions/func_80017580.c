@@ -17,13 +17,6 @@ void func_80017580(EntityData* obj) {
     s32 x;
     s32 y;
     s32 z;
-    s32 target;
-    s32 limit;
-    s32 next;
-    s32 clamped;
-    // !FAKE: separate temporaries for the y axis, for register allocation.
-    s32 yTarget;
-    s32 yClamped;
     s32 bob;
 
     if (!(obj->unk190.unk0 & 0x80000)) {
@@ -104,59 +97,19 @@ void func_80017580(EntityData* obj) {
         if (speed == 0) {
             step = step2;
         }
-        target = obj->unk190.unk4C[0].unk4;
-        next = x;
-        if (x < target) {
-            next = x + step;
-            if (next > target) {
-                next = target;
-            }
-        } else if (x > target) {
-            next = x - step;
-            if (next < target) {
-                next = target;
-            }
-        }
-        x = next;
+        x = approach(x, obj->unk190.unk4C[0].unk4, step);
     }
-    limit = obj->unk190.unk4C[0].unk8;
-    clamped = x;
-    if (x > limit) {
-        clamped = limit;
-    } else if (x < -limit) {
-        clamped = -limit;
-    }
-    x = clamped;
+    x = clampAbs(x, obj->unk190.unk4C[0].unk8);
     if (obj->unk190.unk0 & 0x800) {
         x -= func_80024300(x, grip, 0x10);
     }
 
     z = obj->unk190.unk4C[2].unk0;
     if (obj->unk190.unk0 & 0x20000000) {
-        target = obj->unk190.unk4C[2].unk4;
         obj->unk190.unk0 &= ~0x20000000;
-        next = z;
-        if (z < target) {
-            next = z + step;
-            if (next > target) {
-                next = target;
-            }
-        } else if (z > target) {
-            next = z - step;
-            if (next < target) {
-                next = target;
-            }
-        }
-        z = next;
+        z = approach(z, obj->unk190.unk4C[2].unk4, step);
     }
-    limit = obj->unk190.unk4C[2].unk8;
-    clamped = z;
-    if (z > limit) {
-        clamped = limit;
-    } else if (z < -limit) {
-        clamped = -limit;
-    }
-    z = clamped;
+    z = clampAbs(z, obj->unk190.unk4C[2].unk8);
     if (obj->unk190.unk0 & 0x800) {
         z -= func_80024300(z, grip, 0x10);
     }
@@ -168,29 +121,9 @@ void func_80017580(EntityData* obj) {
         } else {
             step = obj->unk190.unk18;
         }
-        yTarget = obj->unk190.unk4C[1].unk4;
-        next = y;
-        if (y < yTarget) {
-            next = y + step;
-            if (next > yTarget) {
-                next = yTarget;
-            }
-        } else if (y > yTarget) {
-            next = y - step;
-            if (next < yTarget) {
-                next = yTarget;
-            }
-        }
-        y = next;
+        y = approach(y, obj->unk190.unk4C[1].unk4, step);
     }
-    limit = obj->unk190.unk4C[1].unk8;
-    yClamped = y;
-    if (y > limit) {
-        yClamped = limit;
-    } else if (y < -limit) {
-        yClamped = -limit;
-    }
-    y = yClamped;
+    y = clampAbs(y, obj->unk190.unk4C[1].unk8);
     bob = (obj->unk190.unk2E * D_8007751C) >> 8;
     if ((obj->unk2CC.unk18 - obj->unk2CC.unk24 > 0 || obj->unk2CC.unk39 == 9) &&
         !(obj->unk190.unk0 & 0x80000)) {

@@ -13,8 +13,7 @@ void func_80053440(
     MATRIX* saved;
     u8* node;
     u8* p;
-    // !FAKE: one local for the needle angle and the blink level (the ROM
-    // keeps both in $a2; two locals move them to $v1).
+    // Needle angle and blink level: dying in 3 places, t gets the ROM's $a2.
     s32 t;
     s32 size = 0x640;
 

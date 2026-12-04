@@ -5,7 +5,7 @@
 
 // Loads a file: from the CD when its name ends in ";1", otherwise from the
 // host (prefixed with the directory D_80077524 when set). Returns the buffer.
-u8* func_8001CEE4(u8* name, u8* buf, s32 size) {
+void* func_8001CEE4(u8* name, u8* buf, s32 size) {
     u8 path[0x80];
     s32 i;
 

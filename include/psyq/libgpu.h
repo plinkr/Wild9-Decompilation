@@ -188,11 +188,14 @@ typedef struct {
     DISPENV disp;            /* 0x6C */
 } GpuEnv;
 
+// A queued GPU command: called with the queued parameter block and word.
+typedef s32 (*GpuExec)(void* param, u32 arg);
+
 // The low-level GPU entry points SYS.OBJ calls through.
 typedef struct {
     char* ver;
-    s32 (*addque)(s32 (*exec)(u32 p1, u32 p2), u32 p1, u32 p2);
-    s32 (*addque2)(s32 (*exec)(u32 p1, u32 p2), u32 p1, s32 len, u32 p2);
+    s32 (*addque)(GpuExec exec, void* param, u32 arg);
+    s32 (*addque2)(GpuExec exec, void* param, s32 len, u32 arg);
     s32 (*clr)(RECT* rect, u32 color);
     s32 (*ctl)(u32 word);
     s32 (*cwb)(u32* data, s32 n);
@@ -210,13 +213,14 @@ typedef struct {
 
 // One entry of the command queue.
 typedef struct {
-    s32 (*func)(u32 p1, u32 p2);
-    u32 p1;
+    GpuExec func;
+    void* p1;
     u32 p2;
     u32 buf[21];
 } GpuQue;
 
-// PsyQ's primitive length setter (libgpu.h): the length byte of the tag.
+// PsyQ's primitive length accessors (libgpu.h): the length byte of the tag.
+#define getlen(p) (((P_TAG*)(p))->len)
 #define setlen(p, _len) (((P_TAG*)(p))->len = (u8)(_len))
 
 // PsyQ's primitive member setters (libgpu.h).

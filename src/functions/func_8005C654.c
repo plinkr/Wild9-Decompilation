@@ -17,7 +17,7 @@ static inline s32 gpu_reset(s32 mode) {
         *D_8007559C |= 0x800;
         *D_80075580 = 0;
         func_8005CC78(D_80078548, 0, 0x100);
-        func_8005CC78((u8*)D_8007F700, 0, 0x1800);
+        func_8005CC78((void*)D_8007F700, 0, 0x1800);
         break;
     case 1:
     case 3:

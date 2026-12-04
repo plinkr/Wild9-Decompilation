@@ -14,7 +14,7 @@ s32 CD_cw(u8 com, u8* param, u8* result, s32 arg3) {
     if (D_80075FF8 > 1) {
         printf(D_80069A40, D_80076014[com]);
     }
-    if (D_80076234[com] != 0 && param == 0) {
+    if (D_800760B4[3][com] != 0 && param == 0) {
         if (D_80075FF8 > 0) {
             printf(D_80069A48, D_80076014[com]);
         }
@@ -30,11 +30,11 @@ s32 CD_cw(u8 com, u8* param, u8* result, s32 arg3) {
         D_8007600C = *param;
     }
     D_800762CC[0] = 0;
-    if (D_80076134[com]) {
+    if (D_800760B4[1][com]) {
         D_800762CC[1] = 0;
     }
     *D_800762B4 = 0;
-    for (i = 0; i < D_80076134[com + 0x40]; i++) {
+    for (i = 0; i < D_800760B4[3][com]; i++) {
         *D_800762BC = param[i];
     }
     D_8007600D = com;

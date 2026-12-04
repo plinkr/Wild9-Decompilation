@@ -8,7 +8,7 @@
 #include "globals.h"
 char* CdIntstr(u8 intr) {
     if (intr > 6) {
-        return (char*)D_80069858;
+        return D_80069858;
     }
     return D_80076094[intr];
 }

@@ -6,7 +6,7 @@
 #include "types.h"
 #include "functions.h"
 #include "globals.h"
-void func_8005D6B4(u8* addr, u32 size) {
+void func_8005D6B4(void* addr, u32 size) {
     u16 spustat;
     s32 num_to_trans;
     u16* cur_pos;
@@ -14,7 +14,7 @@ void func_8005D6B4(u8* addr, u32 size) {
     u32 n;
     u16 cnt;
 
-    cur_pos = (u16*)addr;
+    cur_pos = addr;
     spustat = D_80075E68->rxx.spustat & 0x7FF;
     D_80075E68->rxx.trans_addr = D_80075E80;
     _spu_Fw1ts();

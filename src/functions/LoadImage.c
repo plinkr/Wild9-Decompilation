@@ -9,5 +9,5 @@
 s32 LoadImage(RECT* rect, u32* p) {
     func_8005A078(D_80069630, rect);
     return D_80075470->addque2(
-        (s32 (*)(u32, u32))D_80075470->dws, (u32)rect, sizeof(RECT), (u32)p);
+        (GpuExec)D_80075470->dws, rect, sizeof(RECT), (u32)p);
 }

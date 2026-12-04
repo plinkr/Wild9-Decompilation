@@ -6,7 +6,7 @@
 #include "types.h"
 #include "functions.h"
 #include "globals.h"
-s32 CD_getsector(u8* a0, s32 a1) {
+s32 CD_getsector(void* a0, s32 a1) {
     *D_800762B4 = 0;
     *D_800762C0 = 0x80;
     *D_800762E8 = 0x20943;

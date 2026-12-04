@@ -7,8 +7,7 @@ s32 func_80033AEC(ScriptCtx* ctx) {
     EntityData* data = ctx->unk44->data;
     s32 value;
 
-    // !FAKE: the operand and the result share `value`; separate locals put
-    // the result in $v0 and the return value after the store.
+    // Operand and result share value: dying twice, it gets the ROM's $v1.
     value = ctx->unk8[func_8003BE8C_inline()];
     value = data->unk190.unk8 * value >> 8;
     data->unk190.unk0 |= 0x20000000;

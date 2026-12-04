@@ -17,7 +17,7 @@ s32 func_800628E0(void) {
         }
         return 0;
     }
-    if (strncmp((char*)&D_8007A2E0[1], D_80069B70, 5) != 0) {
+    if (strncmp(&D_8007A2E0[1], D_80069B70, 5) != 0) {
         if (D_80075FF8 > 0) {
             printf(D_80069B78);
         }
@@ -44,7 +44,7 @@ s32 func_800628E0(void) {
         ((CdlLBA*)&D_80078CE0[i].lba)->i = ((CdlLBA*)&p[2])->i;
         D_80078CE0[i].parent = p[6];
         D_80078CE0[i].number = i + 1;
-        memcpy((u8*)D_80078CE0[i].name, &p[8], p[0]);
+        memcpy(D_80078CE0[i].name, &p[8], p[0]);
         D_80078CE0[i].name[p[0]] = '\0';
         p += 8 + p[0] + p[0] % 2;
         if (D_80075FF8 > 1) {

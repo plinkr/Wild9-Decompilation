@@ -12,7 +12,7 @@ void SetDrawMove(DR_MOVE* p, RECT* rect, s32 x, s32 y) {
     if (!rect->w || !rect->h) {
         len = 0;
     }
-    ((P_TAG*)p)->len = len;
+    setlen(p, len);
     p->code[0] = 0x01000000;
     p->code[1] = 0x80000000;
     p->code[2] = *(u32*)&rect->x;

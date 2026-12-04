@@ -7,7 +7,7 @@
 // Sets up the screen: the parameters of D_80081258, the GTE geometry, the two
 // frame buffers of D_8007D2C0 (side by side when interlaced at 480 lines, one
 // above the other otherwise) and the VRAM allocator.
-void func_8001ED9C(u16 width, u16 height) {
+void func_8001ED9C(u16 width, u16 height, s32 arg2) {
     u32 h;
     s32 interlace;
     s32 i;

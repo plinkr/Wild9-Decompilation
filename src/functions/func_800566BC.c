@@ -8,7 +8,7 @@ s32 func_800566BC(s32 chan) {
     u8 buf[128];
     s32 result;
 
-    memset((s8*)buf, 0, sizeof(buf));
+    memset(buf, 0, sizeof(buf));
     func_80055538();
     _new_card();
     _card_read(chan, 0, buf);

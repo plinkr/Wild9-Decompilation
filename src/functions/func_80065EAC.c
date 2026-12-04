@@ -35,8 +35,8 @@ s32 func_80065EAC(PadInfo* p) {
             return 0;
         }
         act = &p->act_table[p->index];
-        // !FAKE: without the sub_sign assignment the function is one
-        // instruction short.
+        // The sub byte goes through an int for its sign bit, as in the
+        // update below: the ROM reloads it and takes the bit with sra.
         if (act->func == p->recv_buf[4] &&
             act->sub == (p->recv_buf[5] & 0x7F) &&
             act->size == p->recv_buf[6] && act->curr == p->recv_buf[7] &&

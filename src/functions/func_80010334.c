@@ -3,7 +3,6 @@
 
 #include "types.h"
 #include "functions.h"
-#include "func_types.h"
 #include "globals.h"
 
 void func_80010334(void) {
@@ -29,11 +28,7 @@ void func_80010334(void) {
     func_8001F660();
 
     D_80077484 = 0;
-    {
-        register s32 fparg asm("a0") = (s32)func_800100CC;
-        __asm__ volatile("" : "+r"(fparg));
-        VSyncCallback((void (*)(void))fparg);
-    }
+    VSyncCallback(func_800100CC);
     DrawSyncCallback(func_800101A4);
     func_800550DC();
     object = &D_8007B350.vars;
@@ -101,7 +96,7 @@ void func_80010334(void) {
         func_8001DE60(1);
         D_80077670 = 0;
         DrawSync(0);
-        ((F576C4)VSync)(0);
+        VSync(0);
 
         if (object->unk34 == 0x29) {
             D_8007754C = 0;
@@ -117,7 +112,7 @@ void func_80010334(void) {
             __asm__ volatile("" : "+r"(addr));
             scratch = addr;
             *(s32**)scratch = spSave;
-            scratch = (s32*)((u32)scratch - 4);
+            scratch = scratch - 1;
             __asm__ volatile("" : "+r"(scratch));
             spSave = scratch;
         }
@@ -215,15 +210,15 @@ void func_80010334(void) {
                 }
 
                 func_80025CE8();
-                D_80077B7C = ((F576C4)VSync)(1) - D_800779E4;
+                D_80077B7C = VSync(1) - D_800779E4;
                 D_80077B9C = func_80055194();
                 DrawSync(0);
                 D_80077B9C = func_800551B8(D_80077B9C);
-                D_80077484 = one;
+                D_80077484 = 1;
                 D_80077978 = D_80077948;
                 D_800779A8 = &D_800779A4[0][0x3FF];
-                ((F576C4)VSync)(2);
-                D_800779E4 = ((F576C4)VSync)(1);
+                VSync(2);
+                D_800779E4 = VSync(1);
             } while (object->unk10C == 0);
         }
 
@@ -243,7 +238,7 @@ void func_80010334(void) {
         func_8001DA00();
         func_8004EC68();
         func_8001D490();
-        spSave = (s32*)((u32)spSave + 4);
+        spSave = spSave + 1;
         spSave = *(s32**)spSave;
         func_800279E8();
 

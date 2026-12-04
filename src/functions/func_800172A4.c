@@ -5,34 +5,6 @@
 #include "globals.h"
 #include "decomp.h"
 
-static inline s32 approach(s32 value, s32 target, s32 step) {
-    s32 next = value;
-
-    if (value < target) {
-        next = value + step;
-        if (target < next) {
-            next = target;
-        }
-    } else if (target < value) {
-        next = value - step;
-        if (next < target) {
-            next = target;
-        }
-    }
-    return next;
-}
-
-static inline s32 clampAbs(s32 value, s32 limit) {
-    s32 clamped = value;
-
-    if (limit < value) {
-        clamped = limit;
-    } else if (value < -limit) {
-        clamped = -limit;
-    }
-    return clamped;
-}
-
 void func_800172A4(EntityData* data) {
     s32 step;
     s32 x;

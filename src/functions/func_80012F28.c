@@ -25,7 +25,7 @@
 void func_80012F28(void) {
     RECT rect;
     u16 pixel[2];
-    u8 name[0x80];
+    char name[0x80];
     s32 i;
     s32 fd;
     s32 rows;
@@ -38,8 +38,7 @@ void func_80012F28(void) {
 
     for (i = 0; i < 9999; i++) {
         sprintf(name, D_80068874, D_80077524, i);
-        // LIBSN's PCopen takes char*; the game's sprintf and PCcreat take u8*.
-        if ((fd = PCopen((char*)name, 0, 0)) == -1) {
+        if ((fd = PCopen(name, 0, 0)) == -1) {
             break;
         }
         while (PCclose(fd) != 0) {

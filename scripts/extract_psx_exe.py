@@ -31,13 +31,13 @@ def parse_cue(cue_path: Path) -> tuple[str, str]:
     current_file = ""
     for raw in text.splitlines():
         line = raw.strip()
-        m = re.match(r'FILE\s+"([^"]+)"', line, re.I) or re.match(
-            r"FILE\s+(\S+)", line, re.I
+        m = re.match(r'FILE\s+"([^"]+)"', line, re.IGNORECASE) or re.match(
+            r"FILE\s+(\S+)", line, re.IGNORECASE
         )
         if m:
             current_file = m.group(1)
             continue
-        m = re.match(r"TRACK\s+01\s+(\S+)", line, re.I)
+        m = re.match(r"TRACK\s+01\s+(\S+)", line, re.IGNORECASE)
         if m:
             return current_file, m.group(1).upper()
     raise SystemExit(f"no TRACK 01 in cue: {cue_path}")
@@ -57,7 +57,9 @@ def read_user_raw(data: bytes, lba: int) -> bytes:
     off = lba * RAW_SECTOR_SIZE
     if data[off : off + 12] != SYNC:
         raise KeyError(lba)
-    return data[off + RAW_USER_DATA_OFFSET : off + RAW_USER_DATA_OFFSET + USER_DATA_SIZE]
+    return data[
+        off + RAW_USER_DATA_OFFSET : off + RAW_USER_DATA_OFFSET + USER_DATA_SIZE
+    ]
 
 
 def read_user_cooked(data: bytes, lba: int) -> bytes:
@@ -101,7 +103,7 @@ def read_file(read_user, data: bytes, extent: int, size: int) -> bytes:
 
 def parse_system_cnf(cnf: bytes) -> str:
     text = cnf.decode("ascii", "replace")
-    m = re.search(r"BOOT\s*=\s*cdrom:\\?([^;\s]+)", text, re.I)
+    m = re.search(r"BOOT\s*=\s*cdrom:\\?([^;\s]+)", text, re.IGNORECASE)
     if not m:
         raise SystemExit("SYSTEM.CNF has no BOOT= line")
     token = m.group(1).strip()
@@ -146,9 +148,9 @@ def extract(cue_or_bin: Path, out: Path | None = None) -> Path:
     root_extent = struct.unpack_from("<I", pvd, 158)[0]
     root_size = struct.unpack_from("<I", pvd, 166)[0]
     root_sectors = (root_size + USER_DATA_SIZE - 1) // USER_DATA_SIZE
-    root = b"".join(
-        read_user(data, root_extent + i) for i in range(root_sectors)
-    )[:root_size]
+    root = b"".join(read_user(data, root_extent + i) for i in range(root_sectors))[
+        :root_size
+    ]
     entries = parse_root(root)
 
     # Very early titles have no SYSTEM.CNF and boot PSX.EXE.

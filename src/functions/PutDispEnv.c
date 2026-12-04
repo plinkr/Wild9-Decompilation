@@ -100,6 +100,6 @@ DISPENV* PutDispEnv(DISPENV* env) {
         D_80075470->ctl(
             0x07000000 | ((v_end & 0x3FF) << 10) | (v_start & 0x3FF));
     }
-    memcpy((u8*)&D_80075478.disp, (u8*)env, sizeof(DISPENV));
+    memcpy(&D_80075478.disp, env, sizeof(DISPENV));
     return env;
 }

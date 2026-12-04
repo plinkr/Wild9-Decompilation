@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Ported from dcb_decomp src/main/psyq/libgpu_sys_3.c
+// (MIT, (c) 2026 ReGame Labs), derived from Sony's PsyQ libraries.
 
 #include "types.h"
 #include "globals.h"
@@ -14,54 +16,38 @@
  * offset of 0xF00 ends the stream.
  */
 void DecDCTvlcBuild(u16* table) {
-    s32 offset = 0;
-    u8* src = D_80076654;
-    u8* out = (u8*)table;
-    s32 len;
-    s32 count;
-    // !FAKE: the limit lives in a variable so that its `ori` lands in the
-    // preheader of the second loop.
-    s32 limit;
+    s32 offset;
+    u8* src;
+    u8* out;
     u8 token;
+    s32 len;
+    s32 i;
 
-    for (;;) {
-        token = *src;
-        src++;
+    offset = 0;
+    src = D_80076654;
+    out = (u8*)table;
+    do {
+        token = *src++;
         len = token;
-        if ((u32)len < 0xF0) {
+        if (token < 0xF0) {
             if (offset != 0) {
-                while (len >= 0) {
+                for (; len >= 0; len--) {
                     *out = *(out - offset);
                     out++;
-                    len--;
                 }
             } else {
-                while (len >= 0) {
-                    *out = *src;
-                    src++;
-                    out++;
-                    len--;
+                for (; len >= 0; len--) {
+                    *out++ = *src++;
                 }
             }
         } else {
-            // An else-if chain lays out the branches differently.
             offset = 0;
-            if (len != 0xF0) {
-                offset = ((len << 8) | *src) - 0xF0FF;
-                src++;
+            if (token != 0xF0) {
+                offset = ((token << 8) | *src++) - 0xF0FF;
             }
         }
-        if (offset == 0xF00) {
-            break;
-        }
+    } while (offset != 0xF00);
+    for (i = 4; i < 0x8800; i++) {
+        table[i] ^= table[i - 4];
     }
-
-    count = 4;
-    limit = 0x87FF;
-    table += 4;
-    do {
-        *table ^= table[-4];
-        table++;
-        count++;
-    } while (count <= limit);
 }

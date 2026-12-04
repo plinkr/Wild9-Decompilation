@@ -1,0 +1,6 @@
+# Second names of data objects, defined next to the object's label in the
+# relinked data (scripts/split_data.py). Format: <alias> <label>.
+#
+# func_8001FD54 reaches the RECT fields of D_80077798 through a second name:
+# with one name GCC reuses the address it loads for func_800211E0.
+DAT_80077798 D_80077798

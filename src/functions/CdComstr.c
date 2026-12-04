@@ -8,7 +8,7 @@
 #include "globals.h"
 char* CdComstr(u8 com) {
     if (com > 0x1B) {
-        return (char*)D_80069858;
+        return D_80069858;
     }
     return D_80076014[com];
 }

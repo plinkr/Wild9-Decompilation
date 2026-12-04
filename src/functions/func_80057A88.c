@@ -12,7 +12,7 @@ IntrEnv* func_80057A88(void) {
     }
     *D_800752DC = *D_800752E0 = 0;
     *D_800752E4 = 0x33333333;
-    func_80057F90((s32*)&D_80074250, sizeof(D_80074250) / sizeof(s32));
+    func_80057F90(&D_80074250, sizeof(D_80074250) / sizeof(s32));
     if (setjmp(D_80074250.buf) != 0) {
         func_80057B60();
     }
@@ -20,10 +20,8 @@ IntrEnv* func_80057A88(void) {
     HookEntryInt(D_80074250.buf);
     D_80074250.interruptsInitialized = 1;
     D_800752D8->VSyncCallbacks = startIntrVSync();
-    // !FAKE: a 64-bit return keeps $v1 busy, so the store's base lands in $a0.
-    D_800752D8->DMACallback =
-        (void* (*)())(s32)((long long (*)(void))startIntrDMA)();
-    _96_remove();
+    D_800752D8->DMACallback = startIntrDMA();
+    _96_remove(D_800752D8);
     ExitCriticalSection();
     return &D_80074250;
 }

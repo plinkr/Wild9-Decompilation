@@ -36,8 +36,8 @@ void func_8002E984(ScriptCtx* ctx) {
     node = func_80027B64(0x1C, pos, vel, 0x24);
     if (node != NULL) {
         node->unkC.c.unk6 = 0x78;
-        // !FAKE: `value` holds the colour, then the step, as the ROM's $v1
-        // does; a separate local changes sched1's birthing priority.
+        // `value` is reused for the step, as in func_8002E0F4: a separate
+        // local changes sched1's birth order.
         value = (func_8001F7B4() & 0x1F) + 0x60;
         node->unkC.c.r = value;
         node->unkC.c.g = value - 8;

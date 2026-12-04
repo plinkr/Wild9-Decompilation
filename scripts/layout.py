@@ -21,10 +21,6 @@ SYMBOLS = ROOT / "symbols" / "slus_004.25.txt"
 # (`scripts/psyq_map.py map` lists its objects).
 SDK_START = 0x800571C4
 
-# Labelled in the symbols file but not split into its own function yet, so it
-# has no INCLUDE_ASM entry in src/main.c and no objdiff unit.
-UNSPLIT_FUNCTIONS = frozenset({"entrypoint"})
-
 UNNAMED_RE = re.compile(r"func_([0-9A-Fa-f]{8})")
 SYMBOL_RE = re.compile(
     r"^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*0x([0-9A-Fa-f]+)\s*;.*\btype:func\b"

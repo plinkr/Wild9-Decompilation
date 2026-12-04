@@ -7,7 +7,7 @@
 void func_80055F24(void) {
     s32 i;
 
-    memset((s8*)&D_8007D1C0, 0, sizeof(D_8007D1C0));
+    memset(&D_8007D1C0, 0, sizeof(D_8007D1C0));
     D_8007D1C0.header.magic[0] = 'S';
     D_8007D1C0.header.magic[1] = 'C';
     D_8007D1C0.header.type = 0x11;

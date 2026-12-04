@@ -13,17 +13,17 @@ s32* DecDCTGetEnv(s32* env) {
     s32 i;
 
     dst = env;
-    src = D_800764D8;
+    src = &D_800764D4[1];
     for (i = 15; i != -1; i--) {
         *dst++ = *src++;
     }
     dst = env + 16;
-    src = D_80076518;
+    src = &D_800764D4[17];
     for (i = 15; i != -1; i--) {
         *dst++ = *src++;
     }
     dst = env + 32;
-    src = D_8007655C;
+    src = &D_80076558[1];
     for (i = 31; i != -1; i--) {
         *dst++ = *src++;
     }

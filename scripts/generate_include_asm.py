@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
 """Regenerate src/main.c with one INCLUDE_ASM stub per function."""
+
 from __future__ import annotations
 
 import argparse
 import re
 import sys
 from pathlib import Path
-
-from layout import UNSPLIT_FUNCTIONS
 
 GLABEL_RE = re.compile(r"^glabel ([A-Za-z_][A-Za-z0-9_]*)\s*$")
 
@@ -25,7 +24,7 @@ def main() -> int:
     functions = [
         m.group(1)
         for line in args.src.read_text().splitlines()
-        if (m := GLABEL_RE.match(line)) and m.group(1) not in UNSPLIT_FUNCTIONS
+        if (m := GLABEL_RE.match(line))
     ]
 
     with args.out.open("w") as f:

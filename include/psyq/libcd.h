@@ -16,11 +16,16 @@
 
 #define CdlDataReady 0x01
 #define CdlComplete 0x02
+#define CdlAcknowledge 0x03
+#define CdlDataEnd 0x04
 #define CdlDiskError 0x05
 
 #define CdlModeSize0 0x10
 #define CdlModeSize1 0x20
 
+#define CdlStatError 0x01
+#define CdlStatSeekError 0x04
+#define CdlStatIdError 0x08
 #define CdlStatShellOpen 0x10
 #define CdlStatRead 0x20
 #define CdlStatSeek 0x40

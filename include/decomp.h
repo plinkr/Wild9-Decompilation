@@ -325,7 +325,13 @@ typedef struct {
     s16 unk34;     /* 0x34 */
     s16 unk36;     /* 0x36 */
     s16 unk38;     /* 0x38 */
-    u8 pad3A[0xE]; /* 0x3A */
+    u16 unk3A;     /* 0x3A */
+    u16 unk3C;     /* 0x3C */
+    u16 unk3E;     /* 0x3E */
+    u16 unk40;     /* 0x40 */
+    u16 unk42;     /* 0x42 */
+    u16 unk44;     /* 0x44 */
+    u16 unk46;     /* 0x46 */
 } func_80028B98_Rec;
 
 // ENT2 chunk header (func_80028934): `unk2` is the object type's slot in
@@ -931,18 +937,24 @@ typedef struct {
 
 // Pose func_80019718 writes, 0x40 bytes (D_8007F6B0).
 typedef struct {
-    s32 unk0;       /* 0x00 */
-    s32 unk4;       /* 0x04 */
-    s32 unk8;       /* 0x08 */
-    s32 unkC;       /* 0x0C */
-    s32 unk10;      /* 0x10 */
-    s32 unk14;      /* 0x14 */
-    s32 unk18;      /* 0x18 */
-    s16 unk1C;      /* 0x1C */
-    s16 unk1E;      /* 0x1E */
-    u16 unk20;      /* 0x20 */
-    u8 pad22[0x1A]; /* 0x22 */
-    s32 unk3C;      /* 0x3C */
+    s32 unk0;      /* 0x00 */
+    s32 unk4;      /* 0x04 */
+    s32 unk8;      /* 0x08 */
+    s32 unkC;      /* 0x0C */
+    s32 unk10;     /* 0x10 */
+    s32 unk14;     /* 0x14 */
+    s32 unk18;     /* 0x18 */
+    s16 unk1C;     /* 0x1C */
+    s16 unk1E;     /* 0x1E */
+    u16 unk20;     /* 0x20 */
+    u8 pad22[0x2]; /* 0x22 */
+    s32 unk24;     /* 0x24 */
+    s32 unk28;     /* 0x28 */
+    s32 unk2C;     /* 0x2C */
+    s32 unk30;     /* 0x30 */
+    s32 unk34;     /* 0x34 */
+    s32 unk38;     /* 0x38 */
+    s32 unk3C;     /* 0x3C */
 } func_80019718_Out;
 
 // Axis aligned box: func_80029E54 tests two for overlap, and the users of
@@ -1063,7 +1075,7 @@ typedef struct {
 // animation states and writes `unk10`..`unk18`, returning `unk10`.
 typedef struct {
     struct Entity* unk0; /* 0x00 */
-    s32 unk4;            /* 0x04 */
+    struct Entity* unk4; /* 0x04 */
     s32 unk8;            /* 0x08 */
     s32 unkC;            /* 0x0C */
     s32 unk10;           /* 0x10 */
@@ -1084,19 +1096,23 @@ typedef struct {
 // (D_8006E594; func_8003023C passes one from a node). `params[i]` is used
 // when bit i of `unk18C` is set (bit 25 covers params 25 to 27, bit 30
 // params 28 to 30) and randomised by bit i of `unk190`. params[31] is the
-// number of particles.
+// number of particles. func_800317A0 reads and writes the parameters as one
+// array of words (`u.words[i * 3 + field]`).
 typedef struct {
-    func_800306DC_Param params[32]; /* 0x000 */
-    u32 unk180;                     /* 0x180 */
-    s16 unk184;                     /* 0x184 */
-    s8 unk186;                      /* 0x186 */
-    s8 unk187;                      /* 0x187 */
-    s8 unk188;                      /* 0x188 */
-    u8 unk189;                      /* 0x189 */
-    u8 pad18A[0x2];                 /* 0x18A */
-    s32 unk18C;                     /* 0x18C */
-    s32 unk190;                     /* 0x190 */
-    s32 unk194;                     /* 0x194 */
+    union {
+        func_800306DC_Param params[32]; /* 0x000 */
+        s32 words[32 * 3];              /* 0x000 */
+    } u;                                /* 0x000 */
+    u32 unk180;                         /* 0x180 */
+    s16 unk184;                         /* 0x184 */
+    s8 unk186;                          /* 0x186 */
+    s8 unk187;                          /* 0x187 */
+    s8 unk188;                          /* 0x188 */
+    u8 unk189;                          /* 0x189 */
+    u8 pad18A[0x2];                     /* 0x18A */
+    s32 unk18C;                         /* 0x18C */
+    s32 unk190;                         /* 0x190 */
+    s32 unk194;                         /* 0x194 */
 } func_800306DC_Desc;
 
 // Last element of the primitive buffer func_80032120 allocates after its
@@ -1114,6 +1130,10 @@ typedef struct func_8003ABF4_Node {
     u8 pad5[0x3];                    /* 0x5 */
     s16 unk8;                        /* 0x8 */
     s16 unkA;                        /* 0xA */
+    s16 unkC;                        /* 0xC */
+    s16 unkE;                        /* 0xE */
+    s16 unk10;                       /* 0x10 */
+    s16 unk12;                       /* 0x12 */
 } func_8003ABF4_Node;
 
 // First argument of func_80018F0C (no caller in the ROM): a position in
@@ -1336,6 +1356,17 @@ typedef struct {
     s16 unkC; /* 0x0C */
 } D_8007BCC0_Entry;
 
+// One of the 45 0x1C byte records of D_80069E1C, one per level, indexed by
+// D_8007B350.vars.unk4 (func_80015224) or its copy `unk34` (func_8001576C).
+// `unk0` lists the W9.CDD entries func_8001576C loads with func_8001FB98 (0
+// none; 0x17 and -2 pick one by D_8007B350.vars.unk64), and func_80015224
+// loads entry `unkC[D_8007B350.vars.unk64]`. `unk18` is a set of flags.
+typedef struct {
+    s16 unk0[6]; /* 0x00 */
+    s16 unkC[6]; /* 0x0C */
+    s32 unk18;   /* 0x18 */
+} D_80069E1C_Entry;
+
 // Game state block, 0x578 bytes (D_8007B8C8 follows it). func_800550DC clears
 // its first 50 words (up to `unkC8`), func_80055100 the 250 words from `unkC8`
 // on and func_80055138 the 50 words from `unk4B0` on.
@@ -1402,7 +1433,7 @@ typedef struct {
     s32 unk31C;                /* 0x31C */
     s32 unk320;                /* 0x320 */
     s32 unk324;                /* 0x324 */
-    u8 pad328[0x4];            /* 0x328 */
+    s32 unk328;                /* 0x328 */
     s32 unk32C;                /* 0x32C */
     u8 pad330[0x4];            /* 0x330 */
     D_8007B350_Slot unk334[3]; /* 0x334 */
@@ -1480,21 +1511,21 @@ typedef struct {
 } func_80050B18_Arg;
 
 typedef struct {
-    u16 unk0;       /* 0x00 */
-    u16 unk2;       /* 0x02 */
-    u32 unk4;       /* 0x04 */
-    u16 unk8;       /* 0x08 */
-    u16 unkA;       /* 0x0A */
-    u16 unkC;       /* 0x0C */
-    u16 unkE;       /* 0x0E */
-    u16 unk10;      /* 0x10 */
-    u16 unk12;      /* 0x12 */
-    u16 unk14;      /* 0x14 */
-    u8 unk16;       /* 0x16 */
-    u8 unk17;       /* 0x17 */
-    u16 unk18;      /* 0x18 */
-    u16 unk1A;      /* 0x1A */
-    u8 pad1C[0x14]; /* 0x1C */
+    u16 unk0;        /* 0x00 */
+    u16 unk2;        /* 0x02 */
+    u32 unk4;        /* 0x04 */
+    u16 unk8;        /* 0x08 */
+    u16 unkA;        /* 0x0A */
+    u16 unkC;        /* 0x0C */
+    u16 unkE;        /* 0x0E */
+    u16 unk10;       /* 0x10 */
+    u16 unk12;       /* 0x12 */
+    u16 unk14;       /* 0x14 */
+    u8 unk16;        /* 0x16 */
+    u8 unk17;        /* 0x17 */
+    u16 unk18;       /* 0x18 */
+    u16 unk1A;       /* 0x1A */
+    char name[0x14]; /* 0x1C */
 } func_80050024_Sound;
 
 // Sound bank D_800776AC (bank 0) and D_800776B0 (bank 0x8000) point to:
@@ -1622,6 +1653,13 @@ typedef struct {
     s32 unk58;                 /* 0x58 */
 } D_8007B2F0_Type;
 
+// 4 byte entry of D_80073FBC (three of them): func_80053E6C picks one by the
+// range D_8007B2F0.unk0 is in and returns it relative to D_80081258.unk4/unk6.
+typedef struct {
+    s16 unk0; /* 0x00 */
+    s16 unk2; /* 0x02 */
+} D_80073FBC_Entry;
+
 // Packet func_80054978 builds backwards in a caller's buffer: a sprite of a
 // D_8007C8C0 sheet frame and the texture page it needs, both linked into
 // D_800779A4[0][1].
@@ -1660,6 +1698,17 @@ typedef struct {
     u16 pad32; /* 0x32 */
 } func_800524A4_Quad;
 
+// 0x40-byte memory card save at D_8006F0B4; its first and last words are the
+// markers "aaaa" and "zzzz". func_8003B634 reads it with func_800559A4 and
+// writes it with func_80055724; `unkC` mirrors D_8007B350.words[0..11].
+typedef struct {
+    s32 unk0;     /* 0x00 */
+    s32 unk4;     /* 0x04 */
+    s32 unk8;     /* 0x08 */
+    s32 unkC[12]; /* 0x0C */
+    s32 unk3C;    /* 0x3C */
+} D_8006F0B4_Save;
+
 // One 0x80-byte memory card sector as func_800559A4 copies it out of its
 // read buffer (a struct copy: the ROM checks the destination alignment and
 // moves 16 bytes per step).
@@ -1674,5 +1723,36 @@ typedef union {
     D_8007D1C0_Header header;  /* 0x00 */
     func_800559A4_Block block; /* 0x00 */
 } D_8007D1C0_Union;
+
+// approach and clampAbs are the bodies of func_80017C20 and func_80017C5C,
+// which func_800172A4 and func_80017580 inline for each motion axis.
+// approach moves `value` toward `target` by `step` without passing it.
+static inline s32 approach(s32 value, s32 target, s32 step) {
+    s32 next = value;
+
+    if (value < target) {
+        next = value + step;
+        if (target < next) {
+            next = target;
+        }
+    } else if (target < value) {
+        next = value - step;
+        if (next < target) {
+            next = target;
+        }
+    }
+    return next;
+}
+
+static inline s32 clampAbs(s32 value, s32 limit) {
+    s32 clamped = value;
+
+    if (limit < value) {
+        clamped = limit;
+    } else if (value < -limit) {
+        clamped = -limit;
+    }
+    return clamped;
+}
 
 #endif

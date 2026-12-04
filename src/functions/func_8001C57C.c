@@ -11,7 +11,7 @@ void func_8001C57C(u8 intr, u8* result) {
 
     if (!(D_80077894 & 3)) {
         if (intr == 1) {
-            CdGetSector((u8*)header, 3);
+            CdGetSector(header, 3);
             pos = CdPosToInt(header);
             if (pos !=
                 CdPosToInt(&D_8007B1A0.pos) + ((D_80077BB4 + 0x7FF) >> 11)) {

@@ -16,7 +16,7 @@ s32 func_8001CDB0(void) {
     if (size > 0x1000B4) {
         size = 0x1000B4;
     }
-    while (PCread(D_80077528, (char*)(D_80077B80 + D_80077BB4), size) != size) {
+    while (PCread(D_80077528, D_80077B80 + D_80077BB4, size) != size) {
         while (PClseek(D_80077528, D_800778F4 + D_80077BB4, 0) !=
                D_800778F4 + D_80077BB4) {
         }

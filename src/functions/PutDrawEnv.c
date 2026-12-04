@@ -3,7 +3,6 @@
 // decomp/SLUS_006.28/src/libgpu_sys_1.c (MIT, (c) 2026 Bash Alarmist),
 // derived from Sony's PsyQ libraries.
 
-#include "types.h"
 #include "functions.h"
 #include "globals.h"
 DRAWENV* PutDrawEnv(DRAWENV* env) {
@@ -12,8 +11,8 @@ DRAWENV* PutDrawEnv(DRAWENV* env) {
     }
     func_8005B130(&env->dr_env, env);
     ((P_TAG*)&env->dr_env)->addr = 0xFFFFFF;
-    D_80075470->addque2((s32 (*)(u32, u32))D_80075470->cwc, (u32)&env->dr_env,
-                        sizeof(DR_ENV), 0);
-    memcpy((u8*)&D_80075478.draw, (u8*)env, sizeof(DRAWENV));
+    D_80075470->addque2(
+        (GpuExec)D_80075470->cwc, &env->dr_env, sizeof(DR_ENV), 0);
+    memcpy(&D_80075478.draw, env, sizeof(DRAWENV));
     return env;
 }

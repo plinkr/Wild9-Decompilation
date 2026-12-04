@@ -3,6 +3,12 @@
 
 Undefined symbols resolve to their addresses in the original ELF, so the
 output can be compared byte for byte with the original function.
+
+The only data a function object may bring is the .rodata of its jump tables
+(scripts/jump_tables.py): it is linked at the address of the function's
+`jtbl_` labels, and written next to the output as `<name>.rodata.bin` with
+its address in `<name>.rodata.txt`, for scripts/match_function.py to compare
+with the ROM.
 """
 
 from __future__ import annotations
@@ -12,6 +18,8 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+
+from jump_tables import function_tables, table_extent
 
 NM = "mipsel-linux-gnu-nm"
 READELF = "mipsel-linux-gnu-readelf"
@@ -96,9 +104,8 @@ def section_sizes(path: Path) -> dict[str, int]:
             r"\s*\[\s*\d+\]\s+"
             r"(\S+)\s+"
             r"\S+\s+"
-            r"\S+\s+"
-            r"\S+\s+"
-            r"\S+\s+"
+            r"[0-9A-Fa-f]+\s+"
+            r"[0-9A-Fa-f]+\s+"
             r"([0-9A-Fa-f]+)",
             line,
         )
@@ -184,6 +191,68 @@ def resolve_symbol_address(
     return None
 
 
+def rodata_relocation_targets(path: Path) -> set[str]:
+    """Return the symbols the .rodata relocations of an object refer to."""
+    targets: set[str] = set()
+    in_rodata = False
+
+    for line in run(READELF, "-Wr", str(path)).splitlines():
+        if line.startswith("Relocation section"):
+            in_rodata = "'.rel.rodata'" in line or "'.rela.rodata'" in line
+            continue
+
+        fields = line.split()
+
+        if in_rodata and len(fields) >= 5 and fields[2] == "R_MIPS_32":
+            targets.add(fields[4])
+
+    return targets
+
+
+def jump_table_address(
+    function: str,
+    obj: Path,
+    rodata_size: int,
+    original: dict[str, tuple[int, int, str]],
+) -> tuple[int, int]:
+    """Return the ROM address and span of the function's jump tables, after
+    checking that its .rodata holds nothing else: the size of its `jtbl_`
+    run, every word relocated against its own .text."""
+    tables = function_tables(function)
+
+    if not tables:
+        raise RuntimeError(
+            f"{function}: function object contains .rodata=0x{rodata_size:X} "
+            "but its assembly references no jump table"
+        )
+
+    sizes = {name: entry[1] for name, entry in original.items()}
+
+    try:
+        address, size = table_extent(tables, sizes)
+    except ValueError as exc:
+        raise RuntimeError(f"{function}: {exc}") from exc
+
+    # The label can span zero padding after the table: the alignment of the
+    # next table (8 bytes, func_8003045C) or the end of a Sony object's
+    # .rodata (16 bytes, prnt). scripts/match_function.py checks it is zero.
+    if not 0 <= size - rodata_size < 16:
+        raise RuntimeError(
+            f"{function}: .rodata=0x{rodata_size:X} but its jump tables "
+            f"({', '.join(name for name, _ in tables)}) take 0x{size:X}"
+        )
+
+    targets = rodata_relocation_targets(obj)
+
+    if targets != {".text"} or rodata_size % 4:
+        raise RuntimeError(
+            f"{function}: .rodata is not only jump tables into its own .text "
+            f"(relocations against {', '.join(sorted(targets)) or 'nothing'})"
+        )
+
+    return address, size
+
+
 def discard_script() -> str:
     return """    /DISCARD/ :
     {
@@ -225,8 +294,8 @@ def main() -> int:
     if function_type not in ("T", "t"):
         raise RuntimeError(f"Original symbol is not text: {function}")
 
-    # Only .text is linked; the globals a function uses are extern and are
-    # resolved to their original addresses below.
+    # Only .text and jump tables are linked; the globals a function uses are
+    # extern and are resolved to their original addresses below.
     sections = section_sizes(obj)
 
     forbidden_sections = {
@@ -244,6 +313,22 @@ def main() -> int:
         for name, size in sections.items()
         if name in forbidden_sections and size != 0
     }
+
+    rodata_address: int | None = None
+    rodata_span = 0
+    rodata_bin = output.with_name(output.stem + ".rodata.bin")
+    rodata_txt = output.with_name(output.stem + ".rodata.txt")
+    rodata_bin.unlink(missing_ok=True)
+    rodata_txt.unlink(missing_ok=True)
+
+    if ".rodata" in forbidden:
+        rodata_address, rodata_span = jump_table_address(
+            function,
+            obj,
+            forbidden[".rodata"],
+            original,
+        )
+        del forbidden[".rodata"]
 
     if forbidden:
         detail = ", ".join(
@@ -283,13 +368,24 @@ def main() -> int:
 
         ld_args.append(f"--defsym={symbol}=0x{address:08X}")
 
+    # GCC aligns a jump table to 8 (`.align 3`); the game's tables sit at
+    # 4 byte boundaries in the ROM (jtbl_80068944), so the table is placed
+    # where the ROM has it.
+    rodata_script = ""
+    if rodata_address is not None:
+        rodata_script = f"""    .rodata 0x{rodata_address:08X} : SUBALIGN(4)
+    {{
+        "{obj.as_posix()}"(.rodata)
+    }}
+"""
+
     script = f"""SECTIONS
 {{
     .text 0x{function_address:08X} : SUBALIGN(1)
     {{
         "{obj.as_posix()}"(.text)
     }}
-{discard_script()}}}
+{rodata_script}{discard_script()}}}
 """
 
     output.parent.mkdir(
@@ -335,6 +431,21 @@ def main() -> int:
             ],
             check=True,
         )
+
+        if rodata_address is not None:
+            subprocess.run(
+                [
+                    OBJCOPY,
+                    "-j",
+                    ".rodata",
+                    "-O",
+                    "binary",
+                    str(elf_path),
+                    str(rodata_bin),
+                ],
+                check=True,
+            )
+            rodata_txt.write_text(f"0x{rodata_address:08X} 0x{rodata_span:X}\n")
 
     actual_size = output.stat().st_size
 

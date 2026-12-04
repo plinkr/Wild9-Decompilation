@@ -11,7 +11,7 @@ void SetDispMask(s32 mask) {
         D_80075474(D_800695CC, mask);
     }
     if (mask == 0) {
-        func_8005CC78((u8*)&D_80075478.disp, -1, sizeof(DISPENV));
+        func_8005CC78(&D_80075478.disp, -1, sizeof(DISPENV));
     }
     D_80075470->ctl(mask ? 0x03000000 : 0x03000001);
 }

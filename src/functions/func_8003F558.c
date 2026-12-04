@@ -14,8 +14,8 @@ void func_8003F558(ScriptCtx* ctx) {
     func_80043764_Spot* pt;
     D_8007BD18_Slot* slot;
     s32 mode;
-    // !FAKE: i, j and part each hold several values, as the ROM's registers
-    // do (the sound id never crosses a call but sits in j's s2).
+    // i and j each hold several values: the sound id never crosses a call,
+    // yet the ROM keeps it in j's $s2.
     s32 i;
     s32 j;
     u16 base;

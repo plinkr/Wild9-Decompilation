@@ -6,7 +6,7 @@
 #include "types.h"
 #include "functions.h"
 #include "globals.h"
-s32 CD_getsector2(u8* madr, s32 size) {
+s32 CD_getsector2(void* madr, s32 size) {
     volatile s32 chcr;
 
     *D_800762B4 = 0;

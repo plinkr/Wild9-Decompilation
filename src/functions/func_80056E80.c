@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "movie.h"
 
 // Decodes the next movie frame; returns the display environment that shows
 // it, or NULL once the movie is over or skipped.
@@ -10,9 +11,6 @@ DISPENV* func_80056E80(void) {
     D_80074078_Entry* entry;
     s32 id;
     DISPENV* disp;
-    // !FAKE: never used; the ROM frame has 8 more bytes than the locals need
-    // (func_80056740 has the same slot).
-    RECT unused;
 
     if (D_80077AA0->unk48 != 0) {
         return NULL;
@@ -30,8 +28,7 @@ DISPENV* func_80056E80(void) {
     dec = D_80077AA0;
     entry = &D_80074078[dec->unk60];
     DecDCTin(dec->vlcbuf[dec->vlcid], entry->mode);
-    DecDCTout(D_80077AA0->imgbuf[D_80077AA0->imgid],
-              (D_80077AA0->slice.w * ((D_80077AA0->slice.h + 15) & ~15)) >> 1);
+    func_80056740_SliceOut();
     func_80056A90(D_80077AA0, entry);
     func_80056924(D_80077AA0);
     id = D_80077AA0->rectid ^ 1;

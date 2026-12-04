@@ -14,8 +14,8 @@ void func_80042AF8(ScriptCtx* ctx) {
     s16 v;
     s32 y;
     s32 t;
-    s16 u;
     s32 n;
+    s16 angle;
 
     self = ctx->unk44;
     data = self->data;
@@ -30,16 +30,13 @@ void func_80042AF8(ScriptCtx* ctx) {
             data->unk2CC.unk24 = D_8007792C[slot].vy << 12;
             data->unk2CC.unk28 = D_8007792C[slot].vz << 12;
             data->unk190.unkBE[0].unk2 = 0;
-            // !FAKE: negated operand first; `a - b` loads D_80077808 too late.
-            data->unk190.unkBE[1].unk2 = -D_80077808 + D_80077AC0[slot];
+            angle = -D_80077808;
+            data->unk190.unkBE[1].unk2 = D_80077AC0[slot] + angle;
             if (D_80077A44 != &D_8006F8B4) {
-                // !FAKE: goes through `u`; a ternary stores the zero directly.
-                if (D_80077A0C[slot] == 2 || D_80077A0C[slot] == 3) {
-                    u = D_80077B5C[slot];
-                } else {
-                    u = 0;
-                }
-                data->unk190.unkBE[2].unk2 = u;
+                data->unk190.unkBE[2].unk2 =
+                    (D_80077A0C[slot] == 2 || D_80077A0C[slot] == 3)
+                        ? D_80077B5C[slot]
+                        : 0;
             }
             data->unk4.half[0] &= ~4;
             data->unk190.unk0 |= 0x40;
@@ -200,12 +197,12 @@ void func_80042AF8(ScriptCtx* ctx) {
         data->unk4.half[0] |= 0x10;
     }
     func_8003C104(self);
-    // !FAKE: same operand order as above, for negu + addu.
-    data->unk190.unkBE[1].unk2 = -D_80077808 + D_80077AC0[slot];
+    angle = -D_80077808;
+    data->unk190.unkBE[1].unk2 = D_80077AC0[slot] + angle;
     data->unk2CC.unk20 = D_8007792C[slot].vx << 12;
     data->unk2CC.unk24 = D_8007792C[slot].vy << 12;
     data->unk2CC.unk28 = D_8007792C[slot].vz << 12;
-    data->unk190.unkBE[1].unk2 = (-D_80077808 + D_80077AC0[slot]) & 0xFFF;
+    data->unk190.unkBE[1].unk2 = (D_80077AC0[slot] + angle) & 0xFFF;
     if (D_80077A44 == &D_8006F8B4) {
         func_8003C174(self, 0, -1);
         if (data->unk16C == 0) {
@@ -245,9 +242,7 @@ void func_80042AF8(ScriptCtx* ctx) {
         } else if (D_80077B5C[slot] == 0x400) {
             y = data->unk2CC.unk28;
             if (y < 800) {
-                // !FAKE: separate negation, for negu + addiu.
-                y = -y;
-                t = (((y + 800) >> 12) * 0x1FFF) >> 12;
+                t = (((-y + 800) >> 12) * 0x1FFF) >> 12;
             } else {
                 t = 0;
             }

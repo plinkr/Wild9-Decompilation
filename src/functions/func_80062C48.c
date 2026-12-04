@@ -42,7 +42,7 @@ s32 func_80062C48(s32 arg0) {
             __builtin_memcpy(D_800786E0[1].name, D_80069C64, 3);
             break;
         default:
-            memcpy((u8*)D_800786E0[i].name, &ptr[0x21], ptr[0x20]);
+            memcpy(D_800786E0[i].name, &ptr[0x21], ptr[0x20]);
             D_800786E0[i].name[ptr[0x20]] = '\0';
             break;
         }

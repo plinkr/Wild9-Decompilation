@@ -45,8 +45,7 @@ Entity* func_8002A854(s32 list, s32 type, s32 subtype) {
         i = list;
         end = list + 1;
     }
-    // !FAKE: `count` becomes the index of the pick: the ROM keeps the bound in
-    // a saved copy, which GCC drops unless `count` is overwritten.
+    // count is reused for the pick; with a new local CSE drops this copy.
     total = count;
     count = func_8001F820(0, total);
     if (count == total) {

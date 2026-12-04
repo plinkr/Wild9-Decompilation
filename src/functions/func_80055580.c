@@ -2,9 +2,9 @@
 
 #include "functions.h"
 
-void func_80055580(char* name) {
+s32 func_80055580(char* name) {
     char buffer[0x40];
 
     strcpy(buffer, name);
-    format(buffer);
+    return format(buffer);
 }

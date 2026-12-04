@@ -20,7 +20,4 @@ void StSetStream(
     D_8007B2E0 = 0;
     D_8007AFA0 = 0;
     D_8007C214 = arg4;
-    // !FAKE: keeps the epilogue restores from being scheduled between the
-    // stores, as in the original.
-    __asm__ volatile("");
 }

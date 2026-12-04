@@ -12,7 +12,7 @@
 
 // The helpers BIOS.OBJ inlines into CD_sync, CD_ready, CD_cw and CD_datasync.
 // Copies a command result; nothing for a null destination.
-static inline void cd_memcpy(void* dst, void* src, u32 n) {
+static inline void cd_memcpy(void* dst, volatile void* src, u32 n) {
     u8* d = (u8*)dst;
     u8* s = (u8*)src;
 

@@ -19,7 +19,7 @@ s32 func_800559A4(char* name, s32 port, func_800559A4_Block* dst, s32 size) {
             if (result != -1) {
                 read(fd, &buf, sizeof(buf));
                 for (; size > 0; size -= sizeof(buf), dst++) {
-                    memset((s8*)&buf, 0, sizeof(buf));
+                    memset(&buf, 0, sizeof(buf));
                     result = read(fd, &buf, sizeof(buf));
                     if (size < 0x80) {
                         memcpy(dst->data, buf.data, size);

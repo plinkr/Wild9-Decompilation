@@ -11,18 +11,31 @@ from pathlib import Path
 from layout import function_name_regex
 
 FUNC_RE = re.compile(rf"\b(?:{function_name_regex()})\b")
-COMMENT_RE = re.compile(r"/\*.*?\*/|//[^\n]*", re.S)
+COMMENT_RE = re.compile(r"/\*.*?\*/|//[^\n]*", re.DOTALL)
 STORAGE_RE = re.compile(r"\b(?:register|const|volatile|static|inline)\b")
 IDENT_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 TYPE_KEYWORDS = {
-    "void", "int", "char", "long", "short", "signed", "unsigned",
-    "float", "double", "struct", "union", "enum", "_Bool",
+    "void",
+    "int",
+    "char",
+    "long",
+    "short",
+    "signed",
+    "unsigned",
+    "float",
+    "double",
+    "struct",
+    "union",
+    "enum",
+    "_Bool",
 }
-C_INCLUDE_RE = re.compile(r'^[ \t]*#include\s+"functions/([A-Za-z_][A-Za-z0-9_]*)\.c"[ \t]*$', re.M)
+C_INCLUDE_RE = re.compile(
+    r'^[ \t]*#include\s+"functions/([A-Za-z_][A-Za-z0-9_]*)\.c"[ \t]*$', re.MULTILINE
+)
 
 
 class Decl:
-    __slots__ = ("name", "ret", "args", "path", "line")
+    __slots__ = ("args", "line", "name", "path", "ret")
 
     def __init__(self, name: str, ret: str, args: str, path: str, line: int) -> None:
         self.name = name
@@ -33,7 +46,7 @@ class Decl:
 
     def render(self) -> str:
         params = normalise_params(self.args)
-        return "%s %s(%s)" % (self.ret, self.name, ", ".join(params) if params else "void")
+        return f"{self.ret} {self.name}({', '.join(params) if params else 'void'})"
 
     def signature(self) -> tuple[str, tuple[str, ...]]:
         return (canon_type(self.ret), normalise_params(self.args))
@@ -45,7 +58,7 @@ def strip_comments(text: str) -> str:
 
 def canon_type(text: str) -> str:
     t = re.sub(r"\[[^\]]*\]", "", text)
-    t = re.sub(r"\basm\s*\(.*?\)", " ", t, flags=re.S)
+    t = re.sub(r"\basm\s*\(.*?\)", " ", t, flags=re.DOTALL)
     t = STORAGE_RE.sub(" ", t)
     return re.sub(r"\s+", "", t)
 
@@ -56,7 +69,7 @@ TAG_KEYWORDS = {"struct", "union", "enum"}
 
 def drop_param_name(param: str) -> str:
     text = re.sub(r"\[[^\]]*\]", " ", param)
-    text = re.sub(r"\basm\s*\(.*?\)", " ", text, flags=re.S)
+    text = re.sub(r"\basm\s*\(.*?\)", " ", text, flags=re.DOTALL)
     text = STORAGE_RE.sub(" ", text)
     tokens = text.split()
     if len(tokens) < 2:
@@ -121,7 +134,15 @@ def scan_calls(text: str) -> list[tuple[str, str, str, int, int]]:
         if j >= len(text):
             continue
         head = text[text.rfind("\n", 0, m.start()) + 1 : m.start()]
-        out.append((head, m.group(0), text[i + 1 : j], text.count("\n", 0, m.start()) + 1, j + 1))
+        out.append(
+            (
+                head,
+                m.group(0),
+                text[i + 1 : j],
+                text.count("\n", 0, m.start()) + 1,
+                j + 1,
+            )
+        )
     return out
 
 
@@ -150,16 +171,30 @@ def main() -> int:
     ap = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    ap.add_argument("--header", action="append", default=[],
-                    help="header to check (default: include/functions.h)")
-    ap.add_argument("--source-dir", default="src/functions",
-                    help="directory holding the promoted function .c files")
-    ap.add_argument("--main-c", default="src/main.c",
-                    help="manifest listing which functions are promoted")
-    ap.add_argument("--function", default=None,
-                    help="only report conflicts involving this function")
-    ap.add_argument("--warnings-as-errors", action="store_true",
-                    help="also fail on conflicts in not-yet-promoted functions")
+    ap.add_argument(
+        "--header",
+        action="append",
+        default=[],
+        help="header to check (default: include/functions.h)",
+    )
+    ap.add_argument(
+        "--source-dir",
+        default="src/functions",
+        help="directory holding the promoted function .c files",
+    )
+    ap.add_argument(
+        "--main-c",
+        default="src/main.c",
+        help="manifest listing which functions are promoted",
+    )
+    ap.add_argument(
+        "--function", default=None, help="only report conflicts involving this function"
+    )
+    ap.add_argument(
+        "--warnings-as-errors",
+        action="store_true",
+        help="also fail on conflicts in not-yet-promoted functions",
+    )
     ap.add_argument("--quiet", action="store_true", help="suppress the summary")
     args = ap.parse_args()
 
@@ -192,20 +227,23 @@ def main() -> int:
             for d in defs[name]:
                 if p.signature() == d.signature():
                     continue
-                msg = ("%s:%d: prototype `%s` conflicts with definition `%s` in %s:%d"
-                       % (p.path, p.line, p.render(), d.render(), d.path, d.line))
+                msg = (
+                    f"{p.path}:{p.line}: prototype `{p.render()}` conflicts with "
+                    f"definition `{d.render()}` in {d.path}:{d.line}"
+                )
                 (errors if name in promoted else warnings).append(msg)
 
     for e in errors:
         print("error: " + e, file=sys.stderr)
     for w in warnings:
-        print("warning: %s (not promoted into %s yet)"
-              % (w, main_c), file=sys.stderr)
+        print(f"warning: {w} (not promoted into {main_c} yet)", file=sys.stderr)
 
     if not args.quiet:
-        print("promoted=%d definitions=%d prototypes=%d checked=%d errors=%d warnings=%d"
-              % (len(promoted), n_defs, len(protos), len(set(protos) & set(defs)),
-                 len(errors), len(warnings)))
+        checked = len(set(protos) & set(defs))
+        print(
+            f"promoted={len(promoted)} definitions={n_defs} prototypes={len(protos)} "
+            f"checked={checked} errors={len(errors)} warnings={len(warnings)}"
+        )
     return 1 if (errors or (warnings and args.warnings_as_errors)) else 0
 
 

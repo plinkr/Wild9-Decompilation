@@ -5,14 +5,6 @@
 #include "prim.h"
 #include "gte.h"
 
-// !FAKE: gte_rtpt that also clobbers $12-$15 (t4-t7): the loop counter
-// only gets $s0 like the ROM when $t7 is not free across the GTE sequence.
-#define func_8004C8F0_gte_rtpt()                                               \
-    __asm__ volatile("nop\n\tnop\n\t.word 0x4A280030"                          \
-                     :                                                         \
-                     :                                                         \
-                     : "$12", "$13", "$14", "$15")
-
 void func_8004C8F0(func_8004C8F0_Obj* arg0, s32 bright) {
     VECTOR col;
     VECTOR next;
@@ -106,7 +98,7 @@ void func_8004C8F0(func_8004C8F0_Obj* arg0, s32 bright) {
         v[3].vy = (b->unk4[1] - arg0->unk4[1] - b->unk10[1]) >> 12;
         v[3].vz = (b->unk4[2] - arg0->unk4[2] - b->unk10[2]) >> 12;
         gte_ldv3(&v[0], &v[1], &v[2]);
-        func_8004C8F0_gte_rtpt();
+        gte_rtpt();
         prim->code = 0x3E;
         prim->r0 = prim->r2 = col.vx;
         prim->g0 = prim->g2 = col.vy;

@@ -15,7 +15,7 @@ static inline void func_80010E18_Write(s32 fd) {
     }
     done = 0;
     do {
-        done += PCwrite(fd, (char*)&D_8007C7A8[done], len - done);
+        done += PCwrite(fd, &D_8007C7A8[done], len - done);
     } while (done != len);
 }
 

@@ -13,18 +13,18 @@ u32 StFreeRing(u32* base) {
     s16 nSectors;
     StHEADER* hdr;
 
-    n = (base - (u32*)((StHEADER*)D_80080F3C + D_800812B4)) / 504;
-    hdr = (StHEADER*)D_80080F3C + n;
+    // C_007.OBJ declares the ring base (D_80080F3C) as an integer and forms
+    // every address from it with integer arithmetic. The store through the
+    // resulting short pointer may alias the base, so it is reloaded for each
+    // header, as in the ROM.
+    n = (base - (u32*)((s32)D_80080F3C + (D_800812B4 << 5))) / 504;
+    hdr = (StHEADER*)((s32)D_80080F3C + (n << 5));
     nSectors = hdr->nSectors;
     if ((s16)hdr->id != 4) {
         return 1;
     }
     for (i = 0; i < nSectors; i++) {
-        // !FAKE: a store through a plain pointer may alias D_80080F3C, so
-        // the ring base is reloaded for every header as in the ROM; a member
-        // store does not alias the global and gets the load hoisted.
-        u16* id = &((StHEADER*)D_80080F3C)[i + n].id;
-        *id = 0;
+        *(s16*)((s32)D_80080F3C + ((i + n) << 5)) = 0;
     }
     D_80080F18 = i + n;
     return 0;

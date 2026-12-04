@@ -3,7 +3,7 @@
 #include "types.h"
 #include "decomp.h"
 
-u8* memcpy(u8* arg0, u8* arg1, s32 arg2) {
+void* memcpy(void* arg0, void* arg1, s32 arg2) {
     s32 var_a2;
     u8* temp_v1;
     u8* var_a0;

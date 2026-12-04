@@ -54,7 +54,7 @@ s32 func_80056200(void) {
                     return 0;
                 }
             }
-            memset((s8*)&D_8007D1C0, 0, sizeof(D_8007D1C0));
+            memset(&D_8007D1C0, 0, sizeof(D_8007D1C0));
             lseek(D_800776C4, 0x80, 1);
             break;
         }

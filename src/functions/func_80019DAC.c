@@ -31,10 +31,7 @@ void func_80019DAC(s32 all) {
         return;
     }
     count = D_800777E0->unk2CC.unkC;
-    // Two sets for flow (one after cross-jumping): count outranks other.
-    if (all != 0) {
-        count = 0;
-    } else if (count < 0) {
+    if (all != 0 || count < 0) {
         count = 0;
     }
     color = 0x8080;
@@ -53,13 +50,8 @@ void func_80019DAC(s32 all) {
         if (buf == NULL) {
             return;
         }
-        // !FAKE: a macro's do-while(0)? its loop notes give i the weight that
-        // ranks it above anim in global-alloc (i $s2, anim $s3)
-        do {
-            i = 0;
-        } while (0);
         prim = (func_8001C4E8_Line*)(buf + anim->unk0 * 32 + 0xFE0);
-        for (; i < anim->unk0; i++) {
+        for (i = 0; i < anim->unk0; i++) {
             pos.vx = frame->unk10;
             pos.vy = frame->unk14;
             pos.vz = frame->unk18;
