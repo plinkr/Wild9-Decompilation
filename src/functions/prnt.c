@@ -5,7 +5,7 @@
 #include "types.h"
 #include "functions.h"
 #include "globals.h"
-#include "psyq/libc2_stdarg.h"
+#include "psyq/stdarg.h"
 
 #define LONGINT 0x01
 #define LONGDBL 0x02

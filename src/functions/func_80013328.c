@@ -82,7 +82,7 @@ void func_80013328(D_8007B350_Slot* slot) {
         }
         setRGBC0(prim, rgbc);
         if (prim->y2 > 0 && prim->y0 < D_80081258.unk2) {
-            ot = D_800779A4[0];
+            ot = D_800779A4;
             prim->tag = ot[0x3FF] | 0x09000000;
             ot[0x3FF] = (u32)prim & 0xFFFFFF;
         }

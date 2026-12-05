@@ -6,7 +6,7 @@
 #include "types.h"
 #include "functions.h"
 #include "globals.h"
-#include "psyq/libc2_stdarg.h"
+#include "psyq/stdarg.h"
 
 s32 _spu_t(s32 mode, ...) {
     u32 chcr;

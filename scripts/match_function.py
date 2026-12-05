@@ -69,6 +69,18 @@ def main() -> int:
         rodata += bytes(max(span - len(rodata), 0))
         parts.append((" (.rodata)", rom_bytes(rodata_address, len(rodata)), rodata))
 
+    # The initialized objects the function file defines (link_function.py).
+    data_txt = function_bin.with_name(function_bin.stem + ".data.txt")
+    if data_txt.is_file():
+        for line in data_txt.read_text().splitlines():
+            name, address, section, contents = line.split()
+            if contents == "-":
+                continue
+            data = bytes.fromhex(contents)
+            parts.append(
+                (f" ({section} {name})", rom_bytes(int(address, 16), len(data)), data)
+            )
+
     if all(expected == got for _, expected, got in parts):
         print(f"{function}: MATCH")
         return 0

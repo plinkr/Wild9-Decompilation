@@ -3,7 +3,6 @@
 // (MIT, (c) 2024 the psy-q-decomp contributors), derived from Sony's PsyQ
 // libraries.
 
-#include "types.h"
 #include "functions.h"
 #include "globals.h"
 
@@ -16,7 +15,7 @@ void StUnSetRing(void) {
         CdDataCallback(0);
         CdReadyCallback(0);
     }
-    *(volatile u8*)D_80076364 = 0;
-    *(volatile u8*)D_80076370 = 0;
+    *D_80076364 = 0;
+    *D_80076370 = 0;
     ExitCriticalSection();
 }

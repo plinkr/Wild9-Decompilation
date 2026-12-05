@@ -136,7 +136,7 @@ INCLUDE_ASM("asm/nonmatchings/main", func_8001A614);
 #include "functions/func_8001DAAC.c"
 #include "functions/func_8001DB68.c"
 #include "functions/func_8001DCE8.c"
-INCLUDE_ASM("asm/nonmatchings/main", func_8001DE60);
+#include "functions/func_8001DE60.c"
 #include "functions/func_8001DED4.c"
 #include "functions/func_8001DF48.c"
 #include "functions/func_8001DF7C.c"
@@ -165,7 +165,7 @@ INCLUDE_ASM("asm/nonmatchings/main", func_8001DE60);
 #include "functions/func_8001F100.c"
 #include "functions/func_8001F12C.c"
 #include "functions/func_8001F160.c"
-INCLUDE_ASM("asm/nonmatchings/main", func_8001F2D0);
+#include "functions/func_8001F2D0.c"
 #include "functions/func_8001F660.c"
 #include "functions/func_8001F69C.c"
 #include "functions/func_8001F78C.c"
@@ -194,7 +194,7 @@ INCLUDE_ASM("asm/nonmatchings/main", func_8001F2D0);
 #include "functions/func_8002142C.c"
 #include "functions/func_80021520.c"
 #include "functions/func_80021F94.c"
-INCLUDE_ASM("asm/nonmatchings/main", func_8002211C);
+#include "functions/func_8002211C.c"
 #include "functions/func_80022210.c"
 #include "functions/func_80022258.c"
 #include "functions/func_80022644.c"
@@ -213,7 +213,7 @@ INCLUDE_ASM("asm/nonmatchings/main", func_80024300);
 #include "functions/func_80024328.c"
 #include "functions/func_80024398.c"
 INCLUDE_ASM("asm/nonmatchings/main", func_80024450);
-#include "functions/func_8002455C.c"
+INCLUDE_ASM("asm/nonmatchings/main", func_8002455C);
 INCLUDE_ASM("asm/nonmatchings/main", func_80024578);
 INCLUDE_ASM("asm/nonmatchings/main", func_800245B8);
 #include "functions/func_8002461C.c"
@@ -304,7 +304,7 @@ INCLUDE_ASM("asm/nonmatchings/main", func_800245B8);
 #include "functions/func_8002D074.c"
 #include "functions/func_8002D0A4.c"
 #include "functions/func_8002D19C.c"
-INCLUDE_ASM("asm/nonmatchings/main", func_8002D360);
+#include "functions/func_8002D360.c"
 #include "functions/func_8002D888.c"
 #include "functions/func_8002D8EC.c"
 #include "functions/func_8002DAD4.c"
@@ -339,7 +339,7 @@ INCLUDE_ASM("asm/nonmatchings/main", func_8002D360);
 #include "functions/func_8002FAC4.c"
 #include "functions/func_8002FCA0.c"
 #include "functions/func_8002FE1C.c"
-INCLUDE_ASM("asm/nonmatchings/main", func_8002FFA0);
+#include "functions/func_8002FFA0.c"
 #include "functions/func_8002FFD4.c"
 #include "functions/func_8003007C.c"
 #include "functions/func_80030118.c"
@@ -349,14 +349,14 @@ INCLUDE_ASM("asm/nonmatchings/main", func_8002FFA0);
 #include "functions/func_80030278.c"
 #include "functions/func_8003045C.c"
 #include "functions/func_800306DC.c"
-INCLUDE_ASM("asm/nonmatchings/main", func_800317A0);
+#include "functions/func_800317A0.c"
 #include "functions/func_80031CC4.c"
 #include "functions/func_80031D04.c"
 #include "functions/func_80031E60.c"
 #include "functions/func_80031E68.c"
 #include "functions/func_80031F4C.c"
 #include "functions/func_80032018.c"
-INCLUDE_ASM("asm/nonmatchings/main", func_80032120);
+#include "functions/func_80032120.c"
 #include "functions/func_800324E0.c"
 #include "functions/func_80032518.c"
 #include "functions/func_800325E8.c"
@@ -460,7 +460,7 @@ INCLUDE_ASM("asm/nonmatchings/main", func_80036040);
 #include "functions/func_8003611C.c"
 #include "functions/func_80036200.c"
 #include "functions/func_800362B8.c"
-INCLUDE_ASM("asm/nonmatchings/main", func_800363A0);
+#include "functions/func_800363A0.c"
 #include "functions/func_80036638.c"
 #include "functions/func_80036784.c"
 #include "functions/func_800367FC.c"
@@ -560,7 +560,7 @@ INCLUDE_ASM("asm/nonmatchings/main", func_800363A0);
 #include "functions/func_8003B47C.c"
 #include "functions/func_8003B4B0.c"
 #include "functions/func_8003B5A4.c"
-INCLUDE_ASM("asm/nonmatchings/main", func_8003B634);
+#include "functions/func_8003B634.c"
 #include "functions/func_8003B9B4.c"
 #include "functions/func_8003B9E8.c"
 #include "functions/func_8003BA2C.c"
@@ -875,7 +875,7 @@ INCLUDE_ASM("asm/nonmatchings/main", HookEntryInt);
 #include "functions/_putchar.c"
 #include "functions/_putchar_flash.c"
 #include "functions/putchar.c"
-INCLUDE_ASM("asm/nonmatchings/main", sprintf);
+#include "functions/sprintf.c"
 #include "functions/memmove.c"
 #include "functions/puts.c"
 INCLUDE_ASM("asm/nonmatchings/main", setjmp);

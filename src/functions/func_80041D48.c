@@ -309,7 +309,7 @@ void func_80041D48(ScriptCtx* ctx) {
                             func_8004F5F4(0x86, 0x3FFF, 0x40, 1);
                         }
                     }
-                    // !FAKE: reusing the loop counter keeps the index in s1.
+                    // `i` is reused for the index: it crosses the calls in $s1.
                     i = target->unk160;
                     if (D_80077A0C[i] < 2) {
                         D_80077A0C[i] = 0x800;

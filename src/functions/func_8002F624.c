@@ -32,11 +32,11 @@ void func_8002F624(func_8002EF38_Point* p0, func_8002EF38_Point* p1,
     setRGBP2(&prim->poly, style->rgb[2]);
     setRGBP3(&prim->poly, style->rgb[3]);
     prim->poly.code = 0x3A;
-    ot = D_800779A4[0];
+    ot = DAT_800779A4[0];
     prim->poly.tag = ot[value] | 0x08000000;
     ot[value] = (u32)&prim->poly & 0xFFFFFF;
     setDrawTPage(&prim->tpage, 1, 1, style->tpage);
-    ot = D_800779A4[0];
+    ot = DAT_800779A4[0];
     prim->tpage.tag = ot[value] | (prim->tpage.tag & 0xFF000000);
     ot[value] = (u32)&prim->tpage & 0xFFFFFF;
 }

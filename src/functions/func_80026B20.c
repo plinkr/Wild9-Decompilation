@@ -161,7 +161,7 @@ s32 func_80026B20(D_800278E0_Sprite* obj, MATRIX* m, POLY_FT4* prim) {
             prim->code = 0x2C;
         }
         D_80077B18++;
-        ot = D_800779A4[0];
+        ot = D_800779A4;
         prim->tag = ot[otz] | 0x09000000;
         ot[otz] = (u32)prim & 0xFFFFFF;
         return 0x28;

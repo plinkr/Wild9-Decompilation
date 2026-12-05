@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-#include "types.h"
 #include "functions.h"
 #include "globals.h"
 #include "decomp.h"
@@ -8,7 +7,7 @@
 void func_80018E14(EntityData* data) {
     EntityData* other;
 
-    if (IS_BAD_PTR((u32)data)) {
+    if (IS_BAD_PTR(data)) {
         D_80077558 += 1;
         return;
     }
@@ -27,7 +26,7 @@ void func_80018E14(EntityData* data) {
         data->unk3B4.unk0 = NULL;
         return;
     }
-    if (IS_BAD_PTR((u32)other)) {
+    if (IS_BAD_PTR(other)) {
         D_80077558 += 1;
         return;
     }

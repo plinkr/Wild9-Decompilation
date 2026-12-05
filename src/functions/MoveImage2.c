@@ -20,9 +20,9 @@ s32 MoveImage2(RECT* rect, s32 x, s32 y) {
     if (rect->w == 0 || rect->h == 0) {
         return -1;
     }
-    D_80075510[2] = *(u32*)&rect->x;
+    D_80075510[2] = LOW(rect->x);
     D_80075510[3] = (y << 16) | (x & 0xFFFF);
-    D_80075510[4] = *(u32*)&rect->w;
+    D_80075510[4] = LOW(rect->w);
     D_80075470->cwc(D_80075510);
     return 0;
 }

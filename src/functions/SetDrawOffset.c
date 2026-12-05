@@ -6,7 +6,7 @@
 #include "types.h"
 #include "functions.h"
 void SetDrawOffset(DR_OFFSET* p, u16* ofs) {
-    ((P_TAG*)p)->len = 2;
+    setlen(p, 2);
     p->code[0] = func_8005B4F0(ofs[0], ofs[1]);
     p->code[1] = 0;
 }

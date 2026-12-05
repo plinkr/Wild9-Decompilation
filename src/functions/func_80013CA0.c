@@ -128,7 +128,7 @@ void func_80013CA0(D_8007B350_Slot* slot) {
             }
             // The ROM overwrites the dimmed colour with the full one.
             setRGBC0(prim, rgbc);
-            addPrimLen(&D_800779A4[0][0x3FF], prim, 9);
+            addPrimLen(&D_800779A4[0x3FF], prim, 9);
             prim++;
             if (split == -1) {
                 offset = wave - 0x20;
@@ -155,7 +155,7 @@ void func_80013CA0(D_8007B350_Slot* slot) {
                 } else {
                     setRGBC0(prim, rgbcDim);
                 }
-                addPrimLen(&D_800779A4[0][0x3FF], prim, 9);
+                addPrimLen(&D_800779A4[0x3FF], prim, 9);
                 prim++;
             }
         }

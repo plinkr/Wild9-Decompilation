@@ -20,19 +20,19 @@ void func_80025F64(s32 arg0) {
     setXY4(&poly[0], 0x97, 0x61, 0xA9, 0x61, 0x89, 0x6F, 0xB7, 0x6F);
     setRGB0(&poly[0], 0xFF, 0, 0);
     setcode(D_80077940, 0x28);
-    addPrimLen(D_800779A4[0], D_80077940, 5);
+    addPrimLen(D_800779A4, D_80077940, 5);
 
     setXY4(&poly[1], 0x97, 0x8F, 0xA9, 0x8F, 0x89, 0x81, 0xB7, 0x81);
     setRGB0(&poly[1], 0xFF, 0, 0);
     setcode(D_80077940, 0x28);
-    addPrimLen(D_800779A4[0], D_80077940, 5);
+    addPrimLen(D_800779A4, D_80077940, 5);
 
     setXY4(&poly[2], 0x89, 0x6F, 0xB7, 0x6F, 0x89, 0x81, 0xB7, 0x81);
     setRGB0(&poly[2], 0xFF, 0, 0);
     setcode(D_80077940, 0x28);
-    addPrimLen(D_800779A4[0], D_80077940, 5);
+    addPrimLen(D_800779A4, D_80077940, 5);
 
-    DrawOTag(D_800779A4[0] + 0x3FF);
+    DrawOTag(D_800779A4 + 0x3FF);
     DrawSync(0);
     D_80077948->draw.isbg = 0;
     func_8001F010();

@@ -33,9 +33,9 @@ typedef struct {
 // True when `addr` is neither in the scratchpad (0x1F800000..0x1F8003FF) nor
 // in main RAM (0x80000000..0x80200000). func_80017F00, func_80018D98 and
 // func_80018E14 count such pointers in D_80077558 instead of using them.
-#define IS_BAD_PTR(addr)                                                       \
-    ((addr) <= 0x1F7FFFFFU || (u32)((addr) + 0xE07FFC00) <= 0x607FFBFFU ||     \
-     (addr) > 0x80200000U)
+#define IS_BAD_PTR(p)                                                          \
+    ((u32)(p) <= 0x1F7FFFFFU || (u32)(p) + 0xE07FFC00 <= 0x607FFBFFU ||        \
+     (u32)(p) > 0x80200000U)
 
 // The game's abs() calls are expanded inline (bgez, negu), which -fno-builtin
 // would turn into calls. It evaluates `x` once: `x >= 0 ? x : -x` written on a
@@ -1662,7 +1662,7 @@ typedef struct {
 
 // Packet func_80054978 builds backwards in a caller's buffer: a sprite of a
 // D_8007C8C0 sheet frame and the texture page it needs, both linked into
-// D_800779A4[0][1].
+// D_800779A4[1].
 typedef struct {
     SPRT sprt;      /* 0x00 */
     DR_TPAGE tpage; /* 0x14 */

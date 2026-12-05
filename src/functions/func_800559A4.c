@@ -4,7 +4,7 @@
 
 // Reads `size` bytes of the memory card file `name` on `port` into `dst`,
 // after its two header sectors.
-s32 func_800559A4(char* name, s32 port, func_800559A4_Block* dst, s32 size) {
+s32 func_800559A4(char* name, s32 port, void* dst, s32 size) {
     func_800559A4_Block buf;
     char path[64];
     s32 result;
@@ -18,13 +18,14 @@ s32 func_800559A4(char* name, s32 port, func_800559A4_Block* dst, s32 size) {
             result = read(fd, &buf, sizeof(buf));
             if (result != -1) {
                 read(fd, &buf, sizeof(buf));
-                for (; size > 0; size -= sizeof(buf), dst++) {
+                for (; size > 0;
+                     size -= sizeof(buf), dst = (u8*)dst + sizeof(buf)) {
                     memset(&buf, 0, sizeof(buf));
                     result = read(fd, &buf, sizeof(buf));
                     if (size < 0x80) {
-                        memcpy(dst->data, buf.data, size);
+                        memcpy(dst, buf.data, size);
                     } else {
-                        *dst = buf;
+                        *(func_800559A4_Block*)dst = buf;
                     }
                     if (result == -1) {
                         break;

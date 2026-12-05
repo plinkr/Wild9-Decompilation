@@ -65,7 +65,7 @@ void func_80019718(EntityData* obj, func_80019718_Out* out, s32 mode) {
                             w -= dist >> 13;
                         }
                     } else {
-                        // !FAKE: reusing dist puts the temporary in $v1.
+                        // `dist` is reused: one value dying twice, in $v1.
                         dist = d - 2500;
                         d = dist * 2;
                         w -= d;

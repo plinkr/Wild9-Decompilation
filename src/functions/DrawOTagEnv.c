@@ -11,7 +11,7 @@ void DrawOTagEnv(u32* p, DRAWENV* env) {
         D_80075474(D_800696B0, p, env);
     }
     func_8005B130(&env->dr_env, env);
-    ((P_TAG*)&env->dr_env)->addr = (u32)p;
+    setaddr(&env->dr_env, p);
     D_80075470->addque2(
         (GpuExec)D_80075470->cwc, &env->dr_env, sizeof(DR_ENV), 0);
     memcpy(&D_80075478.draw, env, sizeof(DRAWENV));

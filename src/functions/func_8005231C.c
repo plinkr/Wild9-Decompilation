@@ -43,7 +43,7 @@ s32 func_8005231C(s32 x, s32 y, s32* digits, void* buf) {
         } else {
             prim->rgbc.c.code = 0x3C;
         }
-        ot = D_800779A4[0];
+        ot = D_800779A4;
         prim->tag = ot[2] | 0x0C000000;
         ot[2] = (u32)prim & 0xFFFFFF;
         x -= 7;

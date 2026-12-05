@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "pad_tables.h"
 
 void func_8001DF7C(s32 port) {
     D_8007C230_Pad* buf = &D_8007C230[port];

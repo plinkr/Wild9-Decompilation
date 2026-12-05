@@ -15,7 +15,7 @@ void SetDrawMove(DR_MOVE* p, RECT* rect, s32 x, s32 y) {
     setlen(p, len);
     p->code[0] = 0x01000000;
     p->code[1] = 0x80000000;
-    p->code[2] = *(u32*)&rect->x;
+    p->code[2] = LOW(rect->x);
     p->code[3] = (y << 16) | (x & 0xFFFF);
-    p->code[4] = *(u32*)&rect->w;
+    p->code[4] = LOW(rect->w);
 }

@@ -6,7 +6,7 @@
 #include "functions.h"
 
 void SetTexWindow(DR_TWIN* p, RECT* tw) {
-    ((P_TAG*)p)->len = 2;
+    setlen(p, 2);
     p->code[0] = func_8005B50C(tw);
     p->code[1] = 0;
 }

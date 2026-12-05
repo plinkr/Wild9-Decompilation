@@ -1,16 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-#include "types.h"
 #include "functions.h"
 #include "globals.h"
 #include "decomp.h"
 
 void func_80018A28(func_80019718_State* src, func_80019718_State* dst) {
-    if (IS_BAD_PTR((u32)src)) {
+    if (IS_BAD_PTR(src)) {
         D_80077558 += 1;
         return;
     }
-    if (IS_BAD_PTR((u32)dst)) {
+    if (IS_BAD_PTR(dst)) {
         D_80077558 += 1;
         return;
     }

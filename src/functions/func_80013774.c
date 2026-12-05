@@ -21,7 +21,6 @@ void func_80013774(D_8007B350_Slot* slot) {
     s32 index;
     u32* ot;
     u32* ot2;
-    u32** table;
 
     scrollX = slot->unk14;
     scrollY = slot->unk18;
@@ -102,15 +101,11 @@ void func_80013774(D_8007B350_Slot* slot) {
             prim->sprt.h = 32;
             copyUV0Clut(&prim->sprt, frame);
             setRGBC0(&prim->sprt, rgbc);
-            ot = D_800779A4[0];
+            ot = D_800779A4;
             prim->sprt.tag = ot[0x3FF] | 0x04000000;
             ot[0x3FF] = (u32)&prim->sprt & 0xFFFFFF;
-            // !FAKE: reading the OT table through a local lets its load move
-            // above the tpage stores as in the ROM; the module likely declared
-            // D_800779A4 as a scalar (func_800150B0, func_8001F2D0).
-            table = D_800779A4;
             setDrawTPage(&prim->tpage, 1, 1, frame->tpage);
-            ot2 = table[0];
+            ot2 = D_800779A4;
             prim->tpage.tag = ot2[0x3FF] | (prim->tpage.tag & 0xFF000000);
             ot2[0x3FF] = (u32)&prim->tpage & 0xFFFFFF;
             prim++;

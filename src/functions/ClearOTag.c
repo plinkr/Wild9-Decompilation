@@ -11,8 +11,8 @@ u32* ClearOTag(u32* ot, s32 n) {
         D_80075474(D_80069654, ot, n);
     }
     while (--n) {
-        ((P_TAG*)ot)->len = 0;
-        ((P_TAG*)ot)->addr = (u32)(ot + 1);
+        setlen(ot, 0);
+        setaddr(ot, ot + 1);
         ot++;
     }
     D_80075538[0] = ((u32)D_80075524 & 0xFFFFFF) | 0x04000000;

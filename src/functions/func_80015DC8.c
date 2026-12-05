@@ -48,12 +48,12 @@ void func_80015DC8(void) {
             }
             prim->poly.b0 = b;
             prim->poly.code = 0x2A;
-            ot = D_800779A4[0];
+            ot = D_800779A4;
             prim->poly.tag = ot[3] | 0x05000000;
             ot[3] = (u32)&prim->poly & 0xFFFFFF;
             setlen(tpage, 1);
             tpage->code[0] = 0xE1000640;
-            ot2 = D_800779A4[0];
+            ot2 = D_800779A4;
             tpage->tag = ot2[3] | (tpage->tag & 0xFF000000);
             ot2[3] = (u32)tpage & 0xFFFFFF;
         }
@@ -99,12 +99,12 @@ void func_80015DC8(void) {
             }
             prim->poly.b0 = b;
             prim->poly.code = 0x2A;
-            ot = D_800779A4[0];
+            ot = D_800779A4;
             prim->poly.tag = ot[3] | 0x05000000;
             ot[3] = (u32)&prim->poly & 0xFFFFFF;
             setlen(tpage, 1);
             tpage->code[0] = 0xE1000620;
-            ot2 = D_800779A4[0];
+            ot2 = D_800779A4;
             tpage->tag = ot2[3] | (tpage->tag & 0xFF000000);
             ot2[3] = (u32)tpage & 0xFFFFFF;
         }

@@ -9,46 +9,49 @@
 s32 func_800628E0(void) {
     CdlLBA lba;
     u8* p;
+    IsoPathRecord* rec;
     s32 i;
 
-    if (func_80062EE4(1, 0x10, D_8007A2E0) != 1) {
+    if (func_80062EE4(1, 0x10, D_8007A2E0.data) != 1) {
         if (D_80075FF8 > 0) {
             printf(D_80069B44);
         }
         return 0;
     }
-    if (strncmp(&D_8007A2E0[1], D_80069B70, 5) != 0) {
+    if (strncmp(D_8007A2E0.pvd.id, D_80069B70, 5) != 0) {
         if (D_80075FF8 > 0) {
             printf(D_80069B78);
         }
         return 0;
     }
 
-    (&lba)->i = ((CdlLBA*)&D_8007A2E0[0x8C])->i;
-    if (func_80062EE4(1, lba.addr, D_8007A2E0) != 1) {
+    // Upstream's form: pre970318 keeps `lba` in memory for it (`lba.i`: 2).
+    (&lba)->i = D_8007A2E0.pvd.pathTable;
+    if (func_80062EE4(1, lba.addr, D_8007A2E0.data) != 1) {
         if (D_80075FF8 > 0) {
             printf(D_80069BA8, lba.addr);
         }
         return 0;
     }
 
-    p = D_8007A2E0;
+    p = D_8007A2E0.data;
     if (D_80075FF8 > 1) {
         printf(D_80069BCC);
     }
     i = 0;
-    while (p < D_8007A2E0 + 0x800) {
-        if (p[0] == 0) {
+    while (p < D_8007A2E0.data + 0x800) {
+        rec = (IsoPathRecord*)p;
+        if (rec->nameLen == 0) {
             break;
         }
-        ((CdlLBA*)&D_80078CE0[i].lba)->i = ((CdlLBA*)&p[2])->i;
-        D_80078CE0[i].parent = p[6];
+        D_80078CE0[i].lba.i = rec->lba;
+        D_80078CE0[i].parent = rec->parent;
         D_80078CE0[i].number = i + 1;
-        memcpy(D_80078CE0[i].name, &p[8], p[0]);
-        D_80078CE0[i].name[p[0]] = '\0';
-        p += 8 + p[0] + p[0] % 2;
+        memcpy(D_80078CE0[i].name, rec->name, rec->nameLen);
+        D_80078CE0[i].name[rec->nameLen] = '\0';
+        p += 8 + rec->nameLen + rec->nameLen % 2;
         if (D_80075FF8 > 1) {
-            printf(D_80069BEC, D_80078CE0[i].lba, D_80078CE0[i].number,
+            printf(D_80069BEC, D_80078CE0[i].lba.addr, D_80078CE0[i].number,
                    D_80078CE0[i].parent, D_80078CE0[i].name);
         }
         if (++i >= 128) {

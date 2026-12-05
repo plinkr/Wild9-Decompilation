@@ -13,9 +13,13 @@ object, in ROM order: `.rodata` (strings and jump tables), `.data`, `.sdata`
 a jump table brings it in its own `.rodata`, which takes the place of the
 table's section (with the zero padding the ROM label spans after it).
 
+The data objects a C function file defines (scripts/data_symbols.py) are
+placed NOLOAD at the data object's label, over its bytes.
+
 Symbols of the splat symbol files are defined here: bss symbols relative to
 the start of `.sbss`, so they move with the image, the others at their
-address. Any other undefined symbol is an error.
+address. A second name of a bss symbol (config/data_aliases.txt) is defined
+with it; split_data.py defines the second names of the other data objects. Any other undefined symbol is an error.
 """
 
 from __future__ import annotations
@@ -26,6 +30,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from data_symbols import split_section_symbol
 from jump_tables import function_tables
 
 NM = "mipsel-linux-gnu-nm"
@@ -47,6 +52,42 @@ SECTION_RE = re.compile(
     r"\s*\[\s*\d+\]\s+(\S+)\s+(\S+)\s+[0-9A-Fa-f]+\s+[0-9A-Fa-f]+\s+([0-9A-Fa-f]+)"
 )
 DATA_KINDS = ("rodata", "data", "sdata", "sbss")
+ADDRESS_LABEL_RE = re.compile(r"^(?:D|DAT|jtbl)_([0-9A-F]{8})$")
+
+
+def read_aliases(path: Path | None) -> list[tuple[str, str]]:
+    """Return (alias, label) pairs of config/data_aliases.txt."""
+    if path is None:
+        return []
+    pairs: list[tuple[str, str]] = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.split("#", 1)[0].strip()
+        if line:
+            alias, target = line.split()
+            pairs.append((alias, target))
+    return pairs
+
+
+ORI_LO_RE = re.compile(r"\bori\s+\$\w+,\s*\$\w+,\s*%lo\(([^)]+)\)")
+
+
+def ori_pairs(functions: list[tuple[str, bool]], asm_src: Path) -> list[str]:
+    """Return the symbols an INCLUDE_ASM function builds with `lui`/`ori`.
+
+    `%hi` assumes the low half is sign extended (`addiu`); `ori` zero extends
+    it, so such a pair is right only while the low half is below 0x8000.
+    """
+    found: list[str] = []
+    for name, is_c in functions:
+        if is_c:
+            continue
+        path = asm_src / f"{name}.s"
+        if not path.is_file():
+            continue
+        for m in ORI_LO_RE.finditer(path.read_text(encoding="utf-8")):
+            if m.group(1) not in found:
+                found.append(m.group(1))
+    return found
 
 
 def main_c_functions(main_c: Path) -> list[tuple[str, bool]]:
@@ -154,23 +195,91 @@ def c_jump_tables(
     return replaced, dropped
 
 
+def defined_data(
+    functions: list[tuple[str, bool]],
+    objects: list[Path],
+    data_sections: list[tuple[str, int]],
+) -> list[str]:
+    """Return output sections for the data objects C function files define.
+
+    scripts/data_symbols.py gives each one a section named like the data
+    object's own (`.sbss.D_800776E8`). Every function of a module includes
+    its `static` tables, so several objects carry a copy: each copy is
+    placed NOLOAD at the data object's label, which keeps the image bytes
+    (scripts/match_function.py has compared the initialized copies with the
+    ROM) and moves with it. The explicit LMA keeps ld from warning that dot
+    moved backwards.
+    """
+    # (address, label, size, kind) of every data section named after its
+    # address, in ROM order.
+    labelled: list[tuple[int, str, int, str]] = []
+    for section, size in data_sections:
+        _, kind, label = section.split(".", 2)
+        if m := ADDRESS_LABEL_RE.match(label):
+            labelled.append((int(m.group(1), 16), label, size, kind))
+    lines: list[str] = []
+    for (name, is_c), path in zip(functions, objects):
+        if not is_c:
+            continue
+        for section, size in sections(path):
+            split = split_section_symbol(section)
+            if split is None or not size:
+                continue
+            kind, symbol = split[0].lstrip("."), split[1]
+            m = ADDRESS_LABEL_RE.match(symbol)
+            if m is None:
+                raise ValueError(f"{name}: cannot place {symbol}, no address in its name")
+            address = int(m.group(1), 16)
+            # The data object's label at or before the address (splat may
+            # have split the object at the elements a function reaches).
+            holder = [entry for entry in labelled if entry[0] <= address]
+            if not holder or holder[-1][3] != kind:
+                raise ValueError(f"{name}: no {kind} data label holds {symbol}")
+            start, label, _, _ = holder[-1]
+            end = next(
+                (a + s for a, _, s, k in reversed(labelled) if k == kind), start
+            )
+            if address + size > end:
+                raise ValueError(f"{name}: {symbol} (0x{size:X} bytes) runs past .{kind}")
+            place = label if start == address else f"{label} + 0x{address - start:X}"
+            lines += [
+                f"    {section}.{name} {place} (NOLOAD) :"
+                f" AT(LOADADDR(.main) + {place} - ADDR(.main))",
+                "    {",
+                f"        {path}({section});",
+                "    }",
+            ]
+    return lines
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--main-c", type=Path, required=True)
     ap.add_argument("--asm", type=Path, required=True, help="asm/800.s")
     ap.add_argument("--c-dir", type=Path, required=True)
     ap.add_argument("--asm-dir", type=Path, required=True)
+    ap.add_argument(
+        "--asm-src",
+        type=Path,
+        default=Path("asm/nonmatchings/main"),
+        help="sources of the --asm-dir objects",
+    )
     ap.add_argument("--header", type=Path, required=True)
     ap.add_argument(
         "--data", type=Path, required=True, help="scripts/split_data.py object"
     )
     ap.add_argument("--symbols", type=Path, nargs="*", default=[])
     ap.add_argument(
+        "--aliases",
+        type=Path,
+        help="config/data_aliases.txt: a second name of a bss symbol is defined with it",
+    )
+    ap.add_argument(
         "--pad-before",
         action="append",
         default=[],
         metavar="FUNCTION=BYTES",
-        help="insert zero bytes before a function (shift test)",
+        help="insert zero bytes before a function or a data label (shift test)",
     )
     ap.add_argument("-o", "--output", type=Path, required=True)
     args = ap.parse_args()
@@ -210,7 +319,10 @@ def main() -> int:
         label for words in gaps.values() for _, _, names in words for label in names
     }
     known = script_symbols(args.symbols)
-    needed = sorted(undefined - defined - gap_labels - {"_gp"})
+    for alias, target in read_aliases(args.aliases):
+        if target in known:
+            known.setdefault(alias, known[target])
+    needed = sorted(undefined - defined - gap_labels - {"_gp", "__text_size"})
     unresolved = [name for name in needed if name not in known]
     if unresolved:
         print(f"error: undefined symbols: {', '.join(unresolved)}", file=sys.stderr)
@@ -246,14 +358,17 @@ def main() -> int:
     run_kind: str | None = None
     count = 0
     previous = ".main"
+    loaded = ".main"
 
     def flush() -> None:
-        nonlocal run, count, previous
+        nonlocal run, count, previous, loaded
         if not run:
             return
         kind = run_kind or ""
         noload = " (NOLOAD)" if kind == "sbss" else ""
         previous = f".{kind}.{count}"
+        if not noload:
+            loaded = previous
         lines.append(f"    {previous}{noload} :")
         lines.append("    {")
         if kind == "sdata" and count == 0:
@@ -271,6 +386,7 @@ def main() -> int:
             flush()
             run_kind = kind
             count = 0
+        pad = padding.get(section.split(".", 2)[2])
         if section in replaced:
             path, size, span = replaced[section]
             flush()
@@ -280,8 +396,10 @@ def main() -> int:
                 f"    .{kind}.{count} . : "
                 f"AT(LOADADDR({previous}) + SIZEOF({previous})) SUBALIGN(4)"
             )
-            previous = f".{kind}.{count}"
+            previous = loaded = f".{kind}.{count}"
             lines.append("    {")
+            if pad:
+                lines.append(f"        . += 0x{pad:X};")
             lines.append(f"        {path}(.rodata);")
             lines += ["        LONG(0x00000000);"] * ((span - size) // 4)
             lines.append("    }")
@@ -289,13 +407,47 @@ def main() -> int:
             continue
         if section in dropped:
             continue
+        if pad:
+            run.append(f"        . += 0x{pad:X};")
         run.append(f"        {args.data}({section});")
     flush()
+    # The end of the last .sbss section: where the bss without a data
+    # section starts.
+    if run_kind == "sbss" and lines[-1] == "    }":
+        lines.insert(len(lines) - 1, "        __bss_tail = .;")
+    # The header's .text size: the loaded image after the header, padded to
+    # 2048 bytes as the PS-X EXE writer did.
+    lines.append(
+        f"    __text_size = ALIGN(LOADADDR({loaded}) + SIZEOF({loaded}), 2048)"
+        " - SIZEOF(.header);"
+    )
 
+    try:
+        lines += defined_data(functions, objects, data_sections)
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+
+    # The bss symbols past the image (no data section) follow the end of the
+    # last .sbss section, those inside it the label that holds them, so
+    # both move with padding inserted anywhere before them.
+    sbss = [
+        (int(m.group(1), 16), section.split(".", 2)[2], size)
+        for section, size in data_sections
+        if section.startswith(".sbss.")
+        and (m := ADDRESS_LABEL_RE.match(section.split(".", 2)[2]))
+    ]
+    tail = sbss[-1][0] + sbss[-1][2] if sbss else BSS_START
     lines.append("    /* bss symbols move with the image. */")
     for name in needed:
         address = known[name]
-        if BSS_START <= address <= BSS_END:
+        holder = [entry for entry in sbss if entry[0] <= address]
+        if tail <= address <= BSS_END and sbss:
+            lines.append(f"    {name} = __bss_tail + 0x{address - tail:X};")
+        elif holder and BSS_START <= address < tail:
+            start, label, _ = holder[-1]
+            lines.append(f"    {name} = {label} + 0x{address - start:X};")
+        elif BSS_START <= address <= BSS_END:
             lines.append(f"    {name} = __bss_start + 0x{address - BSS_START:X};")
         else:
             lines.append(f"    {name} = 0x{address:08X};")
@@ -306,6 +458,10 @@ def main() -> int:
         "    }",
         "}",
     ]
+    for symbol in ori_pairs(functions, args.asm_src):
+        lines.append(
+            f'ASSERT((({symbol}) & 0x8000) == 0, "lui/ori pair: low half of {symbol} too high")'
+        )
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text("\n".join(lines) + "\n", encoding="utf-8")
 

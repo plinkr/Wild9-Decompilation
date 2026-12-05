@@ -12,7 +12,7 @@ void func_8001C40C(func_8001C40C_Line* line, func_8001C470_Xy* xy, u32 color) {
     line->xy[3] = xy[3];
     line->rgbc.word = color;
     line->rgbc.c.code = 0x4C;
-    ot = &D_800779A4[0][10];
+    ot = &DAT_800779A4[0][10];
     line->pad = 0x55555555;
     line->tag = *ot | 0x06000000;
     *ot = (u32)line & 0xFFFFFF;

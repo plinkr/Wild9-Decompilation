@@ -331,15 +331,15 @@ extern s32 D_80076304;
 extern s32 D_80076308;
 extern CdlCB D_80076314;
 extern volatile CdReadAttr D_80076318;
-extern s32 D_80076364;
-extern s32 D_80076370;
+extern volatile u8* D_80076364;
+extern volatile u8* D_80076370;
 extern volatile u8* D_800763D4;
 extern volatile u8* D_800763DC;
 extern volatile u8* D_800763E0;
 extern volatile u32* D_800763E4;
 extern volatile u32* D_800763E8;
 extern volatile u32* D_800763EC;
-extern volatile u32* D_800763F0;
+extern volatile DmaIcr* D_800763F0;
 extern volatile u32* D_800763F4;
 extern volatile u32* D_80076404;
 extern s32 D_8007641C;
@@ -443,9 +443,6 @@ extern s32 D_80077588;
 extern s32 D_8007758C;
 extern s32 D_80077590;
 extern s8* D_80077594;
-extern s16 D_80077598[3];
-extern s16 D_800775A0[3];
-extern s16 D_800775AA;
 extern s8 D_800775AE;
 extern Entity* D_800775B0;
 extern s32 D_800775B4;
@@ -482,11 +479,6 @@ extern s32 D_800776D8;
 extern s32 D_800776DC;
 extern s32 D_800776E0;
 extern s32 D_800776E4;
-extern u8 D_800776E8[2];
-extern s32 D_800776F0[2];
-extern u8 D_800776F8[2][2];
-extern s32 D_80077700[2];
-extern s32 D_80077708[2];
 extern D_80077B14_Node* D_80077710;
 extern Entity* D_80077718;
 extern s32 D_80077720;
@@ -646,7 +638,7 @@ extern s32 D_80077994;
 extern s32 D_80077998;
 extern s32 D_8007799C;
 extern D_80077B14_Node* D_800779A0;
-extern u32* D_800779A4[1];
+extern u32* D_800779A4;
 extern u32* D_800779A8;
 extern Entity* D_800779AC;
 extern s32 D_800779B0;
@@ -811,7 +803,7 @@ extern u8 D_800786C0[];
 extern CdAlarm D_800786C8;
 extern CdlFILE D_800786E0[64];
 extern CdlDIR D_80078CE0[128];
-extern u8 D_8007A2E0[0x800];
+extern IsoSector D_8007A2E0;
 extern CdlLOC D_8007AAE0;
 extern s32 D_8007AAE4;
 extern volatile u16* D_8007AAF0;
@@ -908,6 +900,16 @@ extern Entity* D_80081218[];
 extern D_80081258_Type D_80081258;
 extern Entity* D_80081278[];
 extern volatile s32 D_800812B4;
+
+// D_800779A4 as the modules of func_80010254, func_8001C40C/func_8001C4E8 and
+// func_8002F624 declared it, an array: GCC keeps its [0] read below the packet
+// stores there, while the other modules read the scalar above them.
+extern u32* DAT_800779A4[1];
+
+// D_80077798 as func_8001FD54's module reached its fields: under one name GCC
+// rewrites each field address from a register holding a related one (cse's
+// use_related_value) where the ROM has symbolic accesses.
+extern RECT DAT_80077798;
 
 // High half of an entry of the angle table D_8006FE08.
 #define D_8006FE08_HI(i) (D_8006FE08[i] >> 16)

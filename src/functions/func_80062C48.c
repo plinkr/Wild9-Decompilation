@@ -10,13 +10,14 @@
 // constant size copies.
 s32 func_80062C48(s32 arg0) {
     s32 lba;
-    u8* ptr;
+    IsoDirRecord* rec;
     s32 i;
 
     if (arg0 == D_80076304) {
         return 1;
     }
-    if (func_80062EE4(1, (D_80078CE0 - 1)[arg0].lba, D_8007A2E0) != 1) {
+    if (func_80062EE4(1, (D_80078CE0 - 1)[arg0].lba.addr, D_8007A2E0.data) !=
+        1) {
         if (D_80075FF8 > 0) {
             printf(D_80069C24);
         }
@@ -26,14 +27,14 @@ s32 func_80062C48(s32 arg0) {
         printf(D_80069C44);
     }
     i = 0;
-    ptr = D_8007A2E0;
-    while (ptr < D_8007A2E0 + 0x800) {
-        if (ptr[0] == 0) {
+    rec = (IsoDirRecord*)D_8007A2E0.data;
+    while ((u8*)rec < D_8007A2E0.data + 0x800) {
+        if (rec->len == 0) {
             break;
         }
-        __builtin_memcpy(&lba, &ptr[2], 4);
+        __builtin_memcpy(&lba, &rec->lba, 4);
         CdIntToPos(lba, &D_800786E0[i].pos);
-        __builtin_memcpy(&D_800786E0[i].size, &ptr[10], 4);
+        __builtin_memcpy(&D_800786E0[i].size, &rec->size, 4);
         switch (i) {
         case 0:
             __builtin_memcpy(D_800786E0[0].name, D_80069C60, 2);
@@ -42,8 +43,8 @@ s32 func_80062C48(s32 arg0) {
             __builtin_memcpy(D_800786E0[1].name, D_80069C64, 3);
             break;
         default:
-            memcpy(D_800786E0[i].name, &ptr[0x21], ptr[0x20]);
-            D_800786E0[i].name[ptr[0x20]] = '\0';
+            memcpy(D_800786E0[i].name, rec->name, rec->nameLen);
+            D_800786E0[i].name[rec->nameLen] = '\0';
             break;
         }
         if (D_80075FF8 > 1) {
@@ -51,7 +52,7 @@ s32 func_80062C48(s32 arg0) {
                    D_800786E0[i].pos.second, D_800786E0[i].pos.sector,
                    D_800786E0[i].size, D_800786E0[i].name);
         }
-        ptr += ptr[0];
+        rec = (IsoDirRecord*)((u8*)rec + rec->len);
         if (++i >= 64) {
             break;
         }

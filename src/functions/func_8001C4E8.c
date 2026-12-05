@@ -14,7 +14,7 @@ func_8001C4E8_Line* func_8001C4E8(
     line->xy[1] = xy[1];
     line->rgbc.word = color;
     line->rgbc.c.code = 0x40;
-    ot = &D_800779A4[0][10];
+    ot = &DAT_800779A4[0][10];
     line->tag = *ot | 0x03000000;
     *ot = (u32)line & 0xFFFFFF;
     return line - 1;

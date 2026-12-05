@@ -23,7 +23,7 @@ DISPENV* PutDispEnv(DISPENV* env) {
     D_80075470->ctl(
         0x05000000 | ((env->disp.y & 0x3FF) << 10) | (env->disp.x & 0x3FF));
     r = &D_80075478.disp.disp;
-    if (*(s32*)&D_80075478.disp.isinter != *(s32*)&env->isinter ||
+    if (LOW(D_80075478.disp.isinter) != LOW(env->isinter) ||
         r->x != env->disp.x || r->y != env->disp.y || r->w != env->disp.w ||
         r->h != env->disp.h) {
         env->pad0 = GetVideoMode();

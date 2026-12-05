@@ -355,7 +355,7 @@ void func_80043764(ScriptCtx* ctx) {
                 if (D_800778D4 == 0) {
                     D_800778D4 = func_8004F5F4(0x3B, D_800779CC, 0x40, 1);
                 } else {
-                    // !FAKE: the pan reuses the loop counter's register (s1).
+                    // The pan goes into `i`, which crosses the calls in $s1.
                     if ((data->unk2CC.unk20 < 0
                              ? -data->unk2CC.unk20
                              : data->unk2CC.unk20) <= 0x7FFFFF) {
@@ -390,7 +390,7 @@ void func_80043764(ScriptCtx* ctx) {
                 if (D_800778D4 == 0) {
                     D_800778D4 = func_8004F5F4(0x6D, D_800779CC, 0x40, 1);
                 } else {
-                    // !FAKE: the pan reuses the loop counter's register (s1).
+                    // The pan goes into `i`, which crosses the calls in $s1.
                     if ((data->unk2CC.unk20 < 0
                              ? -data->unk2CC.unk20
                              : data->unk2CC.unk20) <= 0x7FFFFF) {

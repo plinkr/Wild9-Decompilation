@@ -16,8 +16,8 @@ void func_80026178(func_80026B20_Sheet* sheet) {
     s32 y;
 
     for (i = 0; i < sheet->unk4; i++) {
-        // !FAKE: `x` also holds the x offset within the texture page; an
-        // `offset` local of its own takes $a0 instead of the ROM's $a1.
+        // `x` also holds the offset within the texture page: one variable
+        // that dies in three places, kept in $a1 while $a0 is free.
         x = sheet->unk8.x & 0x3F;
         if (x != 0) {
             mode = sheet->frames[i].flags & 3;

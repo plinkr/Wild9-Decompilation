@@ -5,7 +5,7 @@
 
 #include "functions.h"
 void SetDrawArea(DR_AREA* p, RECT* r) {
-    ((P_TAG*)p)->len = 2;
+    setlen(p, 2);
     p->code[0] = func_8005B3C0(r->x, r->y);
     p->code[1] = func_8005B458(r->x + r->w - 1, r->y + r->h - 1);
 }

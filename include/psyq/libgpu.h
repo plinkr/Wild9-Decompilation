@@ -219,9 +219,14 @@ typedef struct {
     u32 buf[21];
 } GpuQue;
 
-// PsyQ's primitive length accessors (libgpu.h): the length byte of the tag.
+// PsyQ's primitive tag accessors (libgpu.h): the length byte and the
+// 24-bit link address of the tag.
 #define getlen(p) (((P_TAG*)(p))->len)
 #define setlen(p, _len) (((P_TAG*)(p))->len = (u8)(_len))
+#define setaddr(p, _addr) (((P_TAG*)(p))->addr = (u32)(_addr))
+// Sony writes 0xffffffff; the address is a 24 bit field, so the stored bits
+// are the same and clang does not warn about the truncation.
+#define termPrim(p) setaddr(p, 0xFFFFFF)
 
 // PsyQ's primitive member setters (libgpu.h).
 #define setcode(p, _code) (((P_TAG*)(p))->code = (u8)(_code))
@@ -244,5 +249,9 @@ typedef struct {
     ((((tp) & 0x3) << 7) | (((abr) & 0x3) << 5) | (((y) & 0x100) >> 4) |       \
      (((x) & 0x3FF) >> 6) | (((y) & 0x200) << 2))
 #define getClut(x, y) (((y) << 6) | (((x) >> 4) & 0x3F))
+
+// Sony's word view of a member and the one after it (LIBGPU's `LOW`): a
+// RECT's x,y or w,h go to the GPU packed in one word.
+#define LOW(x) (*(s32*)&(x))
 
 #endif

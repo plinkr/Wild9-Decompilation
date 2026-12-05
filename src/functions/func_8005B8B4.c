@@ -32,8 +32,8 @@ s32 func_8005B8B4(RECT* rect, u32* data) {
     *D_80075580 = 0x04000000;
     *D_8007557C = 0x01000000;
     *D_8007557C = mode ? 0xB0000000 : 0xA0000000;
-    *D_8007557C = *(u32*)&rect->x;
-    *D_8007557C = *(u32*)&rect->w;
+    *D_8007557C = LOW(rect->x);
+    *D_8007557C = LOW(rect->w);
     while (--rest != -1) {
         *D_8007557C = *data++;
     }

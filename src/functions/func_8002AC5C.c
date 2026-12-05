@@ -21,8 +21,8 @@ void func_8002AC5C(ScriptCtx* ctx) {
     s32 turn;
     s32 limit;
     s32 angle;
-    // !FAKE: one scratch for the random table index and the scaled distances
-    // (permuter): the ROM keeps both in one register; no helper found.
+    // One scratch for the random table index and the scaled distances: the
+    // ROM keeps both in one register.
     s32 tmp;
     s32 radius;
     s32 step;

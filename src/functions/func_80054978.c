@@ -31,10 +31,10 @@ void* func_80054978(s32 x, s32 y, s32 slot, s32 index, void* buf) {
     } else {
         setRGBC0(&prim->sprt, 0x65808080);
     }
-    addPrimLen(D_800779A4[0] + 1, &prim->sprt, 4);
+    addPrimLen(D_800779A4 + 1, &prim->sprt, 4);
     setlen(&prim->tpage, 1);
     // The ROM reads the OT between the two DR_TPAGE stores.
-    ot = D_800779A4[0];
+    ot = D_800779A4;
     prim->tpage.code[0] = _get_mode(1, 1, frame->tpage);
     prim->tpage.tag = ot[1] | (prim->tpage.tag & 0xFF000000);
     ot[1] = (u32)&prim->tpage & 0xFFFFFF;

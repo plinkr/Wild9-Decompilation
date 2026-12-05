@@ -73,7 +73,7 @@ void func_800148CC(D_8007B350_Slot* slot) {
             prim->v2 = frame->v1;
             copyUV3(prim, &frame->u1);
             setRGBC0(prim, rgbc);
-            addPrimLen(&D_800779A4[0][0x3FF], prim, 9);
+            addPrimLen(&D_800779A4[0x3FF], prim, 9);
             prim++;
         }
     }

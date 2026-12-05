@@ -40,6 +40,7 @@ MAIN_ASM_INCLUDES := $(wildcard $(NONMATCH_DIR)/*.s)
 DATA_SRCS := $(wildcard asm/data/*.s)
 
 HEADER_OBJ := $(ASM_BUILD)/header.o
+HEADER_SYMS := $(ASM_BUILD)/header_syms.ld
 MAIN_ASM_OBJ := $(ASM_BUILD)/800.o
 DATA_OBJS := $(patsubst asm/data/%.s,$(DATA_BUILD)/%.o,$(DATA_SRCS))
 
@@ -168,6 +169,7 @@ ORIGINAL_LDFLAGS := \
 	-T $(ORIGINAL_LD_SCRIPT) \
 	-T $(UNDEF_SYMS) \
 	-T $(UNDEF_FUNCS) \
+	-T $(HEADER_SYMS) \
 	-Map $(BUILD)/slus_004.25.original.map
 
 .PHONY: \
@@ -198,6 +200,7 @@ ORIGINAL_LDFLAGS := \
 	build \
 	verify \
 	relink \
+	shift-test \
 	clean \
 	distclean \
 	sort-declarations \
@@ -251,6 +254,7 @@ help:
 		'make build             Build final SLUS_004.25 binary' \
 		'make verify            Compare build/SLUS_004.25 with the original' \
 		'make relink            Link one object per function and compare the image' \
+		'make shift-test        Relink with padding (SHIFT_AT, SHIFT_BYTES) and check it moved' \
 		'make sort-declarations Sort declarations in functions.h and globals.h' \
 		'make objdiff-report    Write .decomp/report.json (needs objdiff-cli)' \
 		'make clean             Remove generated build files' \
@@ -447,10 +451,11 @@ $(HEADER_SRC) $(MAIN_ASM_SRC): $(SPLAT_STAMP)
 		exit 1; \
 	}
 
-$(SPLIT_STAMP): $(MAIN_ASM_SRC) scripts/split_800_functions.py
+$(SPLIT_STAMP): $(MAIN_ASM_SRC) $(DATA_SRCS) $(UNDEF_SYMS) scripts/split_800_functions.py
 	@mkdir -p "$(BUILD)"
 	@rm -rf "$(NONMATCH_DIR)"
-	$(PY) scripts/split_800_functions.py "$(MAIN_ASM_SRC)" "$(NONMATCH_DIR)"
+	$(PY) scripts/split_800_functions.py "$(MAIN_ASM_SRC)" "$(NONMATCH_DIR)" \
+		--data $(DATA_SRCS) --symbols "$(UNDEF_SYMS)"
 	@touch "$@"
 
 # Same side-effect pattern as above, for the per-function .s files.
@@ -471,9 +476,15 @@ split-functions: $(SPLIT_STAMP)
 generate-includes: $(MAIN_ASM_SRC) scripts/generate_include_asm.py
 	$(PY) scripts/generate_include_asm.py "$(MAIN_ASM_SRC)" "$(MAIN_C)"
 
-$(HEADER_OBJ): $(HEADER_SRC) $(SPLAT_STAMP) | $(TOOLCHAIN_STAMPS)
+# The header's initial PC and .text size are symbols
+# (scripts/prepare_header.py); the original link takes splat's size.
+$(HEADER_OBJ): $(HEADER_SRC) $(SPLAT_STAMP) scripts/prepare_header.py | $(TOOLCHAIN_STAMPS)
 	@mkdir -p "$(dir $@)"
-	$(AS) $(ASFLAGS) "$<" -o "$@"
+	$(PY) scripts/prepare_header.py "$<" "$(ASM_BUILD)/header.s" \
+		--symbols-out "$(HEADER_SYMS)"
+	$(AS) $(ASFLAGS) "$(ASM_BUILD)/header.s" -o "$@"
+
+$(HEADER_SYMS): $(HEADER_OBJ)
 
 $(MAIN_ASM_OBJ): $(MAIN_ASM_SRC) $(SPLAT_STAMP) | $(TOOLCHAIN_STAMPS)
 	@mkdir -p "$(dir $@)"
@@ -541,6 +552,7 @@ $(FUNCTION_BUILD)/%.s: \
 	$(MAIN_ASM_SRC) \
 	$(SPLAT_STAMP) \
 	scripts/prepare_function_asm.py \
+	scripts/data_symbols.py \
 	scripts/prepare_sdk_asm.py \
 	scripts/layout.py \
 	| $(TOOLCHAIN_STAMPS)
@@ -575,6 +587,7 @@ $(FUNCTION_BUILD)/%.bin: \
 	$(FUNCTION_BUILD)/%.o \
 	$(ORIGINAL_ELF) \
 	scripts/link_function.py \
+	scripts/data_symbols.py \
 	$(ORIGINAL_LD_SCRIPT) \
 	| $(TOOLCHAIN_STAMPS)
 	@mkdir -p "$(dir $@)"
@@ -628,6 +641,7 @@ promote:
 	$(MAKE) --no-print-directory c; \
 	$(MAKE) --no-print-directory build; \
 	$(MAKE) --no-print-directory verify; \
+	$(MAKE) --no-print-directory relink; \
 	$(MAKE) --no-print-directory objdiff-report; \
 	trap - EXIT HUP INT TERM; \
 	rm -f "$$backup"
@@ -658,6 +672,7 @@ sort-declarations:
 
 $(ORIGINAL_ELF): \
 	$(HEADER_OBJ) \
+	$(HEADER_SYMS) \
 	$(MAIN_ASM_OBJ) \
 	$(DATA_OBJS) \
 	$(ORIGINAL_LD_SCRIPT) \
@@ -813,8 +828,8 @@ objdiff-report: objdiff-config
 # Real link: one object per function in ROM order, the C object of each
 # promoted function and the assembly object (the objdiff target) of each
 # INCLUDE_ASM entry, plus the header and data objects, linked by a generated
-# script. The image must equal the original; `make build` still patches the
-# original image and stays the gate until this replaces it.
+# script. The image must equal the original: this is the gate. `make build`
+# still patches the original image and is kept as the per function check.
 RELINK_BUILD := $(BUILD)/relink
 RELINK_LD_SCRIPT := $(RELINK_BUILD)/slus_004.25.ld
 RELINK_ELF := $(RELINK_BUILD)/slus_004.25.elf
@@ -854,6 +869,7 @@ $(RELINK_LD_SCRIPT): \
 	$(MAIN_ASM_SRC) \
 	$(UNDEF_SYMS) \
 	$(UNDEF_FUNCS) \
+	$(DATA_ALIASES) \
 	scripts/gen_link_script.py \
 	scripts/jump_tables.py \
 	| $(TOOLCHAIN_STAMPS)
@@ -865,6 +881,7 @@ $(RELINK_LD_SCRIPT): \
 		--header "$(HEADER_OBJ)" \
 		--data "$(RELINK_DATA_OBJ)" \
 		--symbols "$(UNDEF_SYMS)" "$(UNDEF_FUNCS)" \
+		--aliases "$(DATA_ALIASES)" \
 		$(RELINK_SCRIPT_FLAGS) \
 		-o "$@"
 
@@ -892,3 +909,17 @@ relink: verify-input $(RELINK_BIN)
 		cmp -l "$(TARGET)" "$(RELINK_BIN)" | head -40 || true; \
 		exit 1; \
 	fi
+
+# Shift test (scripts/shift_test.py): relink with SHIFT_BYTES zero bytes
+# before SHIFT_AT (a function or a data label) and check that every symbol,
+# reference, %gp_rel access and the header's entry point moved.
+SHIFT_AT ?= func_80030278
+SHIFT_BYTES ?= 16
+
+shift-test: relink
+	$(PY) scripts/shift_test.py --label "$(SHIFT_AT)" --bytes "$(SHIFT_BYTES)" \
+		--build "$(RELINK_BUILD)/shift" --base-elf "$(RELINK_ELF)" \
+		--script-args --main-c "$(MAIN_C)" --asm "$(MAIN_ASM_SRC)" \
+		--c-dir "$(FUNCTION_BUILD)" --asm-dir "$(OBJDIFF_TARGET_BUILD)" \
+		--header "$(HEADER_OBJ)" --data "$(RELINK_DATA_OBJ)" \
+		--symbols "$(UNDEF_SYMS)" "$(UNDEF_FUNCS)" --aliases "$(DATA_ALIASES)"

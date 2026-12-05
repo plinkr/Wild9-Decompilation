@@ -50,8 +50,8 @@ void SetDrawEnv(DR_ENV* dr_env, DRAWENV* env) {
         rect.y -= env->ofs[1];
         ((u32*)dr)[len++] =
             0x60000000 | (env->b0 << 16) | (env->g0 << 8) | env->r0;
-        ((u32*)dr)[len++] = *(u32*)&rect.x;
-        ((u32*)dr)[len++] = *(u32*)&rect.w;
+        ((u32*)dr)[len++] = LOW(rect.x);
+        ((u32*)dr)[len++] = LOW(rect.w);
     }
     setlen(dr, len - 1);
 }

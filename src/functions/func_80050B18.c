@@ -98,7 +98,7 @@ void func_80050B18(s32* pos, s32* to, func_80050B18_Arg* arg) {
             } else {
                 prim->code = 0x2C;
             }
-            ot = D_800779A4[0];
+            ot = D_800779A4;
             prim->tag = ot[otz] | 0x09000000;
             ot[otz] = (u32)prim & 0xFFFFFF;
             prim++;

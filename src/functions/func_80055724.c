@@ -5,7 +5,7 @@
 
 // Writes `size` bytes of `src` to the memory card file `name` on `port`,
 // after a file header and the icon (D_80073FE8).
-s32 func_80055724(char* name, s32 port, func_800559A4_Block* src, s32 size) {
+s32 func_80055724(char* name, s32 port, void* src, s32 size) {
     func_800559A4_Block buf;
     D_8007D1C0_Header header;
     char path[64];
@@ -33,12 +33,13 @@ s32 func_80055724(char* name, s32 port, func_800559A4_Block* src, s32 size) {
             if (result != -1) {
                 result = write(fd, D_80073FE8, sizeof(D_80073FE8));
                 if (result != -1) {
-                    for (; size > 0; src++, size -= sizeof(buf)) {
+                    for (; size > 0;
+                         src = (u8*)src + sizeof(buf), size -= sizeof(buf)) {
                         memset(&buf, 0, sizeof(buf));
                         if (size < 0x80) {
-                            memcpy(buf.data, src->data, size);
+                            memcpy(buf.data, src, size);
                         } else {
-                            buf = *src;
+                            buf = *(func_800559A4_Block*)src;
                         }
                         result = write(fd, &buf, sizeof(buf));
                         if (result == -1) {

@@ -17,7 +17,7 @@ void func_80046ABC(ScriptCtx* ctx) {
         D_80077924++;
         if (D_80077924 >= 21) {
             if (D_80077C00 != NULL) {
-                // !FAKE: reusing obj and reloading it keeps it in $s1.
+                // `obj` is reused and reloaded, as in func_8003F558.
                 obj = D_80077C00->data;
                 obj->unk4.half[0] |= 0x10;
                 obj = ent->data;

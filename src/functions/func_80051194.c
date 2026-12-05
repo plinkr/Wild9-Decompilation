@@ -123,11 +123,11 @@ void func_80051194(func_80051194_Obj* obj, s32* from, s32* to) {
     dcol.vx = 0xC;
     dcol.vy = -8;
     dcol.vz = -4;
-    // !FAKE: two pointers walking the same array (the ROM keeps two registers).
+    // The strip loop of func_80050B18, copied with both pointers on one array.
     a = obj->pts;
     b = obj->pts;
     for (i = 0; i < 16; i++) {
-        // !FAKE: both "next" addresses computed before the loads.
+        // Both next addresses before the loads, as the ROM computes them.
         a1 = a + 1;
         b1 = b + 1;
         gte_ldv3(a, a1, b);
@@ -159,7 +159,7 @@ void func_80051194(func_80051194_Obj* obj, s32* from, s32* to) {
             } else {
                 prim->code = 0x2C;
             }
-            ot = D_800779A4[0];
+            ot = D_800779A4;
             prim->tag = ot[otz] | 0x09000000;
             ot[otz] = (u32)prim & 0xFFFFFF;
             prim++;

@@ -3,11 +3,6 @@
 #include "functions.h"
 #include "globals.h"
 
-// !FAKE: second name for D_80077798. The original reaches x through $gp and
-// y, w and h with lui/%lo; with one name GCC reaches the fields through the
-// address it loads for func_800211E0 instead.
-extern RECT D_80077798_v asm("DAT_80077798");
-
 // Loads one chunk of a level file; `data` points to the records after the
 // chunk header.
 void func_8001FD54(func_8001FD54_Chunk* chunk, void* data) {
@@ -21,17 +16,17 @@ void func_8001FD54(func_8001FD54_Chunk* chunk, void* data) {
     case 0x56444154: // VDAT
         // Read through `data`: a typed local here is copied to a register of
         // its own, which the ROM does not do.
-        D_80077798_v.w = ((func_8001FD54_Vdat*)data)->w;
-        D_80077798_v.h = ((func_8001FD54_Vdat*)data)->h;
+        DAT_80077798.w = ((func_8001FD54_Vdat*)data)->w;
+        DAT_80077798.h = ((func_8001FD54_Vdat*)data)->h;
         du = 0;
-        if (D_80077798_v.w <= 0x10) {
+        if (DAT_80077798.w <= 0x10) {
             du = 0x30;
-        } else if (D_80077798_v.w <= 0x20) {
+        } else if (DAT_80077798.w <= 0x20) {
             du = 0x20;
-        } else if (D_80077798_v.w <= 0x30) {
+        } else if (DAT_80077798.w <= 0x30) {
             du = 0x10;
         }
-        if (D_80077798_v.w != 0 || D_80077798_v.h != 0) {
+        if (DAT_80077798.w != 0 || DAT_80077798.h != 0) {
             i = func_800211E0(&D_80077798, du);
         } else {
             i = 0;
@@ -39,9 +34,9 @@ void func_8001FD54(func_8001FD54_Chunk* chunk, void* data) {
         if (i == -1) {
             D_80077558++;
         }
-        D_80077798_v.y = i >> 16;
+        DAT_80077798.y = i >> 16;
         D_80077798.x = i;
-        if (D_80077798_v.w != 0 || D_80077798_v.h != 0) {
+        if (DAT_80077798.w != 0 || DAT_80077798.h != 0) {
             LoadImage(&D_80077798, ((func_8001FD54_Vdat*)data)->pixels);
             DrawSync(0);
         }
@@ -115,28 +110,28 @@ void func_8001FD54(func_8001FD54_Chunk* chunk, void* data) {
                 }
                 face->u2 = v;
             }
-            v = face->v0 + (u8)D_80077798_v.y;
+            v = face->v0 + (u8)DAT_80077798.y;
             if (v > 0xFF) {
                 v = 0xFF;
             }
             face->v0 = v;
-            v = face->v1 + (u8)D_80077798_v.y;
+            v = face->v1 + (u8)DAT_80077798.y;
             if (v > 0xFF) {
                 v = 0xFF;
             }
             face->v1 = v;
-            v = face->v2 + (u8)D_80077798_v.y;
+            v = face->v2 + (u8)DAT_80077798.y;
             if (v > 0xFF) {
                 v = 0xFF;
             }
             face->v2 = v;
             clut = face->clut;
-            face->clut = GetClut(((clut & 0x7E00) >> 5) + D_80077798_v.x,
-                                 (clut & 0x1FF) + D_80077798_v.y);
+            face->clut = GetClut(((clut & 0x7E00) >> 5) + DAT_80077798.x,
+                                 (clut & 0x1FF) + DAT_80077798.y);
             tpage = face->tpage;
             face->tpage = GetTPage(tpage & 3, (tpage & 0xC) >> 2,
-                                   ((tpage & 0x1E0) * 2) + D_80077798_v.x,
-                                   ((tpage & 0x10) * 0x10) + D_80077798_v.y);
+                                   ((tpage & 0x1E0) * 2) + DAT_80077798.x,
+                                   ((tpage & 0x10) * 0x10) + DAT_80077798.y);
             if (face->flags & 1) {
                 quad = (func_8001FD54_Quad*)face;
                 v = quad->u3 + du;
@@ -144,7 +139,7 @@ void func_8001FD54(func_8001FD54_Chunk* chunk, void* data) {
                     v = 0xFF;
                 }
                 quad->u3 = v;
-                v = quad->v3 + (u8)D_80077798_v.y;
+                v = quad->v3 + (u8)DAT_80077798.y;
                 if (v > 0xFF) {
                     v = 0xFF;
                 }

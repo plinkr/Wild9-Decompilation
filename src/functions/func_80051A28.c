@@ -77,7 +77,7 @@ void func_80051A28(s32* angle, s32* pos, s32* size) {
             prim->tpage = tpage;
             prim->clut = clut;
             prim->code = 0x2E;
-            ot = D_800779A4[0];
+            ot = D_800779A4;
             prim->tag = ot[10] | 0x09000000;
             ot[10] = (u32)prim & 0xFFFFFF;
             prim++;

@@ -16,23 +16,23 @@ void func_800645B0(
     u32 m;
 
     i = 0;
-    while (*(volatile u32*)(0x1F801088 + (ch << 4)) & 0x01000000) {
+    while (DMA_CHCR(ch) & 0x01000000) {
         if (i == 0x10000) {
-            printf(D_80069CF8, *(volatile u32*)(0x1F801088 + (ch << 4)));
+            printf(D_80069CF8, DMA_CHCR(ch));
             break;
         }
         i++;
     }
     if (mode == 1) {
-        b = ((volatile u8*)D_800763F0)[2];
+        b = D_800763F0->bytes.irqEnable;
         b |= 1 << ch;
-        ((volatile u8*)D_800763F0)[2] = b;
-        dummy = *D_800763F0;
+        D_800763F0->bytes.irqEnable = b;
+        dummy = D_800763F0->word;
     } else {
-        b = ((volatile u8*)D_800763F0)[2];
+        b = D_800763F0->bytes.irqEnable;
         b &= ~(1 << ch);
-        ((volatile u8*)D_800763F0)[2] = b;
-        dummy = *D_800763F0;
+        D_800763F0->bytes.irqEnable = b;
+        dummy = D_800763F0->word;
     }
     n = ch << 2;
     n += 3;
@@ -41,7 +41,7 @@ void func_800645B0(
     n = *D_800763EC;
     n |= m;
     *D_800763EC = n;
-    p = (volatile u32*)((ch << 4) + 0x1F801080);
+    p = &DMA_CHANNELS[ch].madr;
     *p++ = (u32)madr;
     *p++ = (blocks << 16) | size;
     while (!(*D_800763D4 & 0x40)) {

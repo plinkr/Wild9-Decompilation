@@ -60,6 +60,7 @@ func_80024240        # GTE mvmva with fixed $t registers, no frame
 func_800242D8        # ctc2 to the GTE control registers
 func_80024300        # $at and trapping sub
 func_80024450        # $at argument swap and trapping add
+func_8002455C        # first half of func_80024578: same $t0-$t2 loads, no frame
 func_80024578        # trapping add, fixed $t registers
 func_800245B8        # $at argument swap; func_8002461C enters at +0xC
 # Hand-written mesh primitive builders, siblings of func_8001AB20 (same

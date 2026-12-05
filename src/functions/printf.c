@@ -5,8 +5,8 @@
 #include "types.h"
 #include "functions.h"
 
-// !FAKE: callers see printf as variadic, but the ROM body spills the
-// argument registers after the prologue, as a fixed four-argument function.
+// Callers see printf as variadic, but the ROM body spills the argument
+// registers after the prologue, as a fixed four-argument function.
 s32 printf_args(char* fmt, s32 arg1, s32 arg2, s32 arg3) __asm__("printf");
 
 /**

@@ -1,10 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "types.h"
-#include "globals.h"
+#include "pad_tables.h"
 
-void func_8001D96C(s32 arg0, u8 arg1) {
-    if ((D_8007B350.vars.unk2C != 0 && D_8007754C != 6) || arg1 == 0) {
-        D_80077708[arg0] = arg1;
-    }
-}
+void func_8001D96C(s32 arg0, u8 arg1) { func_8001D96C_inline(arg0, arg1); }

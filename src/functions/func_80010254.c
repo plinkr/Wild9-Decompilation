@@ -17,7 +17,7 @@ void func_80010254(void) {
         line->xy2 = 0x00E00130;
         line->rgbc.word = 0x8080;
         line->rgbc.c.code = 0x48;
-        ot = &D_800779A4[0][10];
+        ot = &DAT_800779A4[0][10];
         line->pad = 0x55555555;
         line->tag = *ot | 0x05000000;
         *ot = (u32)line & 0xFFFFFF;
@@ -28,7 +28,7 @@ void func_80010254(void) {
         line->xy2 = 0x00E00130;
         line->rgbc.word = 0x8080;
         line->rgbc.c.code = 0x48;
-        ot = &D_800779A4[0][10];
+        ot = &DAT_800779A4[0][10];
         line->pad = 0x55555555;
         line->tag = *ot | 0x05000000;
         *ot = (u32)line & 0xFFFFFF;

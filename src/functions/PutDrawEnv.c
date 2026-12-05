@@ -10,7 +10,7 @@ DRAWENV* PutDrawEnv(DRAWENV* env) {
         D_80075474(D_80069698, env);
     }
     func_8005B130(&env->dr_env, env);
-    ((P_TAG*)&env->dr_env)->addr = 0xFFFFFF;
+    termPrim(&env->dr_env);
     D_80075470->addque2(
         (GpuExec)D_80075470->cwc, &env->dr_env, sizeof(DR_ENV), 0);
     memcpy(&D_80075478.draw, env, sizeof(DRAWENV));

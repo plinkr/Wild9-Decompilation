@@ -2,8 +2,8 @@
 // PsyQ's argument list walking: the caller's spilled argument registers as a
 // plain `char*` list (LIBC2's prnt and sprintf, LIBSPU's _spu_t).
 
-#ifndef WILD9_PSYQ_LIBC2_STDARG_H
-#define WILD9_PSYQ_LIBC2_STDARG_H
+#ifndef WILD9_PSYQ_STDARG_H
+#define WILD9_PSYQ_STDARG_H
 
 #define va_rounded_size(type)                                                  \
     ((sizeof(type) + sizeof(int) - 1) & ~(sizeof(int) - 1))

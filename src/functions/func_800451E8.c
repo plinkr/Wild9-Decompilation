@@ -63,7 +63,7 @@ void func_800451E8(ScriptCtx* ctx) {
         }
         // fall through
     case 3:
-        // !FAKE: an int temporary stops the s16 store from narrowing the
+        // An int temporary keeps the s16 store from narrowing the
         // slot->unk10 load to lhu.
         angle = (slot->unk10 + 0x800) & 0xFFF;
         data->unk190.unkBE[1].unk2 = angle - D_80077808;

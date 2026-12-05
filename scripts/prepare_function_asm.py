@@ -3,8 +3,9 @@
 
 GCC declares the game globals `.extern`. The small ones the original reaches
 through $gp become `.comm`, so that maspsx addresses them through $gp too;
-the storage maspsx then emits for them is removed. Finally the delay-slot
-stores are rewritten as ASPSX expands them (aspsx_delay_slot.py).
+the storage maspsx then emits for them is removed. The delay-slot stores are
+rewritten as ASPSX expands them (aspsx_delay_slot.py), and every data object
+the file defines gets a section of its own (data_symbols.py).
 """
 
 from __future__ import annotations
@@ -17,6 +18,7 @@ import tempfile
 from pathlib import Path
 
 from aspsx_delay_slot import rewrite as rewrite_delay_slot_stores
+from data_symbols import split_data_sections
 
 GP_REL_RE = re.compile(r"%gp_rel\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)")
 
@@ -311,6 +313,9 @@ def main() -> int:
         final_asm,
         reference_body,
     )
+
+    # Data the file defines is linked object by object at its ROM address.
+    final_asm, _ = split_data_sections(final_asm)
 
     args.output.write_text(final_asm)
 

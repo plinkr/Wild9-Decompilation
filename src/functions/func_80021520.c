@@ -15,7 +15,6 @@ void func_80021520(Entity* arg0) {
     s32 pitch;
     s32 f;
     s32 q;
-    s32 z;
     EntityData* p;
 
     if (arg0 != NULL && arg0->unkC.half[1] == 1) {
@@ -198,22 +197,14 @@ void func_80021520(Entity* arg0) {
         D_80077BA4->t[2] += obj->unk48[2];
         D_80077BA4->t[2] += D_8007766C;
         f = obj->unk48[0];
-        z = (b.vz >> 12) + obj->unk48[2] + D_8007766C;
-        q = z;
-        if (z < 0) {
-            // !FAKE: hides q == z from CSE so the negation reads q.
-            __asm__("" : "=r"(q) : "0"(q));
-            q = -q;
-        }
+        q = ABS((b.vz >> 12) + obj->unk48[2] + D_8007766C);
         if (q < 0x401) {
             q = 0x400;
         }
         if (q < 0x658) {
             f = f * (q - 600) / 1024;
         }
-        // !FAKE: reusing z makes it outlive q, so CSE keeps the abs test on z.
-        z = D_8006FE08[(yaw - obj->unkA) & 0xFFF] >> 16;
-        f = (f * z) >> 12;
+        f = (f * D_8006FE08_HI((yaw - obj->unkA) & 0xFFF)) >> 12;
         D_80077BA4->t[0] += f;
         gte_SetLightMatrix(D_80077BA4);
     } else {

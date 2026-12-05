@@ -9,6 +9,12 @@ The only data a function object may bring is the .rodata of its jump tables
 `jtbl_` labels, and written next to the output as `<name>.rodata.bin` with
 its address in `<name>.rodata.txt`, for scripts/match_function.py to compare
 with the ROM.
+
+A data object the function file defines (the small tables its module owned,
+which ASPSX reaches through $gp with an offset) comes in a section of its own
+(scripts/data_symbols.py): it is linked at the address of its symbol, and the
+bytes of initialized ones are listed in `<name>.data.txt` for
+scripts/match_function.py. Any other data section is still rejected.
 """
 
 from __future__ import annotations
@@ -19,6 +25,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+from data_symbols import split_section_symbol
 from jump_tables import function_tables, table_extent
 
 NM = "mipsel-linux-gnu-nm"
@@ -294,8 +301,9 @@ def main() -> int:
     if function_type not in ("T", "t"):
         raise RuntimeError(f"Original symbol is not text: {function}")
 
-    # Only .text and jump tables are linked; the globals a function uses are
-    # extern and are resolved to their original addresses below.
+    # Only .text, jump tables and the objects the file defines are linked; the
+    # globals a function uses are extern and resolved to their original
+    # addresses below.
     sections = section_sizes(obj)
 
     forbidden_sections = {
@@ -342,6 +350,32 @@ def main() -> int:
             "do not define storage in the function file."
         )
 
+    # The objects the file defines, one section each (data_symbols.py), go to
+    # the address of their symbol.
+    data_placements: list[tuple[str, str, str, int]] = []
+    data_txt = output.with_name(output.stem + ".data.txt")
+    data_txt.unlink(missing_ok=True)
+
+    for name, size in sorted(sections.items()):
+        split = split_section_symbol(name)
+
+        if split is None or size == 0:
+            continue
+
+        base, symbol = split
+        address = resolve_symbol_address(symbol, original)
+
+        if address is None:
+            raise RuntimeError(
+                f"{function}: defines '{symbol}' ({base}), whose address is "
+                "neither in its name nor in the original ELF"
+            )
+
+        if function_address <= address < function_address + function_size:
+            raise RuntimeError(f"{function}: '{symbol}' would overlap its .text")
+
+        data_placements.append((name, base, symbol, address))
+
     gp = parse_gp(
         project_ld,
         original_elf,
@@ -379,13 +413,22 @@ def main() -> int:
     }}
 """
 
+    data_script = "".join(
+        f"""    {name} 0x{address:08X} :
+    {{
+        "{obj.as_posix()}"({name})
+    }}
+"""
+        for name, _, _, address in data_placements
+    )
+
     script = f"""SECTIONS
 {{
     .text 0x{function_address:08X} : SUBALIGN(1)
     {{
         "{obj.as_posix()}"(.text)
     }}
-{rodata_script}{discard_script()}}}
+{rodata_script}{data_script}{discard_script()}}}
 """
 
     output.parent.mkdir(
@@ -446,6 +489,34 @@ def main() -> int:
                 check=True,
             )
             rodata_txt.write_text(f"0x{rodata_address:08X} 0x{rodata_span:X}\n")
+
+        # One line per placed object: symbol, address, section and, for
+        # initialized data, its bytes for scripts/match_function.py.
+        manifest: list[str] = []
+
+        for name, base, symbol, address in data_placements:
+            contents = "-"
+
+            if base in (".sdata", ".data"):
+                data_bin = tempdir_path / "data.bin"
+                subprocess.run(
+                    [
+                        OBJCOPY,
+                        "-j",
+                        name,
+                        "-O",
+                        "binary",
+                        str(elf_path),
+                        str(data_bin),
+                    ],
+                    check=True,
+                )
+                contents = data_bin.read_bytes().hex() or "-"
+
+            manifest.append(f"{symbol} 0x{address:08X} {base} {contents}\n")
+
+        if manifest:
+            data_txt.write_text("".join(manifest))
 
     actual_size = output.stat().st_size
 

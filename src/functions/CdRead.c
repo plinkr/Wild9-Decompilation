@@ -29,8 +29,6 @@ s32 CdRead(s32 sectors, u32* buf, s32 mode) {
         D_80076318.data_callback = CdDataCallback(0);
     }
     D_80076318.start_time = VSync(-1);
-    // !FAKE: keeps the store out of the CdStatus call's delay slot.
-    __asm__ volatile(".set noreorder\n\t.set reorder");
     if (CdStatus() & (CdlStatPlay | CdlStatSeek | CdlStatRead)) {
         CdControlB(CdlPause, 0, 0);
     }

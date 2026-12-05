@@ -4,3 +4,8 @@
 # func_8001FD54 reaches the RECT fields of D_80077798 through a second name:
 # with one name GCC reuses the address it loads for func_800211E0.
 DAT_80077798 D_80077798
+#
+# D_800779A4 (the OT pointer, bss) as an array: four functions were built in
+# modules that declared it so, and GCC keeps their [0] read below the packet
+# stores (include/globals.h).
+DAT_800779A4 D_800779A4
