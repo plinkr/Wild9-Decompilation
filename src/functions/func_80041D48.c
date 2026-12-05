@@ -81,7 +81,7 @@ void func_80041D48(ScriptCtx* ctx) {
             }
             return;
         }
-        idx = target->unk160;
+        idx = target->unk160[0];
         kind = D_80077A0C[idx];
         if (kind == 2 || kind == 3) {
             if (D_80077A44->unk40 == 0) {
@@ -101,7 +101,7 @@ void func_80041D48(ScriptCtx* ctx) {
                         D_800779EC = 0;
                         D_800779BC = 3;
                         func_8004F5F4(0x54, 0x3FFF, 0x40, 1);
-                        kind2 = D_80077A0C[target->unk160];
+                        kind2 = D_80077A0C[target->unk160[0]];
                         if (kind2 == 2) {
                             func_8004F5F4(0x3F, 0x3FFF, 0x40, 1);
                         } else if (kind2 == 3) {
@@ -143,9 +143,9 @@ void func_80041D48(ScriptCtx* ctx) {
                     if (D_80077824 >= 0xC9 &&
                         (D_8007B350.vars.unk24 == 0 ? dist < 0x32
                                                     : dist < 0x78) &&
-                        (D_80077984 == 0 || D_80077910 == target->unk160) &&
+                        (D_80077984 == 0 || D_80077910 == target->unk160[0]) &&
                         D_800779B8 > 0) {
-                        D_80077910 = target->unk160;
+                        D_80077910 = target->unk160[0];
                         if (D_80077A94 == 0) {
                             D_8007B350.vars.unkC--;
                         }
@@ -174,17 +174,17 @@ void func_80041D48(ScriptCtx* ctx) {
                         if (D_80077A44 == &D_8006FB84) {
                             ent = func_80028B98(0xE, 0);
                             obj = ent->data;
-                            obj->unk160 = target->unk160;
-                            obj->unk164 = -1;
-                            obj->unk168 = 2;
+                            obj->unk160[0] = target->unk160[0];
+                            obj->unk160[1] = -1;
+                            obj->unk160[2] = 2;
                             obj->unk4.half[0] |= 0x100;
                             obj->unk190.unk0 &= ~0x80;
                             obj->unk2CC.unk20 =
-                                D_8007792C[target->unk160].vx << 12;
+                                D_8007792C[target->unk160[0]].vx << 12;
                             obj->unk2CC.unk24 =
-                                D_8007792C[target->unk160].vy << 12;
+                                D_8007792C[target->unk160[0]].vy << 12;
                             obj->unk2CC.unk28 =
-                                D_8007792C[target->unk160].vz << 12;
+                                D_8007792C[target->unk160[0]].vz << 12;
                             func_8003C104(ent);
                             func_8003C174(ent, 7, -1);
                         }
@@ -257,7 +257,7 @@ void func_80041D48(ScriptCtx* ctx) {
                         func_8001F7B4() & 1 ? 0x38 : 0x39, 0x3FFF, 0x40, 1);
                     ENTITY_SET_UNKB8(obj, 1);
                 }
-            } else if (target->unk168 != 0 || kind != 0x100) {
+            } else if (target->unk160[2] != 0 || kind != 0x100) {
                 if (kind == 0x200) {
                     if (D_800779FC < 0x33) {
                         D_800779FC = 0x32;
@@ -269,7 +269,7 @@ void func_80041D48(ScriptCtx* ctx) {
                     }
                     func_8004F5F4(
                         func_8001F7B4() & 1 ? 0x89 : 0x8A, 0x3FFF, 0x40, 1);
-                    D_80077A0C[target->unk160] = 0;
+                    D_80077A0C[target->unk160[0]] = 0;
                     target->unk4.half[0] |= 0x10;
                     pos[0] = other->unk18.t[0];
                     pos[1] = other->unk18.t[1];
@@ -310,7 +310,7 @@ void func_80041D48(ScriptCtx* ctx) {
                         }
                     }
                     // `i` is reused for the index: it crosses the calls in $s1.
-                    i = target->unk160;
+                    i = target->unk160[0];
                     if (D_80077A0C[i] < 2) {
                         D_80077A0C[i] = 0x800;
                     }

@@ -3,7 +3,7 @@
 #include "functions.h"
 #include "globals.h"
 
-// Draws the sheet 115 panel of the script steps D_8007778C with the two
+// Draws the sheet 115 panel for the script step D_8007778C with the two
 // counters D_8007D2B0 and D_80080F28 (func_80053F80).
 void func_80054138(Entity* ent) {
     D_800278E0_Sprite obj;

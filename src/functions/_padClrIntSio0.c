@@ -7,9 +7,6 @@
 #include "functions.h"
 #include "globals.h"
 
-/**
- * Acknowledges the controller port interrupt.
- */
 s32 _padClrIntSio0(void) {
     D_8007648C->stat = ~0x80;
     while (D_80076490->stat & 0x80) {

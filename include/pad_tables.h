@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The per port tables of the pad module (func_8001D8DC to func_8001DF7C).
-// The module defined them `static`: they lie in .sbss, and func_8001DE60
-// reaches their second elements through $gp, which ASPSX does only for a
-// symbol its module defines.
+// The per port tables of the pad module (src/game/pad.c). The module defined
+// them `static`: they lie in .sbss, and func_8001DE60 reaches their second
+// elements through $gp, which ASPSX does only for a symbol its module defines.
 
 #ifndef WILD9_PAD_TABLES_H
 #define WILD9_PAD_TABLES_H

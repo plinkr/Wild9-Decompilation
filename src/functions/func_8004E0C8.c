@@ -25,7 +25,8 @@ void func_8004E0C8(Entity* ent, EntityData* data, func_80043764_Spot* spot) {
     }
     func_80018A28(&data->unk2CC, &state);
     func_80017F00(
-        &state, (s16)D_8006FE08[data->unk190.unk46 & 0xFFF] * data->unk160, 0);
+        &state, (s16)D_8006FE08[data->unk190.unk46 & 0xFFF] * data->unk160[0],
+        0);
     pos[0] = state.unk14;
     pos[1] = state.unk18;
     pos[2] = state.unk1C;

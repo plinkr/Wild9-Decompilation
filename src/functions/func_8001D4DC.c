@@ -3,8 +3,8 @@
 #include "functions.h"
 #include "globals.h"
 
-// Plays CD audio track `track` (the last one when negative), clamped to the
-// disc's audio tracks.
+// Plays CD audio track `track` (the last one requested when negative),
+// clamped to the disc's audio tracks.
 void func_8001D4DC(s32 track) {
     u8 mode[4];
 

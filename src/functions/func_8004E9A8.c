@@ -3,8 +3,7 @@
 #include "functions.h"
 #include "globals.h"
 
-// Runs the D_8006FCD8 handler of every spot of the objects in the 15 lists
-// of D_80081218 that have flag 0x8 in unk190 and not 0x200 in unk4.
+// Runs the D_8006FCD8 handler of each spot of the objects in D_80081218.
 void func_8004E9A8(void) {
     Entity* ent;
     EntityData* data;

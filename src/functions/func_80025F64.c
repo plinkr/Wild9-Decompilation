@@ -4,8 +4,8 @@
 #include "globals.h"
 #include "prim.h"
 
-// Fills three quads on the stack but links D_80077940, the next packet of the
-// primitive buffer, three times (only its code and tag are written).
+//! @bug Fills three quads on the stack but links D_80077940, the next packet
+//! of the primitive buffer, three times (only its code and tag are written).
 void func_80025F64(s32 arg0) {
     POLY_F4 poly[3];
 

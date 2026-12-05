@@ -2,7 +2,7 @@
 
 ## Types
 
-Use the types from `include/types.h` (`u8`, `s8`, `u16`, `s16`, `u32`, `s32`) instead of `char`, `short`, `int` and their `signed`/`unsigned` forms. Declarations of Sony's PsyQ libraries in `include/psyq/` keep Sony's own types.
+Use the types from `include/types.h` (`u8`, `s8`, `u16`, `s16`, `u32`, `s32`) instead of `short`, `int` and their `signed`/`unsigned` forms. `char` stays for text (`char* name`, `extern char D_800683E8[]`). The declarations of Sony's PsyQ libraries in `include/psyq/` use the same types; their public types keep Sony's names (`RECT`, `DRAWENV`, `CdlLOC`).
 
 `types.h` has no `bool`: a function that returns 0 or 1 returns `s32`.
 
@@ -10,16 +10,23 @@ Write structs as `typedef`s.
 
 ### Typed members, never fixed offsets
 
-Reach every field through a typed member, never through a cast and an offset:
+Reach every field through a typed member, never through a cast and an offset. A function that is byte exact only with a fixed offset is not matched.
 
 ```c
 s32 r = *(s32*)((u8*)obj + 0x58); // wrong
 s32 r = obj->unk58;               // right
 ```
 
-`M2C_FIELD`, `*(T*)((u8*)p + 0x10)` and a constant index into a `void*` or `s32*` (`((s32*)obj)[4]`) all break the rule, and `// !FAKE:` does not excuse them. Indexing an array or walking a buffer (`p[i]`, `*p++`) is not a fixed offset. The one exception is `include/prim.h`, whose helpers store a word or halfword over byte members of a PsyQ primitive; use those helpers instead of writing the cast.
+`M2C_FIELD`, `*(T*)((u8*)p + 0x10)` and a constant index into a `void*` or `s32*` (`((s32*)obj)[4]`) all break the rule, and `// !FAKE:` does not excuse them. Indexing an array or walking a buffer (`p[i]`, `*p++`) is not a fixed offset.
+
+There are two exceptions:
+
+- `include/prim.h` has macros that store one word or halfword over adjacent members of a PsyQ primitive (colour, texture coordinates with CLUT or texture page, screen position), whose layout stays Sony's. Use them; never write that cast in a `.c` file.
+- `D_8007AAF0` in `StCdInterrupt` stays Sony's `volatile u16*` view of the stream sector header, indexed `[0]` to `[4]`: through a `StHEADER` member the match is lost. Do not copy that form to other objects.
 
 A cast at a use site usually means a wrong declaration: fix the member, the global or the prototype instead.
+
+`make validate` (`scripts/validate_source.py`) rejects these forms in the function files; `make promote` runs it on the function first.
 
 ### Declaring a type
 
@@ -36,26 +43,28 @@ A function keeps its `func_XXXXXXXX` name until `symbols/slus_004.25.txt` names 
 
 Once the meaning is known:
 
-| Type                 | Style                | Example                  |
-| -------------------- | -------------------- | ------------------------ |
-| Local variables      | camelCase            | `entityRotation`         |
-| Global variables     | g_PascalCase         | `g_SettingsSoundMode`    |
-| Static variables[^1] | s_PascalCase         | `s_ZeroVec`              |
-| Struct members       | camelCase            | `hitboxWidth`            |
-| Struct types         | PascalCase           | `RoomHeader`             |
-| Enum types           | PascalCase           | `EntitySteps`            |
-| Enum values          | SCREAMING_SNAKE_CASE | `ENTITY_STEP_0`          |
-| Defines and macros   | SCREAMING_SNAKE_CASE | `PAD_UP`, `GET_PLAYER(x)`|
-| Functions            | PascalCase           | `UpdateAccel`            |
-| Files                | snake_case           | `include_asm.h`          |
+| Type                 | Style                | Example                           |
+| -------------------- | -------------------- | --------------------------------- |
+| Local variables      | camelCase            | `scrollX`                         |
+| Global variables     | g_PascalCase         | `g_SettingsSoundMode`             |
+| Static variables[^1] | s_PascalCase         | `s_ZeroVec`                       |
+| Struct members       | camelCase            | `kxpsCount`                       |
+| Struct types         | PascalCase           | `EntityData`                      |
+| Enum types           | PascalCase           | `EntitySteps`                     |
+| Enum values          | SCREAMING_SNAKE_CASE | `ENTITY_STEP_0`                   |
+| Defines and macros   | SCREAMING_SNAKE_CASE | `SET_BG_COLOR()`, `IS_BAD_PTR(p)` |
+| Functions            | PascalCase           | `UpdateAccel`                     |
+| Files                | snake_case           | `pad_tables.h`                    |
 
 [^1]: Including statics inside a function.
+
+The examples for globals, statics, enums and functions only show the form: the tree has no game symbol of those kinds named yet.
 
 Prefer clear names to short ones.
 
 ## Formatting
 
-`make format` applies the repository's `.clang-format`:
+`make format` applies the repository's `.clang-format` to every `.c` and `.h` file under `src/` and `include/`:
 
 - 4-space indent, no tabs;
 - `case` labels at the same indent as their `switch`;
@@ -63,7 +72,7 @@ Prefer clear names to short ones.
 - opening braces on the same line (`if (x) {`);
 - the pointer on the type (`s32* var`, not `s32 *var`).
 
-It also adds the SPDX line to any C file or header that lacks it and sorts the declarations in `functions.h` and `globals.h`.
+It also adds the SPDX line to any of those files that lacks it, and sorts the declarations in `include/functions.h` and `include/globals.h` by address, dropping duplicates.
 
 clang-format does not enforce these:
 
@@ -82,7 +91,7 @@ clang-format does not enforce these:
 
 Use decimal for timers, colours and alpha, and usually for array indexes and sizes.
 
-Use hexadecimal for addresses, bit masks (`& 0x80`), struct offset comments and angles (the code itself mixes round hex, round decimal and degrees).
+Use hexadecimal for addresses, bit masks (`& 0x80`), struct offset comments and angles.
 
 ## Conditionals and loops
 
@@ -123,14 +132,17 @@ Names and structure say what the code does. A comment says why, and only when th
 - A function whose name does not say what it does (most are still `func_XXXXXXXX`) may have a one or two line description above its definition. Leave it out when the body is as clear.
 - Explain any construction that looks odd but is needed for the match, so that nobody "simplifies" it. Name the instruction or register effect it produces.
 - Mark a fake with `// !FAKE:` and say what it fixes; it is open work, not a finished match.
-- Mark a bug of the original with `//! @bug` and describe it.
-- Code ported from another project keeps its attribution after the SPDX line (`// Ported from <project> <path> (<license>, <copyright>), ...`) and is listed in `THIRD_PARTY_NOTICES.md`.
+- Mark a bug of the original with `//! @bug` and describe it; continuation lines start with `//!`.
+- In the sorted block of `functions.h` and `globals.h`, comment a declaration only with a `//` comment at the end of its line: `make format` stops on any other text between two declarations.
+- Code ported from another project keeps its attribution below the SPDX line (`// Ported from <project> <path> (<license>, <copyright>), derived from Sony's PsyQ libraries.`) and is listed in `THIRD_PARTY_NOTICES.md`.
 
 If you are not sure what something does, leave it unnamed and mention the doubt in the pull request.
 
 ## Functions
 
 Each decompiled function lives in `src/functions/<function>.c`. `src/main.c` includes the matched functions in original address order; unmatched functions stay as `INCLUDE_ASM` entries at the same position.
+
+The files under `src/game/` and `src/sdk/<library>/` listed in `UNITS` in the `Makefile` are translation units, one per original module or library object. A unit defines its object's data in C and normally includes its functions' files from `src/functions/`, which remain the place where a function is written and matched.
 
 If the original compiled a function with different flags, declare them in its file with a `// CFLAGS: <flags>` line (see "Per-function compiler flags" in `README.md`). Do not work around a missing flag with inline assembly or other tricks in the C.
 

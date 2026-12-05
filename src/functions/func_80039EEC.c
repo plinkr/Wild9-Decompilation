@@ -21,7 +21,7 @@ s32 func_80039EEC(ScriptCtx* ctx) {
     range[0] = func_8003BF24_inline();
     range[1] = func_8003BF24_inline();
     range[2] = func_8003BF24_inline();
-    // The fourth 16 bit operand is unused.
+    // The seventh 16 bit operand is unused.
     D_8007782C += 2;
     count = func_8003BE8C_inline();
     type = func_8003BE8C_inline();

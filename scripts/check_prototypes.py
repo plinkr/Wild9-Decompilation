@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Check that prototypes in a shared header agree with the C definitions."""
+"""Check that prototypes in a shared header agree with the C definitions.
+
+Compares return and parameter types; parameter names, array bounds and the
+`register`, `const`, `volatile`, `static` and `inline` keywords are ignored.
+Exit status 1 on a conflict with a function the manifest includes; a conflict
+with any other function file is a warning unless --warnings-as-errors is given.
+"""
 
 from __future__ import annotations
 

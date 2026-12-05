@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+"""Compare one linked function with the original executable (make match).
+
+Compares the .text scripts/link_function.py extracted and, when it wrote them
+next to it, the function's jump tables (`<name>.rodata.bin`) and the
+initialized data objects its file defines (`<name>.data.txt`) with the same
+addresses of the original. Prints `<function>: MATCH` and exits 0, or
+`MISMATCH` with the first differing bytes and exits 1.
+"""
 
 from __future__ import annotations
 

@@ -13,7 +13,7 @@ s32 func_8003ABF4(ScriptCtx* ctx) {
     s32 value;
     EntityData* data;
     s32 count;
-    func_8003ABF4_Node* node;
+    D_80077BD8_Atx* node;
 
     flags = func_8003BE8C_inline();
     index = func_8003BF08_inline();

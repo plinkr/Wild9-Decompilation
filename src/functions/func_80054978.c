@@ -4,7 +4,7 @@
 #include "globals.h"
 #include "prim.h"
 
-// Adds frame `index` of sheet `slot` at (x, y) in front of `prim`; returns
+// Adds frame `index` of sheet `slot` at (x, y) in front of `buf`; returns
 // the new start of the buffer.
 void* func_80054978(s32 x, s32 y, s32 slot, s32 index, void* buf) {
     func_80054978_Sprite* prim = buf;

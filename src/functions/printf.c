@@ -10,8 +10,7 @@
 s32 printf_args(char* fmt, s32 arg1, s32 arg2, s32 arg3) __asm__("printf");
 
 /**
- * Prints `fmt` to the console, passing prnt the address of the argument
- * registers spilled to their home slots as the argument list.
+ * prnt's argument list is the home slots of a1 to a3, filled here.
  */
 s32 printf_args(char* fmt, s32 arg1, s32 arg2, s32 arg3) {
     char** fmtp = &fmt;

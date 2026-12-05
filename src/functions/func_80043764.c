@@ -29,7 +29,7 @@ void func_80043764(ScriptCtx* ctx) {
     anim = 0;
     data = obj->data;
     angle = D_800777A4 & 0xFFF;
-    if (data->unk160 == 0) {
+    if (data->unk160[0] == 0) {
         if (D_80077A18 > 0) {
             D_80077A18--;
             func_8003F3C0(obj, D_80077A18);
@@ -564,7 +564,7 @@ void func_80043764(ScriptCtx* ctx) {
     sv[0] = D_8007B2D0[0] - D_8007BF40[0];
     sv[1] = D_8007B2D0[1];
     sv[2] = D_8007B2D0[2] - D_8007BF40[2];
-    if (data->unk160 == 1) {
+    if (data->unk160[0] == 1) {
         sv[1] = D_8007B2D0[1] + 0x12C;
         if (D_800779B8 <= 0) {
             func_8003C104(obj);
@@ -579,7 +579,7 @@ void func_80043764(ScriptCtx* ctx) {
     data->unk190.unkBE[1].unk2 = angle - D_80077808 - (s16)(D_80077898 - 0x800);
     data->unk2CC.unk20 = out[0] << 12;
     data->unk2CC.unk28 = out[2] << 12;
-    if (data->unk160 == 1) {
+    if (data->unk160[0] == 1) {
         data->unk2CC.unk24 = (out[1] << 12) + D_80077998;
     } else {
         data->unk2CC.unk24 = (out[1] << 12) - D_80077998;

@@ -14,7 +14,7 @@ void func_8004D0E4(Entity* ent, EntityData* data, func_80043764_Spot* spot) {
         index = (index + 1) & 3;
     }
     D_80077694 = index;
-    // Apart from `sound`: the ROM adds 3 to the index before the level offset.
+    // A separate `base`: the ROM adds 3 to the index before the level offset.
     base = index + 3;
     func_8004F5F4(index + 0x82, 0x3FFF, func_80034920(&data->unkF8), 1);
     sound = base + D_8007B350.vars.unk3F0 * 4;

@@ -17,6 +17,8 @@ in .data or .sdata). Then checks, from the linked ELFs (`ld
    `_gp`, and the offsets stay in the 16 bit range;
 5. the header's initial PC is the moved `entrypoint` and its .text size
    covers the image.
+
+Exit status 1 when a check fails (make shift-test).
 """
 
 from __future__ import annotations

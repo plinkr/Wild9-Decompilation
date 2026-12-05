@@ -4,8 +4,8 @@
 #include "globals.h"
 
 /**
- * Copies the MDEC environment (two 16-word quantization tables and the 32-word
- * DCT table) into `env` and returns it.
+ * The MDEC environment is two 16-word quantization tables and the 32-word DCT
+ * table.
  */
 s32* DecDCTGetEnv(s32* env) {
     s32* src;

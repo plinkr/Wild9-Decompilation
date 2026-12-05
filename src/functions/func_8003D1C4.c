@@ -38,9 +38,9 @@ void func_8003D1C4(void) {
     for (i = 0; i < 35; i++, node++) {
         ent = func_80028B98(0xE, 0);
         data = ent->data;
-        data->unk160 = -1;
-        data->unk164 = -1;
-        data->unk168 = 0;
+        data->unk160[0] = -1;
+        data->unk160[1] = -1;
+        data->unk160[2] = 0;
         data->unk4.half[0] |= 0x104;
         data->unk190.unk0 &= ~0xC0;
         func_8003C104(ent);

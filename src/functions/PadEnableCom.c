@@ -7,9 +7,6 @@
 #include "functions.h"
 #include "globals.h"
 
-/**
- * Switches communication on or off per port and returns the previous setting.
- */
 u32 PadEnableCom(u32 mode) {
     u32 old = (D_80076480 << 1) | (D_8007647C == 0);
 

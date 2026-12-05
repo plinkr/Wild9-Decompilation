@@ -304,7 +304,7 @@ extern s32 D_80075F64[];
 extern CdlCB D_80075FEC;
 extern CdlCB D_80075FF0;
 extern s32 D_80075FF8;
-extern u8 D_80075FFC;
+extern u8 D_80075FFC; // BIOS.OBJ reads and writes it as a word (s32 casts).
 extern s32 D_80076000;
 extern s32 D_80076004;
 extern u8 D_80076008[];
@@ -583,7 +583,7 @@ extern s32 D_800778B4;
 extern s32 D_800778B8;
 extern s32 D_800778BC;
 extern s16 D_800778C0;
-extern func_8003ABF4_Node* D_800778C4;
+extern D_80077BD8_Atx* D_800778C4;
 extern s32 D_800778C8;
 extern s32 D_800778CC;
 extern s32 D_800778D0;
@@ -911,7 +911,7 @@ extern u32* DAT_800779A4[1];
 // use_related_value) where the ROM has symbolic accesses.
 extern RECT DAT_80077798;
 
-// High half of an entry of the angle table D_8006FE08.
+// Sine of the angle `i`, the high half of its D_8006FE08 entry.
 #define D_8006FE08_HI(i) (D_8006FE08[i] >> 16)
 
 #endif

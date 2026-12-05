@@ -5,9 +5,8 @@
 #include "globals.h"
 
 /**
- * Starts the DMA of an MDEC input block: waits for the input side
- * (func_80067CD4), then programs the channel registers with the data after the
- * header word, `size` in 32-word blocks, and writes the header to the MDEC.
+ * Starts the MDEC input DMA after func_80067CD4 waits for the input side: the
+ * header word goes to the MDEC, the `size` words after it in 32-word blocks.
  */
 void func_80067BB8(u32* block, u32 size) {
     func_80067CD4();

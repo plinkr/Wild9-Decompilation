@@ -7,9 +7,6 @@
 #include "functions.h"
 #include "globals.h"
 
-/**
- * Returns the connection state of the controller on `port`.
- */
 s32 PadGetState(s32 port) {
     PadInfo* p = D_80076440(port);
 

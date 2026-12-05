@@ -44,7 +44,7 @@ void func_80053C40(void) {
             hud->unk4 = D_8007B350.vars.unk2E0;
         }
     }
-    if (D_8007B350.words[D_8006E524[D_800777E0->unk160].unk2] == 0) {
+    if (D_8007B350.words[D_8006E524[D_800777E0->unk160[0]].unk2] == 0) {
         func_8002CFAC(D_800777E0, -1);
     }
     func_800538C8(hud->unk3C, D_8007B350.vars.unk100, 5);
@@ -53,7 +53,7 @@ void func_80053C40(void) {
     func_800539C0(&hud->unk8, D_8007B350.vars.unk2E0);
     if (hud->unk0 <= 0) {
         func_80052258(-10);
-    } else if (D_800777E0 == NULL || D_800777E0->unk164 >= 0) {
+    } else if (D_800777E0 == NULL || D_800777E0->unk160[1] >= 0) {
         func_80052258(10);
     }
 }

@@ -7,9 +7,6 @@
 #include "functions.h"
 #include "globals.h"
 
-/**
- * Prepares SIO0 for a transfer with the port being served.
- */
 s32 _padInitSioMode(PadInfo* p) {
     D_80076490->ctrl = 0x40;
     D_80076490->ctrl = 0;

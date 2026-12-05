@@ -87,7 +87,7 @@ void func_8002AC5C(ScriptCtx* ctx) {
             other = NULL;
         }
     } else {
-        holder->unk180 = 1;
+        holder->unk160[8] = 1;
         func_80018A28(&holder->unk2CC, &obj->unk2CC);
         level = func_80052258(-2);
     }

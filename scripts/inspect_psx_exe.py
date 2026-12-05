@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+"""Print the PS-X EXE header fields of an executable (make info)."""
+
 import struct
 import sys
 from pathlib import Path

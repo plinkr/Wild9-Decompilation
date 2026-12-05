@@ -40,7 +40,7 @@ void func_8003CA88(void) {
     data->unk2CC.unk24 = D_80077C08[1] << 12;
     D_800777B0 = data->unk190.unkEA[0];
     data->unk2CC.unk28 = D_80077C08[2] << 12;
-    data->unk160 = 0;
+    data->unk160[0] = 0;
     func_8003C13C(D_800778E4);
     if (D_80077A44 == &D_8006F8B4) {
         func_8003C174(D_800778E4, -1, 0xE);
@@ -56,7 +56,7 @@ void func_8003CA88(void) {
         data->unk2CC.unk20 = D_80077C08[0] << 12;
         data->unk2CC.unk24 = D_80077C08[1] << 12;
         data->unk2CC.unk28 = D_80077C08[2] << 12;
-        data->unk160 = 1;
+        data->unk160[0] = 1;
         func_8003C104(D_80077928);
         if (D_80077A44 == &D_8006F9A4) {
             func_8003C174(D_80077928, 0x13, -1);

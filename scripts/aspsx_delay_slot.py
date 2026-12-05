@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 
-"""Restores ASPSX bare macro store delay-slot expansion for matching functions.
+"""Move bare symbol stores into jump delay slots the way ASPSX expands them.
 
-GCC 2.8.1-PSX leaves unconditional jump delay slots empty when preceded by a
-bare symbol store macro. ASPSX expanded such stores by hoisting lui $at,%hi(sym)
-before the jump and placing the store in the delay slot. maspsx and GNU as do
-not replicate this, causing binary mismatches.
+GCC 2.8.1 leaves the delay slot of an unconditional jump empty when a store
+to a bare symbol (`sw $2,sym`) precedes it. ASPSX expands that store as
+`lui $at,%hi(sym)` before the jump and the store in the delay slot; maspsx
+and GNU as do not.
 
-Rewrites are gated against reference assembly to prevent modifying functions
-whose stores genuinely belong outside delay slots.
+A store is moved only where the reference assembly has it in a delay slot, so
+a function whose store stays in front of the jump is left alone.
 """
 
 from __future__ import annotations
@@ -16,7 +16,6 @@ from __future__ import annotations
 import re
 from collections import Counter
 
-# Longest first so "sd" does not shadow "sdl"/"sdc1" in regex matching.
 STORE_OPERANDS = (
     "swc1",
     "swc2",
@@ -101,7 +100,7 @@ _REGISTER_NUMBERS = {
 
 
 def register_number(register: str) -> int | None:
-    """Normalize register names and numbers to indices for matching."""
+    """Return the number of a register written as `$4` or `$a0`, or None."""
     text = register.lstrip("$")
 
     if text.isdigit():
@@ -111,7 +110,10 @@ def register_number(register: str) -> int | None:
 
 
 def read_function(text: str, function: str) -> str:
-    """Extract a function slice from reference assembly for validation."""
+    """Return the body of a function in splat's assembly, up to its `endlabel`.
+
+    Raises RuntimeError when the function is not there.
+    """
 
     patterns = [
         re.compile(
@@ -159,7 +161,11 @@ def read_function(text: str, function: str) -> str:
 
 
 def delay_slot_stores(reference_body: str) -> tuple[Counter, Counter]:
-    """Identify reference $at stores, using disassembler indentation to detect delay slots."""
+    """Count the `%lo(sym)($at)` stores of a reference body, in a delay slot
+    and elsewhere, keyed by (op, register number, symbol).
+
+    spimdisasm indents the instruction of a delay slot by one more space.
+    """
     slot: Counter = Counter()
     plain: Counter = Counter()
 
@@ -185,7 +191,12 @@ def delay_slot_stores(reference_body: str) -> tuple[Counter, Counter]:
 
 
 def rewrite(text: str, reference_body: str) -> tuple[str, int]:
-    """Move bare macro stores into jump delay slots when reference assembly confirms it."""
+    """Move each bare symbol store in front of a `j`/`jr` with an empty delay
+    slot into that slot, where the reference body has the same store in delay
+    slots only and as many times.
+
+    Returns the new text and the number of stores moved.
+    """
 
     slot_stores, plain_stores = delay_slot_stores(reference_body)
 
@@ -304,7 +315,11 @@ def rewrite(text: str, reference_body: str) -> tuple[str, int]:
 
 
 def rewrite_translation_unit(text: str, reference_text: str) -> tuple[str, int]:
-    """Apply delay-slot rewriting across every function in a translation unit."""
+    """Apply `rewrite` to each `.ent`/`.end` block of a translation unit.
+
+    A function the reference assembly lacks is left as it is. Returns the new
+    text and the number of stores moved.
+    """
 
     lines = text.splitlines()
 

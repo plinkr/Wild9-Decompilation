@@ -19,7 +19,7 @@ void func_80048D84(ScriptCtx* ctx) {
 
     ent = ctx->unk44;
     obj = ent->data;
-    idx = obj->unk160;
+    idx = obj->unk160[0];
     z = D_8007BF48[0] + D_80077820[idx];
     while (z < -0x63F) {
         z += D_80077820[15];

@@ -5,9 +5,8 @@
 #include "globals.h"
 
 /**
- * Starts the DMA of MDEC output into `dst`: waits for the output side
- * (func_80067D68), then programs the channel registers with `dst` and `size`
- * in 32-word blocks.
+ * Starts the MDEC output DMA of `size` words into `dst`, in 32-word blocks,
+ * after func_80067D68 waits for the output side.
  */
 void func_80067C48(u32* dst, u32 size) {
     func_80067D68();

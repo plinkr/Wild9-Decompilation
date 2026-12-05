@@ -12,7 +12,9 @@
                      : "$2", "memory")
 
 // memmove: copies size bytes from src to dst, a word at a time once src is
-// word aligned. The forward alignment loop does not count its bytes.
+// word aligned.
+//! @bug The forward alignment loop does not subtract its bytes from size, so
+//! up to 3 bytes too many are copied.
 void func_8001FA28(void* dst, void* src, s32 size) {
     u8* d = dst;
     u8* s = src;

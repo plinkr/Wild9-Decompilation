@@ -4,8 +4,9 @@
 Every function is its own object, placed in ROM order: the C object of each
 function src/main.c includes, the assembly object of each INCLUDE_ASM entry.
 Words of asm/800.s that lie outside every function (padding between the
-original objects, and two data words of the Sony library) are emitted as
-LONGs after the function they follow, with their splat labels.
+original objects, and two data objects of the Sony library, D_80057FB4 and
+D_8005CE84) are emitted as LONGs after the function they follow, with their
+splat labels.
 
 The data segment comes from scripts/split_data.py, one section per data
 object, in ROM order: `.rodata` (strings and jump tables), `.data`, `.sdata`
@@ -16,10 +17,14 @@ table's section (with the zero padding the ROM label spans after it).
 The data objects a C function file defines (scripts/data_symbols.py) are
 placed NOLOAD at the data object's label, over its bytes.
 
+A translation unit object (`--unit`) takes the place of the objects of the
+functions it defines and of the sections of the data labels it defines.
+
 Symbols of the splat symbol files are defined here: bss symbols relative to
-the start of `.sbss`, so they move with the image, the others at their
-address. A second name of a bss symbol (config/data_aliases.txt) is defined
-with it; split_data.py defines the second names of the other data objects. Any other undefined symbol is an error.
+a `.sbss` label, so they move with the image, the others at their address. A
+second name of a bss symbol (config/data_aliases.txt) is defined with it;
+split_data.py defines the second names of the other data objects. Any other
+undefined symbol is an error.
 """
 
 from __future__ import annotations
@@ -28,6 +33,7 @@ import argparse
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 from data_symbols import split_section_symbol
@@ -35,6 +41,7 @@ from jump_tables import function_tables
 
 NM = "mipsel-linux-gnu-nm"
 READELF = "mipsel-linux-gnu-readelf"
+OBJCOPY = "mipsel-linux-gnu-objcopy"
 
 BSS_START = 0x800776D0
 BSS_END = 0x800812B8  # D_800812B8, where entrypoint stops clearing
@@ -195,10 +202,22 @@ def c_jump_tables(
     return replaced, dropped
 
 
+def data_bytes(data: Path, section: str) -> bytes:
+    """Return the contents of one section of the data object."""
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp) / "section.bin"
+        subprocess.run(
+            [OBJCOPY, "-O", "binary", "-j", section, str(data), str(out)],
+            check=True,
+        )
+        return out.read_bytes()
+
+
 def defined_data(
     functions: list[tuple[str, bool]],
     objects: list[Path],
     data_sections: list[tuple[str, int]],
+    skip: frozenset[tuple[Path, str]] = frozenset(),
 ) -> list[str]:
     """Return output sections for the data objects C function files define.
 
@@ -223,28 +242,49 @@ def defined_data(
             continue
         for section, size in sections(path):
             split = split_section_symbol(section)
-            if split is None or not size:
+            if split is None or not size or (path, section) in skip:
                 continue
             kind, symbol = split[0].lstrip("."), split[1]
             m = ADDRESS_LABEL_RE.match(symbol)
             if m is None:
-                raise ValueError(f"{name}: cannot place {symbol}, no address in its name")
+                raise ValueError(
+                    f"{name}: cannot place {symbol}, no address in its name"
+                )
             address = int(m.group(1), 16)
             # The data object's label at or before the address (splat may
             # have split the object at the elements a function reaches).
             holder = [entry for entry in labelled if entry[0] <= address]
+            sbss_end = max(
+                (a + s for a, _, s, k in labelled if k == "sbss"), default=BSS_START
+            )
+            if kind in ("sbss", "bss") and sbss_end <= address <= BSS_END:
+                # A common past the image (a game unit's tentative
+                # definition): it follows the bss symbols (__bss_tail).
+                place = f"__bss_tail + 0x{address - sbss_end:X}"
+                lines += [
+                    (
+                        f"    {section}.{name} {place} (NOLOAD) :"
+                        f" AT(LOADADDR(.main) + {place} - ADDR(.main))"
+                    ),
+                    "    {",
+                    f"        {path}({section});",
+                    "    }",
+                ]
+                continue
             if not holder or holder[-1][3] != kind:
                 raise ValueError(f"{name}: no {kind} data label holds {symbol}")
             start, label, _, _ = holder[-1]
-            end = next(
-                (a + s for a, _, s, k in reversed(labelled) if k == kind), start
-            )
+            end = next((a + s for a, _, s, k in reversed(labelled) if k == kind), start)
             if address + size > end:
-                raise ValueError(f"{name}: {symbol} (0x{size:X} bytes) runs past .{kind}")
+                raise ValueError(
+                    f"{name}: {symbol} (0x{size:X} bytes) runs past .{kind}"
+                )
             place = label if start == address else f"{label} + 0x{address - start:X}"
             lines += [
-                f"    {section}.{name} {place} (NOLOAD) :"
-                f" AT(LOADADDR(.main) + {place} - ADDR(.main))",
+                (
+                    f"    {section}.{name} {place} (NOLOAD) :"
+                    f" AT(LOADADDR(.main) + {place} - ADDR(.main))"
+                ),
                 "    {",
                 f"        {path}({section});",
                 "    }",
@@ -281,6 +321,19 @@ def main() -> int:
         metavar="FUNCTION=BYTES",
         help="insert zero bytes before a function or a data label (shift test)",
     )
+    ap.add_argument(
+        "--unit",
+        type=Path,
+        action="append",
+        default=[],
+        help="a translation unit object: replaces the functions and data labels it defines",
+    )
+    ap.add_argument(
+        "--unit-labels",
+        type=Path,
+        help="data labels a unit replaces without defining them (anonymous literals): "
+        "lines `UNIT LABEL`, UNIT the source path under src/ without .c",
+    )
     ap.add_argument("-o", "--output", type=Path, required=True)
     args = ap.parse_args()
 
@@ -314,7 +367,83 @@ def main() -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 1
 
-    defined, undefined = nm_symbols([args.header, *objects, args.data])
+    # Translation units: the functions and data labels each one defines.
+    unit_of_function: dict[str, Path] = {}
+    unit_of_label: dict[str, Path] = {}
+    unit_split_label: dict[str, tuple[Path, str]] = {}
+    names = [name for name, _ in functions]
+    labels = {section.split(".", 2)[2]: section for section, _ in data_sections}
+    for unit in args.unit:
+        # A game unit's data comes one section per symbol (data_symbols.py).
+        # A symbol that is a data label takes that label's place; any other
+        # is placed over the object that holds it (defined_data).
+        split: set[str] = set()
+        for name, _ in sections(unit):
+            pair = split_section_symbol(name)
+            if pair is None:
+                continue
+            split.add(pair[1])
+            if pair[1] in labels:
+                unit_split_label[pair[1]] = (unit, name)
+        out = subprocess.check_output([NM, str(unit)], text=True)
+        for line in out.splitlines():
+            fields = line.split()
+            if len(fields) != 3:
+                continue
+            if fields[1] in "Tt" and fields[2] in names:
+                unit_of_function[fields[2]] = unit
+            elif (
+                fields[1] in "DdBbRrSsGg"
+                and fields[2] in labels
+                and fields[2] not in split
+            ):
+                unit_of_label[fields[2]] = unit
+    if args.unit_labels:
+        for line in args.unit_labels.read_text(encoding="utf-8").splitlines():
+            fields = line.split("#", 1)[0].split()
+            if not fields:
+                continue
+            unit_name, label = fields
+            matches = [
+                unit
+                for unit in args.unit
+                if unit.as_posix().endswith(f"/{unit_name}.o")
+            ]
+            if not matches:
+                continue  # that unit is not linked
+            if label not in labels:
+                print(
+                    f"error: {args.unit_labels}: no data label {label}", file=sys.stderr
+                )
+                return 1
+            unit_of_label[label] = matches[0]
+    # A data label a unit defines as a global would be defined twice: the link
+    # takes a copy of the data object where that label is local.
+    unit_globals = sorted(
+        line.split()[2]
+        for unit in args.unit
+        for line in subprocess.check_output(
+            [NM, "-g", "--defined-only", str(unit)], text=True
+        ).splitlines()
+        if len(line.split()) == 3 and line.split()[2] in labels
+    )
+    if unit_globals:
+        localized = args.output.with_suffix(".data.o")
+        subprocess.run(
+            [
+                OBJCOPY,
+                *[f"--localize-symbol={name}" for name in unit_globals],
+                str(args.data),
+                str(localized),
+            ],
+            check=True,
+        )
+        args.data = localized
+    unit_objects = [
+        path for (name, _), path in zip(functions, objects) if name in unit_of_function
+    ]
+    linked_objects = [p for p in objects if p not in unit_objects] + list(args.unit)
+    defined, undefined = nm_symbols([args.header, *linked_objects, args.data])
     gap_labels = {
         label for words in gaps.values() for _, _, names in words for label in names
     }
@@ -340,10 +469,18 @@ def main() -> int:
         "    {",
         "        FILL(0x00000000);",
     ]
+    # A unit's .text, then each (unit, kind) of its data sections.
+    placed_units: set[Path | tuple[Path, str]] = set()
     for (name, _), path in zip(functions, objects):
         if name in padding:
             lines.append(f"        . += 0x{padding[name]:X};")
-        lines.append(f"        {path}(.text);")
+        unit = unit_of_function.get(name)
+        if unit is None:
+            lines.append(f"        {path}(.text);")
+        elif unit not in placed_units:
+            # The unit's functions are consecutive in the ROM.
+            lines.append(f"        {unit}(.text);")
+            placed_units.add(unit)
         for address, word, names in gaps.get(name, []):
             lines += [
                 f"        {label} = .;" for label in names if label not in defined
@@ -380,6 +517,7 @@ def main() -> int:
         run = []
         count += 1
 
+    covered_until = 0
     for section, _ in data_sections:
         kind = section.split(".")[1]
         if kind != run_kind:
@@ -387,6 +525,79 @@ def main() -> int:
             run_kind = kind
             count = 0
         pad = padding.get(section.split(".", 2)[2])
+        label = section.split(".", 2)[2]
+        label_address = ADDRESS_LABEL_RE.match(label)
+        label_address = int(label_address.group(1), 16) if label_address else None
+        if covered_until and label_address is not None and kind in ("sbss", "bss"):
+            if label_address < covered_until:
+                # splat split the unit's object at the elements code reaches.
+                end = label_address + data_sizes[section]
+                if end > covered_until:
+                    run.append(f"        . += 0x{end - covered_until:X};")
+                    covered_until = end
+                continue
+            covered_until = 0
+        if label in unit_split_label and kind in ("sbss", "bss"):
+            unit, unit_section = unit_split_label[label]
+            size = dict(sections(unit))[unit_section]
+            if pad:
+                run.append(f"        . += 0x{pad:X};")
+            run.append(f"        {unit}({unit_section});")
+            if data_sizes[section] > size:
+                run.append(f"        . += 0x{data_sizes[section] - size:X};")
+            elif label_address is not None:
+                covered_until = label_address + size
+            continue
+        if label in unit_split_label:
+            unit, unit_section = unit_split_label[label]
+            flush()
+            size = dict(sections(unit))[unit_section]
+            tail = data_bytes(args.data, section)[size:]
+            lines.append(
+                f"    .{kind}.{count} . : "
+                f"AT(LOADADDR({previous}) + SIZEOF({previous})) SUBALIGN(4)"
+            )
+            previous = loaded = f".{kind}.{count}"
+            lines.append("    {")
+            if pad:
+                lines.append(f"        . += 0x{pad:X};")
+            lines.append(f"        {unit}({unit_section});")
+            lines += [f"        BYTE(0x{b:02X});" for b in tail]
+            lines.append("    }")
+            count += 1
+            continue
+        unit = unit_of_label.get(label)
+        if unit is not None:
+            if (unit, kind) in placed_units:
+                continue
+            placed_units.add((unit, kind))
+            flush()
+            unit_size = dict(sections(unit)).get(f".{kind}", 0)
+            # The labels the unit defines from here on, and the bytes of the
+            # last one past the unit's data (the next object's start, which
+            # splat left inside that label).
+            covered = [
+                s
+                for s, _ in data_sections
+                if unit_of_label.get(s.split(".", 2)[2]) == unit
+            ]
+            span = sum(data_sizes[s] for s in covered)
+            tail = data_bytes(args.data, covered[-1])[
+                unit_size - (span - data_sizes[covered[-1]]) :
+            ]
+            lines.append(
+                f"    .{kind}.{count} . : "
+                f"AT(LOADADDR({previous}) + SIZEOF({previous})) SUBALIGN(4)"
+            )
+            previous = loaded = f".{kind}.{count}"
+            lines.append("    {")
+            if pad:
+                lines.append(f"        . += 0x{pad:X};")
+            lines.append(f"        {unit}(.{kind});")
+            lines += [f"        BYTE(0x{b:02X});" for b in tail]
+            lines.append("    }")
+            count += 1
+            continue
         if section in replaced:
             path, size, span = replaced[section]
             flush()
@@ -423,7 +634,19 @@ def main() -> int:
     )
 
     try:
-        lines += defined_data(functions, objects, data_sections)
+        # A unit replaces its functions' objects; the data sections a game
+        # unit defines (data_symbols.py) are placed like theirs.
+        kept = [
+            (entry, path)
+            for entry, path in zip(functions, objects)
+            if entry[0] not in unit_of_function
+        ]
+        lines += defined_data(
+            [entry for entry, _ in kept] + [(unit.stem, True) for unit in args.unit],
+            [path for _, path in kept] + list(args.unit),
+            data_sections,
+            frozenset(unit_split_label.values()),
+        )
     except ValueError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1

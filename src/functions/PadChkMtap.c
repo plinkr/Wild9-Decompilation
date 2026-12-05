@@ -8,7 +8,7 @@
 #include "globals.h"
 
 /**
- * Returns whether a multitap is connected to `port`.
+ * A controller ID of 8 is the multitap.
  */
 s32 PadChkMtap(s32 port) {
     if (D_80076478 != 0) {

@@ -7,9 +7,6 @@
 #include "functions.h"
 #include "globals.h"
 
-/**
- * Sets libpad up for controllers on the two direct ports.
- */
 void PadInitDirect(u8* pad1, u8* pad2) {
     PadInfo* p;
     u8* align;

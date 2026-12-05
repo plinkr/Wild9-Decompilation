@@ -20,8 +20,8 @@ they match; their notices are in its `LICENSES/` directory.
 
 Used here:
 
-- The functions in `src/functions/` whose header says `Ported from
-  eternal-silver-sssc-decomp`, from `decomp/SLUS_006.28/src/lib*.c`.
+- The files under `src/functions/` and `src/sdk/` whose header says `Ported
+  from eternal-silver-sssc-decomp`, from `decomp/SLUS_006.28/src/lib*.c`.
 - The `PadIntRP`, `PadIntr`, `PadSio`, `PadActInfo`, `PadCombInfo` and
   `PadInfo` types in `include/psyq/libpad.h`, the `GpuEnv`, `GpuTable` and
   `GpuQue` types in `include/psyq/libgpu.h`, and the types in
@@ -65,10 +65,13 @@ libraries, one file per library object, taken at commit `a3f7da2`.
 Used here:
 
 - The functions in `src/functions/` whose header says `Ported from
-  psy-q-decomp`, from `src/<library>/*.c`.
+  psy-q-decomp`, from the file under `src/` that each header names. Five of
+  them (`CdRead`, `CdReadBreak` and three helpers) come from the 4.0 branch
+  of `src/cd/cdread.c`.
 - The `CdReadAttr` type in `include/psyq/libcd.h`, from `src/cd/cdread.c`.
 - `include/psyq/libapi_first.h` and the `DeviceTable` type in
   `include/psyq/libapi.h`, from `src/api/gnu/first.c`.
+- `include/psyq/libc2.h`, from `src/c/sprintf.c`.
 - `include/psyq/libspu_gaks.h`, from `src/spu/sr_gaks.c`, and
   `include/psyq/libspu_n2p.h`, from `src/spu/s_n2p.c`.
 
@@ -100,7 +103,7 @@ SOFTWARE.
 ## sotn-decomp
 
 <https://github.com/Xeeynamo/sotn-decomp>, taken at commit `3a0957b`. The
-repository is AGPL-3.0, the license of this project.
+repository is AGPL-3.0; this project is AGPL-3.0-or-later.
 
 Used here: the `CdlCB`, `CdlLOC`, `CdlATV` and `StHEADER` types in
 `include/psyq/libcd.h`, following its `include/psxsdk/libcd.h`, and the
@@ -114,7 +117,12 @@ public types in `include/psyq/libgpu.h`, following its
 `src/main/psyq/` holds the PsyQ 4.7 library objects the game links, one file
 per object.
 
-Used here: `src/functions/printf.c`, from `src/main/psyq/libc2_printf.c`.
+Used here:
+
+- `src/functions/printf.c`, from `src/main/psyq/libc2_printf.c`.
+- `src/functions/prnt.c`, from `src/main/psyq/libc2_prnt.c`.
+- `src/functions/func_8005B3A0.c`, from `src/main/psyq/libgpu_sys_2.c`.
+- `src/functions/DecDCTvlcBuild.c`, from `src/main/psyq/libgpu_sys_3.c`.
 
 ```text
 MIT License
@@ -144,7 +152,24 @@ SOFTWARE.
 
 <https://github.com/EtherAura/xenogears>, a decompilation of *Xenogears*,
 taken at commit `21faace`. It is GPL-3.0-or-later, which section 13 of both
-licenses allows to combine with this project's AGPL-3.0-or-later.
+licenses allows to combine with this project's AGPL-3.0-or-later. The file
+header here credits the xenogears contributors.
 
 Used here: `src/functions/SetFogNearFar.c`, from
 `src/main/psyq/libgte/fog_02.c`.
+
+## Tools and toolchain
+
+These are used to build or to decompile, and none of their files is tracked
+in this repository. Each stays under its own license.
+
+- The Git submodules under `tools/` (`.gitmodules`): asm-differ,
+  decomp-permuter, m2c, m2ctx, maspsx (the fork
+  <https://github.com/plinkr/maspsx>), mipsmatch and psx_psyq_signatures. Each
+  has its license file in its own tree, except psx_psyq_signatures, which has
+  none.
+- The downloads of `make toolchain`, extracted into the untracked
+  `tools/toolchain/`: the GCC 2.8.1 PSX and GCC 2.7.2 PSX builds of
+  `decompals/old-gcc` release `0.17`, the GCC cygnus-2.7.2 `pre970318` build
+  of `sozud/psy-q-compilers` release `v1.0.0`, and the Ubuntu Noble packages
+  `binutils-mipsel-linux-gnu` and `libsframe1` (GNU binutils 2.42).

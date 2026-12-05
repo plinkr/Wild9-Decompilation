@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Regenerate src/main.c with one INCLUDE_ASM stub per function."""
+"""Regenerate src/main.c with one INCLUDE_ASM stub per function of asm/800.s.
+
+Overwrites the output: the `#include "functions/..."` lines of the promoted
+functions are lost (make generate-includes).
+"""
 
 from __future__ import annotations
 

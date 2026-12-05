@@ -10,8 +10,8 @@ void func_800495A8(ScriptCtx* ctx) {
     s32 z;
 
     data = ctx->unk44->data;
-    index = data->unk160;
-    z = D_8007BF48[0] + D_80077820[index] + data->unk168;
+    index = data->unk160[0];
+    z = D_8007BF48[0] + D_80077820[index] + data->unk160[2];
     while (z < -0x31F) {
         z += D_80077820[15];
     }
@@ -37,8 +37,8 @@ void func_800495A8(ScriptCtx* ctx) {
         data->unk2CC.unk24 = (D_80077C08[1] + D_8007BF40[1] + D_80077A70) << 12;
         data->unk2CC.unk28 = (D_80077C08[2] + z) << 12;
     }
-    if (data->unk164 == 0 && data->unk2CC.unk28 < -0x1000000) {
-        data->unk164 = 1;
+    if (data->unk160[1] == 0 && data->unk2CC.unk28 < -0x1000000) {
+        data->unk160[1] = 1;
         if (D_8007C828.unk68 != 1 || (D_80077834[index]->unkE != 0xC6 &&
                                       D_80077834[index]->unkE != 0xC7)) {
             func_8004F5F4(D_80077834[index]->unkE, 0x3FFF, 0x40, 1);

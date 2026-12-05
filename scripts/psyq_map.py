@@ -4,6 +4,8 @@
 `versions` scores every PsyQ release in tools/psx_psyq_signatures against the
 image. `map` assigns each split function to a LIB/OBJ and, when the object
 exports it, to its library name.
+
+Run by hand. Reads iso/us/SLUS_004.25 and, for `map`, asm/nonmatchings/main/.
 """
 
 from __future__ import annotations

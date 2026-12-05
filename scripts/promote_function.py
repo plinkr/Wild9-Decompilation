@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Replace a function's INCLUDE_ASM entry in src/main.c with its C include."""
+"""Replace a function's INCLUDE_ASM entry in src/main.c with its C include.
+
+Needs `functions/<function>.c` next to main.c (make promote). Without an
+INCLUDE_ASM entry the include is inserted in address order.
+"""
 
 from __future__ import annotations
 
@@ -80,8 +84,7 @@ def main() -> int:
             print(f"{function}: promoted in {main_c}")
             return 0
 
-    # main.c may legitimately lack a placeholder for a standalone function;
-    # insert its include in address order.
+    # No INCLUDE_ASM entry: insert the include in address order.
     for index, line in enumerate(lines):
         name = entry_name(line)
 

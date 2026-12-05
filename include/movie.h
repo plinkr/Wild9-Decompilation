@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Helper shared by the movie player functions (D_80077AA0). src/main.c
-// includes every function in one unit, so it lives here, not in a .c.
+// Helper shared by the movie player functions (D_80077AA0).
 
 #ifndef WILD9_MOVIE_H
 #define WILD9_MOVIE_H

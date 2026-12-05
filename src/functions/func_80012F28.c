@@ -5,11 +5,9 @@
 #include "globals.h"
 #include "decomp.h"
 
-// Swaps the red and blue fields of a 15 bit pixel.
 #define SWAP_RB(p)                                                             \
     ((((p) & 0x1F) << 10) | ((p) & 0x3E0) | (((p) & 0x7C00) >> 10))
 
-// Writes all `size` bytes at `data` to the PC file `fd`.
 #define WRITE_ALL(fd, data, size)                                              \
     {                                                                          \
         s32 done = 0;                                                          \

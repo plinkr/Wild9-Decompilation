@@ -5,8 +5,9 @@
 #include "globals.h"
 #include "decomp.h"
 
-// Width of `str` drawn with the sheet in slot `index`: each character maps
-// to a frame (func_800257B0); without a frame it advances by unk10, or 8.
+// Width of `str` drawn with the sheet in slot `index`: a character's frame
+// (func_800257B0) gives its width when unk12 has flag 1; otherwise it
+// advances by unk10, or 8.
 s32 func_800258EC(u8* str, s32 index) {
     func_80026B20_Sheet* sheet = D_8007C8C0[index].obj;
     s32 width;

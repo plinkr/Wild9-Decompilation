@@ -5,8 +5,8 @@
 #include "globals.h"
 
 /**
- * Loads the quantization tables of `env` into the MDEC command buffers and
- * sends both (func_80067BB8). Returns `env`.
+ * Takes only the two quantization tables from `env`: the DCT table sent after
+ * them (func_80067BB8) stays the library's own.
  */
 s32* DecDCTPutEnv(s32* env) {
     s32* src;

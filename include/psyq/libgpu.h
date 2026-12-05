@@ -9,7 +9,6 @@
 
 #include "types.h"
 
-// The header word every primitive starts with.
 typedef struct {
     u32 addr : 24;
     u32 len : 8;
@@ -23,7 +22,6 @@ typedef struct {
     s16 h; /* 0x6 */
 } RECT;
 
-// A drawing environment packed as a primitive.
 typedef struct {
     u32 tag;      /* 0x00 */
     u32 code[15]; /* 0x04 */
@@ -64,7 +62,6 @@ typedef struct {
     u32 code[2];
 } DR_STP;
 
-// Flat-shaded quad.
 typedef struct {
     u32 tag;       /* 0x00 */
     u8 r0, g0, b0; /* 0x04 */
@@ -75,7 +72,6 @@ typedef struct {
     s16 x3, y3;    /* 0x14 */
 } POLY_F4;
 
-// Gouraud-shaded quad.
 typedef struct {
     u32 tag;       /* 0x00 */
     u8 r0, g0, b0; /* 0x04 */
@@ -92,13 +88,11 @@ typedef struct {
     s16 x3, y3;    /* 0x20 */
 } POLY_G4;
 
-// Texture page and drawing mode change packed as a primitive.
 typedef struct {
     u32 tag;     /* 0x00 */
     u32 code[1]; /* 0x04 */
 } DR_TPAGE;
 
-// Textured sprite of free size.
 typedef struct {
     u32 tag;       /* 0x00 */
     u8 r0, g0, b0; /* 0x04 */
@@ -109,7 +103,6 @@ typedef struct {
     s16 w, h;      /* 0x10 */
 } SPRT;
 
-// Textured quad, flat shaded.
 typedef struct {
     u32 tag;       /* 0x00 */
     u8 r0, g0, b0; /* 0x04 */
@@ -128,7 +121,6 @@ typedef struct {
     u16 pad2;      /* 0x26 */
 } POLY_FT4;
 
-// Textured quad, Gouraud shaded.
 typedef struct {
     u32 tag;       /* 0x00 */
     u8 r0, g0, b0; /* 0x04 */

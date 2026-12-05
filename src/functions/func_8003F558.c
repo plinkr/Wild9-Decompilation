@@ -432,7 +432,7 @@ void func_8003F558(ScriptCtx* ctx) {
                                     func_8002D0A4(ctx);
                                     if (D_80077760 != NULL) {
                                         EntityData* other = D_80077760->data;
-                                        other->unk160 = i;
+                                        other->unk160[0] = i;
                                         if (other->unkA == 0x11 &&
                                             D_80077A8C >= 16) {
                                             D_8007BD18[i].unk1C = 1;

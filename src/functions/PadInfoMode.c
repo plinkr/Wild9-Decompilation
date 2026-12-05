@@ -7,9 +7,6 @@
 #include "functions.h"
 #include "globals.h"
 
-/**
- * Returns one item of the mode information of the controller on `port`.
- */
 s32 PadInfoMode(s32 port, s32 term, s32 offs) {
     PadInfo* p = D_80076440(port);
 

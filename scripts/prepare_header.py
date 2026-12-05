@@ -14,8 +14,12 @@ import re
 import sys
 from pathlib import Path
 
-INITIAL_PC_RE = re.compile(r"^\.word 0x[0-9A-Fa-f]{8}(\s+/\* Initial PC \*/)$", re.MULTILINE)
-TEXT_SIZE_RE = re.compile(r"^\.word (0x[0-9A-Fa-f]{8})(\s+/\* \.text size \*/)$", re.MULTILINE)
+INITIAL_PC_RE = re.compile(
+    r"^\.word 0x[0-9A-Fa-f]{8}(\s+/\* Initial PC \*/)$", re.MULTILINE
+)
+TEXT_SIZE_RE = re.compile(
+    r"^\.word (0x[0-9A-Fa-f]{8})(\s+/\* \.text size \*/)$", re.MULTILINE
+)
 
 
 def main() -> int:

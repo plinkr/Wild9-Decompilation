@@ -3,8 +3,9 @@
 #include "functions.h"
 #include "globals.h"
 
-// Frees the start of the allocation at ptr up to start, which must be word
-// aligned and leave room for a block header on both sides.
+// Frees the start of the allocation at ptr up to start and returns start.
+// Returns ptr unchanged unless start is word aligned, inside the allocation
+// and more than a block header past ptr.
 void* func_8001E628(void* ptr, void* start) {
     D_80075F0C_Block* block;
     D_80075F0C_Block* rest;

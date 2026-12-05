@@ -7,8 +7,8 @@
 #include "functions.h"
 #include "globals.h"
 
-// The angle of (dx, dy) in 4096ths of a turn; D_800755D8 is the arctangent
-// table of RATAN.OBJ.
+// Returns atan2(dx, dy) in 4096ths of a turn (0 along +dy); D_800755D8 is the
+// arctangent table of RATAN.OBJ.
 s32 ratan2(s32 dx, s32 dy) {
     s32 ret;
     s32 flag0;

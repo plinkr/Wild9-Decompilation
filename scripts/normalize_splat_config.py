@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+"""Point the config `splat create_config` writes at this repository's paths
+(make create-config)."""
+
 import re
 import sys
 from pathlib import Path

@@ -3,8 +3,8 @@
 #include "functions.h"
 #include "globals.h"
 
-// Draws the `digits` counter and sheets 98, 154 (rotated by `gauge->unk0`, as
-// in func_80052ED4) and 153, a sibling of func_80052ED4.
+// Draws the `digits` counter and sheets 98, 154 (rotated by `gauge->unk0`)
+// and 153; a sibling of func_80052ED4.
 void func_80053440(
     s32 arg0, s32* digits, func_800539C0_Gauge* gauge, s32 arg3) {
     D_800278E0_Sprite obj;

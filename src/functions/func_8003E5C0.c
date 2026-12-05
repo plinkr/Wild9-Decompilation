@@ -5,7 +5,7 @@
 
 void func_8003E5C0(void) {
     EntityData* data = D_80077BF8->data;
-    func_8003ABF4_Node* first;
+    D_80077BD8_Atx* first;
 
     data->unk190.unkBE[1].unk2 = 0x800;
     data->unk190.unk32 = 999;

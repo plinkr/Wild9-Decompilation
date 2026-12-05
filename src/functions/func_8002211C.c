@@ -14,7 +14,7 @@ void func_8002211C(void) {
     if (D_80077598[1] > 0x800 && angle[1] < 0x800) {
         D_800775AA = func_8001F820(0x40, 0x80);
     }
-    // `i` holds the roll angle too: a separate local gives 26 lines.
+    // `i` also holds D_80077598[2]: a separate local misses by 26 lines.
     i = (u16)D_80077598[2];
     // !FAKE: a do-while (0) statement macro in the original? Its LOOP_END note
     // is a full sched barrier that keeps the table base below this store.

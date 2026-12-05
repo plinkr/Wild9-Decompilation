@@ -4,11 +4,6 @@
 #include "functions.h"
 #include "globals.h"
 
-/**
- * Starts a transfer: StSetMask(1, arg1, arg2), stores bit 0 of `mode` in
- * D_8007B2E4 and the two callbacks in D_8007C210/D_8007C214, and clears the
- * progress state.
- */
 void StSetStream(
     s32 mode, s32 arg1, s32 arg2, void (*callback)(), void (*arg4)()) {
     StSetMask(1, arg1, arg2);

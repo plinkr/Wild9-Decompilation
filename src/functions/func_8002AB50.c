@@ -9,13 +9,13 @@ void func_8002AB50(ScriptCtx* ctx) {
     EntityData* holder;
     s32 value;
 
-    data->unk168 = 1;
-    data->unk16C = 1;
+    data->unk160[2] = 1;
+    data->unk160[3] = 1;
     D_80077864 = NULL;
-    data->unk160 = 0;
+    data->unk160[0] = 0;
     data->unk190.unkBE[0].unk0 |= 0x4000;
     holder = data->unk3D0->data;
-    holder->unk180 = 0;
+    holder->unk160[8] = 0;
     data->unk3B4.unk0 = holder->unk3B4.unk0;
     func_80018A28(&holder->unk2CC, &data->unk2CC);
     data->unk3E4 = func_8004C464(&data->unk2CC.unk20);
@@ -28,7 +28,7 @@ void func_8002AB50(ScriptCtx* ctx) {
     } else {
         value = D_8006E504[D_8007C788[0].unk0 & 0xF];
     }
-    data->unk170 = value;
+    data->unk160[4] = value;
     ctx->unk8[8] = value;
     ctx->unk8[11] = 0x80;
     ctx->unk8[5] = 0;

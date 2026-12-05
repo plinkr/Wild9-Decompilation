@@ -7,8 +7,7 @@
 #include "globals.h"
 
 /**
- * Step 4 of a controller transfer: moves the remaining payload bytes,
- * polling for each acknowledge, then appends the last byte received.
+ * Step 4 of a controller transfer: exchanges the remaining payload bytes.
  * Returns 0, -3 when an acknowledge times out, or a negative I/O error.
  */
 s32 func_80066840(PadInfo* p) {

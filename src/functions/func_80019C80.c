@@ -10,7 +10,7 @@ void* func_80019C80(func_80019718_Anim* anim, func_80019718_Frame* frame,
     func_8001FD54_Clnk* link;
     func_80019718_Anim* next;
     func_80019718_Frame* dest;
-    // Four points, the size its siblings pass to func_8001C3A4.
+    // Two points are used; the ROM's frame holds four (0x20 bytes).
     SVECTOR line[4];
     s32 color;
 

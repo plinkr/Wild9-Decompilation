@@ -70,7 +70,7 @@ void func_8004672C(D_8007C828_Type* data, s32 arg1) {
         if (data->unk3C != 0 && data->unk58 == 0 && data->unk60 == 0) {
             data->unk78 |= 1;
             func_8004F5F4(
-                D_80077834[data->unk20->unk160]->unk10, 0x3FFF, 0x40, 1);
+                D_80077834[data->unk20->unk160[0]]->unk10, 0x3FFF, 0x40, 1);
             if (D_8007C828.unk68 == 0 && D_8007F630.unk68 == 0) {
                 data->unk70 = 20;
             }

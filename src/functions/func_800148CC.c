@@ -4,7 +4,7 @@
 #include "globals.h"
 #include "prim.h"
 
-// Sine table entry for a wave phase, as an x (>> 24) or y (>> 25) offset.
+// Sine of the phase (high half of a D_8006FE08 entry) as an x or y offset.
 #define WAVE_X(phase) (D_8006FE08[(phase) & 0xFFF] >> 24)
 #define WAVE_Y(phase) (D_8006FE08[(phase) & 0xFFF] >> 25)
 

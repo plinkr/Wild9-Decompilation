@@ -5,10 +5,9 @@
 #include "globals.h"
 
 /**
- * Sets the envelope of voice `vNum`: attack, decay, sustain and release
- * rates, sustain level, and the attack (5 exponential), sustain (1 linear
- * increase, 5 exponential increase, 7 exponential decrease, else linear
- * decrease) and release (7 exponential) modes.
+ * Mode values: attack 5 is exponential; sustain 1 is linear increase, 5
+ * exponential increase, 7 exponential decrease, anything else linear decrease;
+ * release 7 is exponential.
  */
 void SpuSetVoiceADSRAttr(s32 vNum, u16 ar, u16 dr, u16 sr, u16 rr, u16 sl,
                          s32 arMode, s32 srMode, s32 rrMode) {

@@ -18,11 +18,11 @@ void func_80044EFC(ScriptCtx* ctx) {
     ent = ctx->unk44;
     data = ent->data;
     other = data->unk3D8->data;
-    index = data->unk160;
+    index = data->unk160[0];
     if (data->unk3DC->unk4 != 1 || other->unk3DC->unk4 != 3) {
         return;
     }
-    state = D_80077A0C[other->unk160];
+    state = D_80077A0C[other->unk160[0]];
     if (state == 2) {
         return;
     }
@@ -76,9 +76,9 @@ void func_80044EFC(ScriptCtx* ctx) {
         D_80077B98 = data->unk2CC.unk20 > other->unk2CC.unk20;
         return;
     }
-    if (delta[0] <= 0x18FFFF && D_80077A0C[other->unk160] < 2) {
+    if (delta[0] <= 0x18FFFF && D_80077A0C[other->unk160[0]] < 2) {
         if (D_800779B8 > 0) {
-            D_80077A0C[other->unk160] = 0x400;
+            D_80077A0C[other->unk160[0]] = 0x400;
             func_8004F5F4(0x6F, D_800779CC, 0x40, 1);
         } else {
             D_80077A0C[index] = 0x800;

@@ -18,7 +18,7 @@ void func_80046004(void) {
     for (i = 0; i < 15; i++) {
         ent = func_80028B98(0x48, 0);
         data = ent->data;
-        data->unk160 = i;
+        data->unk160[0] = i;
         data->unk4.half[0] |= 0x100;
         data->unk190.unk0 &= ~0xC0;
         data->unk2CC.unk20 = D_80077C08[0] << 12;

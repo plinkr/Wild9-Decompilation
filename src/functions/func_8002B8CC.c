@@ -45,7 +45,7 @@ void func_8002B8CC(ScriptCtx* ctx) {
          !(objData->unk2CC.unk8.half[1] & 1)) ||
         ((objData->unk190.unk0 & 0x40000000) &&
          !(objData->unk190.unk4 & 0x40000000))) {
-        v = state->unk160;
+        v = state->unk160[0];
         n = ABS(v) >> 1;
         if (n > 30) {
             if (n > 200) {
@@ -68,11 +68,11 @@ void func_8002B8CC(ScriptCtx* ctx) {
                 func_8001DA70(0, 0xF, 0x82);
             }
         }
-        state->unk160 = (state->unk160 >> 1) - state->unk160;
+        state->unk160[0] = (state->unk160[0] >> 1) - state->unk160[0];
     } else if (objData->unk190.unk0 & 0xC0000) {
-        v = state->unk160;
+        v = state->unk160[0];
         if (ABS(v) > 32) {
-            state->unk160 = 0;
+            state->unk160[0] = 0;
         }
     }
     base[0] = func_8002AA9C(&other->unk2CC, &objData->unk190.unk12C);
@@ -122,56 +122,56 @@ void func_8002B8CC(ScriptCtx* ctx) {
                 ctx->unk8[6] = 0;
             } else if (++ctx->unk8[7] >= 16) {
                 if (ctx->unk8[5] == 4) {
-                    other->unk180 = 1;
+                    other->unk160[8] = 1;
                 } else if (ctx->unk8[5] == 8) {
-                    other->unk180 = 1;
+                    other->unk160[8] = 1;
                 }
             }
         } else {
             ctx->unk8[7] = 0;
-            other->unk180 = 0;
+            other->unk160[8] = 0;
             if (ctx->unk8[6] >= 2) {
                 if (angle <= 0 && (D_8007C788[0].unk0 & 4)) {
-                    other->unk180 = 1;
+                    other->unk160[8] = 1;
                 }
                 if (angle >= 0 && (D_8007C788[0].unk0 & 8)) {
-                    other->unk180 = 1;
+                    other->unk160[8] = 1;
                 }
             }
         }
         ctx->unk8[5] = D_8007C788[0].unk0 & 0xF;
-        state->unk168 = 0x200;
-        state->unk16C = 0x40;
-        if (other->unk180 == 0) {
+        state->unk160[2] = 0x200;
+        state->unk160[3] = 0x40;
+        if (other->unk160[8] == 0) {
             if (other->unk190.unk45 == -1) {
-                state->unk170 = D_8006E4E4[D_8007C788[0].unk0 & 0xF];
+                state->unk160[4] = D_8006E4E4[D_8007C788[0].unk0 & 0xF];
             } else {
-                state->unk170 = D_8006E504[D_8007C788[0].unk0 & 0xF];
+                state->unk160[4] = D_8006E504[D_8007C788[0].unk0 & 0xF];
             }
             if (ctx->unk8[6] >= 3 && ctx->unk8[7] < 8) {
-                state->unk168 = 0x100;
-                state->unk16C = 0x20;
+                state->unk160[2] = 0x100;
+                state->unk160[3] = 0x20;
             }
         }
         if (ctx->unk8[7] >= 21) {
-            state->unk168 = 0x100;
-            state->unk16C = 0x20;
-            state->unk160 = (state->unk160 * 0xED4) >> 12;
+            state->unk160[2] = 0x100;
+            state->unk160[3] = 0x20;
+            state->unk160[0] = (state->unk160[0] * 0xED4) >> 12;
         }
     } else {
-        other->unk180 = 0;
-        state->unk168 = 0x100;
-        state->unk16C = 0x20;
+        other->unk160[8] = 0;
+        state->unk160[2] = 0x100;
+        state->unk160[3] = 0x20;
         if (ctx->unk8[5] != 0) {
-            state->unk170 = angle;
+            state->unk160[4] = angle;
             ctx->unk8[5] = 0;
             ctx->unk8[6] = 0;
         } else {
             ctx->unk8[6]++;
         }
-        state->unk160 = (state->unk160 * 0xF38) >> 12;
+        state->unk160[0] = (state->unk160[0] * 0xF38) >> 12;
     }
-    target = state->unk170;
+    target = state->unk160[4];
     ctx->unk8[10] += 0x100;
     target += D_8006FE08[ctx->unk8[10] & 0xFFF] >> 24;
     f = objData->unk190.unk3A;
@@ -195,9 +195,9 @@ void func_8002B8CC(ScriptCtx* ctx) {
         }
     }
     m = 0x100 - k;
-    r1 = (state->unk168 * m) >> 8;
-    r2 = (state->unk16C * m) >> 8;
-    state->unk164 = angle;
+    r1 = (state->unk160[2] * m) >> 8;
+    r2 = (state->unk160[3] * m) >> 8;
+    state->unk160[1] = angle;
     v = angle;
     if (v < 0) {
         v = -v;
@@ -214,14 +214,14 @@ void func_8002B8CC(ScriptCtx* ctx) {
     } else if (angle > r1) {
         angle = r1;
     }
-    angle -= state->unk160;
+    angle -= state->unk160[0];
     if (angle < -r2) {
         angle = -r2;
     } else if (angle > r2) {
         angle = r2;
     }
-    state->unk160 += angle;
-    t = D_8006FE08[state->unk160 & 0xFFF];
+    state->unk160[0] += angle;
+    t = D_8006FE08[state->unk160[0] & 0xFFF];
     cos = t >> 16;
     sin = (s16)t;
     delta[0] = func_80024300(pos[0], sin, 12) - func_80024300(pos[1], cos, 12) -

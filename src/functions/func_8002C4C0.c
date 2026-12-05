@@ -29,13 +29,13 @@ void func_8002C4C0(ScriptCtx* ctx) {
         data->unk3D4 = target;
         other->unk190.unk0 |= 4;
         other->unk4.half[0] |= 0x40;
-        data->unk160 = 0;
+        data->unk160[0] = 0;
         holder = data->unk3D0->data;
         D_80077864 = target;
         base[0] = func_8002AA9C(&holder->unk2CC, &other->unk2CC.unk20);
         base[1] = other->unk2CC.unk24 - trail->unk4[1];
         D_8007B350.vars.unkEC = func_80022870(base[0], base[1]);
-        holder->unk180 = 0;
+        holder->unk160[8] = 0;
         data->unk190.unkBE[0].unk8 = 0x11;
         data->unk190.unkBE[0].unkA = 0x93;
         data->unk190.unkBE[0].unk4 = 0;

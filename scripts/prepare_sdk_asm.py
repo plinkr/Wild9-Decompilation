@@ -67,8 +67,22 @@ def expand_division(match: re.Match[str], counter: list[int]) -> str:
 
 
 BRANCHES = {
-    "j", "jal", "jr", "jalr", "b", "bal", "beq", "bne", "beqz", "bnez",
-    "blez", "bgtz", "bltz", "bgez", "bltzal", "bgezal",
+    "j",
+    "jal",
+    "jr",
+    "jalr",
+    "b",
+    "bal",
+    "beq",
+    "bne",
+    "beqz",
+    "bnez",
+    "blez",
+    "bgtz",
+    "bltz",
+    "bgez",
+    "bltzal",
+    "bgezal",
 }
 
 

@@ -126,7 +126,7 @@ void func_8003EBBC(void) {
                 if (ent != NULL) {
                     data = ent->data;
                     data->unk4.half[0] |= 0x100;
-                    data->unk160 = i;
+                    data->unk160[0] = i;
                     data->unk190.unk0 &= ~0x80;
                     data->unk2CC.unk20 = D_8007792C[i].vx << 12;
                     D_800777C4++;

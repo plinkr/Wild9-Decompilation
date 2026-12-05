@@ -24,7 +24,6 @@ FUNCTION_BUILD := $(BUILD)/functions
 
 ELF := $(BUILD)/slus_004.25.elf
 BIN := $(BUILD)/SLUS_004.25
-MAP := $(BUILD)/slus_004.25.map
 
 ORIGINAL_ELF := $(BUILD)/slus_004.25.original.elf
 ORIGINAL_BIN := $(BUILD)/SLUS_004.25.original
@@ -45,7 +44,10 @@ MAIN_ASM_OBJ := $(ASM_BUILD)/800.o
 DATA_OBJS := $(patsubst asm/data/%.s,$(DATA_BUILD)/%.o,$(DATA_SRCS))
 
 MAIN_C := src/main.c
-MAIN_C_DEPS := $(MAIN_C) $(wildcard src/functions/*.c) $(wildcard include/*.h)
+# Every C object depends on every header. Per-file dependencies would save
+# little: nearly every function includes decomp.h.
+HEADERS := $(wildcard include/*.h include/psyq/*.h)
+MAIN_C_DEPS := $(MAIN_C) $(wildcard src/functions/*.c) $(HEADERS)
 
 MAIN_I := $(SRC_BUILD)/main.i
 MAIN_GCC_S := $(SRC_BUILD)/main.gcc.s
@@ -66,17 +68,20 @@ SMALL_DATA_LIMIT := 8
 SPLAT_STAMP := $(BUILD)/.splat.stamp
 SPLIT_STAMP := $(BUILD)/.split-functions.stamp
 
-# GCC 2.8.1 PSX builds the game, GCC cygnus-2.7.2 pre970318 the Sony library;
-# both and binutils 2.42 are extracted in-tree.
+# GCC 2.8.1 PSX builds the game, GCC cygnus-2.7.2 pre970318 the Sony library
+# and GCC 2.7.2 PSX its LIBSN objects; all three and binutils 2.42 are
+# extracted in-tree.
 TOOLCHAIN_DIR := tools/toolchain
 GCC_DIR       := $(TOOLCHAIN_DIR)/gcc-2.8.1-psx
 SDK_GCC_DIR   := $(TOOLCHAIN_DIR)/gcc-cygnus-2.7.2-pre970318
+LIBSN_GCC_DIR := $(TOOLCHAIN_DIR)/gcc-2.7.2-psx
 BINUTILS_DIR  := $(TOOLCHAIN_DIR)/binutils-2.42
 
-GCC_STAMP      := $(TOOLCHAIN_DIR)/.gcc-2.8.1-psx.stamp
-SDK_GCC_STAMP  := $(TOOLCHAIN_DIR)/.gcc-cygnus-2.7.2-pre970318.stamp
-BINUTILS_STAMP := $(TOOLCHAIN_DIR)/.binutils-2.42.stamp
-TOOLCHAIN_STAMPS := $(GCC_STAMP) $(SDK_GCC_STAMP) $(BINUTILS_STAMP)
+GCC_STAMP       := $(TOOLCHAIN_DIR)/.gcc-2.8.1-psx.stamp
+SDK_GCC_STAMP   := $(TOOLCHAIN_DIR)/.gcc-cygnus-2.7.2-pre970318.stamp
+LIBSN_GCC_STAMP := $(TOOLCHAIN_DIR)/.gcc-2.7.2-psx.stamp
+BINUTILS_STAMP  := $(TOOLCHAIN_DIR)/.binutils-2.42.stamp
+TOOLCHAIN_STAMPS := $(GCC_STAMP) $(SDK_GCC_STAMP) $(LIBSN_GCC_STAMP) $(BINUTILS_STAMP)
 
 BINUTILS_USR_BIN := $(CURDIR)/$(BINUTILS_DIR)/usr/bin
 BINUTILS_USR_LIB := $(CURDIR)/$(BINUTILS_DIR)/usr/lib/x86_64-linux-gnu
@@ -89,8 +94,8 @@ export LD_LIBRARY_PATH := $(BINUTILS_USR_LIB):$(BINUTILS_RT_LIB):$(LD_LIBRARY_PA
 
 CC := $(GCC_DIR)/gcc
 SDK_CC1 := $(SDK_GCC_DIR)/cc1
+LIBSN_CC1 := $(LIBSN_GCC_DIR)/cc1
 CPP := $(GCC_DIR)/cpp
-MASPSX := $(PY) tools/maspsx/maspsx.py
 
 AS := mipsel-linux-gnu-as
 LD := mipsel-linux-gnu-ld
@@ -142,14 +147,26 @@ SDK_ASFLAGS := \
 	-G0 \
 	-Iinclude
 
-# Prints `sdk` or `game`: which toolchain builds a function.
+# LIBSN (SN Systems' library, scripts/layout.py) was built like a game: the
+# stock GCC 2.7.2 cc1 with no small data, then ASPSX (maspsx) and the game's
+# assembler flags. Only its cc1 is called, on preprocessed input.
+LIBSN_CC1FLAGS := \
+	-quiet \
+	-O2 \
+	-G0 \
+	-fno-builtin
+
+LIBSN_SMALL_DATA_LIMIT := 0
+
+# Prints `game`, `sdk` or `libsn`: which toolchain builds a function.
 function_toolchain = $$($(PY) scripts/layout.py toolchain $(1))
 
 # Flags a function declares with a `// CFLAGS: <flag>` line in its own C file,
 # so the declaration cannot go stale when the file is renamed or removed. Only
-# the standalone build (make match/build/verify) applies them; src/main.c is
-# one translation unit and ignores them. Add a flag here only once a function
-# proves it needs one (README.md, "Per-function compiler flags").
+# the per function build applies them (make match, build, verify, relink);
+# src/main.c (make c) and the units of UNITS compile whole and ignore them.
+# Add a flag here only once a function proves it needs one (README.md,
+# "Per-function compiler flags").
 FUNCTION_CFLAGS_ALLOWED :=
 
 function_cflags = $(shell sed -n 's|^//[[:space:]]*CFLAGS:[[:space:]]*||p' "$(FUNCTION_SRC_DIR)/$(1).c" 2>/dev/null)
@@ -157,10 +174,6 @@ function_cflags = $(shell sed -n 's|^//[[:space:]]*CFLAGS:[[:space:]]*||p' "$(FU
 CPPFLAGS := \
 	-P \
 	-Iinclude
-
-MASPSXFLAGS := \
-	--aspsx-version=$(ASPSX_VERSION) \
-	-G$(SMALL_DATA_LIMIT)
 
 ORIGINAL_LDFLAGS := \
 	-EL \
@@ -193,6 +206,7 @@ ORIGINAL_LDFLAGS := \
 	c \
 	match \
 	check-prototypes \
+	validate \
 	promote \
 	format \
 	original-verify \
@@ -232,7 +246,7 @@ help:
 		'make venv              Create the local Python virtual environment' \
 		'make install           Install pinned Python dependencies' \
 		'make tools             Initialize the Git submodules' \
-		'make toolchain         Install GCC 2.8.1 PSX, GCC pre970318 and binutils 2.42 in-tree' \
+		'make toolchain         Install GCC 2.8.1 PSX, GCC pre970318, GCC 2.7.2 PSX and binutils 2.42 in-tree' \
 		'make check-toolchain   Report whether the in-tree toolchain is present' \
 		'make versions          Print Python/splat/spimdisasm versions' \
 		'make info              Inspect SLUS_004.25 and print PS-X EXE header fields' \
@@ -248,14 +262,17 @@ help:
 		'make format            Format C/H files and add the AGPL SPDX header' \
 		'make match FUNCTION=func_XXXXXXXX  Build and compare one function' \
 		'make check-prototypes  Verify header prototypes against C definitions' \
+		'make validate          Check the function files against the source policy (FUNCTION= for one)' \
 		'make promote FUNCTION=func_XXXXXXXX Replace matching ASM with C' \
 		'make original-verify   Build the all-assembly reference and compare it' \
-		'make link              Link the canonical all-assembly ELF' \
-		'make build             Build final SLUS_004.25 binary' \
+		'make link              Copy the all-assembly reference ELF to build/slus_004.25.elf' \
+		'make build             Patch every C function over the all-assembly image (build/SLUS_004.25)' \
 		'make verify            Compare build/SLUS_004.25 with the original' \
 		'make relink            Link one object per function and compare the image' \
 		'make shift-test        Relink with padding (SHIFT_AT, SHIFT_BYTES) and check it moved' \
+		'  UNITS="..."          Translation units to link (default: the adopted ones; UNITS= for none)' \
 		'make sort-declarations Sort declarations in functions.h and globals.h' \
+		'make objdiff-config    Build the objdiff objects and write objdiff.json' \
 		'make objdiff-report    Write .decomp/report.json (needs objdiff-cli)' \
 		'make clean             Remove generated build files' \
 		'make distclean         Remove generated build files and the virtualenv'
@@ -299,6 +316,9 @@ endef
 $(GCC_STAMP):
 	$(call install_old_gcc,2.8.1,$(GCC_DIR),f6f6e883942d4d3289d048236c672e71ed410e546aaae8ff655952f1567e1be0)
 
+$(LIBSN_GCC_STAMP):
+	$(call install_old_gcc,2.7.2,$(LIBSN_GCC_DIR),500a459b3485e885a8d302cac23c2a4632f3900e03a09153f6190699fd723571)
+
 # The Sony library compiler comes from sozud/psy-q-compilers release v1.0.0,
 # whose archive holds one directory per compiler; only this one is kept.
 SDK_GCC_ARCHIVE := psy-q-gnu-linux-x86_64.tar.gz
@@ -327,6 +347,13 @@ $(SDK_GCC_STAMP):
 	touch "$@"
 
 # binutils 2.42 from the Ubuntu Noble amd64 packages, extracted in-tree.
+# libsframe1 comes from Launchpad: archive.ubuntu.com removes a build once a
+# newer one supersedes it.
+BINUTILS_DEB_URL     := https://archive.ubuntu.com/ubuntu/pool/universe/b/binutils-mipsen/binutils-mipsel-linux-gnu_2.42-2ubuntu1cross5_amd64.deb
+BINUTILS_DEB_SHA256  := 678275fa6abda0b7fabbc55ff6a09654701a6c2e86794c7a0b6e773e663e49db
+LIBSFRAME_DEB_URL    := https://launchpad.net/ubuntu/+archive/primary/+files/libsframe1_2.42-4ubuntu2.10_amd64.deb
+LIBSFRAME_DEB_SHA256 := 72093fb456864db55f1352bfa5e952a94f7abaff64e71dff1fbf001db1984564
+
 $(BINUTILS_STAMP):
 	@set -e; \
 	if [ -x "$(BINUTILS_DIR)/usr/bin/mipsel-linux-gnu-as" ] \
@@ -340,10 +367,10 @@ $(BINUTILS_STAMP):
 	BINUTILS_DEB="$(CURDIR)/$(TOOLCHAIN_DIR)/distfiles/binutils-mipsel-linux-gnu_2.42-2ubuntu1cross5_amd64.deb"; \
 	LIBSFRAME_DEB="$(CURDIR)/$(TOOLCHAIN_DIR)/distfiles/libsframe1_2.42_amd64.deb"; \
 	echo "== Installing binutils 2.42 =="; \
-	curl -L --fail -o "$$BINUTILS_DEB" \
-		"https://archive.ubuntu.com/ubuntu/pool/universe/b/binutils-mipsen/binutils-mipsel-linux-gnu_2.42-2ubuntu1cross5_amd64.deb"; \
-	curl -L --fail -o "$$LIBSFRAME_DEB" \
-		"https://archive.ubuntu.com/ubuntu/pool/main/b/binutils/libsframe1_2.42-4ubuntu2.10_amd64.deb"; \
+	curl -L --fail -o "$$BINUTILS_DEB" "$(BINUTILS_DEB_URL)"; \
+	echo "$(BINUTILS_DEB_SHA256)  $$BINUTILS_DEB" | sha256sum -c -; \
+	curl -L --fail -o "$$LIBSFRAME_DEB" "$(LIBSFRAME_DEB_URL)"; \
+	echo "$(LIBSFRAME_DEB_SHA256)  $$LIBSFRAME_DEB" | sha256sum -c -; \
 	rm -rf "$(BINUTILS_DIR)"; \
 	mkdir -p "$(BINUTILS_DIR)"; \
 	( cd "$(BINUTILS_DIR)" && ar x "$$BINUTILS_DEB" ); \
@@ -373,22 +400,24 @@ check-toolchain:
 	else \
 		echo "  GCC pre970318   : missing"; \
 	fi
+	@if [ -x "$(LIBSN_CC1)" ]; then \
+		echo "  GCC 2.7.2 PSX   : present  ($(LIBSN_GCC_DIR))"; \
+	else \
+		echo "  GCC 2.7.2 PSX   : missing"; \
+	fi
 	@if [ -x "$(BINUTILS_DIR)/usr/bin/mipsel-linux-gnu-as" ] \
 	   && [ -x "$(BINUTILS_DIR)/usr/bin/mipsel-linux-gnu-ld" ]; then \
 		echo "  binutils 2.42   : present  ($(BINUTILS_DIR))"; \
 	else \
 		echo "  binutils 2.42   : missing"; \
 	fi
-	@if [ -f "$(GCC_STAMP)" ]; then \
-		echo "  GCC stamp       : $(GCC_STAMP)"; \
-	else \
-		echo "  GCC stamp       : absent"; \
-	fi
-	@if [ -f "$(BINUTILS_STAMP)" ]; then \
-		echo "  binutils stamp  : $(BINUTILS_STAMP)"; \
-	else \
-		echo "  binutils stamp  : absent"; \
-	fi
+	@for stamp in $(TOOLCHAIN_STAMPS); do \
+		if [ -f "$$stamp" ]; then \
+			echo "  stamp present   : $$stamp"; \
+		else \
+			echo "  stamp absent    : $$stamp"; \
+		fi; \
+	done
 
 versions: install
 	$(PY) --version
@@ -427,6 +456,8 @@ create-config: verify-input install
 	echo; \
 	echo "Review $(CONFIG), $(SYMBOLS), and $(RELOCS) before committing."
 
+# splat's linker script aligns the end of 800.o's .text to 16 bytes; the ROM's
+# data follows the code at 0x80068378, so the recipe removes that ALIGN.
 $(SPLAT_STAMP): $(CONFIG) | verify-input
 	@test -x "$(PY)" || { \
 		echo "Missing Python environment: $(PY)" >&2; \
@@ -528,7 +559,7 @@ $(MAIN_O): $(MAIN_MASPSX_S) | $(TOOLCHAIN_STAMPS)
 
 c: $(MAIN_O)
 
-$(FUNCTION_BUILD)/%.i: src/functions/%.c | $(TOOLCHAIN_STAMPS)
+$(FUNCTION_BUILD)/%.i: src/functions/%.c $(HEADERS) | $(TOOLCHAIN_STAMPS)
 	@mkdir -p "$(dir $@)"
 	$(CPP) $(CPPFLAGS) "$<" -o "$@"
 
@@ -539,13 +570,19 @@ $(FUNCTION_BUILD)/%.gcc.s: $(FUNCTION_BUILD)/%.i | $(TOOLCHAIN_STAMPS)
 		echo "$*: unsupported // CFLAGS: $$bad (allowed: $(or $(strip $(FUNCTION_CFLAGS_ALLOWED)),none))" >&2; \
 		exit 1; \
 	}
-	@if [ "$(call function_toolchain,$*)" = sdk ]; then \
+	@case "$(call function_toolchain,$*)" in \
+	sdk) \
 		echo "$(SDK_CC1) $(SDK_CC1FLAGS) $(call function_cflags,$*) $< -o $@"; \
-		$(SDK_CC1) $(SDK_CC1FLAGS) $(call function_cflags,$*) "$<" -o "$@"; \
-	else \
+		$(SDK_CC1) $(SDK_CC1FLAGS) $(call function_cflags,$*) "$<" -o "$@";; \
+	libsn) \
+		echo "$(LIBSN_CC1) $(LIBSN_CC1FLAGS) $(call function_cflags,$*) $< -o $@"; \
+		$(LIBSN_CC1) $(LIBSN_CC1FLAGS) $(call function_cflags,$*) "$<" -o "$@";; \
+	game) \
 		echo "$(CC) $(FUNCTION_CCFLAGS) $(call function_cflags,$*) -S $< -o $@"; \
-		$(CC) $(FUNCTION_CCFLAGS) $(call function_cflags,$*) -S "$<" -o "$@"; \
-	fi
+		$(CC) $(FUNCTION_CCFLAGS) $(call function_cflags,$*) -S "$<" -o "$@";; \
+	*) \
+		echo "$*: unknown toolchain class" >&2; exit 1;; \
+	esac
 
 $(FUNCTION_BUILD)/%.s: \
 	$(FUNCTION_BUILD)/%.gcc.s \
@@ -557,11 +594,15 @@ $(FUNCTION_BUILD)/%.s: \
 	scripts/layout.py \
 	| $(TOOLCHAIN_STAMPS)
 	@mkdir -p "$(dir $@)"
-	@if [ "$(call function_toolchain,$*)" = sdk ]; then \
+	@toolchain="$(call function_toolchain,$*)"; \
+	case "$$toolchain" in \
+	sdk) \
 		echo "$(PY) scripts/prepare_sdk_asm.py $< $@"; \
-		$(PY) scripts/prepare_sdk_asm.py "$<" "$@"; \
-	else \
-		echo "$(PY) scripts/prepare_function_asm.py --function $* $< -> $@"; \
+		$(PY) scripts/prepare_sdk_asm.py "$<" "$@";; \
+	game|libsn) \
+		limit="$(SMALL_DATA_LIMIT)"; \
+		[ "$$toolchain" = game ] || limit="$(LIBSN_SMALL_DATA_LIMIT)"; \
+		echo "$(PY) scripts/prepare_function_asm.py --function $* --small-data-limit $$limit $< -> $@"; \
 		$(PY) scripts/prepare_function_asm.py \
 			--gcc-asm "$<" \
 			--reference-asm "$(MAIN_ASM_SRC)" \
@@ -569,9 +610,11 @@ $(FUNCTION_BUILD)/%.s: \
 			--output "$@" \
 			--maspsx "$(ROOT)/tools/maspsx/maspsx.py" \
 			--aspsx-version "$(ASPSX_VERSION)" \
-			--small-data-limit "$(SMALL_DATA_LIMIT)" \
-			--expand-div; \
-	fi
+			--small-data-limit "$$limit" \
+			--expand-div;; \
+	*) \
+		echo "$*: unknown toolchain class" >&2; exit 1;; \
+	esac
 
 $(FUNCTION_BUILD)/%.o: $(FUNCTION_BUILD)/%.s | $(TOOLCHAIN_STAMPS)
 	@mkdir -p "$(dir $@)"
@@ -621,6 +664,16 @@ check-prototypes:
 		--source-dir "$(FUNCTION_SRC_DIR)" \
 		--main-c "$(MAIN_C)"
 
+# Function files the maintainer accepted with inline assembly that emits
+# instructions, which scripts/validate_source.py reports: swl and swr at one
+# offset (func_8001FA28) and a GTE register store (the other two).
+VALIDATE_ACCEPTED := func_8001FA28 func_80026B20 func_8004BB54
+
+validate:
+	@$(PY) scripts/validate_source.py --check \
+		$(patsubst %,--accept %,$(VALIDATE_ACCEPTED)) \
+		$(if $(FUNCTION),"$(FUNCTION_C)",$(FUNCTION_SRCS))
+
 promote:
 	@test -n "$(FUNCTION)" || { \
 		echo "Usage: make promote FUNCTION=func_800101A4" >&2; \
@@ -632,6 +685,7 @@ promote:
 	}
 	@set -e; \
 	$(MAKE) --no-print-directory match FUNCTION="$(FUNCTION)"; \
+	$(MAKE) --no-print-directory validate FUNCTION="$(FUNCTION)"; \
 	backup="$(BUILD)/main.c.promote-backup"; \
 	mkdir -p "$(BUILD)"; \
 	cp "$(MAIN_C)" "$$backup"; \
@@ -709,7 +763,7 @@ $(ELF): $(ORIGINAL_ELF)
 
 link: $(ELF)
 
-$(BIN): $(ORIGINAL_BIN) $(MAIN_C) $(wildcard src/functions/*.c)
+$(BIN): $(ORIGINAL_BIN) $(MAIN_C) $(wildcard src/functions/*.c) $(HEADERS)
 	@set -e; \
 	mkdir -p "$(dir $@)"; \
 	cp "$(ORIGINAL_BIN)" "$@"; \
@@ -779,7 +833,6 @@ distclean: clean
 OBJDIFF_BUILD := $(BUILD)/objdiff
 OBJDIFF_TARGET_BUILD := $(OBJDIFF_BUILD)/target
 OBJDIFF_TARGET_SRC_BUILD := $(OBJDIFF_BUILD)/target-src
-OBJDIFF_CONFIG := objdiff.json
 OBJDIFF_REPORT := .decomp/report.json
 
 FUNCTION_SRCS := $(wildcard src/functions/*.c)
@@ -844,7 +897,73 @@ RELINK_OBJS := \
 	$(patsubst %,$(FUNCTION_BUILD)/%.o,$(RELINK_C_FUNCS)) \
 	$(patsubst %,$(OBJDIFF_TARGET_BUILD)/%.o,$(RELINK_ASM_FUNCS))
 
-# The data segment, one section per data object.
+# Translation units: `make relink` links each src/<unit>.c of UNITS as one
+# object in place of the functions and data labels it defines and of the
+# labels config/unit_labels.txt gives it (scripts/gen_link_script.py --unit).
+# Its functions must be consecutive in the ROM. src/sdk/ builds with the Sony
+# library toolchain (LIBSN has no unit rule), src/game/ with the game's, where
+# only the small data the unit defines, initialized or tentative, is reached
+# through $gp. The files of src/functions/ stay the per function check (make
+# match, make verify, objdiff). `UNITS=` links one object per function only.
+UNITS ?= \
+	sdk/libapi/counter \
+	sdk/libc2/puts \
+	sdk/libetc/vmode \
+	game/pad
+UNIT_BUILD := $(BUILD)/units
+UNIT_OBJS := $(patsubst %,$(UNIT_BUILD)/%.o,$(UNITS))
+UNIT_LABELS := config/unit_labels.txt
+UNIT_SCRIPT_FLAGS := \
+	$(patsubst %,--unit %,$(UNIT_OBJS)) \
+	$(if $(strip $(UNITS)),--unit-labels "$(UNIT_LABELS)")
+# The relink script depends on the list itself, not only on the objects.
+UNITS_STAMP := $(RELINK_BUILD)/units.stamp
+
+$(UNITS_STAMP): FORCE
+	@mkdir -p "$(dir $@)"
+	@echo "$(strip $(UNITS))" | cmp -s - "$@" || echo "$(strip $(UNITS))" > "$@"
+
+FORCE:
+
+$(UNIT_BUILD)/%.i: src/%.c $(wildcard src/functions/*.c) $(HEADERS) | $(TOOLCHAIN_STAMPS)
+	@mkdir -p "$(dir $@)"
+	$(CPP) $(CPPFLAGS) "$<" -o "$@"
+
+$(UNIT_BUILD)/sdk/%.gcc.s: $(UNIT_BUILD)/sdk/%.i | $(TOOLCHAIN_STAMPS)
+	$(SDK_CC1) $(SDK_CC1FLAGS) "$<" -o "$@"
+
+$(UNIT_BUILD)/sdk/%.s: $(UNIT_BUILD)/sdk/%.gcc.s scripts/prepare_sdk_asm.py scripts/layout.py
+	$(PY) scripts/prepare_sdk_asm.py "$<" "$@"
+
+$(UNIT_BUILD)/sdk/%.o: $(UNIT_BUILD)/sdk/%.s | $(TOOLCHAIN_STAMPS)
+	$(AS) $(SDK_ASFLAGS) "$<" -o "$@"
+
+$(UNIT_BUILD)/game/%.gcc.s: $(UNIT_BUILD)/game/%.i | $(TOOLCHAIN_STAMPS)
+	$(CC) $(FUNCTION_CCFLAGS) -S "$<" -o "$@"
+
+# The reference assembly only gates the delay slot stores here.
+$(UNIT_BUILD)/game/%.s: \
+	$(UNIT_BUILD)/game/%.gcc.s \
+	$(MAIN_ASM_SRC) \
+	$(SPLAT_STAMP) \
+	scripts/prepare_function_asm.py \
+	scripts/aspsx_delay_slot.py \
+	scripts/data_symbols.py \
+	| $(TOOLCHAIN_STAMPS)
+	$(PY) scripts/prepare_function_asm.py \
+		--gcc-asm "$<" \
+		--reference-asm "$(MAIN_ASM_SRC)" \
+		$$(sed -n 's/^[[:space:]]*\.ent[[:space:]]*\([A-Za-z0-9_]*\).*/--function \1/p' "$<") \
+		--no-reference-gp \
+		--output "$@" \
+		--maspsx "$(ROOT)/tools/maspsx/maspsx.py" \
+		--aspsx-version "$(ASPSX_VERSION)" \
+		--small-data-limit "$(SMALL_DATA_LIMIT)" \
+		--expand-div
+
+$(UNIT_BUILD)/game/%.o: $(UNIT_BUILD)/game/%.s | $(TOOLCHAIN_STAMPS)
+	$(AS) $(ASFLAGS) "$<" -o "$@"
+
 $(RELINK_DATA_SRC): \
 	$(DATA_SRCS) \
 	$(MAIN_ASM_SRC) \
@@ -870,6 +989,9 @@ $(RELINK_LD_SCRIPT): \
 	$(UNDEF_SYMS) \
 	$(UNDEF_FUNCS) \
 	$(DATA_ALIASES) \
+	$(UNIT_OBJS) \
+	$(UNITS_STAMP) \
+	$(UNIT_LABELS) \
 	scripts/gen_link_script.py \
 	scripts/jump_tables.py \
 	| $(TOOLCHAIN_STAMPS)
@@ -882,7 +1004,7 @@ $(RELINK_LD_SCRIPT): \
 		--data "$(RELINK_DATA_OBJ)" \
 		--symbols "$(UNDEF_SYMS)" "$(UNDEF_FUNCS)" \
 		--aliases "$(DATA_ALIASES)" \
-		$(RELINK_SCRIPT_FLAGS) \
+		$(UNIT_SCRIPT_FLAGS) \
 		-o "$@"
 
 $(RELINK_ELF): $(RELINK_LD_SCRIPT) | $(TOOLCHAIN_STAMPS)
@@ -922,4 +1044,5 @@ shift-test: relink
 		--script-args --main-c "$(MAIN_C)" --asm "$(MAIN_ASM_SRC)" \
 		--c-dir "$(FUNCTION_BUILD)" --asm-dir "$(OBJDIFF_TARGET_BUILD)" \
 		--header "$(HEADER_OBJ)" --data "$(RELINK_DATA_OBJ)" \
-		--symbols "$(UNDEF_SYMS)" "$(UNDEF_FUNCS)" --aliases "$(DATA_ALIASES)"
+		--symbols "$(UNDEF_SYMS)" "$(UNDEF_FUNCS)" --aliases "$(DATA_ALIASES)" \
+		$(UNIT_SCRIPT_FLAGS)

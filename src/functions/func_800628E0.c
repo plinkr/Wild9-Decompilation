@@ -25,7 +25,8 @@ s32 func_800628E0(void) {
         return 0;
     }
 
-    // Upstream's form: pre970318 keeps `lba` in memory for it (`lba.i`: 2).
+    // Upstream's form: pre970318 keeps `lba` in memory for it. `lba.i` misses
+    // by 2 lines.
     (&lba)->i = D_8007A2E0.pvd.pathTable;
     if (func_80062EE4(1, lba.addr, D_8007A2E0.data) != 1) {
         if (D_80075FF8 > 0) {

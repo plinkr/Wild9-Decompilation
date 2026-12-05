@@ -11,7 +11,7 @@ void func_8002D0A4(ScriptCtx* ctx) {
     s32* words;
 
     ctx->unk8[4] = 0;
-    entry = &D_8006E524[data->unk160];
+    entry = &D_8006E524[data->unk160[0]];
     words = D_8007B350.words;
     D_80077760 = NULL;
     if (words[entry->unk2] == 0) {
@@ -22,7 +22,7 @@ void func_8002D0A4(ScriptCtx* ctx) {
         return;
     }
     ctx->unk8[4] = 1;
-    D_8007B350.vars.unk4F8 = data->unk160;
+    D_8007B350.vars.unk4F8 = data->unk160[0];
     words[entry->unk2]--;
     if (words[entry->unk2] == 0) {
         func_8002CFAC(data, -1);

@@ -1,4 +1,10 @@
 #!/usr/bin/env python3
+"""Prepare the GCC assembly of src/main.c for GNU as, through maspsx (make c).
+
+The whole translation unit form of scripts/prepare_function_asm.py: the small
+externs any function of the reference assembly reaches through $gp become
+`.comm`, and the delay-slot stores are rewritten function by function.
+"""
 
 from __future__ import annotations
 

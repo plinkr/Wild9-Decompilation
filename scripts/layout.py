@@ -1,8 +1,8 @@
 """Layout facts about the main executable shared by the build scripts.
 
 Run as `layout.py toolchain FUNCTION` to print which toolchain builds a
-function: `sdk` (GCC cygnus-2.7.2 pre970318 and GNU as) or `game` (GCC 2.8.1
-and maspsx).
+function: `game` (GCC 2.8.1 and maspsx), `sdk` (GCC cygnus-2.7.2 pre970318 and
+GNU as) or `libsn` (GCC 2.7.2 and maspsx).
 """
 
 from __future__ import annotations
@@ -20,6 +20,16 @@ SYMBOLS = ROOT / "symbols" / "slus_004.25.txt"
 # calls game functions); everything from it on is PsyQ 4.2 library code
 # (`scripts/psyq_map.py map` lists its objects).
 SDK_START = 0x800571C4
+
+# LIBSN.LIB, SN Systems' own library inside the Sony code (OPEN.OBJ to
+# SNMAIN.OBJ and READ.OBJ to SNWRITE.OBJ in `scripts/psyq_map.py map`; LIBAPI
+# C57.OBJ sits between them). It was built like a game, with the stock GCC
+# 2.7.2 cc1 and ASPSX: PCread and PCwrite keep a branch delay slot empty that
+# the Cygnus snapshots fill, and ASPSX never fills the slot of `jr $ra`.
+LIBSN_RANGES = (
+    (0x8005F754, 0x8005F948),
+    (0x8005F958, 0x8005FB08),
+)
 
 UNNAMED_RE = re.compile(r"func_([0-9A-Fa-f]{8})")
 SYMBOL_RE = re.compile(
@@ -62,11 +72,19 @@ def is_sdk_function(name: str) -> bool:
     return function_address(name) >= SDK_START
 
 
+def function_toolchain(name: str) -> str:
+    """Return the toolchain class that builds a function."""
+    address = function_address(name)
+    if any(start <= address < end for start, end in LIBSN_RANGES):
+        return "libsn"
+    return "sdk" if address >= SDK_START else "game"
+
+
 def main(argv: list[str]) -> int:
     if len(argv) != 3 or argv[1] != "toolchain":
         print(f"usage: {argv[0]} toolchain FUNCTION", file=sys.stderr)
         return 2
-    print("sdk" if is_sdk_function(argv[2]) else "game")
+    print(function_toolchain(argv[2]))
     return 0
 
 

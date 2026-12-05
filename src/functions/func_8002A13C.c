@@ -3,8 +3,8 @@
 #include "types.h"
 #include "functions.h"
 
-// Dispatches on the sign of arg1 and arg2: a negative value means that
-// argument is not used.
+// Nearest-object search by list `arg1` and type `arg2`: a negative value
+// means that argument is not used.
 Entity* func_8002A13C(Entity* arg0, s32 arg1, s32 arg2, s32 arg3) {
     Entity* found;
 

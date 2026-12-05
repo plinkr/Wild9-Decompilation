@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
-"""Prepare the GCC assembly of one game function for maspsx.
+"""Prepare the GCC assembly of a game or LIBSN function for GNU as, through
+maspsx.
 
 GCC declares the game globals `.extern`. The small ones the original reaches
 through $gp become `.comm`, so that maspsx addresses them through $gp too;
 the storage maspsx then emits for them is removed. The delay-slot stores are
 rewritten as ASPSX expands them (aspsx_delay_slot.py), and every data object
 the file defines gets a section of its own (data_symbols.py).
+
+A game translation unit (UNITS in the Makefile) passes one `--function` per
+function and `--no-reference-gp`, which leaves every extern an extern: only
+the small data the unit defines is reached through $gp.
 """
 
 from __future__ import annotations
@@ -18,6 +23,7 @@ import tempfile
 from pathlib import Path
 
 from aspsx_delay_slot import rewrite as rewrite_delay_slot_stores
+from aspsx_delay_slot import rewrite_translation_unit
 from data_symbols import split_data_sections
 
 GP_REL_RE = re.compile(r"%gp_rel\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)")
@@ -242,6 +248,8 @@ def main() -> int:
     parser.add_argument(
         "--function",
         required=True,
+        action="append",
+        help="the function; repeat it for a translation unit of several functions",
     )
     parser.add_argument(
         "--output",
@@ -266,15 +274,22 @@ def main() -> int:
         "--expand-div",
         action="store_true",
     )
+    parser.add_argument(
+        "--no-reference-gp",
+        action="store_true",
+        help="keep every extern an extern: only what the file defines is small data",
+    )
 
     args = parser.parse_args()
 
     gcc_asm = args.gcc_asm.read_text()
 
-    gp_symbols = gp_references(
-        args.reference_asm,
-        args.function,
-    )
+    # A unit's externs are declared once for all its functions: the symbols
+    # any of them reaches through $gp.
+    gp_symbols: set[str] = set()
+    if not args.no_reference_gp:
+        for function in args.function:
+            gp_symbols |= gp_references(args.reference_asm, function)
 
     prepared_asm, converted = parse_externs(
         gcc_asm,
@@ -304,15 +319,33 @@ def main() -> int:
         converted,
     )
 
-    reference_body = read_function(
-        args.reference_asm.read_text(),
-        args.function,
-    )
+    if len(args.function) == 1:
+        reference_body = read_function(
+            args.reference_asm.read_text(),
+            args.function[0],
+        )
+        final_asm, _ = rewrite_delay_slot_stores(
+            final_asm,
+            reference_body,
+        )
+    else:
+        final_asm, _ = rewrite_translation_unit(
+            final_asm,
+            args.reference_asm.read_text(),
+        )
 
-    final_asm, _ = rewrite_delay_slot_stores(
-        final_asm,
-        reference_body,
-    )
+    # A tentative definition (`.comm`) stays global: maspsx gives it local
+    # .sbss storage like a `static`.
+    for symbol in re.findall(
+        r"^\s*\.comm\s+([A-Za-z_][A-Za-z0-9_]*)\s*,", gcc_asm, re.MULTILINE
+    ):
+        final_asm = re.sub(
+            rf"^{re.escape(symbol)}:\s*$",
+            f"\t.globl {symbol}\n{symbol}:",
+            final_asm,
+            count=1,
+            flags=re.MULTILINE,
+        )
 
     # Data the file defines is linked object by object at its ROM address.
     final_asm, _ = split_data_sections(final_asm)

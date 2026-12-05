@@ -7,7 +7,7 @@
 
 /**
  * Sets the GTE depth cueing coefficients for fog from `a` to `b` at
- * projection distance `h`; ignores ranges shorter than 100.
+ * projection distance `h`.
  */
 void SetFogNearFar(s32 a, s32 b, s32 h) {
     s32 dqa;

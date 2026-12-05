@@ -14,7 +14,7 @@ void func_800458A8(ScriptCtx* ctx) {
 
     ent = ctx->unk44;
     data = ent->data;
-    slot = &D_8007BD18[data->unk160];
+    slot = &D_8007BD18[data->unk160[0]];
     other = data->unk3D8->data;
     if (data->unk3DC->unk4 != 1 || other->unk3DC->unk4 != 3) {
         return;
@@ -37,7 +37,8 @@ void func_800458A8(ScriptCtx* ctx) {
         if (slot->unk1C == 1) {
             return;
         }
-        if (D_80077A0C[other->unk160] == 2 || D_80077A0C[other->unk160] == 3) {
+        if (D_80077A0C[other->unk160[0]] == 2 ||
+            D_80077A0C[other->unk160[0]] == 3) {
             return;
         }
         D_80077A08 = 1;

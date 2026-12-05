@@ -14,7 +14,7 @@ A data object the function file defines (the small tables its module owned,
 which ASPSX reaches through $gp with an offset) comes in a section of its own
 (scripts/data_symbols.py): it is linked at the address of its symbol, and the
 bytes of initialized ones are listed in `<name>.data.txt` for
-scripts/match_function.py. Any other data section is still rejected.
+scripts/match_function.py. Any other data section is rejected.
 """
 
 from __future__ import annotations

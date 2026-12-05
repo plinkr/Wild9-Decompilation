@@ -6,9 +6,6 @@
 #include "functions.h"
 #include "globals.h"
 
-/**
- * Installs the direct ports' sequencer.
- */
 void _padInitDirSeq(void) {
     D_80076444 = func_800672BC;
     D_80076448 = func_80067710;

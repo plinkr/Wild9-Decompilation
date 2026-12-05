@@ -544,13 +544,13 @@ void func_80046ABC(ScriptCtx* ctx) {
     }
 
     if (D_8007C828.unk78 & 1) {
-        index = D_8007C828.unk20->unk160;
+        index = D_8007C828.unk20->unk160[0];
         D_800779C4 = 10;
         func_80045CF8(ent, D_80077834[index]->unk16, D_80077834[index]->unk18,
                       D_80077834[index]->unk1A);
-        D_8007C828.unk20->unk16C = D_80077834[index]->unk16;
-        D_8007C828.unk20->unk170 = D_80077834[index]->unk18;
-        D_8007C828.unk20->unk174 = D_80077834[index]->unk1A;
+        D_8007C828.unk20->unk160[3] = D_80077834[index]->unk16;
+        D_8007C828.unk20->unk160[4] = D_80077834[index]->unk18;
+        D_8007C828.unk20->unk160[5] = D_80077834[index]->unk1A;
     }
     if (D_800779C4 != 0) {
         D_80077A6C = func_8001F820(-15, 15);

@@ -3,7 +3,7 @@
 #include "functions.h"
 #include "globals.h"
 
-// Draws digits[i + 1] and digits[2] (func_800538C8) right to left from (x, y)
+// Draws digits[1] and digits[2] (func_800538C8) right to left from (x, y)
 // with frame 0 of sheet 155, the digit value scrolling the texture; returns
 // the bytes used below `buf`.
 s32 func_8005231C(s32 x, s32 y, s32* digits, void* buf) {

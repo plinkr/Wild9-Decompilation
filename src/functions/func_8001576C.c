@@ -134,9 +134,8 @@ s32 func_8001576C(void) {
         }
     }
     if (D_800777E0 != NULL) {
-        // The 12 words from unk160 on.
         for (i = 11; i >= 0; i--) {
-            (&D_800777E0->unk160)[i] = 0;
+            D_800777E0->unk160[i] = 0;
         }
     }
     if (D_8007B350.vars.unkC8 & 1) {

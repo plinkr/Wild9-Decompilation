@@ -6,8 +6,8 @@
 #include "decomp.h"
 #include "gte.h"
 
-// Frees `buf` when `end` is still at its end, else frees its start up to
-// `end` (func_8001E628) and passes the rest to func_8001EBF8.
+// The buffer fills from its end: frees it whole when nothing was written,
+// else only its unused start (func_8001E628).
 static inline void releaseBuffer(u8* buf, u8* end, s32 size) {
     if (buf != NULL) {
         if (end == buf + size) {

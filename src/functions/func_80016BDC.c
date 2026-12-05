@@ -2,7 +2,6 @@
 
 #include "functions.h"
 
-// Copies the object type's record into the block and initializes the rest.
 void func_80016BDC(func_80033908_Obj* obj, func_80028B98_Rec* rec) {
     obj->unk28 = rec->unk38;
     obj->unk2A = 1;

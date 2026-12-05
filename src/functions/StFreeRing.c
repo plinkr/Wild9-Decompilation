@@ -14,9 +14,8 @@ u32 StFreeRing(u32* base) {
     StHEADER* hdr;
 
     // C_007.OBJ declares the ring base (D_80080F3C) as an integer and forms
-    // every address from it with integer arithmetic. The store through the
-    // resulting short pointer may alias the base, so it is reloaded for each
-    // header, as in the ROM.
+    // every address with integer arithmetic. The `s16` store may alias the
+    // base, so the ROM reloads it for each header.
     n = (base - (u32*)((s32)D_80080F3C + (D_800812B4 << 5))) / 504;
     hdr = (StHEADER*)((s32)D_80080F3C + (n << 5));
     nSectors = hdr->nSectors;

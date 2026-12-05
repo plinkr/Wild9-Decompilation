@@ -3,8 +3,8 @@
 #include "functions.h"
 #include "globals.h"
 
-// Draws frame 3 of sheet 102 as a 22x16 quad at (x, y), its texture
-// scrolled down by `scroll >> 8`; lighter on top than at the bottom.
+// Draws frame 3 of sheet 102 as a 22x16 quad at (x, y), its texture scrolled
+// down by `scroll >> 8`.
 void func_800524A4(s32 x, s32 y, s32 scroll, void* buf) {
     func_800524A4_Quad* prim = buf;
     func_80026B20_Sheet* sheet;

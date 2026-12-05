@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Sort and deduplicate function and D_XXXXXXXX declarations by address."""
+"""Sort and deduplicate function and D_XXXXXXXX declarations by address.
+
+Rewrites each header in place (make format, make sort-declarations). Stops
+with an error when a symbol has two different declarations or comments, or
+when other text sits between the declarations.
+"""
 
 import itertools
 import re
@@ -76,8 +81,8 @@ def sort_declarations(path: Path) -> None:
     if not matches:
         return
 
-    # Make sure the sortable region does not contain unrelated text. Blank
-    # lines between declarations are allowed; they are dropped by the sort.
+    # The sort rewrites the whole region: blank lines between declarations
+    # are dropped, and any other text there would be lost, so it is an error.
     start = matches[0].start()
     end = matches[-1].end()
 

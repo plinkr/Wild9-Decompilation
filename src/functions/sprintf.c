@@ -5,7 +5,7 @@
 #include "types.h"
 #include "functions.h"
 #include "globals.h"
-#include "psyq/stdarg.h"
+#include "psyq/stdarg.h" // IWYU pragma: keep
 
 s32 sprintf(char* out, const char* f, ...) {
     char buf[0x200];
@@ -147,9 +147,10 @@ s32 sprintf(char* out, const char* f, ...) {
                 num /= 10U;
                 len++;
             }
-            // A variable, not a literal: loop.c would otherwise combine this
-            // '0' with the flag loop's and keep it in a saved register for
-            // the whole loop (the ROM reloads it here, frame 0x248).
+            // !FAKE: a variable, not a literal: loop.c would otherwise
+            // combine this '0' with the flag loop's and keep it in a saved
+            // register for the whole loop (the ROM reloads it here, frame
+            // 0x248). Upstream stores the literal.
             {
                 char c = '0';
 
@@ -191,6 +192,7 @@ s32 sprintf(char* out, const char* f, ...) {
                 *--bufPtr = '0';
                 len++;
             }
+            // !FAKE: the same variable as in the decimal fill.
             {
                 char c = '0';
 

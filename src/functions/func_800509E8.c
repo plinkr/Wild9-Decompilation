@@ -2,9 +2,8 @@
 
 #include "functions.h"
 
-// Midpoint displacement: sets pts[mid] between pts[lo] and pts[hi], moved by
-// up to `amp` on each axis, then recurses on both halves with half the
-// amplitude.
+// Midpoint displacement: sets pts[mid] between pts[lo] and pts[hi], off by up
+// to `amp` per axis, then recurses on both halves with half the amplitude.
 void func_800509E8(SVECTOR* pts, s32 amp, s32 lo, s32 hi) {
     SVECTOR* a;
     SVECTOR* b;

@@ -210,8 +210,8 @@ INCLUDE_ASM("asm/nonmatchings/main", func_80023E3C);
 INCLUDE_ASM("asm/nonmatchings/main", func_80024240);
 INCLUDE_ASM("asm/nonmatchings/main", func_800242D8);
 INCLUDE_ASM("asm/nonmatchings/main", func_80024300);
-#include "functions/func_80024328.c"
-#include "functions/func_80024398.c"
+INCLUDE_ASM("asm/nonmatchings/main", func_80024328);
+INCLUDE_ASM("asm/nonmatchings/main", func_80024398);
 INCLUDE_ASM("asm/nonmatchings/main", func_80024450);
 INCLUDE_ASM("asm/nonmatchings/main", func_8002455C);
 INCLUDE_ASM("asm/nonmatchings/main", func_80024578);
@@ -1024,9 +1024,9 @@ INCLUDE_ASM("asm/nonmatchings/main", entrypoint);
 INCLUDE_ASM("asm/nonmatchings/main", __main);
 INCLUDE_ASM("asm/nonmatchings/main", __do_global_dtors);
 INCLUDE_ASM("asm/nonmatchings/main", InitHeap);
-INCLUDE_ASM("asm/nonmatchings/main", PCread);
+#include "functions/PCread.c"
 INCLUDE_ASM("asm/nonmatchings/main", _SN_read);
-INCLUDE_ASM("asm/nonmatchings/main", PCwrite);
+#include "functions/PCwrite.c"
 INCLUDE_ASM("asm/nonmatchings/main", _SN_write);
 INCLUDE_ASM("asm/nonmatchings/main", _card_info);
 INCLUDE_ASM("asm/nonmatchings/main", _card_load);

@@ -6,9 +6,6 @@
 #include "functions.h"
 #include "globals.h"
 
-/**
- * Starts the sequence that switches the controller's main mode.
- */
 s32 _padSetMainMode(PadInfo* p, u8 offs, u8 lock) {
     if (D_80076448(p) != 0) {
         return 0;

@@ -4,8 +4,7 @@
 #include "functions.h"
 
 /**
- * Resets the MDEC ("MDEC_rest"): func_80067AC8(mode), preceded by
- * ResetCallback for mode 0.
+ * func_80067AC8 is Sony's MDEC_rest, the name its error string gives.
  */
 void DecDCTReset(s32 arg0) {
     if (arg0 == 0) {

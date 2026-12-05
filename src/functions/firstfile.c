@@ -8,9 +8,9 @@
 #include "psyq/libapi_first.h"
 
 /**
- * Finds the first file matching `name`, or returns 0 when its device is not
- * in the BIOS device table. Until the BIOS calls it, func_800575B0 replaces
- * the device's firstfile handler.
+ * Returns 0 when the device of `name` is not in the BIOS device table.
+ * func_800575B0 replaces the device's firstfile handler until the BIOS calls
+ * it.
  */
 DIRENTRY* firstfile(char* name, DIRENTRY* dir) {
     char* s;

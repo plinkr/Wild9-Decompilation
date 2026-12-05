@@ -21,9 +21,9 @@ u8* func_8001CBD4(u8* name, u8* buf, s32 size) {
         return NULL;
     }
     D_80077894 = (D_80077894 | 8) & ~0x10;
-    // The host can report a size before it is stable: read it until three
-    // reads agree. A goto, not a do-while: the ROM's register choice (a0/a1
-    // for the last read) needs the reads outside a loop construct.
+    // Rereads the size until three reads in a row agree. A goto, not a
+    // do-while: the ROM's register choice (a0/a1 for the last read) needs the
+    // reads outside a loop construct.
 retry:
     D_800777DC = PClseek(D_80077528, 0, 2) - D_800778F4;
     if (D_800777DC != PClseek(D_80077528, 0, 2) - D_800778F4 ||

@@ -9,7 +9,7 @@ void func_8002FCA0(ScriptCtx* ctx) {
     s32 angle;
     EntityData* data = ctx->unk44->data;
     EntityData* targetData = data->unk3B4.unk0->data;
-    s32 radius = targetData->unk160;
+    s32 radius = targetData->unk160[0];
 
     switch (ctx->unk8[4]) {
     case 0:

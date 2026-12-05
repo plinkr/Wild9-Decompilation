@@ -42,11 +42,11 @@ void func_8002C1A8(ScriptCtx* ctx, Entity* a, Entity* b) {
         data->unk190.unkBE[0].unk6 += 8;
     }
     if (data->unk190.unkBE[0].unk6 < 0) {
-        holder->unk180 = 1;
+        holder->unk160[8] = 1;
     } else if (data->unk190.unkBE[0].unk6 > 0) {
-        holder->unk180 = -1;
+        holder->unk160[8] = -1;
     } else if (data->unk190.unkBE[0].unk2 == data->unk190.unkBE[0].unk4) {
-        holder->unk180 = 0;
+        holder->unk160[8] = 0;
     }
     if (holder->unk190.unk44 != 0xC && holder->unk190.unk44 != 0x1F) {
         holder->unk190.unk44 = 0x1F;

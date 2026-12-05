@@ -32,6 +32,9 @@ void StCdInterrupt(void) {
         D_8007641C = 3;
         return;
     }
+    // D_8007AAF0 stays Sony's `volatile u16*` view of the sector header,
+    // indexed [0] to [4]: through a StHEADER member the `id` loads are
+    // scheduled above the stores to scalar globals and the match is lost.
     D_8007AAF0 = (u16*)(D_80080F3C + D_80080F00 * 8);
     if (D_8007AAF0[0] != 0) {
         if (D_80080F20 != 0)
@@ -120,7 +123,7 @@ void StCdInterrupt(void) {
                 D_8007641C = 8;
                 return;
             }
-            if (*(s16*)D_80080F3C != 0) {
+            if ((s16)((StHEADER*)D_80080F3C)->id != 0) {
                 D_8007AAF0[0] = 0;
                 if (D_80080F20 != 0)
                     D_8007D40C++;

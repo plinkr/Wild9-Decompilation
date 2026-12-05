@@ -245,7 +245,7 @@ void func_800498C0(ScriptCtx* ctx) {
                 }
             }
         } else if (D_8007F630.unk78 & 1) {
-            value = D_8007F630.unk20->unk160;
+            value = D_8007F630.unk20->unk160[0];
             func_80045CF8(ent, D_80077834[value]->unk16,
                           D_80077834[value]->unk18, D_80077834[value]->unk1A);
             if (D_8007C828.unk68 == 0 && D_8007F630.unk68 == 0) {

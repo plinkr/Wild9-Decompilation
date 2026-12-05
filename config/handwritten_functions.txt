@@ -1,8 +1,9 @@
 # Functions that were hand-written assembly in the original executable.
 #
-# They stay as INCLUDE_ASM permanently: no C translation exists for them, so
-# scripts/generate_objdiff_config.py reports them as complete (the original
-# assembly is their source) under the "handwritten" progress category.
+# They stay as INCLUDE_ASM permanently. scripts/generate_objdiff_config.py
+# counts them as complete under the "handwritten" progress category (the
+# original assembly is their source) and stops if one has a file in
+# src/functions/.
 #
 # Format: one function per line, followed by the reason after "#".
 
@@ -50,8 +51,8 @@ StartCARD2           # BIOS B0h function 0x4B
 
 # libapi: jumps through a vector. GCC matches them with `goto *ptr`, which
 # clang rejects outside a function with labels.
-EnablePAD            # jr through the vector at D_80078678
-DisablePAD           # jr through the vector at D_8007867C
+EnablePAD            # jr through the vector at jtbl_80078678
+DisablePAD           # jr through the vector at jtbl_8007867C
 
 # Hand-written vector helpers: GTE setup and transforms with fixed $t
 # registers, 64-bit mult plus a shift-right-double through $at, trapping
@@ -59,6 +60,8 @@ DisablePAD           # jr through the vector at D_8007867C
 func_80024240        # GTE mvmva with fixed $t registers, no frame
 func_800242D8        # ctc2 to the GTE control registers
 func_80024300        # $at and trapping sub
+func_80024328        # fixed $t0-$t8, shifts and stores in groups of three, no frame
+func_80024398        # nine trapping add, fixed $t0-$t5, no frame
 func_80024450        # $at argument swap and trapping add
 func_8002455C        # first half of func_80024578: same $t0-$t2 loads, no frame
 func_80024578        # trapping add, fixed $t registers

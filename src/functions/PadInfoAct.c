@@ -7,10 +7,6 @@
 #include "functions.h"
 #include "globals.h"
 
-/**
- * Returns one item (`term`) of actuator `actno` of the controller on `port`,
- * or the number of actuators when `actno` is negative.
- */
 s32 PadInfoAct(s32 port, s32 actno, s32 term) {
     PadInfo* p = D_80076440(port);
     PadActInfo* act;

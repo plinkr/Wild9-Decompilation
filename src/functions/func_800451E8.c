@@ -17,7 +17,7 @@ void func_800451E8(ScriptCtx* ctx) {
     s32 i;
 
     data = ctx->unk44->data;
-    slot = &D_8007BD18[data->unk160];
+    slot = &D_8007BD18[data->unk160[0]];
     if (D_80077924 >= 20) {
         data->unk4.half[0] |= 0x10;
     }

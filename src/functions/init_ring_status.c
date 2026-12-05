@@ -4,15 +4,15 @@
 #include "globals.h"
 
 /**
- * Clears the first word of `count` 32-byte entries of D_80080F3C, starting at
- * entry `first`.
+ * Clears the first word (id and type) of `count` sector headers (StHEADER, 8
+ * words each) of the ring D_80080F3C, from entry `first`.
  */
 void init_ring_status(u32 first, u32 count) {
     u32 i;
-    u8* entry;
+    u32* entry;
 
     for (i = 0; i < count; i++) {
-        entry = (u8*)D_80080F3C + (i + first) * 0x20;
-        *(s32*)entry = 0;
+        entry = D_80080F3C + (i + first) * 8;
+        *entry = 0;
     }
 }

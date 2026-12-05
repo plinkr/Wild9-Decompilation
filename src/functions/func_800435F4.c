@@ -11,7 +11,7 @@ void func_800435F4(ScriptCtx* ctx) {
 
     ent = ctx->unk44;
     data = ent->data;
-    index = data->unk160;
+    index = data->unk160[0];
     if (D_80077848[index] == 0 || D_80077924 > 0) {
         data->unk4.half[0] |= 0x10;
         D_800777C4--;
