@@ -15,6 +15,8 @@
 // them inlined. func_8003BE8C widens the byte on return, so its `andi 0xFF`
 // comes right after the read instead of at the use. func_8003BF08 widens a
 // signed byte: a u8 that receives it keeps the ROM's `lb` then `andi 0xFF`.
+// func_8003BEA8 widens a u16 the same way; the mask folds away, but the copy
+// it leaves is the second register func_80036040 holds its offset in.
 static inline s32 func_8003BE8C_inline(void) {
     u8 value = *D_8007782C;
 
@@ -30,7 +32,7 @@ static inline s32 func_8003BF08_inline(void) {
 
 static inline s32 func_8003BEA8_inline(void) {
     u8* cursor = D_8007782C;
-    s32 value = cursor[0] | (cursor[1] << 8);
+    u16 value = cursor[0] | (cursor[1] << 8);
 
     D_8007782C = cursor + 2;
     return value;

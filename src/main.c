@@ -17,7 +17,7 @@
 #include "functions/func_80011880.c"
 #include "functions/func_80011A50.c"
 #include "functions/func_80011B24.c"
-INCLUDE_ASM("asm/nonmatchings/main", func_80011B2C);
+#include "functions/func_80011B2C.c"
 #include "functions/func_80011E18.c"
 #include "functions/func_80011F2C.c"
 #include "functions/func_80011F94.c"
@@ -456,7 +456,7 @@ INCLUDE_ASM("asm/nonmatchings/main", func_800245B8);
 #include "functions/func_80035E08.c"
 #include "functions/func_80035E40.c"
 #include "functions/func_80035E78.c"
-INCLUDE_ASM("asm/nonmatchings/main", func_80036040);
+#include "functions/func_80036040.c"
 #include "functions/func_8003611C.c"
 #include "functions/func_80036200.c"
 #include "functions/func_800362B8.c"
