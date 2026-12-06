@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Sort and deduplicate function and D_XXXXXXXX declarations by address.
+"""Sort and deduplicate function and data declarations by address.
 
-Rewrites each header in place (make format, make sort-declarations). Stops
-with an error when a symbol has two different declarations or comments, or
-when other text sits between the declarations.
+Rewrites each header in place (make format, make sort-declarations). A
+function is `func_XXXXXXXX` or named in symbols/slus_004.25.txt, a data
+symbol `D_XXXXXXXX` or named there or in config/data_aliases.txt
+(scripts/layout.py). Stops with an error when a symbol has two different
+declarations or comments, or when other text sits between the declarations.
 """
 
 import itertools
@@ -11,9 +13,15 @@ import re
 import sys
 from pathlib import Path
 
-from layout import function_address, function_name_regex
+from layout import (
+    data_address,
+    data_name_regex,
+    function_address,
+    function_name_regex,
+)
 
 FUNCTION = function_name_regex()
+DATA = data_name_regex()
 
 # A declaration may be wrapped by clang-format over several lines; the
 # continuation lines are always indented.
@@ -24,9 +32,9 @@ DECLARATION = re.compile(
     ^
     (?P<decl>
         (?:
-            [^\n;]*\b(?:{FUNCTION})\b[^\n;]*{CONTINUATION};
+            [ \t]*extern[^\n;]*\b(?:{DATA})\b[^\n;]*{CONTINUATION};
             |
-            [ \t]*extern[^\n;]*\bD_([0-9A-Fa-f]{{8}})\b[^\n;]*{CONTINUATION};
+            [^\n;]*\b(?:{FUNCTION})\b[^\n;]*{CONTINUATION};
         )
     )
     [ \t]*
@@ -35,7 +43,8 @@ DECLARATION = re.compile(
     """
 )
 
-SYMBOL = re.compile(rf"\b(?:(?P<func>{FUNCTION})|D_(?P<data>[0-9A-Fa-f]{{8}}))\b")
+FUNCTION_SYMBOL = re.compile(rf"\b(?:{FUNCTION})\b")
+DATA_SYMBOL = re.compile(rf"\b(?:{DATA})\b")
 
 
 def normalize_comment(comment: str | None) -> str:
@@ -51,13 +60,20 @@ def normalize_declaration(decl: str) -> str:
 
 
 def declaration_key(decl: str) -> tuple[str, int]:
-    match = SYMBOL.search(decl)
-    if not match:
-        raise ValueError(f"Could not determine declaration address: {decl!r}")
+    """Return (kind, address): `extern` declares data, the rest functions."""
+    if decl.lstrip().startswith("extern"):
+        match = DATA_SYMBOL.search(decl)
+        if match:
+            return "data", data_address(match.group(0))
+    match = FUNCTION_SYMBOL.search(decl)
+    if match:
+        return "func", function_address(match.group(0))
+    raise ValueError(f"Could not determine declaration address: {decl!r}")
 
-    if match.group("func"):
-        return "func_", function_address(match.group("func"))
-    return "D_", int(match.group("data"), 16)
+
+def symbol_label(key: tuple[str, int]) -> str:
+    kind, address = key
+    return f"{kind} at 0x{address:08X}"
 
 
 def declaration_code(match: re.Match[str]) -> str:
@@ -112,8 +128,7 @@ def sort_declarations(path: Path) -> None:
         previous_decl, previous_comment, _ = declarations[key]
 
         if normalize_declaration(previous_decl) != normalize_declaration(decl):
-            prefix, address = key
-            symbol = f"{prefix}{address:08X}"
+            symbol = symbol_label(key)
             raise SystemExit(
                 f"{path}: conflicting declarations for {symbol}:\n"
                 f"  {previous_decl};"
@@ -124,8 +139,7 @@ def sort_declarations(path: Path) -> None:
 
         # Same declaration: preserve the comment if only one copy has it.
         if previous_comment and comment and previous_comment != comment:
-            prefix, address = key
-            symbol = f"{prefix}{address:08X}"
+            symbol = symbol_label(key)
             raise SystemExit(
                 f"{path}: conflicting comments for {symbol}:\n"
                 f"  {previous_comment}\n"

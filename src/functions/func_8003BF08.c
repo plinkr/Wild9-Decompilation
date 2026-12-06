@@ -4,4 +4,4 @@
 #include "functions.h"
 #include "globals.h"
 
-s32 func_8003BF08(void) { return (s8)*D_8007782C++; }
+s32 func_8003BF08(void) { return (s8)*g_ScriptPc++; }

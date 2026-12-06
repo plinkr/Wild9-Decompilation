@@ -8,8 +8,8 @@ s32 func_8003A610(void) {
     u8 c;
 
     do {
-        c = *D_8007782C;
-        D_8007782C++;
+        c = *g_ScriptPc;
+        g_ScriptPc++;
     } while (c != 0);
     return 1;
 }

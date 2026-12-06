@@ -27,7 +27,7 @@ u16 D_8006A424[16] = {
 // The actuator alignment func_8001DF7C passes to PadSetActAlign, and the mode
 // word (5 records pad 0, 6 replays it), which other modules reach through
 // lui/%lo, not $gp.
-u8 D_80077544[6] = {0, 1, 0xFF, 0xFF, 0xFF, 0xFF};
+u8 g_PadActAlign[6] = {0, 1, 0xFF, 0xFF, 0xFF, 0xFF};
 s32 D_8007754C = 0;
 
 // Tentative definitions (commons): the module reaches them through $gp.

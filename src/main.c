@@ -212,7 +212,7 @@ INCLUDE_ASM("asm/nonmatchings/main", func_800242D8);
 INCLUDE_ASM("asm/nonmatchings/main", func_80024300);
 INCLUDE_ASM("asm/nonmatchings/main", func_80024328);
 INCLUDE_ASM("asm/nonmatchings/main", func_80024398);
-INCLUDE_ASM("asm/nonmatchings/main", func_80024450);
+INCLUDE_ASM("asm/nonmatchings/main", BlendKeyRotThreeQuarters);
 INCLUDE_ASM("asm/nonmatchings/main", func_8002455C);
 INCLUDE_ASM("asm/nonmatchings/main", func_80024578);
 INCLUDE_ASM("asm/nonmatchings/main", func_800245B8);
@@ -568,7 +568,7 @@ INCLUDE_ASM("asm/nonmatchings/main", func_800245B8);
 #include "functions/func_8003BBA0.c"
 #include "functions/func_8003BCAC.c"
 #include "functions/func_8003BD5C.c"
-#include "functions/func_8003BDAC.c"
+#include "functions/ScriptThreadRun.c"
 #include "functions/func_8003BE8C.c"
 #include "functions/func_8003BEA8.c"
 #include "functions/func_8003BECC.c"

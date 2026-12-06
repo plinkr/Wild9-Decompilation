@@ -19,7 +19,7 @@ s32 func_800369E4(ScriptCtx* ctx) {
     } else {
         other = NULL;
     }
-    D_8007782C_READ8(op);
+    SCRIPT_READ8(op);
     value = func_8003BE8C_inline();
     result = 0;
     switch (op) {

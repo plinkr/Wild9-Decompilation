@@ -106,7 +106,7 @@ make relink           # link build/relink/SLUS_004.25 from per-function objects 
 make shift-test       # relink with padding inserted and check that every reference moved
 ```
 
-`make split` runs splat on `config/slus_004.25/splat.yaml`, then `scripts/split_800_functions.py` writes each function to `asm/nonmatchings/main/<function>.s`. Their stamps are `build/.splat.stamp` and `build/.split-functions.stamp`: editing `splat.yaml` reruns both, editing `symbols/slus_004.25.txt` does not (see [Naming a function](#naming-a-function)).
+`make split` runs splat on `config/slus_004.25/splat.yaml`, then `scripts/split_800_functions.py` writes each function to `asm/nonmatchings/main/<function>.s`. Their stamps are `build/.splat.stamp` and `build/.split-functions.stamp`: editing `splat.yaml` or `symbols/slus_004.25.txt` reruns both (see [Naming](#naming)). splat also rewrites `include/include_asm.h`; the recipe puts the repository's copy back.
 
 `make original-verify` links the disassembly with no C. It proves the disassembly and the toolchain before any C is involved, and its ELF gives the per-function steps the original addresses.
 
@@ -114,7 +114,7 @@ make shift-test       # relink with padding inserted and check that every refere
 
 `make relink` links, in ROM order, the C object of every promoted function, the assembly object of every `INCLUDE_ASM` entry, the translation units of `UNITS`, the header (`scripts/prepare_header.py` turns its entry point and `.text` size into symbols) and the data segment split into one section per object (`scripts/split_data.py`, `config/data_aliases.txt`). `scripts/gen_link_script.py` writes the linker script. The output is padded to a 2048-byte boundary and compared with the original.
 
-`make shift-test` relinks with `SHIFT_BYTES` zero bytes (default 16) before `SHIFT_AT` (default `func_80030278`; a function or a data label such as a `jtbl_` or a `D_` in `.data`/`.sdata`) and checks that every symbol and reference after it moved, that every `%gp_rel` access still reaches its target and that the header follows. It lists the references the linker cannot move (`scripts/shift_test.py`).
+`make shift-test` relinks with `SHIFT_BYTES` zero bytes (default 16) before `SHIFT_AT` (default `func_80030278`; a function, an entry point or a data label in `.rodata`, `.data` or `.sdata`, by its current name) and checks that every symbol and reference after it moved, that every `%gp_rel` access still reaches its target and that the header follows. It lists the references the linker cannot move (`scripts/shift_test.py`).
 
 Every C object depends on every header under `include/`, so a header change rebuilds every function on the next `make build`, `make verify` or `make relink`; `make match` rebuilds only its function. Nothing tracks the files of `tools/maspsx`: after changing maspsx, remove `build/functions/`.
 
@@ -226,26 +226,30 @@ Sony shipped the library prebuilt. Its compiler fills branch delay slots itself 
 
 `-fno-builtin` keeps calls to the library's `memcpy`, `strcpy`, `strlen` and the like as calls.
 
-### Naming a function
+### Naming
 
-A function is called `func_XXXXXXXX` after its address until `symbols/slus_004.25.txt` names it; the Sony library functions carry their PsyQ names. Name a function only on evidence ([docs/STYLE.md](docs/STYLE.md), "Naming"):
+A symbol keeps its placeholder until there is evidence for a name ([docs/STYLE.md](docs/STYLE.md), "Naming"): `func_XXXXXXXX` for a function or an entry point, `D_XXXXXXXX` for a data object, a type named after its global or function (`D_80077B14_Node`), `unkXX` for a member. The Sony library functions carry their PsyQ names.
 
-1. Add it to `symbols/slus_004.25.txt`:
+`symbols/slus_004.25.txt` holds every name the image has, and splat writes them into the disassembly. A function is `type:func`, an entry point inside a function `type:label`, and a data object or a bss symbol has no type (splat accepts no data type there):
 
-   ```text
-   Name = 0x8005xxxx; // type:func
-   ```
+```text
+ScriptThreadRun = 0x8003BDAC; // type:func
+BlendKeyRotQuarter = 0x8002445C; // type:label
+g_ScriptPc = 0x8007782C;
+```
 
-2. Split again and restore the header splat rewrites:
+An entry point that C code takes the address of (`func_8002445C`, 0xC bytes into a hand-written function) is a `type:label` line even before it has a name: `scripts/split_800_functions.py` makes it a global label of its function's file. Every script finds an address from this file and from splat's output, never from a name's digits: a stale name fails `make match` instead of resolving to its old address. Only an object a function file defines and splat never labels (`D_800775A0`, inside `D_8007759C`) is still placed by the address in its name.
 
-   ```bash
-   rm build/.splat.stamp build/.split-functions.stamp
-   make prepare
-   git checkout -- include/include_asm.h
-   ```
+Rename with one command, a batch at a time:
 
-3. Rename `src/functions/func_XXXXXXXX.c` with `git mv` and replace the identifier in `src/`, `include/` and `config/`.
-4. Run `make verify` and `make relink`.
+```bash
+.venv/bin/python scripts/rename_symbols.py batch.csv --dry-run
+.venv/bin/python scripts/rename_symbols.py batch.csv
+```
+
+The CSV has the columns `old,new,kind,evidence`, one row per name; `kind` is `func`, `label`, `data`, `type`, `member` (`Type.member`, when that member name is declared once) or `macro`. The script refuses a row without evidence, a new name already in the tree, `main` (a directory in every `asm/nonmatchings/main` path) and a batch that would leave the old name anywhere, including an identifier built from it (`D_8007782C_READ8` needs a row of its own). Then it writes `symbols/slus_004.25.txt`, moves `src/functions/<old>.c`, replaces the word in `src/`, `include/`, `config/`, `docs/`, `scripts/`, the `Makefile` and this file, formats the C it changed, splits again and checks that splat no longer writes the old name. Run the gates after each batch: `make relink`, `make relink UNITS=`, `make verify`, `make shift-test`, `make validate`, `make check-prototypes`.
+
+`scripts/naming_report.py` prints how many game and library functions, `globals.h` externs, `decomp.h` types and members have a name.
 
 ### Per-function compiler flags
 
@@ -286,7 +290,7 @@ config/
   unit_labels.txt            Anonymous literals a translation unit replaces
   slus_004.25/splat.yaml     splat configuration and expected SHA-1
   slus_004.25/toolchain.json Toolchains and flags, for reference (no rule reads it)
-symbols/slus_004.25.txt      Function names
+symbols/slus_004.25.txt      Names of functions, entry points and data objects
 undefined_*_auto.txt         Symbol definitions written by splat
 scripts/                     Build scripts; each one's docstring says what it does
 tools/                       Submodules: maspsx, m2c, m2ctx, asm-differ,

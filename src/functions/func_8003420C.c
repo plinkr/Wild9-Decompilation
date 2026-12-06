@@ -8,10 +8,10 @@ s32 func_8003420C(ScriptCtx* ctx) {
     u8* saved = ctx->unk60;
 
     if (saved == NULL) {
-        D_8007782C = NULL;
+        g_ScriptPc = NULL;
         return 0;
     }
-    D_8007782C = saved;
+    g_ScriptPc = saved;
     ctx->unk60 = NULL;
     return 1;
 }

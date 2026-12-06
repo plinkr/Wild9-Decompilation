@@ -12,7 +12,7 @@ s32 func_800397B4(ScriptCtx* ctx) {
     s16 scale;
 
     which = func_8003BE8C_inline();
-    D_8007782C_READ8(axis);
+    SCRIPT_READ8(axis);
     data = ctx->unk44->data;
     scale = ctx->unk8[12];
     switch (axis) {

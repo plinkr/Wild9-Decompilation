@@ -10,8 +10,8 @@ s32 func_80037A08(ScriptCtx* ctx) {
     VECTOR offset;
     EntityData* data;
 
-    D_8007782C_READ8(box.unk0);
-    D_8007782C_READ8(box.unk1);
+    SCRIPT_READ8(box.unk0);
+    SCRIPT_READ8(box.unk1);
     offset.vx = func_8003BF24_inline();
     offset.vy = func_8003BF24_inline();
     offset.vz = func_8003BF24_inline();

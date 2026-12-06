@@ -15,7 +15,7 @@ s32 func_8003B4B0(ScriptCtx* ctx) {
     ent = ctx->unk44;
     frame = func_8003BF08_inline();
     offset = func_8003BF08_inline();
-    D_8007782C++;
+    g_ScriptPc++;
     data = ent->data;
     node = data->unk3E0;
     if (node == NULL) {

@@ -2,7 +2,12 @@
 """Link one function object at its original address and extract its .text.
 
 Undefined symbols resolve to their addresses in the original ELF, so the
-output can be compared byte for byte with the original function.
+output can be compared byte for byte with the original function. A name the
+ELF does not define is an error, even when it carries an address
+(`g_ScriptPc` after the symbol was renamed): the relinked image would not
+resolve it either. The second names of config/data_aliases.txt take the
+address of the object they name. Only an object the function file defines
+and splat did not label is placed by its name (scripts/layout.py).
 
 The only data a function object may bring is the .rodata of its jump tables
 (scripts/jump_tables.py): it is linked at the address of the function's
@@ -27,13 +32,12 @@ from pathlib import Path
 
 from data_symbols import split_section_symbol
 from jump_tables import function_tables, table_extent
+from layout import data_address, data_aliases
 
 NM = "mipsel-linux-gnu-nm"
 READELF = "mipsel-linux-gnu-readelf"
 LD = "mipsel-linux-gnu-ld"
 OBJCOPY = "mipsel-linux-gnu-objcopy"
-
-ADDRESS_SYMBOL_RE = re.compile(r"^(?:func|D|DAT|PTR)_([0-9A-Fa-f]{8})$")
 
 
 def run(*args: str) -> str:
@@ -46,7 +50,11 @@ def run(*args: str) -> str:
 def nm_defined(
     path: Path,
 ) -> dict[str, tuple[int, int, str]]:
-    """Return the defined symbols of an ELF or object as name -> (address, size, type)."""
+    """Return the defined symbols of an ELF or object as name -> (address, size, type).
+
+    A symbol without a size (the bss symbols the linker script assigns) has
+    size 0.
+    """
     result: dict[str, tuple[int, int, str]] = {}
 
     for line in run(
@@ -55,7 +63,10 @@ def nm_defined(
         "-n",
         str(path),
     ).splitlines():
-        fields = line.split(None, 3)
+        fields = line.split()
+
+        if len(fields) == 3:
+            fields.insert(1, "0")
 
         if len(fields) != 4:
             continue
@@ -172,28 +183,15 @@ def resolve_symbol_address(
     symbol: str,
     original: dict[str, tuple[int, int, str]],
 ) -> int | None:
-    """Return the address of an undefined symbol, or None.
+    """Return the address of a symbol in the original ELF, or None.
 
-    Functions use their address in the original ELF. Data symbols named after
-    an address use that address: for an alias such as `D_80077488` the ELF
-    may define the name at a nearby address.
+    An alias of config/data_aliases.txt takes the address of its object.
     """
-    match = ADDRESS_SYMBOL_RE.fullmatch(symbol)
-
-    if match is not None:
-        prefix = symbol.split("_", 1)[0]
-        encoded_address = int(match.group(1), 16)
-
-        if prefix in ("D", "DAT", "PTR"):
-            return encoded_address
-
+    symbol = data_aliases().get(symbol, symbol)
     entry = original.get(symbol)
 
     if entry is not None:
         return entry[0]
-
-    if match is not None:
-        return int(match.group(1), 16)
 
     return None
 
@@ -366,10 +364,12 @@ def main() -> int:
         address = resolve_symbol_address(symbol, original)
 
         if address is None:
-            raise RuntimeError(
-                f"{function}: defines '{symbol}' ({base}), whose address is "
-                "neither in its name nor in the original ELF"
-            )
+            # An object no code reaches at its start has no splat label
+            # (D_800775A0, inside D_8007759C): its name gives its address.
+            try:
+                address = data_address(symbol)
+            except ValueError as exc:
+                raise RuntimeError(f"{function}: defines '{symbol}': {exc}") from None
 
         if function_address <= address < function_address + function_size:
             raise RuntimeError(f"{function}: '{symbol}' would overlap its .text")
@@ -395,9 +395,8 @@ def main() -> int:
 
         if address is None:
             raise RuntimeError(
-                f"{function}: undefined symbol '{symbol}' "
-                "was not found in the original ELF and "
-                "its address cannot be inferred from its name"
+                f"{function}: undefined symbol '{symbol}' is not in the "
+                "original ELF (a stale name? see symbols/slus_004.25.txt)"
             )
 
         ld_args.append(f"--defsym={symbol}=0x{address:08X}")

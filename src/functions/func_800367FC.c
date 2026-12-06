@@ -8,8 +8,8 @@ s32 func_800367FC(ScriptCtx* ctx) {
     u8 expect;
     u8 value;
 
-    D_8007782C_READ8(expect);
-    D_8007782C_READ8(value);
+    SCRIPT_READ8(expect);
+    SCRIPT_READ8(value);
     if ((value == data->unk2CC.unk39) != expect) {
         func_8003BF84_inline();
     }

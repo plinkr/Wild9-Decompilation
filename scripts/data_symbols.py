@@ -10,7 +10,8 @@ code depends on where the object was defined.
 the assembly defines in .sdata/.sbss/.data/.bss to a section of its own,
 `.sdata.<symbol>`; relocations against the symbol do not change.
 scripts/link_function.py then links each of these sections at the address
-of its symbol (the address in a `D_XXXXXXXX` name, else the original ELF),
+of its symbol (from the original ELF; only an object splat never labelled
+falls back to the address in its `D_XXXXXXXX` name),
 and scripts/match_function.py compares the bytes of the initialized ones
 with the ROM.
 """

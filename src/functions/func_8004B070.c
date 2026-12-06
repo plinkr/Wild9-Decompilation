@@ -8,11 +8,11 @@ void func_8004B070(EntityData* data) {
     ScriptCtx* ctx;
     ScriptCtx* next;
 
-    func_8003BDAC(&data->unkF8);
-    func_8003BDAC(&data->unk94);
-    func_8003BDAC(&data->unk30);
+    ScriptThreadRun(&data->unkF8);
+    ScriptThreadRun(&data->unk94);
+    ScriptThreadRun(&data->unk30);
     for (ctx = data->unk15C; ctx != NULL; ctx = next) {
-        func_8003BDAC(ctx);
+        ScriptThreadRun(ctx);
         next = ctx->next;
         if (ctx->pc == NULL) {
             func_8004AFA8(data, ctx);

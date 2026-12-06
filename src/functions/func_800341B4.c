@@ -9,11 +9,11 @@ s32 func_800341B4(ScriptCtx* ctx) {
     u16 offset;
 
     if (ctx->unk60 != NULL) {
-        D_8007782C = NULL;
+        g_ScriptPc = NULL;
         return 0;
     }
     offset = func_8003BEA8_inline();
-    ctx->unk60 = D_8007782C;
-    D_8007782C = ctx->unk4C + offset;
+    ctx->unk60 = g_ScriptPc;
+    g_ScriptPc = ctx->unk4C + offset;
     return 1;
 }

@@ -84,9 +84,9 @@ void func_8002461C(Entity* ent) {
         rotate = func_80024328;
         translate = func_8002455C;
     } else if (flags & 4) {
-        // Entry points 0xC bytes into the handwritten func_80024450 and
-        // func_800245B8, past their argument swap.
-        rotate = func_8002445C;
+        // Entry points 0xC bytes into the handwritten BlendKeyRotThreeQuarters
+        // and func_800245B8, past their argument swap.
+        rotate = BlendKeyRotQuarter;
         key0 = frame[-1].unk4;
         key1 = frame[3].unk4;
         translate = func_800245C4;
@@ -96,7 +96,7 @@ void func_8002461C(Entity* ent) {
         key1 = frame[2].unk4;
         translate = func_80024578;
     } else if (flags & 0x10) {
-        rotate = func_80024450;
+        rotate = BlendKeyRotThreeQuarters;
         key0 = frame[-3].unk4;
         key1 = frame[1].unk4;
         translate = func_800245B8;

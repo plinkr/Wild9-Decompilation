@@ -10,8 +10,8 @@ s32 func_80033710(ScriptCtx* ctx) {
     u8 op;
     s8 result;
 
-    op = *D_8007782C;
-    D_8007782C += 4;
+    op = *g_ScriptPc;
+    g_ScriptPc += 4;
     result = 0;
     if (data->unk3B4.unk0 != NULL) {
         other = data->unk3B4.unk0->data;

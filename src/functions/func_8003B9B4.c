@@ -6,9 +6,9 @@
 
 s32 func_8003B9B4(ScriptCtx* ctx) {
     EntityData* target = ctx->unk44->data;
-    u8 value = *D_8007782C;
+    u8 value = *g_ScriptPc;
 
-    D_8007782C++;
+    g_ScriptPc++;
     if (target->unk2CC.unk39 == value) {
         target->unk2CC.unk39 = 0;
     }

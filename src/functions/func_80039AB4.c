@@ -9,7 +9,7 @@ s32 func_80039AB4(ScriptCtx* ctx) {
     u8 which;
 
     D_80077668 = value;
-    D_8007782C_READ8(which);
+    SCRIPT_READ8(which);
     D_80077664 = func_8001BC64(ctx->unk44, which);
     return 1;
 }

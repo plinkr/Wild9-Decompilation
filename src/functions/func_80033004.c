@@ -13,7 +13,7 @@ s32 func_80033004(ScriptCtx* ctx) {
     s32 result;
     s8 found;
 
-    D_8007782C_READ8(kind);
+    SCRIPT_READ8(kind);
     op = func_8003BE8C_inline();
     value = func_8003BF24_inline() << 12;
     data = ctx->unk44->data;

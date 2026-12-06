@@ -25,6 +25,10 @@ a `.sbss` label, so they move with the image, the others at their address. A
 second name of a bss symbol (config/data_aliases.txt) is defined with it;
 split_data.py defines the second names of the other data objects. Any other
 undefined symbol is an error.
+
+Addresses come from names only through splat's output: the `dlabel`s of its
+data files (`--data-src`) and its symbol files (`--symbols`), so a data
+symbol may have any name.
 """
 
 from __future__ import annotations
@@ -38,6 +42,7 @@ from pathlib import Path
 
 from data_symbols import split_section_symbol
 from jump_tables import function_tables
+from layout import data_address, data_labels
 
 NM = "mipsel-linux-gnu-nm"
 READELF = "mipsel-linux-gnu-readelf"
@@ -59,7 +64,6 @@ SECTION_RE = re.compile(
     r"\s*\[\s*\d+\]\s+(\S+)\s+(\S+)\s+[0-9A-Fa-f]+\s+[0-9A-Fa-f]+\s+([0-9A-Fa-f]+)"
 )
 DATA_KINDS = ("rodata", "data", "sdata", "sbss")
-ADDRESS_LABEL_RE = re.compile(r"^(?:D|DAT|jtbl)_([0-9A-F]{8})$")
 
 
 def read_aliases(path: Path | None) -> list[tuple[str, str]]:
@@ -217,6 +221,7 @@ def defined_data(
     functions: list[tuple[str, bool]],
     objects: list[Path],
     data_sections: list[tuple[str, int]],
+    addresses: dict[str, int],
     skip: frozenset[tuple[Path, str]] = frozenset(),
 ) -> list[str]:
     """Return output sections for the data objects C function files define.
@@ -229,13 +234,11 @@ def defined_data(
     ROM) and moves with it. The explicit LMA keeps ld from warning that dot
     moved backwards.
     """
-    # (address, label, size, kind) of every data section named after its
-    # address, in ROM order.
+    # (address, label, size, kind) of every data section, in ROM order.
     labelled: list[tuple[int, str, int, str]] = []
     for section, size in data_sections:
         _, kind, label = section.split(".", 2)
-        if m := ADDRESS_LABEL_RE.match(label):
-            labelled.append((int(m.group(1), 16), label, size, kind))
+        labelled.append((addresses[label], label, size, kind))
     lines: list[str] = []
     for (name, is_c), path in zip(functions, objects):
         if not is_c:
@@ -245,12 +248,12 @@ def defined_data(
             if split is None or not size or (path, section) in skip:
                 continue
             kind, symbol = split[0].lstrip("."), split[1]
-            m = ADDRESS_LABEL_RE.match(symbol)
-            if m is None:
-                raise ValueError(
-                    f"{name}: cannot place {symbol}, no address in its name"
-                )
-            address = int(m.group(1), 16)
+            # An object no code reaches at its start has no splat label
+            # (D_800775A0, inside D_8007759C): its name gives its address.
+            try:
+                address = addresses.get(symbol) or data_address(symbol)
+            except ValueError as exc:
+                raise ValueError(f"{name}: cannot place {symbol}: {exc}") from None
             # The data object's label at or before the address (splat may
             # have split the object at the elements a function reaches).
             holder = [entry for entry in labelled if entry[0] <= address]
@@ -307,6 +310,13 @@ def main() -> int:
     ap.add_argument("--header", type=Path, required=True)
     ap.add_argument(
         "--data", type=Path, required=True, help="scripts/split_data.py object"
+    )
+    ap.add_argument(
+        "--data-src",
+        type=Path,
+        nargs="+",
+        required=True,
+        help="splat's data files (asm/data/*.s), for the address of each label",
     )
     ap.add_argument("--symbols", type=Path, nargs="*", default=[])
     ap.add_argument(
@@ -451,6 +461,16 @@ def main() -> int:
     for alias, target in read_aliases(args.aliases):
         if target in known:
             known.setdefault(alias, known[target])
+    # Name -> address of every data label and bss symbol.
+    addresses = {**known, **data_labels(args.data_src)}
+    missing = [label for label in labels if label not in addresses]
+    if missing:
+        print(
+            f"error: data sections without a label in {', '.join(map(str, args.data_src))}: "
+            + ", ".join(missing),
+            file=sys.stderr,
+        )
+        return 1
     needed = sorted(undefined - defined - gap_labels - {"_gp", "__text_size"})
     unresolved = [name for name in needed if name not in known]
     if unresolved:
@@ -526,9 +546,8 @@ def main() -> int:
             count = 0
         pad = padding.get(section.split(".", 2)[2])
         label = section.split(".", 2)[2]
-        label_address = ADDRESS_LABEL_RE.match(label)
-        label_address = int(label_address.group(1), 16) if label_address else None
-        if covered_until and label_address is not None and kind in ("sbss", "bss"):
+        label_address = addresses[label]
+        if covered_until and kind in ("sbss", "bss"):
             if label_address < covered_until:
                 # splat split the unit's object at the elements code reaches.
                 end = label_address + data_sizes[section]
@@ -545,7 +564,7 @@ def main() -> int:
             run.append(f"        {unit}({unit_section});")
             if data_sizes[section] > size:
                 run.append(f"        . += 0x{data_sizes[section] - size:X};")
-            elif label_address is not None:
+            else:
                 covered_until = label_address + size
             continue
         if label in unit_split_label:
@@ -645,6 +664,7 @@ def main() -> int:
             [entry for entry, _ in kept] + [(unit.stem, True) for unit in args.unit],
             [path for _, path in kept] + list(args.unit),
             data_sections,
+            addresses,
             frozenset(unit_split_label.values()),
         )
     except ValueError as exc:
@@ -655,10 +675,9 @@ def main() -> int:
     # last .sbss section, those inside it the label that holds them, so
     # both move with padding inserted anywhere before them.
     sbss = [
-        (int(m.group(1), 16), section.split(".", 2)[2], size)
+        (addresses[label], label, size)
         for section, size in data_sections
-        if section.startswith(".sbss.")
-        and (m := ADDRESS_LABEL_RE.match(section.split(".", 2)[2]))
+        if section.startswith(".sbss.") and (label := section.split(".", 2)[2])
     ]
     tail = sbss[-1][0] + sbss[-1][2] if sbss else BSS_START
     lines.append("    /* bss symbols move with the image. */")

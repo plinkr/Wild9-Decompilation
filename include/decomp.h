@@ -606,7 +606,7 @@ typedef struct {
 struct Entity;
 
 // Script interpreter state, 0x64 bytes (func_8004AF38 allocates and links
-// it). func_8003BDAC runs the bytecode at `pc`, one D_8006E8C8 handler per
+// it). ScriptThreadRun runs the bytecode at `pc`, one D_8006E8C8 handler per
 // opcode, while `unk58` counts frames to wait. The stream handlers address
 // the words at `unk8` with an index read from the bytecode.
 typedef struct ScriptCtx {
@@ -625,13 +625,13 @@ typedef struct ScriptCtx {
 } ScriptCtx;
 
 // Opcode of the script interpreter (D_8006E8C8, 0xBC entries): the handler
-// func_8003BDAC calls with the stream past the opcode byte (it returns 0 to
+// ScriptThreadRun calls with the stream past the opcode byte (it returns 0 to
 // stop), and the size func_8003BF84 adds to skip the whole instruction.
 typedef struct {
     s32 (*handler)(ScriptCtx*); /* 0x00 */
     s8 size;                    /* 0x04 */
     u8 pad5[0x3];               /* 0x05 */
-} D_8006E8C8_Op;
+} ScriptOpcode;
 
 // Object variable of the script (D_8006EEB0, 0x81 entries): byte offset into
 // the object's data block and access width (1, 2 or 4), as func_80036B9C,

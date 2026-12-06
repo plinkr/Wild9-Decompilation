@@ -17,9 +17,9 @@ s32 func_8003BBA0(ScriptCtx* ctx) {
     ent = ctx->unk44;
     arg.unk0 = func_8003BE8C_inline();
     arg.unk1 = func_8003BE8C_inline();
-    D_8007782C++;
-    D_8007782C_READ8(index1);
-    D_8007782C_READ8(index2);
+    g_ScriptPc++;
+    SCRIPT_READ8(index1);
+    SCRIPT_READ8(index2);
     width = ctx->unk8[index1];
     height = ctx->unk8[index2];
     data = ent->data;

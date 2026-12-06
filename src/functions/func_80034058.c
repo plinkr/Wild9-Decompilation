@@ -8,8 +8,8 @@ s32 func_80034058(ScriptCtx* ctx) {
     u8 which;
     u8 index;
 
-    D_8007782C_READ8(which);
-    D_8007782C_READ8(index);
+    SCRIPT_READ8(which);
+    SCRIPT_READ8(index);
     func_80033F90(ctx->unk44, which, ctx->unk8[index]);
     return 1;
 }

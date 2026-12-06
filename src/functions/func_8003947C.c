@@ -13,7 +13,7 @@ s32 func_8003947C(ScriptCtx* ctx) {
     EntityData* data;
     D_8007768C_Node* node;
 
-    D_8007782C_READ8(mode);
+    SCRIPT_READ8(mode);
     value = func_8003BF24_inline();
     data = ent->data;
     if (mode == 10) {

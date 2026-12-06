@@ -10,7 +10,7 @@ s32 func_80034F7C(ScriptCtx* ctx) {
     EntityData* other;
     s8 result;
 
-    D_8007782C_READ8(op);
+    SCRIPT_READ8(op);
     data = ctx->unk44->data;
     result = 0;
     switch (op) {

@@ -14,6 +14,6 @@ s32 func_800340A8(ScriptCtx* ctx) {
         count += func_8001F7EC(range);
     }
     ctx->unk5A = count;
-    ctx->unk5C = D_8007782C;
+    ctx->unk5C = g_ScriptPc;
     return 1;
 }

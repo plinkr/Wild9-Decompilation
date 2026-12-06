@@ -14,7 +14,7 @@ s32 func_8003AE34(ScriptCtx* ctx) {
     VECTOR d;
 
     ent = ctx->unk44;
-    D_8007782C_READ8(which);
+    SCRIPT_READ8(which);
     data = ent->data;
     dst = func_8003BE8C_inline();
     target = func_8001BC64(ent, which);

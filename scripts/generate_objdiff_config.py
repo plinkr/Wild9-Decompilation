@@ -6,23 +6,32 @@ Every function belongs to the "main" category and to either "game" or "sdk"
 listed in config/handwritten_functions.txt were assembly in the original and
 also belong to "handwritten": their base object is the target object itself,
 so they count as matched and complete.
+
+The functions are the `glabel`s of asm/800.s, so a file left under its old
+name after a rename (asm/nonmatchings/main/, src/functions/) is an error, not
+a unit.
 """
 
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import NotRequired, TypedDict
 
 from layout import function_address, is_sdk_function
 
 ROOT = Path(__file__).resolve().parents[1]
+MAIN_ASM = ROOT / "asm" / "800.s"
 ASM_DIR = ROOT / "asm" / "nonmatchings" / "main"
 SRC_DIR = ROOT / "src" / "functions"
 HANDWRITTEN_LIST = ROOT / "config" / "handwritten_functions.txt"
 OUTPUT = ROOT / "objdiff.json"
 TARGET_DIR = "build/objdiff/target"
 BASE_DIR = "build/functions"
+
+
+GLABEL_RE = re.compile(r"^glabel ([A-Za-z_][A-Za-z0-9_]*)\s*$", re.MULTILINE)
 
 
 class Metadata(TypedDict, total=False):
@@ -48,12 +57,28 @@ def read_handwritten() -> set[str]:
 
 
 def main() -> int:
-    asm_files = sorted(ASM_DIR.glob("*.s"), key=lambda p: function_address(p.stem))
-    if not asm_files:
-        raise SystemExit(f"No .s files found in {ASM_DIR}. Run 'make split' first.")
+    if not MAIN_ASM.is_file():
+        raise SystemExit(f"No {MAIN_ASM}. Run 'make split' first.")
+    names = GLABEL_RE.findall(MAIN_ASM.read_text(encoding="utf-8"))
+    asm_files = sorted(
+        (ASM_DIR / f"{name}.s" for name in names),
+        key=lambda p: function_address(p.stem),
+    )
+    known = set(names)
+    stale = sorted(
+        str(path.relative_to(ROOT))
+        for path in [*ASM_DIR.glob("*.s"), *SRC_DIR.glob("*.c")]
+        if path.stem not in known
+    )
+    missing = [str(path.relative_to(ROOT)) for path in asm_files if not path.is_file()]
+    if stale or missing:
+        raise SystemExit(
+            "Files out of step with asm/800.s (run 'make split-functions'; "
+            "a renamed function's file keeps its old name?): "
+            + ", ".join(stale + missing)
+        )
 
     handwritten = read_handwritten()
-    known = {path.stem for path in asm_files}
     unknown = sorted(handwritten - known)
     if unknown:
         raise SystemExit(

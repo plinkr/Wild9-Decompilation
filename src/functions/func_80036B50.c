@@ -9,8 +9,8 @@ s32 func_80036B50(ScriptCtx* ctx) {
     u8 temp_v1;
     EntityData* data;
 
-    temp_v1 = *D_8007782C;
-    D_8007782C += 1;
+    temp_v1 = *g_ScriptPc;
+    g_ScriptPc += 1;
     data = ctx->unk44->data;
     if (temp_v1 & 0xFF) {
         var_v0 = data->unk4.half[0] & 0xFFFB;

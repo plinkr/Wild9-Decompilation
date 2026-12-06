@@ -60,7 +60,7 @@ void func_80029EF4(EntityData* data, s32 arg1) {
         ctx.unk58 = 1;
         ctx.unk5C = NULL;
         ctx.unk60 = NULL;
-        func_8003BDAC(&ctx);
+        ScriptThreadRun(&ctx);
         src = ctx.unk8;
         dst = data->unkF8.unk8;
         for (i = 0; i < 16; i++) {

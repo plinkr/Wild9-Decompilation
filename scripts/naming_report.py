@@ -1,0 +1,153 @@
+#!/usr/bin/env python3
+"""How much of the game is named: functions, globals, types and members.
+
+A symbol counts as unnamed while it keeps its placeholder (docs/STYLE.md,
+"Naming"): `func_XXXXXXXX`, `D_XXXXXXXX` (or a `DAT_` alias), a type named after an
+address (`D_80077B14_Node`, `func_8002461C_Key`), a member `unkXX`. Padding
+(`padXX`) is not counted. Before the first rename (2026-12-06): game
+functions 0 of 806 named, Sony library 320 of 423 (the PsyQ names and
+`entrypoint`), globals.h externs 0 of 889, decomp.h types 6 of 109, members
+220 of 969.
+
+`naming_report.py` prints the table; `--json` prints the same figures as
+JSON.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+from pathlib import Path
+
+from layout import ROOT, SDK_START, function_address
+
+MAIN_ASM = ROOT / "asm" / "800.s"
+MAIN_C = ROOT / "src" / "main.c"
+GLOBALS_H = ROOT / "include" / "globals.h"
+DECOMP_H = ROOT / "include" / "decomp.h"
+
+GLABEL_RE = re.compile(r"^glabel ([A-Za-z_][A-Za-z0-9_]*)\s*$", re.MULTILINE)
+MAIN_C_RE = re.compile(
+    r'^(?:INCLUDE_ASM\("asm/nonmatchings/main", ([A-Za-z_]\w*)\);'
+    r'|#include "functions/([A-Za-z_]\w*)\.c")\s*$',
+    re.MULTILINE,
+)
+UNNAMED_FUNCTION_RE = re.compile(r"func_[0-9A-Fa-f]{8}")
+UNNAMED_DATA_RE = re.compile(r"(?:D|DAT)_[0-9A-Fa-f]{8}")
+ADDRESS_TYPE_RE = re.compile(r"(?:^|_)[0-9A-Fa-f]{8}(?:_|$)")
+UNKNOWN_MEMBER_RE = re.compile(r"unk[0-9A-Fa-f]+")
+PAD_MEMBER_RE = re.compile(r"pad[0-9A-Fa-f]*")
+EXTERN_RE = re.compile(r"^extern\b([^;]*);", re.MULTILINE)
+COMMENT_RE = re.compile(r"/\*.*?\*/|//[^\n]*", re.DOTALL)
+MEMBER_RE = re.compile(r"([A-Za-z_]\w*)\s*(?:\[[^\]]*\]\s*)*(?::\s*\d+\s*)?$")
+
+
+def functions() -> list[str]:
+    """Return the functions in ROM order (asm/800.s, else src/main.c)."""
+    if MAIN_ASM.is_file():
+        return GLABEL_RE.findall(MAIN_ASM.read_text(encoding="utf-8"))
+    return [a or b for a, b in MAIN_C_RE.findall(MAIN_C.read_text(encoding="utf-8"))]
+
+
+def externs() -> list[str]:
+    """Return the names globals.h declares `extern`."""
+    text = COMMENT_RE.sub("", GLOBALS_H.read_text(encoding="utf-8"))
+    names: list[str] = []
+    for body in EXTERN_RE.findall(text):
+        body = re.sub(r"__attribute__\s*\(\((?:[^()]|\([^()]*\))*\)\)", "", body)
+        if m := re.search(r"\(\s*\*\s*([A-Za-z_]\w*)", body):
+            names.append(m.group(1))
+        else:
+            names.append(
+                re.sub(r"(?:\[[^\]]*\]\s*)+$", "", body.strip()).split()[-1].lstrip("*")
+            )
+    return names
+
+
+def types_and_members(path: Path) -> tuple[list[str], list[str]]:
+    """Return the typedef names and the member names of a header."""
+    text = COMMENT_RE.sub("", path.read_text(encoding="utf-8"))
+    text = re.sub(r"^\s*#.*$", "", text, flags=re.MULTILINE)
+    types: list[str] = []
+    members: list[str] = []
+    depth = 0
+    statement = ""
+    for char in text:
+        if char == "{":
+            depth += 1
+            statement = ""
+        elif char == "}":
+            depth -= 1
+            statement = ""
+        elif char == ";":
+            declarator = statement.strip()
+            statement = ""
+            if depth == 0:
+                if declarator and re.match(r"^\s*[A-Za-z_]\w*\s*$", declarator):
+                    types.append(declarator.strip())
+                elif declarator.startswith("typedef") and "(" not in declarator:
+                    types.append(re.findall(r"[A-Za-z_]\w*", declarator)[-1])
+                continue
+            for part in declarator.split(","):
+                m = MEMBER_RE.search(part.strip())
+                if m and "(" not in part:
+                    members.append(m.group(1))
+                elif "(" in part and (fp := re.search(r"\(\s*\*\s*(\w+)", part)):
+                    members.append(fp.group(1))
+        else:
+            statement += char
+    return types, members
+
+
+def ratio(named: int, total: int) -> str:
+    share = 100 * named / total if total else 0.0
+    return f"{named:5d} / {total:5d}  {share:5.1f}%"
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--json", action="store_true")
+    args = ap.parse_args()
+
+    names = functions()
+    game = [n for n in names if function_address(n) < SDK_START]
+    sdk = [n for n in names if function_address(n) >= SDK_START]
+    globals_ = externs()
+    types, members = types_and_members(DECOMP_H)
+    counted = [m for m in members if not PAD_MEMBER_RE.fullmatch(m)]
+
+    figures = {
+        "game functions": (
+            sum(not UNNAMED_FUNCTION_RE.fullmatch(n) for n in game),
+            len(game),
+        ),
+        "sdk functions": (
+            sum(not UNNAMED_FUNCTION_RE.fullmatch(n) for n in sdk),
+            len(sdk),
+        ),
+        "globals (globals.h)": (
+            sum(not UNNAMED_DATA_RE.fullmatch(n) for n in globals_),
+            len(globals_),
+        ),
+        "types (decomp.h)": (
+            sum(not ADDRESS_TYPE_RE.search(n) for n in types),
+            len(types),
+        ),
+        "members (decomp.h)": (
+            sum(not UNKNOWN_MEMBER_RE.fullmatch(m) for m in counted),
+            len(counted),
+        ),
+    }
+    if args.json:
+        print(
+            json.dumps({k: {"named": a, "total": b} for k, (a, b) in figures.items()})
+        )
+        return 0
+    for label, (named, total) in figures.items():
+        print(f"{label:22s} {ratio(named, total)}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

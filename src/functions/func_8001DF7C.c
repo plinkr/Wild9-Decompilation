@@ -25,7 +25,8 @@ void func_8001DF7C(s32 port) {
         PadSetAct(port << 4, D_800776F8[port], 2);
         if (state == 2) {
             D_800776E8[port] = 1;
-        } else if (state == 6 && PadSetActAlign(port << 4, D_80077544) != 0) {
+        } else if (
+            state == 6 && PadSetActAlign(port << 4, g_PadActAlign) != 0) {
             D_800776E8[port] = 1;
         }
     }

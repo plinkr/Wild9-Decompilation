@@ -16,8 +16,8 @@ s32 func_8003B2D0(ScriptCtx* ctx) {
     EntityData* data;
     VECTOR v;
 
-    count = (s8)*D_8007782C;
-    D_8007782C++;
+    count = (s8)*g_ScriptPc;
+    g_ScriptPc++;
     x = func_8003BF08_inline();
     y = func_8003BF08_inline();
     z = func_8003BF08_inline();

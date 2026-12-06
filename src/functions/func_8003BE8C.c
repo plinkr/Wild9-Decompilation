@@ -5,8 +5,8 @@
 #include "globals.h"
 
 s32 func_8003BE8C(void) {
-    u8 value = *D_8007782C;
+    u8 value = *g_ScriptPc;
 
-    D_8007782C++;
+    g_ScriptPc++;
     return value;
 }

@@ -32,15 +32,15 @@ s32 func_80035E78(ScriptCtx* ctx) {
     for (i = 0; i < count; i++) {
         if (chance[i] >= roll) {
             if (!call) {
-                D_8007782C = ctx->unk4C + offset[i];
+                g_ScriptPc = ctx->unk4C + offset[i];
                 break;
             }
             if (ctx->unk60 != NULL) {
-                D_8007782C = NULL;
+                g_ScriptPc = NULL;
                 return 0;
             }
-            ctx->unk60 = D_8007782C;
-            D_8007782C = ctx->unk4C + offset[i];
+            ctx->unk60 = g_ScriptPc;
+            g_ScriptPc = ctx->unk4C + offset[i];
             break;
         }
     }

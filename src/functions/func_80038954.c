@@ -7,8 +7,8 @@ s32 func_80038954(ScriptCtx* ctx) {
     u8 dst;
     u8 src;
 
-    D_8007782C_READ8(dst);
-    D_8007782C_READ8(src);
+    SCRIPT_READ8(dst);
+    SCRIPT_READ8(src);
     ctx->unk8[dst] &= ctx->unk8[src];
     return 1;
 }

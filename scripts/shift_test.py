@@ -2,8 +2,8 @@
 """Shift test of the relinked image, without an emulator.
 
 Links the relink objects twice: as `make relink` does, and with zero bytes
-inserted before one function or data label (a `jtbl_` in .rodata, a `D_`
-in .data or .sdata). Then checks, from the linked ELFs (`ld
+inserted before one function, entry point or data label (.rodata, .data or
+.sdata), by its current name. Then checks, from the linked ELFs (`ld
 --emit-relocs`):
 
 1. every symbol at or after the insertion point moved by the padding, every
@@ -24,10 +24,15 @@ Exit status 1 when a check fails (make shift-test).
 from __future__ import annotations
 
 import argparse
+import re
 import struct
 import subprocess
 import sys
 from pathlib import Path
+
+from layout import RODATA_START
+
+JTBL_RE = re.compile(r"jtbl_([0-9A-F]{8})")
 
 NM = "mipsel-linux-gnu-nm"
 READELF = "mipsel-linux-gnu-readelf"
@@ -117,9 +122,14 @@ def main() -> int:
 
     base_syms = symbols(args.base_elf)
     new_syms = symbols(elf)
-    # A C function's jump table is a local label of its object: use the
-    # address in its name.
-    point = base_syms.get(args.function) or int(args.function.rsplit("_", 1)[1], 16)
+    point = base_syms.get(args.function)
+    if point is None and (m := JTBL_RE.fullmatch(args.function)):
+        # A C function's jump table is a local label of its object; jump
+        # tables keep the address in their name.
+        point = int(m.group(1), 16)
+    if point is None:
+        print(f"error: {args.function} is not a symbol of the image", file=sys.stderr)
+        return 1
     delta = args.bytes
 
     def moved(address: int) -> int:
@@ -148,8 +158,8 @@ def main() -> int:
         if new_offset >= len(new_img) or new_img[new_offset] != base_img[offset]:
             changed += 1
 
-    # Code ends where the data segment starts (its first label).
-    text_end = new_syms["D_80068378"]
+    # Code ends where the data segment starts.
+    text_end = moved(RODATA_START)
     stale: list[tuple[int, str, int]] = []
     for offset in range(0x800, len(new_img) - 3, 4):
         address = LOAD + offset - 0x800

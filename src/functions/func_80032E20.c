@@ -15,7 +15,7 @@ s32 func_80032E20(ScriptCtx* ctx) {
     s8 found;
     s32 mode;
 
-    D_8007782C_READ8(kind);
+    SCRIPT_READ8(kind);
     flags = func_8003BE8C_inline();
     op = flags & 0x7F;
     value = func_8003BF24_inline() << 12;

@@ -4,9 +4,9 @@
 #include "globals.h"
 
 s32 func_800358AC(ScriptCtx* ctx) {
-    u8 value = *D_8007782C;
+    u8 value = *g_ScriptPc;
 
-    D_8007782C++;
+    g_ScriptPc++;
     ctx->unk58 = value;
     return 0;
 }

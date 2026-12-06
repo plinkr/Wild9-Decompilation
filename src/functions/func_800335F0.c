@@ -11,7 +11,7 @@ s32 func_800335F0(ScriptCtx* ctx) {
     s16 frame;
     s8 result = 0;
 
-    D_8007782C_READ8(mode);
+    SCRIPT_READ8(mode);
     anim = func_8003BE8C_inline();
     frame = func_8003BEA8_inline();
     switch (mode) {

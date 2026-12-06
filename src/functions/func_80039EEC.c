@@ -22,7 +22,7 @@ s32 func_80039EEC(ScriptCtx* ctx) {
     range[1] = func_8003BF24_inline();
     range[2] = func_8003BF24_inline();
     // The seventh 16 bit operand is unused.
-    D_8007782C += 2;
+    g_ScriptPc += 2;
     count = func_8003BE8C_inline();
     type = func_8003BE8C_inline();
     pos[0] = ent->unk18.t[0] + off[0] + (func_8001F7EC(range[0]) << 12);

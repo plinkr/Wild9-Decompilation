@@ -39,26 +39,28 @@ A cast at a use site usually means a wrong declaration: fix the member, the glob
 
 Give a name only on evidence: a string in the binary, a PsyQ symbol, an upstream source, or behaviour you verified. Without it keep the placeholders: `func_XXXXXXXX` for functions, `D_XXXXXXXX` for globals, `unkXX` for members, and the hex mask for a flag. A wrong name costs more than no name.
 
-A function keeps its `func_XXXXXXXX` name until `symbols/slus_004.25.txt` names it (see "Matching" in `README.md`); the Sony library functions carry their PsyQ names.
+A name of the Ghidra project or of another tool is a candidate, not evidence: it enters the tree once checked against the matched C, with one line saying why. Rename with `scripts/rename_symbols.py` (see "Naming" in `README.md`), which writes `symbols/slus_004.25.txt` and refuses a row without that line. The Sony library functions carry their PsyQ names.
 
 Once the meaning is known:
 
 | Type                 | Style                | Example                           |
 | -------------------- | -------------------- | --------------------------------- |
 | Local variables      | camelCase            | `scrollX`                         |
-| Global variables     | g_PascalCase         | `g_SettingsSoundMode`             |
+| Global variables     | g_PascalCase         | `g_ScriptPc`                      |
 | Static variables[^1] | s_PascalCase         | `s_ZeroVec`                       |
 | Struct members       | camelCase            | `kxpsCount`                       |
-| Struct types         | PascalCase           | `EntityData`                      |
+| Struct types         | PascalCase           | `ScriptOpcode`                    |
 | Enum types           | PascalCase           | `EntitySteps`                     |
 | Enum values          | SCREAMING_SNAKE_CASE | `ENTITY_STEP_0`                   |
 | Defines and macros   | SCREAMING_SNAKE_CASE | `SET_BG_COLOR()`, `IS_BAD_PTR(p)` |
-| Functions            | PascalCase           | `UpdateAccel`                     |
+| Functions            | PascalCase           | `ScriptThreadRun`                 |
 | Files                | snake_case           | `pad_tables.h`                    |
 
 [^1]: Including statics inside a function.
 
-The examples for globals, statics, enums and functions only show the form: the tree has no game symbol of those kinds named yet.
+The examples for statics and enums only show the form: the tree has no game symbol of those kinds named yet.
+
+Rename an identifier built from a placeholder with it: once `D_8007782C` is `g_ScriptPc`, its macro `D_8007782C_READ8` becomes `SCRIPT_READ8`, and a type `D_X_Node` or a helper `func_X_inline` follows when its global or function is named.
 
 Prefer clear names to short ones.
 

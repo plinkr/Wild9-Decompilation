@@ -4,7 +4,7 @@
 Rejects what a matching source may not contain: inline assembly that emits
 instructions, assembler directives, naked functions, fixed offsets
 (docs/STYLE.md, "Typed members, never fixed offsets") and more than one
-`func_XXXXXXXX` definition. Game code may not cast a member's address to
+function definition (`func_XXXXXXXX` or a name of symbols/slus_004.25.txt). Game code may not cast a member's address to
 another type either (the include/prim.h helpers do that).
 
 `validate_source.py --check [--accept NAME]... FILE.c...` (make validate)
@@ -26,7 +26,7 @@ import re
 import sys
 from pathlib import Path
 
-from layout import SDK_START, function_address
+from layout import SDK_START, function_address, function_name_regex
 
 # fmt: off
 MIPS_REG_NAMES = {
@@ -298,7 +298,7 @@ def check_source(raw, function_addr):
         violations.append("MEMBER_REINTERPRET_CAST")
 
     function_defs = re.findall(
-        r"(?m)^[ \t]*[^()\n;{}]*\b(func_[0-9A-Fa-f]{8})[ \t]*\([^()\n;{}]*\)[ \t]*\{",
+        rf"(?m)^[ \t]*[^()\n;{{}}]*\b({function_name_regex()})[ \t]*\([^()\n;{{}}]*\)[ \t]*\{{",
         code,
     )
     if len(set(function_defs)) > 1:

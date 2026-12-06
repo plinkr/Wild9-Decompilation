@@ -16,7 +16,7 @@
     (script).unk5C = NULL;                                                     \
     (script).unk60 = NULL;                                                     \
     if (ctx == &(script)) {                                                    \
-        D_8007782C = ctx->pc;                                                  \
+        g_ScriptPc = ctx->pc;                                                  \
     }
 
 s32 func_8003689C(ScriptCtx* ctx) {
@@ -24,7 +24,7 @@ s32 func_8003689C(ScriptCtx* ctx) {
     u16 offset;
     EntityData* data;
 
-    D_8007782C_READ8(which);
+    SCRIPT_READ8(which);
     offset = func_8003BEA8_inline();
     data = ctx->unk44->data;
     switch (which) {

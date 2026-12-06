@@ -25,6 +25,6 @@ s32 func_80035924(ScriptCtx* ctx) {
     }
     // Not yet: wait a frame and run this instruction again.
     ctx->unk58 = 1;
-    D_8007782C -= 2;
+    g_ScriptPc -= 2;
     return 0;
 }

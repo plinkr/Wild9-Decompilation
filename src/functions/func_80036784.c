@@ -8,7 +8,7 @@ s32 func_80036784(ScriptCtx* ctx) {
     u8 set;
     EntityData* data;
 
-    D_8007782C_READ8(set);
+    SCRIPT_READ8(set);
     data = ctx->unk44->data;
     if (set) {
         data->unk190.unk0 |= mask;

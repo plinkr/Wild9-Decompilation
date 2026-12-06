@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
 """Split asm/800.s into one file per function under asm/nonmatchings/main/.
 
-An address taken inside a function (`%hi(func_80024450 + 0xC)`) is an
-alternative entry point: it gets an `alabel` named after its address in the
-function's file, so the object that defines the function defines it too.
+An entry point inside a function that a C function takes the address of
+(`BlendKeyRotQuarter`, 0xC bytes into BlendKeyRotThreeQuarters) is a `type:label` symbol of
+symbols/slus_004.25.txt: splat writes it as a local label in the body, and
+it becomes a global `alabel` in the function's file, so the object that
+defines the function defines it too and either can be renamed alone. splat
+writes any other address inside a function as `function + 0xN`, which only
+assembly can use (`StopCARD2 + 0x10`, the LIBCARD patch code that
+_copy_memcard_patch copies).
 
 splat writes the address a `lui`/`ori` pair builds as a number
 (`(0x80081258 >> 16)`, only the hand-written functions do that). With the
@@ -21,16 +26,16 @@ import re
 import sys
 from pathlib import Path
 
+from layout import assignments, data_labels
+
 GLABEL_RE = re.compile(r"^glabel ([A-Za-z_][A-Za-z0-9_]*)\s*$")
 ADDR_RE = re.compile(r"^\s*/\* [0-9A-F]+ ([0-9A-F]{8}) ")
-INNER_REF_RE = re.compile(r"%(?:hi|lo)\((func_([0-9A-F]{8})) \+ 0x([0-9A-F]+)\)")
+# A named label inside a body; splat's branch labels start with `.L`.
+INNER_LABEL_RE = re.compile(r"^\s+([A-Za-z_][A-Za-z0-9_]*):\s*$")
 LUI_RE = re.compile(r"^(.*\blui\s+(\$\w+),\s*)\((0x[0-9A-F]+) >> 16\)(.*)$")
 ORI_RE = re.compile(
     r"^(.*\bori\s+(\$\w+),\s*(\$\w+),\s*)\((0x[0-9A-F]+) & 0xFFFF\)(.*)$"
 )
-DLABEL_RE = re.compile(r"^dlabel ([A-Za-z_][A-Za-z0-9_]*)\s*$")
-DATA_ADDR_RE = re.compile(r"^\s*/\* [0-9A-F]+ ([0-9A-F]{8}) ")
-ASSIGN_RE = re.compile(r"^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(0x[0-9A-Fa-f]+)\s*;")
 # Only addresses of the executable's segments are symbols.
 LOW_ADDRESS = 0x80010000
 HIGH_ADDRESS = 0x80090000
@@ -39,18 +44,10 @@ HIGH_ADDRESS = 0x80090000
 def data_objects(data: list[Path], symbols: list[Path]) -> list[tuple[int, str]]:
     """Return (address, name) of every data label and bss symbol, sorted."""
     objects: dict[int, str] = {}
-    for path in data:
-        label: str | None = None
-        for line in path.read_text().splitlines():
-            if m := DLABEL_RE.match(line):
-                label = m.group(1)
-            elif label is not None and (m := DATA_ADDR_RE.match(line)):
-                objects.setdefault(int(m.group(1), 16), label)
-                label = None
-    for path in symbols:
-        for line in path.read_text().splitlines():
-            if m := ASSIGN_RE.match(line):
-                objects.setdefault(int(m.group(2), 16), m.group(1))
+    for name, address in data_labels(data).items():
+        objects.setdefault(address, name)
+    for name, address in assignments(symbols).items():
+        objects.setdefault(address, name)
     return sorted(objects.items())
 
 
@@ -93,21 +90,6 @@ def relocate_pairs(body: list[str], objects: list[tuple[int, str]]) -> int:
     return count
 
 
-def inner_entries(lines: list[str]) -> set[int]:
-    """Return the addresses that 800.s takes inside a function from another
-    function (a function's own references need no name)."""
-    entries: set[int] = set()
-    current: str | None = None
-    for line in lines:
-        if m := GLABEL_RE.match(line.rstrip()):
-            current = m.group(1)
-            continue
-        for m in INNER_REF_RE.finditer(line):
-            if m.group(1) != current:
-                entries.add(int(m.group(2), 16) + int(m.group(3), 16))
-    return entries
-
-
 def split(
     src: Path, out_dir: Path, objects: list[tuple[int, str]] | None = None
 ) -> int:
@@ -115,14 +97,12 @@ def split(
         print(f"error: {src} does not exist", file=sys.stderr)
         return 1
 
-    out_dir.mkdir(parents=True, exist_ok=True)
     lines = src.read_text().splitlines(keepends=True)
-    entries = inner_entries(lines)
-    placed: set[int] = set()
-
+    out_dir.mkdir(parents=True, exist_ok=True)
     i = 0
     count = 0
     pairs = 0
+    entries = 0
     while i < len(lines):
         m = GLABEL_RE.match(lines[i].rstrip())
         if not m:
@@ -133,14 +113,12 @@ def split(
         body: list[str] = []
         while i < len(lines):
             line = lines[i]
-            addr = ADDR_RE.match(line)
-            if addr and body:
-                address = int(addr.group(1), 16)
-                if address in entries:
-                    body.append(f"alabel func_{address:08X}\n")
-                    placed.add(address)
-            body.append(line)
             i += 1
+            if inner := INNER_LABEL_RE.match(line):
+                body.append(f"alabel {inner.group(1)}\n")
+                entries += 1
+                continue
+            body.append(line)
             if line.strip() == f"endlabel {name}":
                 break
 
@@ -149,17 +127,9 @@ def split(
         (out_dir / f"{name}.s").write_text("".join(body))
         count += 1
 
-    missing = entries - placed
-    if missing:
-        names = ", ".join(f"0x{address:08X}" for address in sorted(missing))
-        print(
-            f"error: inner entries outside any function body: {names}", file=sys.stderr
-        )
-        return 1
-
     print(
         f"split {src}: wrote {count} functions to {out_dir}, "
-        f"{len(placed)} inner entry points, {pairs} lui/ori address pairs"
+        f"{entries} inner entry points, {pairs} lui/ori address pairs"
     )
     return 0
 

@@ -22,18 +22,18 @@ s32 func_80036040(ScriptCtx* ctx) {
     count = func_8003BE8C_inline();
     mode = func_8003BE8C_inline();
     index = clampIndex(ctx->unk8[mode & 0x7F], count);
-    D_8007782C += index * 2;
+    g_ScriptPc += index * 2;
     offset = func_8003BEA8_inline();
-    D_8007782C += (count - ++index) * 2;
+    g_ScriptPc += (count - ++index) * 2;
     if (!(mode & 0x80)) {
-        D_8007782C = ctx->unk4C + offset;
+        g_ScriptPc = ctx->unk4C + offset;
     } else {
         if (ctx->unk60 != NULL) {
-            D_8007782C = NULL;
+            g_ScriptPc = NULL;
             return 0;
         }
-        ctx->unk60 = D_8007782C;
-        D_8007782C = ctx->unk4C + offset;
+        ctx->unk60 = g_ScriptPc;
+        g_ScriptPc = ctx->unk4C + offset;
     }
     return 1;
 }

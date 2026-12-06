@@ -5,9 +5,9 @@
 #include "globals.h"
 
 s32 func_8003B47C(ScriptCtx* ctx) {
-    u8 index = *D_8007782C;
+    u8 index = *g_ScriptPc;
 
-    D_8007782C++;
+    g_ScriptPc++;
     ctx->unk8[index] = D_8007755C;
     return 1;
 }

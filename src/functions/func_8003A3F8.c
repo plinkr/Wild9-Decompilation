@@ -21,7 +21,7 @@ s32 func_8003A3F8(ScriptCtx* ctx) {
     range[0] = func_8003BF24_inline();
     range[1] = func_8003BF24_inline();
     // The sixth 16 bit operand is unused.
-    D_8007782C += 2;
+    g_ScriptPc += 2;
     count = func_8003BE8C_inline();
     type = func_8003BE8C_inline();
     for (i = 0; i < count; i++) {

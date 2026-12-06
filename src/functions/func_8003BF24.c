@@ -5,9 +5,9 @@
 #include "globals.h"
 
 s32 func_8003BF24(void) {
-    s32 lo = D_8007782C[0];
-    s32 hi = (s8)D_8007782C[1];
+    s32 lo = g_ScriptPc[0];
+    s32 hi = (s8)g_ScriptPc[1];
 
-    D_8007782C += 2;
+    g_ScriptPc += 2;
     return lo | (hi << 8);
 }

@@ -9,7 +9,7 @@ s32 func_8003966C(ScriptCtx* ctx) {
     Entity* ent;
     EntityData* data;
 
-    D_8007782C_READ8(axis);
+    SCRIPT_READ8(axis);
     value = func_8003BECC_inline() << 12;
     ent = ctx->unk44;
     data = ent->data;

@@ -5,6 +5,6 @@
 #include "globals.h"
 
 s32 func_8003A5F8(void) {
-    D_8007782C++;
+    g_ScriptPc++;
     return 1;
 }

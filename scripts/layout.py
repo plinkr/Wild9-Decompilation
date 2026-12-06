@@ -3,6 +3,21 @@
 Run as `layout.py toolchain FUNCTION` to print which toolchain builds a
 function: `game` (GCC 2.8.1 and maspsx), `sdk` (GCC cygnus-2.7.2 pre970318 and
 GNU as) or `libsn` (GCC 2.7.2 and maspsx).
+
+Names: a symbol keeps its address in its name (`func_XXXXXXXX`,
+`D_XXXXXXXX`, `jtbl_XXXXXXXX`, `DAT_XXXXXXXX`) until symbols/slus_004.25.txt
+names it. That file has three kinds of entry, which splat writes into the
+assembly:
+
+- `Name = 0x...; // type:func`: a function;
+- `Name = 0x...; // type:label`: an entry point inside a function (a C
+  function takes its address), which scripts/split_800_functions.py makes a
+  global `alabel`;
+- `Name = 0x...;` with no type: a data object or a bss symbol (splat has no
+  data type for symbol files).
+
+A second name of a data object (config/data_aliases.txt) has the address of
+the object it names.
 """
 
 from __future__ import annotations
@@ -14,6 +29,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SYMBOLS = ROOT / "symbols" / "slus_004.25.txt"
+DATA_ALIASES = ROOT / "config" / "data_aliases.txt"
+
+# First data object: the code ends here and .rodata starts.
+RODATA_START = 0x80068378
 
 # First function of the Sony library: the libapi BIOS call stubs. Everything
 # before it is game code (the FMV player at func_80056740..func_8005706C still
@@ -31,34 +50,97 @@ LIBSN_RANGES = (
     (0x8005F958, 0x8005FB08),
 )
 
-UNNAMED_RE = re.compile(r"func_([0-9A-Fa-f]{8})")
+UNNAMED_FUNCTION_RE = re.compile(r"func_([0-9A-Fa-f]{8})")
+UNNAMED_DATA_RE = re.compile(r"(?:D|DAT|jtbl)_([0-9A-Fa-f]{8})")
 SYMBOL_RE = re.compile(
-    r"^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*0x([0-9A-Fa-f]+)\s*;.*\btype:func\b"
+    r"^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*0x([0-9A-Fa-f]+)\s*;\s*(?://(.*))?$"
 )
+TYPE_RE = re.compile(r"\btype:(\S+)")
+ASSIGN_RE = re.compile(r"^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(0x[0-9A-Fa-f]+)\s*;")
+DLABEL_RE = re.compile(r"^dlabel ([A-Za-z_][A-Za-z0-9_]*)\s*$")
+DATA_ADDR_RE = re.compile(r"^\s*/\* [0-9A-F]+ ([0-9A-F]{8}) ")
+
+
+@cache
+def named_symbols() -> dict[str, tuple[int, str]]:
+    """Return name -> (address, kind) of the symbols file; kind is `func`,
+    `label` or `data`."""
+    names: dict[str, tuple[int, str]] = {}
+    for number, line in enumerate(SYMBOLS.read_text(encoding="utf-8").splitlines(), 1):
+        if not line.strip() or line.lstrip().startswith("//"):
+            continue
+        m = SYMBOL_RE.match(line)
+        if m is None:
+            raise ValueError(f"{SYMBOLS}:{number}: not `Name = 0x...; // ...`")
+        kind = "data"
+        if m.group(3) and (t := TYPE_RE.search(m.group(3))):
+            kind = t.group(1)
+        if kind not in ("func", "label", "data"):
+            raise ValueError(f"{SYMBOLS}:{number}: unknown type:{kind}")
+        if m.group(1) in names:
+            raise ValueError(f"{SYMBOLS}:{number}: {m.group(1)} named twice")
+        names[m.group(1)] = (int(m.group(2), 16), kind)
+    return names
+
+
+@cache
+def data_aliases() -> dict[str, str]:
+    """Return alias -> data object of config/data_aliases.txt."""
+    aliases: dict[str, str] = {}
+    for line in DATA_ALIASES.read_text(encoding="utf-8").splitlines():
+        fields = line.split("#", 1)[0].split()
+        if fields:
+            alias, target = fields
+            aliases[alias] = target
+    return aliases
 
 
 @cache
 def named_functions() -> dict[str, int]:
-    """Return the functions named in the splat symbols file."""
-    names: dict[str, int] = {}
-    for line in SYMBOLS.read_text(encoding="utf-8").splitlines():
-        m = SYMBOL_RE.match(line)
-        if m:
-            names[m.group(1)] = int(m.group(2), 16)
-    return names
+    """Return the functions and inner entry points named in the symbols file."""
+    return {
+        name: address
+        for name, (address, kind) in named_symbols().items()
+        if kind in ("func", "label")
+    }
+
+
+@cache
+def named_data() -> dict[str, int]:
+    """Return the data symbols named in the symbols file."""
+    return {
+        name: address
+        for name, (address, kind) in named_symbols().items()
+        if kind == "data"
+    }
 
 
 def function_address(name: str) -> int:
     """Return the address of a split function, named or `func_XXXXXXXX`."""
-    m = UNNAMED_RE.fullmatch(name)
+    m = UNNAMED_FUNCTION_RE.fullmatch(name)
     if m:
         return int(m.group(1), 16)
     try:
         return named_functions()[name]
     except KeyError:
         raise ValueError(
-            f"{name} is neither func_XXXXXXXX nor a type:func symbol in {SYMBOLS}"
+            f"{name} is neither func_XXXXXXXX nor a type:func or type:label "
+            f"symbol in {SYMBOLS}"
         ) from None
+
+
+def data_address(name: str) -> int:
+    """Return the address of a data symbol: `D_XXXXXXXX`, named, or an alias."""
+    m = UNNAMED_DATA_RE.fullmatch(name)
+    if m:
+        return int(m.group(1), 16)
+    if name in named_data():
+        return named_data()[name]
+    if name in data_aliases():
+        return data_address(data_aliases()[name])
+    raise ValueError(
+        f"{name} is neither D_XXXXXXXX nor a data symbol of {SYMBOLS} or {DATA_ALIASES}"
+    )
 
 
 @cache
@@ -66,6 +148,39 @@ def function_name_regex() -> str:
     """Return a regex alternation matching any split function name."""
     names = sorted(named_functions(), key=len, reverse=True)
     return "|".join([r"func_[0-9A-Fa-f]{8}", *map(re.escape, names)])
+
+
+@cache
+def data_name_regex() -> str:
+    """Return a regex alternation matching `D_XXXXXXXX` and the named data
+    symbols (not the aliases, which globals.h declares apart)."""
+    names = sorted(named_data(), key=len, reverse=True)
+    return "|".join([r"D_[0-9A-Fa-f]{8}", *map(re.escape, names)])
+
+
+def data_labels(paths: list[Path]) -> dict[str, int]:
+    """Return name -> address of the `dlabel`s of splat's data files."""
+    labels: dict[str, int] = {}
+    for path in paths:
+        label: str | None = None
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if m := DLABEL_RE.match(line):
+                label = m.group(1)
+            elif label is not None and (m := DATA_ADDR_RE.match(line)):
+                labels.setdefault(label, int(m.group(1), 16))
+                label = None
+    return labels
+
+
+def assignments(paths: list[Path]) -> dict[str, int]:
+    """Return the `name = 0x...;` lines of linker symbol files
+    (undefined_syms_auto.txt)."""
+    symbols: dict[str, int] = {}
+    for path in paths:
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if m := ASSIGN_RE.match(line):
+                symbols[m.group(1)] = int(m.group(2), 16)
+    return symbols
 
 
 def is_sdk_function(name: str) -> bool:

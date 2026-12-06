@@ -10,7 +10,7 @@ s32 func_800362B8(ScriptCtx* ctx) {
     u8 index;
     EntityData* data;
 
-    D_8007782C_READ8(which);
+    SCRIPT_READ8(which);
     index = func_8003BE8C_inline();
     data = ctx->unk44->data;
     switch (which) {

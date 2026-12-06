@@ -11,9 +11,9 @@ s32 func_8003BA74(ScriptCtx* ctx) {
     s32 value;
     s32 volume;
 
-    mode = *D_8007782C;
-    D_8007782C += 2;
-    D_8007782C_READ8(index);
+    mode = *g_ScriptPc;
+    g_ScriptPc += 2;
+    SCRIPT_READ8(index);
     data = ctx->unk44->data;
     value = ctx->unk8[index];
     volume = data->unk190.unk32;

@@ -5,11 +5,11 @@
 
 s32 func_80034128(ScriptCtx* ctx) {
     if (ctx->unk5C == NULL) {
-        D_8007782C = NULL;
+        g_ScriptPc = NULL;
         return 0;
     }
     if (--ctx->unk5A != 0) {
-        D_8007782C = ctx->unk5C;
+        g_ScriptPc = ctx->unk5C;
     } else {
         ctx->unk5C = NULL;
     }

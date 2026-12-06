@@ -15,6 +15,7 @@ CONFIG := $(CONFIG_DIR)/splat.yaml
 
 SYMBOLS := symbols/slus_004.25.txt
 RELOCS := symbols/slus_004.25.relocs.txt
+DATA_ALIASES := config/data_aliases.txt
 
 BUILD := build
 ASM_BUILD := $(BUILD)/asm
@@ -458,14 +459,18 @@ create-config: verify-input install
 
 # splat's linker script aligns the end of 800.o's .text to 16 bytes; the ROM's
 # data follows the code at 0x80068378, so the recipe removes that ALIGN.
-$(SPLAT_STAMP): $(CONFIG) | verify-input
+# splat writes its own include/include_asm.h; the repository's is kept. A
+# change of the symbols file (a rename) splits again.
+$(SPLAT_STAMP): $(CONFIG) $(SYMBOLS) | verify-input
 	@test -x "$(PY)" || { \
 		echo "Missing Python environment: $(PY)" >&2; \
 		echo "Run 'make install' first." >&2; \
 		exit 1; \
 	}
 	@mkdir -p "$(BUILD)"
+	@cp include/include_asm.h "$(BUILD)/include_asm.h.keep"
 	$(PY) -m splat split "$(CONFIG)"
+	@cp "$(BUILD)/include_asm.h.keep" include/include_asm.h
 	@perl -0pi -e \
 		's{(build/asm/800\.o\(\.text\);\n)[[:space:]]*\. = ALIGN\(\., 16\);\n}{$$1}' \
 		linker/slus_004.25.ld
@@ -482,7 +487,7 @@ $(HEADER_SRC) $(MAIN_ASM_SRC): $(SPLAT_STAMP)
 		exit 1; \
 	}
 
-$(SPLIT_STAMP): $(MAIN_ASM_SRC) $(DATA_SRCS) $(UNDEF_SYMS) scripts/split_800_functions.py
+$(SPLIT_STAMP): $(MAIN_ASM_SRC) $(DATA_SRCS) $(UNDEF_SYMS) scripts/split_800_functions.py scripts/layout.py
 	@mkdir -p "$(BUILD)"
 	@rm -rf "$(NONMATCH_DIR)"
 	$(PY) scripts/split_800_functions.py "$(MAIN_ASM_SRC)" "$(NONMATCH_DIR)" \
@@ -631,6 +636,8 @@ $(FUNCTION_BUILD)/%.bin: \
 	$(ORIGINAL_ELF) \
 	scripts/link_function.py \
 	scripts/data_symbols.py \
+	scripts/layout.py \
+	$(DATA_ALIASES) \
 	$(ORIGINAL_LD_SCRIPT) \
 	| $(TOOLCHAIN_STAMPS)
 	@mkdir -p "$(dir $@)"
@@ -889,7 +896,6 @@ RELINK_ELF := $(RELINK_BUILD)/slus_004.25.elf
 RELINK_BIN := $(RELINK_BUILD)/SLUS_004.25
 RELINK_DATA_SRC := $(RELINK_BUILD)/data/58B78.sections.s
 RELINK_DATA_OBJ := $(RELINK_BUILD)/data/58B78.sections.o
-DATA_ALIASES := config/data_aliases.txt
 
 RELINK_C_FUNCS := $(shell sed -n 's|^\#include "functions/\([A-Za-z0-9_]*\)\.c"$$|\1|p' $(MAIN_C))
 RELINK_ASM_FUNCS := $(shell sed -n 's|^INCLUDE_ASM("asm/nonmatchings/main", \([A-Za-z0-9_]*\));$$|\1|p' $(MAIN_C))
@@ -992,8 +998,10 @@ $(RELINK_LD_SCRIPT): \
 	$(UNIT_OBJS) \
 	$(UNITS_STAMP) \
 	$(UNIT_LABELS) \
+	$(DATA_SRCS) \
 	scripts/gen_link_script.py \
 	scripts/jump_tables.py \
+	scripts/layout.py \
 	| $(TOOLCHAIN_STAMPS)
 	$(PY) scripts/gen_link_script.py \
 		--main-c "$(MAIN_C)" \
@@ -1002,6 +1010,7 @@ $(RELINK_LD_SCRIPT): \
 		--asm-dir "$(OBJDIFF_TARGET_BUILD)" \
 		--header "$(HEADER_OBJ)" \
 		--data "$(RELINK_DATA_OBJ)" \
+		--data-src $(DATA_SRCS) \
 		--symbols "$(UNDEF_SYMS)" "$(UNDEF_FUNCS)" \
 		--aliases "$(DATA_ALIASES)" \
 		$(UNIT_SCRIPT_FLAGS) \
@@ -1043,6 +1052,6 @@ shift-test: relink
 		--build "$(RELINK_BUILD)/shift" --base-elf "$(RELINK_ELF)" \
 		--script-args --main-c "$(MAIN_C)" --asm "$(MAIN_ASM_SRC)" \
 		--c-dir "$(FUNCTION_BUILD)" --asm-dir "$(OBJDIFF_TARGET_BUILD)" \
-		--header "$(HEADER_OBJ)" --data "$(RELINK_DATA_OBJ)" \
+		--header "$(HEADER_OBJ)" --data "$(RELINK_DATA_OBJ)" --data-src $(DATA_SRCS) \
 		--symbols "$(UNDEF_SYMS)" "$(UNDEF_FUNCS)" --aliases "$(DATA_ALIASES)" \
 		$(UNIT_SCRIPT_FLAGS)
