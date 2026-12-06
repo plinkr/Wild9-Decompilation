@@ -3,8 +3,9 @@
 
 Compares return and parameter types; parameter names, array bounds and the
 `register`, `const`, `volatile`, `static` and `inline` keywords are ignored.
-Exit status 1 on a conflict with a function the manifest includes; a conflict
-with any other function file is a warning unless --warnings-as-errors is given.
+Exit status 1 on a conflict with a function the manifest includes or a
+translation unit defines (--unit-dir); a conflict with any other function
+file is a warning unless --warnings-as-errors is given.
 """
 
 from __future__ import annotations
@@ -189,6 +190,13 @@ def main() -> int:
         help="directory holding the promoted function .c files",
     )
     ap.add_argument(
+        "--unit-dir",
+        action="append",
+        default=[],
+        help="directory of translation units (searched recursively); "
+        "their definitions count as promoted",
+    )
+    ap.add_argument(
         "--main-c",
         default="src/main.c",
         help="manifest listing which functions are promoted",
@@ -223,6 +231,12 @@ def main() -> int:
         for d in definitions_from_source(c):
             defs.setdefault(d.name, []).append(d)
             n_defs += 1
+    for unit_dir in args.unit_dir:
+        for c in sorted(Path(unit_dir).rglob("*.c")):
+            for d in definitions_from_source(c):
+                defs.setdefault(d.name, []).append(d)
+                promoted.add(d.name)
+                n_defs += 1
 
     errors: list[str] = []
     warnings: list[str] = []

@@ -47,18 +47,18 @@ Once the meaning is known:
 | -------------------- | -------------------- | --------------------------------- |
 | Local variables      | camelCase            | `scrollX`                         |
 | Global variables     | g_PascalCase         | `g_ScriptPc`                      |
-| Static variables[^1] | s_PascalCase         | `s_ZeroVec`                       |
+| Static variables[^1] | s_PascalCase         | `s_PadActAlign`                   |
 | Struct members       | camelCase            | `kxpsCount`                       |
 | Struct types         | PascalCase           | `ScriptOpcode`                    |
 | Enum types           | PascalCase           | `EntitySteps`                     |
 | Enum values          | SCREAMING_SNAKE_CASE | `ENTITY_STEP_0`                   |
 | Defines and macros   | SCREAMING_SNAKE_CASE | `SET_BG_COLOR()`, `IS_BAD_PTR(p)` |
 | Functions            | PascalCase           | `ScriptThreadRun`                 |
-| Files                | snake_case           | `pad_tables.h`                    |
+| Files                | snake_case           | `include_asm.h`                   |
 
 [^1]: Including statics inside a function.
 
-The examples for statics and enums only show the form: the tree has no game symbol of those kinds named yet.
+The example for enums only shows the form: the tree has no game enum named yet.
 
 Rename an identifier built from a placeholder with it: once `D_8007782C` is `g_ScriptPc`, its macro `D_8007782C_READ8` becomes `SCRIPT_READ8`, and a type `D_X_Node` or a helper `func_X_inline` follows when its global or function is named.
 
@@ -142,9 +142,9 @@ If you are not sure what something does, leave it unnamed and mention the doubt 
 
 ## Functions
 
-Each decompiled function lives in `src/functions/<function>.c`. `src/main.c` includes the matched functions in original address order; unmatched functions stay as `INCLUDE_ASM` entries at the same position.
+Each decompiled function lives in `src/functions/<function>.c` until its translation unit takes it (below). `src/main.c` includes the matched functions in original address order; unmatched functions stay as `INCLUDE_ASM` entries at the same position.
 
-The files under `src/game/` and `src/sdk/<library>/` listed in `UNITS` in the `Makefile` are translation units, one per original module or library object. A unit defines its object's data in C and normally includes its functions' files from `src/functions/`, which remain the place where a function is written and matched.
+The files under `src/game/` and `src/sdk/<library>/` are translation units, one per original module or library object, with the object's data in C. A new unit first includes its functions' files from `src/functions/`. Once it matches as a whole, the files are retired: the unit holds its function bodies in ROM order, the data only its own functions use is `static`, a helper the original inlined is a `static inline` defined before its first use, and `src/main.c` has one `INCLUDE_UNIT` line in place of the functions. From then on the unit is where its functions are written, and `make match-unit` checks them (`README.md`, "Translation units").
 
 If the original compiled a function with different flags, declare them in its file with a `// CFLAGS: <flags>` line (see "Per-function compiler flags" in `README.md`). Do not work around a missing flag with inline assembly or other tricks in the C.
 

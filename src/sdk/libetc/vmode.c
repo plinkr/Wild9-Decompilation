@@ -1,12 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// LIBETC VMODE.OBJ as one translation unit (UNITS in the Makefile).
+// LIBETC VMODE.OBJ.
 
 #include "types.h"
-#include "globals.h"
+#include "functions.h"
 
-// Global, not `static`: the function files still build on their own against
-// the extern of globals.h.
-s32 D_80075418 = 0;
+static s32 D_80075418 = 0;
 
-#include "../../functions/SetVideoMode.c"
-#include "../../functions/GetVideoMode.c"
+s32 SetVideoMode(s32 mode) {
+    s32 old = D_80075418;
+
+    D_80075418 = mode;
+    return old;
+}
+
+s32 GetVideoMode(void) { return D_80075418; }

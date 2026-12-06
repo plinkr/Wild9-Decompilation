@@ -2,7 +2,9 @@
 """Write the linker script of the relinked executable (make relink).
 
 Every function is its own object, placed in ROM order: the C object of each
-function src/main.c includes, the assembly object of each INCLUDE_ASM entry.
+function src/main.c includes, the assembly object of each INCLUDE_ASM entry
+and of each function of an INCLUDE_UNIT entry (a unit whose function files
+are retired), which a linked unit replaces.
 Words of asm/800.s that lie outside every function (padding between the
 original objects, and two data objects of the Sony library, D_80057FB4 and
 D_8005CE84) are emitted as LONGs after the function they follow, with their
@@ -43,6 +45,7 @@ from pathlib import Path
 from data_symbols import split_section_symbol
 from jump_tables import function_tables
 from layout import data_address, data_labels
+from units import main_c_entries, unit_functions
 
 NM = "mipsel-linux-gnu-nm"
 READELF = "mipsel-linux-gnu-readelf"
@@ -55,10 +58,6 @@ GLABEL_RE = re.compile(r"^glabel ([A-Za-z_][A-Za-z0-9_]*)\s*$")
 ENDLABEL_RE = re.compile(r"^endlabel ([A-Za-z_][A-Za-z0-9_]*)\s*$")
 LABEL_RE = re.compile(r"^\s*(?:dlabel|alabel) ([A-Za-z_][A-Za-z0-9_]*)\s*$")
 WORD_RE = re.compile(r"^\s*/\* [0-9A-F]+ ([0-9A-F]{8}) ([0-9A-F]{8}) \*/")
-MAIN_C_RE = re.compile(
-    r'^(?:INCLUDE_ASM\("asm/nonmatchings/main", ([A-Za-z_][A-Za-z0-9_]*)\);'
-    r'|#include "functions/([A-Za-z_][A-Za-z0-9_]*)\.c")\s*$'
-)
 ASSIGN_RE = re.compile(r"^\s*([A-Za-z_.$][A-Za-z0-9_.$]*)\s*=\s*(0x[0-9A-Fa-f]+)\s*;")
 SECTION_RE = re.compile(
     r"\s*\[\s*\d+\]\s+(\S+)\s+(\S+)\s+[0-9A-Fa-f]+\s+[0-9A-Fa-f]+\s+([0-9A-Fa-f]+)"
@@ -101,13 +100,21 @@ def ori_pairs(functions: list[tuple[str, bool]], asm_src: Path) -> list[str]:
     return found
 
 
-def main_c_functions(main_c: Path) -> list[tuple[str, bool]]:
-    """Return (function, is_c) in src/main.c order."""
+def main_c_functions(main_c: Path, unit_dir: Path) -> list[tuple[str, bool]]:
+    """Return (function, is_c) in src/main.c order.
+
+    The functions of an INCLUDE_UNIT line are those its object defines; they
+    have no function file, so a link without the unit takes their assembly.
+    """
     result: list[tuple[str, bool]] = []
-    for line in main_c.read_text(encoding="utf-8").splitlines():
-        m = MAIN_C_RE.match(line)
-        if m:
-            result.append((m.group(1) or m.group(2), m.group(2) is not None))
+    for kind, name in main_c_entries(main_c):
+        if kind != "unit":
+            result.append((name, kind == "c"))
+            continue
+        obj = unit_dir / f"{name}.o"
+        if not obj.is_file():
+            raise ValueError(f'no {obj} for INCLUDE_UNIT("{name}")')
+        result += [(function, False) for function in unit_functions(obj)]
     return result
 
 
@@ -339,6 +346,12 @@ def main() -> int:
         help="a translation unit object: replaces the functions and data labels it defines",
     )
     ap.add_argument(
+        "--unit-dir",
+        type=Path,
+        default=Path("build/units"),
+        help="unit objects, for the functions of src/main.c's INCLUDE_UNIT lines",
+    )
+    ap.add_argument(
         "--unit-labels",
         type=Path,
         help="data labels a unit replaces without defining them (anonymous literals): "
@@ -347,7 +360,11 @@ def main() -> int:
     ap.add_argument("-o", "--output", type=Path, required=True)
     args = ap.parse_args()
 
-    functions = main_c_functions(args.main_c)
+    try:
+        functions = main_c_functions(args.main_c, args.unit_dir)
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
     order, gaps = rom_layout(args.asm)
     if [name for name, _ in functions] != order:
         print(
@@ -361,6 +378,7 @@ def main() -> int:
     for item in args.pad_before:
         name, _, count = item.partition("=")
         padding[name] = int(count, 0)
+    padded: set[str] = set()
 
     objects = [
         (args.c_dir if is_c else args.asm_dir) / f"{name}.o" for name, is_c in functions
@@ -492,9 +510,11 @@ def main() -> int:
     # A unit's .text, then each (unit, kind) of its data sections.
     placed_units: set[Path | tuple[Path, str]] = set()
     for (name, _), path in zip(functions, objects):
-        if name in padding:
-            lines.append(f"        . += 0x{padding[name]:X};")
         unit = unit_of_function.get(name)
+        # Only before a unit's first function: the rest are inside its .text.
+        if name in padding and unit not in placed_units:
+            lines.append(f"        . += 0x{padding[name]:X};")
+            padded.add(name)
         if unit is None:
             lines.append(f"        {path}(.text);")
         elif unit not in placed_units:
@@ -561,6 +581,7 @@ def main() -> int:
             size = dict(sections(unit))[unit_section]
             if pad:
                 run.append(f"        . += 0x{pad:X};")
+                padded.add(label)
             run.append(f"        {unit}({unit_section});")
             if data_sizes[section] > size:
                 run.append(f"        . += 0x{data_sizes[section] - size:X};")
@@ -580,6 +601,7 @@ def main() -> int:
             lines.append("    {")
             if pad:
                 lines.append(f"        . += 0x{pad:X};")
+                padded.add(label)
             lines.append(f"        {unit}({unit_section});")
             lines += [f"        BYTE(0x{b:02X});" for b in tail]
             lines.append("    }")
@@ -612,6 +634,7 @@ def main() -> int:
             lines.append("    {")
             if pad:
                 lines.append(f"        . += 0x{pad:X};")
+                padded.add(label)
             lines.append(f"        {unit}(.{kind});")
             lines += [f"        BYTE(0x{b:02X});" for b in tail]
             lines.append("    }")
@@ -630,6 +653,7 @@ def main() -> int:
             lines.append("    {")
             if pad:
                 lines.append(f"        . += 0x{pad:X};")
+                padded.add(label)
             lines.append(f"        {path}(.rodata);")
             lines += ["        LONG(0x00000000);"] * ((span - size) // 4)
             lines.append("    }")
@@ -639,8 +663,20 @@ def main() -> int:
             continue
         if pad:
             run.append(f"        . += 0x{pad:X};")
+            padded.add(label)
         run.append(f"        {args.data}({section});")
     flush()
+    unplaced = sorted(set(padding) - padded)
+    if unplaced:
+        print(
+            "error: no padding can go before "
+            + ", ".join(unplaced)
+            + ": neither a function outside a unit, a unit's first function nor "
+            "the start of a data section (a bss symbol past the last .sbss "
+            "section moves with __bss_tail)",
+            file=sys.stderr,
+        )
+        return 1
     # The end of the last .sbss section: where the bss without a data
     # section starts.
     if run_kind == "sbss" and lines[-1] == "    }":
@@ -700,7 +736,8 @@ def main() -> int:
         "    }",
         "}",
     ]
-    for symbol in ori_pairs(functions, args.asm_src):
+    linked_asm = [entry for entry in functions if entry[0] not in unit_of_function]
+    for symbol in ori_pairs(linked_asm, args.asm_src):
         lines.append(
             f'ASSERT((({symbol}) & 0x8000) == 0, "lui/ori pair: low half of {symbol} too high")'
         )

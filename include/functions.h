@@ -751,7 +751,7 @@ u16 LoadClut(u32* clut, s32 x, s32 y);
 u16 LoadClut2(u32* clut, s32 x, s32 y);
 DRAWENV* SetDefDrawEnv(DRAWENV* env, s32 x, s32 y, s32 w, s32 h);
 DISPENV* SetDefDispEnv(DISPENV* env, s32 x, s32 y, s32 w, s32 h);
-s32 SetVideoMode(s32 arg0);
+s32 SetVideoMode(s32 mode);
 s32 GetVideoMode(void);
 s32 ResetGraph(s32 mode);
 s32 SetGraphDebug(s32 level);

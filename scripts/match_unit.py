@@ -1,0 +1,309 @@
+#!/usr/bin/env python3
+"""Link one translation unit object in its ROM range and compare it (make match-unit).
+
+The unit's .text goes to the address of its first function, each data
+section to the address of the symbols it defines: one object per section
+for a game unit (scripts/data_symbols.py), one section per kind for a Sony
+object. A section that defines no symbol holds anonymous data: the jump
+tables of the unit's functions (scripts/jump_tables.py) or the literals
+config/unit_labels.txt assigns to the unit, and goes to the first of their
+labels. Undefined symbols resolve to their addresses in the original ELF,
+as in scripts/link_function.py.
+
+Then it checks that every function and every data symbol the original ELF
+knows lies at its original address, and compares the .text and each
+initialized data section with the ROM. Prints `<unit>: MATCH` and exits 0,
+or `MISMATCH` with the misplaced symbols and, for the code, a verdict and
+the first differing bytes of each function, and exits 1.
+"""
+
+from __future__ import annotations
+
+import argparse
+import struct
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+from jump_tables import function_tables
+from layout import data_address
+from link_function import (
+    discard_script,
+    nm_defined,
+    nm_undefined,
+    parse_gp,
+    resolve_symbol_address,
+)
+from units import sections, symbols, unit_functions
+
+LD = "mipsel-linux-gnu-ld"
+OBJCOPY = "mipsel-linux-gnu-objcopy"
+
+DATA_PREFIXES = (
+    ".rodata",
+    ".rdata",
+    ".data",
+    ".sdata",
+    ".bss",
+    ".sbss",
+    ".lit4",
+    ".lit8",
+)
+COMPILER_LABELS = {"gcc2_compiled.", "__gnu_compiled_c"}
+
+
+def unit_labels(path: Path | None, unit: str) -> list[str]:
+    """Return the labels config/unit_labels.txt assigns to the unit."""
+    if path is None:
+        return []
+    labels: list[str] = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        fields = line.split("#", 1)[0].split()
+        if len(fields) == 2 and fields[0] == unit:
+            labels.append(fields[1])
+    return labels
+
+
+def symbol_address(name: str, original: dict[str, tuple[int, int, str]]) -> int | None:
+    address = resolve_symbol_address(name, original)
+    if address is not None:
+        return address
+    try:
+        # An object no code reaches at its start has no splat label.
+        return data_address(name)
+    except ValueError:
+        return None
+
+
+def place_sections(
+    obj: Path,
+    functions: list[str],
+    anonymous: list[str],
+    original: dict[str, tuple[int, int, str]],
+) -> dict[str, int]:
+    """Return the address of each data section of the unit."""
+    by_section: dict[str, list[tuple[str, int]]] = {}
+    for sym in symbols(obj):
+        if sym.kind != "FUNC" and sym.name not in COMPILER_LABELS:
+            by_section.setdefault(sym.section, []).append((sym.name, sym.value))
+    # Labels of the anonymous data: jump tables first, in ROM order.
+    tables = [label for name in functions for label, _ in function_tables(name)]
+    pending = [label for label in [*tables, *anonymous] if label in original]
+    unknown = [label for label in anonymous if label not in original]
+    if unknown:
+        raise RuntimeError(f"no data label {', '.join(unknown)} in the original ELF")
+
+    placed: dict[str, int] = {}
+    for name, section in sections(obj).items():
+        if not name.startswith(DATA_PREFIXES) or section.size == 0:
+            continue
+        starts: set[int] = set()
+        for symbol, value in by_section.get(name, []):
+            address = symbol_address(symbol, original)
+            if address is None:
+                raise RuntimeError(f"{symbol} ({name}) is not in the original ELF")
+            starts.add(address - value)
+        if not starts:
+            if not pending:
+                raise RuntimeError(
+                    f"{name} defines no symbol and the unit has no jump table or "
+                    "unit_labels.txt label left for it"
+                )
+            starts = {min(original[label][0] for label in pending)}
+            pending = []
+        if len(starts) > 1:
+            raise RuntimeError(
+                f"the symbols of {name} are not laid out as in the ROM "
+                f"(section starts {', '.join(f'0x{a:08X}' for a in sorted(starts))})"
+            )
+        placed[name] = starts.pop()
+    return placed
+
+
+def link(
+    obj: Path,
+    text_address: int,
+    placed: dict[str, int],
+    original: dict[str, tuple[int, int, str]],
+    gp: int,
+    elf: Path,
+) -> None:
+    ld_args = [f"--defsym=_gp=0x{gp:08X}"]
+    for symbol in sorted(set(nm_undefined(obj))):
+        address = resolve_symbol_address(symbol, original)
+        if address is None:
+            raise RuntimeError(
+                f"undefined symbol '{symbol}' is not in the original ELF "
+                "(a stale name? see symbols/slus_004.25.txt)"
+            )
+        ld_args.append(f"--defsym={symbol}=0x{address:08X}")
+    path = obj.as_posix()
+    body = [
+        f"    .text 0x{text_address:08X} : SUBALIGN(1)",
+        "    {",
+        f'        "{path}"(.text)',
+        "    }",
+    ]
+    # SUBALIGN(1): the ROM may hold a jump table at 4 mod 8, where GCC aligns
+    # the object's .rodata to 8.
+    for name, address in placed.items():
+        body += [
+            f"    {name} 0x{address:08X} : SUBALIGN(1)",
+            "    {",
+            f'        "{path}"({name})',
+            "    }",
+        ]
+    script = "SECTIONS\n{\n" + "\n".join(body) + "\n" + discard_script() + "}\n"
+    script_path = elf.with_suffix(".ld")
+    script_path.write_text(script, encoding="utf-8")
+    subprocess.run(
+        [
+            LD,
+            "-EL",
+            "-nostdlib",
+            "-G8",
+            "--no-check-sections",
+            *ld_args,
+            "-T",
+            str(script_path),
+            "-o",
+            str(elf),
+            str(obj),
+        ],
+        check=True,
+    )
+
+
+def section_bytes(elf: Path, name: str, tmp: Path) -> bytes:
+    out = tmp / "section.bin"
+    out.unlink(missing_ok=True)
+    subprocess.run(
+        [OBJCOPY, "-j", name, "-O", "binary", str(elf), str(out)], check=True
+    )
+    return out.read_bytes() if out.is_file() else b""
+
+
+def differences(expected: bytes, got: bytes, limit: int = 20) -> list[str]:
+    lines: list[str] = []
+    if len(expected) != len(got):
+        lines.append(f"  size 0x{len(got):X} != original 0x{len(expected):X}")
+    for i, (a, b) in enumerate(zip(expected, got), start=1):
+        if a != b:
+            lines.append(f"{i:6d} {a:3d} {b:3d}")
+            if len(lines) >= limit:
+                break
+    return lines
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("unit", help="the unit's path under src/ without .c (game/pad)")
+    ap.add_argument("object", type=Path)
+    ap.add_argument("--original-exe", type=Path, required=True)
+    ap.add_argument("--original-elf", type=Path, required=True)
+    ap.add_argument(
+        "--ld-script", type=Path, required=True, help="splat's linker script, for _gp"
+    )
+    ap.add_argument("--unit-labels", type=Path)
+    args = ap.parse_args()
+
+    original = nm_defined(args.original_elf)
+    functions = unit_functions(args.object)
+    if not functions:
+        raise RuntimeError(f"{args.object} defines no function")
+    missing = [
+        name
+        for name in functions
+        if original.get(name, (0, 0, ""))[2] not in ("T", "t")
+    ]
+    if missing:
+        raise RuntimeError(f"not functions of the original ELF: {', '.join(missing)}")
+    text_address = original[functions[0]][0]
+    placed = place_sections(
+        args.object, functions, unit_labels(args.unit_labels, args.unit), original
+    )
+
+    with open(args.original_exe, "rb") as f:
+        f.seek(0x18)
+        load_address = struct.unpack("<I", f.read(4))[0]
+        f.seek(0)
+        rom = f.read()
+
+    def rom_bytes(address: int, size: int) -> bytes:
+        start = 0x800 + address - load_address
+        return rom[start : start + size]
+
+    with tempfile.TemporaryDirectory(prefix="wild9-unit-") as tmp_name:
+        tmp = Path(tmp_name)
+        elf = tmp / "unit.elf"
+        link(
+            args.object,
+            text_address,
+            placed,
+            original,
+            parse_gp(args.ld_script, args.original_elf),
+            elf,
+        )
+        linked = nm_defined(elf)
+        text = section_bytes(elf, ".text", tmp)
+        data = {
+            name: section_bytes(elf, name, tmp)
+            for name, section in sections(args.object).items()
+            if name in placed and section.kind == "PROGBITS"
+        }
+
+    report: list[str] = []
+    # Every symbol the original knows at its original address.
+    misplaced = [
+        f"  {sym.name}: 0x{linked[sym.name][0]:08X}, original 0x{original[sym.name][0]:08X}"
+        for sym in symbols(args.object)
+        if sym.name in original
+        and sym.name in linked
+        and sym.name not in COMPILER_LABELS
+        and linked[sym.name][0] != original[sym.name][0]
+    ]
+    if misplaced:
+        report += ["Symbols not at their original address:", *misplaced]
+
+    end = max(original[name][0] + original[name][1] for name in functions)
+    if text != rom_bytes(text_address, end - text_address):
+        if len(text) != end - text_address:
+            report.append(
+                f".text: size 0x{len(text):X}, the functions span 0x{end - text_address:X} in the ROM"
+            )
+        for name in functions:
+            address, size, _ = original[name]
+            start = linked[name][0] - text_address
+            expected = rom_bytes(address, size)
+            got = text[start : start + linked[name][1]]
+            if got == expected:
+                report.append(f"{name}: MATCH")
+            else:
+                report += [f"{name}: MISMATCH", *differences(expected, got)]
+
+    for name, contents in data.items():
+        expected = rom_bytes(placed[name], len(contents))
+        if contents != expected:
+            report += [
+                f"First differences ({name} at 0x{placed[name]:08X}):",
+                *differences(expected, contents),
+            ]
+
+    if report:
+        print(f"{args.unit}: MISMATCH")
+        print("\n".join(report))
+        return 1
+    print(
+        f"{args.unit}: MATCH ({len(functions)} functions, 0x{len(text):X} bytes of .text, "
+        f"{len(placed)} data sections)"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except (RuntimeError, subprocess.CalledProcessError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        raise SystemExit(1)

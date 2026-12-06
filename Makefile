@@ -50,6 +50,14 @@ MAIN_C := src/main.c
 HEADERS := $(wildcard include/*.h include/psyq/*.h)
 MAIN_C_DEPS := $(MAIN_C) $(wildcard src/functions/*.c) $(HEADERS)
 
+# Translation units (UNITS, below): src/game/*.c and src/sdk/<library>/*.c.
+# Those whose function files are retired have an INCLUDE_UNIT line in
+# src/main.c in place of their functions.
+UNIT_BUILD := $(BUILD)/units
+UNIT_SRCS := $(wildcard src/game/*.c src/sdk/*/*.c)
+RETIRED_UNITS := $(shell sed -n 's|^INCLUDE_UNIT("\([A-Za-z0-9_/]*\)");$$|\1|p' $(MAIN_C))
+RETIRED_UNIT_OBJS := $(patsubst %,$(UNIT_BUILD)/%.o,$(RETIRED_UNITS))
+
 MAIN_I := $(SRC_BUILD)/main.i
 MAIN_GCC_S := $(SRC_BUILD)/main.gcc.s
 MAIN_MASPSX_S := $(SRC_BUILD)/main.s
@@ -206,6 +214,7 @@ ORIGINAL_LDFLAGS := \
 	asm \
 	c \
 	match \
+	match-unit \
 	check-prototypes \
 	validate \
 	promote \
@@ -262,8 +271,9 @@ help:
 		'make c                 Build src/main.c -> main.o' \
 		'make format            Format C/H files and add the AGPL SPDX header' \
 		'make match FUNCTION=func_XXXXXXXX  Build and compare one function' \
+		'make match-unit UNIT=game/pad      Link one translation unit in its ROM range and compare it (no UNIT: all)' \
 		'make check-prototypes  Verify header prototypes against C definitions' \
-		'make validate          Check the function files against the source policy (FUNCTION= for one)' \
+		'make validate          Check function files and units against the source policy (FUNCTION= or UNIT= for one)' \
 		'make promote FUNCTION=func_XXXXXXXX Replace matching ASM with C' \
 		'make original-verify   Build the all-assembly reference and compare it' \
 		'make link              Copy the all-assembly reference ELF to build/slus_004.25.elf' \
@@ -669,17 +679,20 @@ check-prototypes:
 	$(PY) scripts/check_prototypes.py \
 		--header "$(PROTOTYPE_HEADERS)" \
 		--source-dir "$(FUNCTION_SRC_DIR)" \
+		--unit-dir src/game \
+		--unit-dir src/sdk \
 		--main-c "$(MAIN_C)"
 
-# Function files the maintainer accepted with inline assembly that emits
-# instructions, which scripts/validate_source.py reports: swl and swr at one
-# offset (func_8001FA28) and a GTE register store (the other two).
+# Function files (or units, by their path under src/) the maintainer accepted
+# with inline assembly that emits instructions, which
+# scripts/validate_source.py reports: swl and swr at one offset
+# (func_8001FA28) and a GTE register store (the other two).
 VALIDATE_ACCEPTED := func_8001FA28 func_80026B20 func_8004BB54
 
 validate:
 	@$(PY) scripts/validate_source.py --check \
 		$(patsubst %,--accept %,$(VALIDATE_ACCEPTED)) \
-		$(if $(FUNCTION),"$(FUNCTION_C)",$(FUNCTION_SRCS))
+		$(if $(FUNCTION),"$(FUNCTION_C)",$(if $(UNIT),"src/$(UNIT).c",$(FUNCTION_SRCS) $(UNIT_SRCS)))
 
 promote:
 	@test -n "$(FUNCTION)" || { \
@@ -847,11 +860,12 @@ FUNCTION_OBJS := $(patsubst src/functions/%.c,$(FUNCTION_BUILD)/%.o,$(FUNCTION_S
 
 OBJDIFF_TARGET_SRCS := $(wildcard $(NONMATCH_DIR)/*.s)
 OBJDIFF_TARGET_OBJS := $(patsubst $(NONMATCH_DIR)/%.s,$(OBJDIFF_TARGET_BUILD)/%.o,$(OBJDIFF_TARGET_SRCS))
+OBJDIFF_UNIT_TARGET_OBJS := $(patsubst %,$(OBJDIFF_TARGET_BUILD)/units/%.o,$(RETIRED_UNITS))
 
 objdiff-targets: split
 	@$(MAKE) --no-print-directory objdiff-targets-after-split
 
-objdiff-targets-after-split: $(OBJDIFF_TARGET_OBJS)
+objdiff-targets-after-split: $(OBJDIFF_TARGET_OBJS) $(OBJDIFF_UNIT_TARGET_OBJS)
 
 $(OBJDIFF_TARGET_BUILD)/%.o: $(NONMATCH_DIR)/%.s \
 	$(SPLIT_STAMP) \
@@ -871,7 +885,28 @@ $(OBJDIFF_TARGET_BUILD)/%.o: $(NONMATCH_DIR)/%.s \
 	mv "$$tmp" "$$out"; \
 	$(AS) $(ASFLAGS) "$$out" -o "$@"
 
-objdiff-base: $(FUNCTION_OBJS)
+# The target of a retired unit: the assembly of its functions in ROM order,
+# the functions its object defines (scripts/units.py).
+$(OBJDIFF_TARGET_BUILD)/units/%.o: $(UNIT_BUILD)/%.o \
+	$(SPLIT_STAMP) \
+	include/macro.inc \
+	scripts/units.py \
+	| $(TOOLCHAIN_STAMPS)
+	@mkdir -p "$(dir $(OBJDIFF_TARGET_SRC_BUILD)/units/$*)" "$(dir $@)"
+	@set -e; \
+	out="$(OBJDIFF_TARGET_SRC_BUILD)/units/$*.s"; \
+	functions="$$($(PY) scripts/units.py functions "$<")"; \
+	{ \
+		printf '%s\n' '.include "macro.inc"'; \
+		printf '%s\n' '.set noat'; \
+		printf '%s\n' '.set noreorder'; \
+		printf '%s\n' '.section .text, "ax"'; \
+		for fn in $$functions; do cat "$(NONMATCH_DIR)/$$fn.s"; done; \
+	} > "$$out.tmp"; \
+	mv "$$out.tmp" "$$out"; \
+	$(AS) $(ASFLAGS) "$$out" -o "$@"
+
+objdiff-base: $(FUNCTION_OBJS) $(RETIRED_UNIT_OBJS)
 
 objdiff-config: objdiff-targets objdiff-base
 	$(PY) scripts/generate_objdiff_config.py
@@ -907,21 +942,37 @@ RELINK_OBJS := \
 # object in place of the functions and data labels it defines and of the
 # labels config/unit_labels.txt gives it (scripts/gen_link_script.py --unit).
 # Its functions must be consecutive in the ROM. src/sdk/ builds with the Sony
-# library toolchain (LIBSN has no unit rule), src/game/ with the game's, where
-# only the small data the unit defines, initialized or tentative, is reached
-# through $gp. The files of src/functions/ stay the per function check (make
-# match, make verify, objdiff). `UNITS=` links one object per function only.
+# library toolchain, src/sdk/libsn/ with LIBSN's, src/game/ with the game's,
+# where only the small data the unit defines, initialized or tentative, is
+# reached through $gp. A unit starts by including its function files, which
+# stay the per function check; once they are retired, src/main.c has an
+# INCLUDE_UNIT line in their place, `make match-unit` checks the unit and
+# objdiff counts it as one entry. `UNITS=` links one object per function, and
+# the assembly of a retired unit's functions.
 UNITS ?= \
 	sdk/libapi/counter \
 	sdk/libc2/puts \
 	sdk/libetc/vmode \
 	game/pad
-UNIT_BUILD := $(BUILD)/units
 UNIT_OBJS := $(patsubst %,$(UNIT_BUILD)/%.o,$(UNITS))
 UNIT_LABELS := config/unit_labels.txt
 UNIT_SCRIPT_FLAGS := \
 	$(patsubst %,--unit %,$(UNIT_OBJS)) \
 	$(if $(strip $(UNITS)),--unit-labels "$(UNIT_LABELS)")
+# A retired unit left out of UNITS links the assembly of its functions.
+RELINK_RETIRED_ASM := $(if $(filter-out $(UNITS),$(RETIRED_UNITS)),$(OBJDIFF_TARGET_OBJS))
+RELINK_SCRIPT_ARGS = \
+	--main-c "$(MAIN_C)" \
+	--asm "$(MAIN_ASM_SRC)" \
+	--c-dir "$(FUNCTION_BUILD)" \
+	--asm-dir "$(OBJDIFF_TARGET_BUILD)" \
+	--unit-dir "$(UNIT_BUILD)" \
+	--header "$(HEADER_OBJ)" \
+	--data "$(RELINK_DATA_OBJ)" \
+	--data-src $(DATA_SRCS) \
+	--symbols "$(UNDEF_SYMS)" "$(UNDEF_FUNCS)" \
+	--aliases "$(DATA_ALIASES)" \
+	$(UNIT_SCRIPT_FLAGS)
 # The relink script depends on the list itself, not only on the objects.
 UNITS_STAMP := $(RELINK_BUILD)/units.stamp
 
@@ -970,6 +1021,50 @@ $(UNIT_BUILD)/game/%.s: \
 $(UNIT_BUILD)/game/%.o: $(UNIT_BUILD)/game/%.s | $(TOOLCHAIN_STAMPS)
 	$(AS) $(ASFLAGS) "$<" -o "$@"
 
+# LIBSN objects build like a game unit with no small data (make picks these
+# rules over the src/sdk/ ones: their stem is shorter).
+$(UNIT_BUILD)/sdk/libsn/%.gcc.s: $(UNIT_BUILD)/sdk/libsn/%.i | $(TOOLCHAIN_STAMPS)
+	$(LIBSN_CC1) $(LIBSN_CC1FLAGS) "$<" -o "$@"
+
+$(UNIT_BUILD)/sdk/libsn/%.s: \
+	$(UNIT_BUILD)/sdk/libsn/%.gcc.s \
+	$(MAIN_ASM_SRC) \
+	$(SPLAT_STAMP) \
+	scripts/prepare_function_asm.py \
+	scripts/aspsx_delay_slot.py \
+	scripts/data_symbols.py \
+	| $(TOOLCHAIN_STAMPS)
+	$(PY) scripts/prepare_function_asm.py \
+		--gcc-asm "$<" \
+		--reference-asm "$(MAIN_ASM_SRC)" \
+		$$(sed -n 's/^[[:space:]]*\.ent[[:space:]]*\([A-Za-z0-9_]*\).*/--function \1/p' "$<") \
+		--no-reference-gp \
+		--output "$@" \
+		--maspsx "$(ROOT)/tools/maspsx/maspsx.py" \
+		--aspsx-version "$(ASPSX_VERSION)" \
+		--small-data-limit "$(LIBSN_SMALL_DATA_LIMIT)" \
+		--expand-div
+
+$(UNIT_BUILD)/sdk/libsn/%.o: $(UNIT_BUILD)/sdk/libsn/%.s | $(TOOLCHAIN_STAMPS)
+	$(AS) $(ASFLAGS) "$<" -o "$@"
+
+# make match-unit UNIT=game/pad: link the unit in its ROM range and compare
+# its code, jump tables and data (scripts/match_unit.py). Without UNIT, every
+# unit of UNITS and every retired one.
+UNIT ?=
+
+match-unit: verify-input $(ORIGINAL_ELF) $(ORIGINAL_LD_SCRIPT)
+	@set -e; \
+	for unit in $(or $(UNIT),$(sort $(UNITS) $(RETIRED_UNITS))); do \
+		test -f "src/$$unit.c" || { echo "Missing src/$$unit.c" >&2; exit 1; }; \
+		$(MAKE) --no-print-directory "$(UNIT_BUILD)/$$unit.o"; \
+		$(PY) scripts/match_unit.py "$$unit" "$(UNIT_BUILD)/$$unit.o" \
+			--original-exe "$(TARGET)" \
+			--original-elf "$(ORIGINAL_ELF)" \
+			--ld-script "$(ORIGINAL_LD_SCRIPT)" \
+			--unit-labels "$(UNIT_LABELS)"; \
+	done
+
 $(RELINK_DATA_SRC): \
 	$(DATA_SRCS) \
 	$(MAIN_ASM_SRC) \
@@ -996,25 +1091,17 @@ $(RELINK_LD_SCRIPT): \
 	$(UNDEF_FUNCS) \
 	$(DATA_ALIASES) \
 	$(UNIT_OBJS) \
+	$(RETIRED_UNIT_OBJS) \
+	$(RELINK_RETIRED_ASM) \
 	$(UNITS_STAMP) \
 	$(UNIT_LABELS) \
 	$(DATA_SRCS) \
 	scripts/gen_link_script.py \
 	scripts/jump_tables.py \
 	scripts/layout.py \
+	scripts/units.py \
 	| $(TOOLCHAIN_STAMPS)
-	$(PY) scripts/gen_link_script.py \
-		--main-c "$(MAIN_C)" \
-		--asm "$(MAIN_ASM_SRC)" \
-		--c-dir "$(FUNCTION_BUILD)" \
-		--asm-dir "$(OBJDIFF_TARGET_BUILD)" \
-		--header "$(HEADER_OBJ)" \
-		--data "$(RELINK_DATA_OBJ)" \
-		--data-src $(DATA_SRCS) \
-		--symbols "$(UNDEF_SYMS)" "$(UNDEF_FUNCS)" \
-		--aliases "$(DATA_ALIASES)" \
-		$(UNIT_SCRIPT_FLAGS) \
-		-o "$@"
+	$(PY) scripts/gen_link_script.py $(RELINK_SCRIPT_ARGS) -o "$@"
 
 $(RELINK_ELF): $(RELINK_LD_SCRIPT) | $(TOOLCHAIN_STAMPS)
 	$(LD) -EL -nostdlib --no-check-sections --emit-relocs \
@@ -1050,8 +1137,4 @@ SHIFT_BYTES ?= 16
 shift-test: relink
 	$(PY) scripts/shift_test.py --label "$(SHIFT_AT)" --bytes "$(SHIFT_BYTES)" \
 		--build "$(RELINK_BUILD)/shift" --base-elf "$(RELINK_ELF)" \
-		--script-args --main-c "$(MAIN_C)" --asm "$(MAIN_ASM_SRC)" \
-		--c-dir "$(FUNCTION_BUILD)" --asm-dir "$(OBJDIFF_TARGET_BUILD)" \
-		--header "$(HEADER_OBJ)" --data "$(RELINK_DATA_OBJ)" --data-src $(DATA_SRCS) \
-		--symbols "$(UNDEF_SYMS)" "$(UNDEF_FUNCS)" --aliases "$(DATA_ALIASES)" \
-		$(UNIT_SCRIPT_FLAGS)
+		--script-args $(RELINK_SCRIPT_ARGS)

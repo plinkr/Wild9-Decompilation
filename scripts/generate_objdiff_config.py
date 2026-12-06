@@ -10,6 +10,11 @@ so they count as matched and complete.
 The functions are the `glabel`s of asm/800.s, so a file left under its old
 name after a rename (asm/nonmatchings/main/, src/functions/) is an error, not
 a unit.
+
+A translation unit whose function files are retired (an INCLUDE_UNIT line in
+src/main.c) is one entry, `main/<unit>`, in place of its functions': its
+base is the unit object, its target the assembly of its functions in ROM
+order (build/objdiff/target/units/), so every function still counts once.
 """
 
 from __future__ import annotations
@@ -20,15 +25,18 @@ from pathlib import Path
 from typing import NotRequired, TypedDict
 
 from layout import function_address, is_sdk_function
+from units import retired_units, unit_functions
 
 ROOT = Path(__file__).resolve().parents[1]
 MAIN_ASM = ROOT / "asm" / "800.s"
+MAIN_C = ROOT / "src" / "main.c"
 ASM_DIR = ROOT / "asm" / "nonmatchings" / "main"
 SRC_DIR = ROOT / "src" / "functions"
 HANDWRITTEN_LIST = ROOT / "config" / "handwritten_functions.txt"
 OUTPUT = ROOT / "objdiff.json"
 TARGET_DIR = "build/objdiff/target"
 BASE_DIR = "build/functions"
+UNIT_DIR = "build/units"
 
 
 GLABEL_RE = re.compile(r"^glabel ([A-Za-z_][A-Za-z0-9_]*)\s*$", re.MULTILINE)
@@ -87,8 +95,47 @@ def main() -> int:
 
     units: list[Unit] = []
 
+    # The retired units, keyed by their first function.
+    unit_at: dict[str, tuple[str, list[str]]] = {}
+    in_unit: set[str] = set()
+    for unit_name in retired_units(MAIN_C):
+        base = ROOT / UNIT_DIR / f"{unit_name}.o"
+        if not base.is_file():
+            raise SystemExit(f"No {base}. Run 'make objdiff-base' first.")
+        functions = unit_functions(base)
+        clash = sorted(
+            name
+            for name in functions
+            if name in handwritten
+            or name not in known
+            or (SRC_DIR / f"{name}.c").is_file()
+        )
+        if clash:
+            raise SystemExit(
+                f"{unit_name}: functions also handwritten, unknown or with a function file: "
+                + ", ".join(clash)
+            )
+        unit_at[functions[0]] = (unit_name, functions)
+        in_unit.update(functions)
+
     for asm_path in asm_files:
         name = asm_path.stem
+        if name in unit_at:
+            unit_name, functions = unit_at[name]
+            region = "sdk" if is_sdk_function(name) else "game"
+            units.append(
+                {
+                    "name": f"main/{unit_name}",
+                    "target_path": f"{TARGET_DIR}/units/{unit_name}.o",
+                    "base_path": f"{UNIT_DIR}/{unit_name}.o",
+                    "metadata": {
+                        "progress_categories": ["main", region],
+                        "source_path": f"src/{unit_name}.c",
+                    },
+                }
+            )
+        if name in in_unit:
+            continue
         source_path = SRC_DIR / f"{name}.c"
         region = "sdk" if is_sdk_function(name) else "game"
 
@@ -147,13 +194,19 @@ def main() -> int:
         encoding="utf-8",
     )
 
-    with_source = sum("source_path" in unit["metadata"] for unit in units)
+    with_source = (
+        sum("source_path" in unit["metadata"] for unit in units)
+        - len(unit_at)
+        + len(in_unit)
+    )
 
     print(f"Wrote {OUTPUT}")
-    print(f"Functions in target: {len(units)}")
-    print(f"Functions with C base: {with_source}")
+    print(f"Functions in target: {len(asm_files)}")
+    print(
+        f"Functions with C base: {with_source} ({len(in_unit)} in {len(unit_at)} units)"
+    )
     print(f"Hand-written assembly: {len(handwritten)}")
-    print(f"Assembly-only functions: {len(units) - with_source - len(handwritten)}")
+    print(f"Assembly-only functions: {len(asm_files) - with_source - len(handwritten)}")
 
     return 0
 

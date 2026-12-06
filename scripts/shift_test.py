@@ -30,7 +30,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from layout import RODATA_START
+from layout import RODATA_START, data_labels
 
 JTBL_RE = re.compile(r"jtbl_([0-9A-F]{8})")
 
@@ -74,6 +74,18 @@ def relocated(elf: Path) -> dict[int, str]:
             except ValueError:
                 continue
     return sites
+
+
+def script_data_sources(script_args: list[str]) -> list[Path]:
+    """Return the --data-src files of the gen_link_script.py arguments."""
+    paths: list[Path] = []
+    taking = False
+    for arg in script_args:
+        if arg.startswith("--"):
+            taking = arg == "--data-src"
+        elif taking:
+            paths.append(Path(arg))
+    return paths
 
 
 def image(elf: Path, out: Path) -> bytes:
@@ -127,6 +139,9 @@ def main() -> int:
         # A C function's jump table is a local label of its object; jump
         # tables keep the address in their name.
         point = int(m.group(1), 16)
+    if point is None:
+        # A label a unit replaces with an anonymous literal (unit_labels.txt).
+        point = data_labels(script_data_sources(args.script_args)).get(args.function)
     if point is None:
         print(f"error: {args.function} is not a symbol of the image", file=sys.stderr)
         return 1

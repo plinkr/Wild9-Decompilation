@@ -38,4 +38,11 @@ __asm__(".include \"include/labels.inc\"\n");
 
 #endif /* !defined(M2CTX) && !defined(PERMUTER) */
 
+// Marks where src/main.c's functions come from a translation unit,
+// src/<PATH>.c, whose function files are retired. Only the build scripts
+// read it (scripts/units.py); the unit is compiled and checked on its own.
+#ifndef INCLUDE_UNIT
+#define INCLUDE_UNIT(PATH)
+#endif
+
 #endif /* INCLUDE_ASM_H */

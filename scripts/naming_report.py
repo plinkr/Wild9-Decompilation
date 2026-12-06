@@ -23,14 +23,14 @@ from pathlib import Path
 from layout import ROOT, SDK_START, function_address
 
 MAIN_ASM = ROOT / "asm" / "800.s"
-MAIN_C = ROOT / "src" / "main.c"
 GLOBALS_H = ROOT / "include" / "globals.h"
 DECOMP_H = ROOT / "include" / "decomp.h"
+UNIT_DIRS = (ROOT / "src" / "game", ROOT / "src" / "sdk")
 
 GLABEL_RE = re.compile(r"^glabel ([A-Za-z_][A-Za-z0-9_]*)\s*$", re.MULTILINE)
-MAIN_C_RE = re.compile(
-    r'^(?:INCLUDE_ASM\("asm/nonmatchings/main", ([A-Za-z_]\w*)\);'
-    r'|#include "functions/([A-Za-z_]\w*)\.c")\s*$',
+# A file scope definition: no parenthesis before its name and its `=` or `;`.
+UNIT_DATA_RE = re.compile(
+    r"^(?:static\s+)?[A-Za-z_][^(;={}\n]*?\b([A-Za-z_]\w*)\s*(?:\[[^\]]*\]\s*)*[=;]",
     re.MULTILINE,
 )
 UNNAMED_FUNCTION_RE = re.compile(r"func_[0-9A-Fa-f]{8}")
@@ -44,10 +44,19 @@ MEMBER_RE = re.compile(r"([A-Za-z_]\w*)\s*(?:\[[^\]]*\]\s*)*(?::\s*\d+\s*)?$")
 
 
 def functions() -> list[str]:
-    """Return the functions in ROM order (asm/800.s, else src/main.c)."""
-    if MAIN_ASM.is_file():
-        return GLABEL_RE.findall(MAIN_ASM.read_text(encoding="utf-8"))
-    return [a or b for a, b in MAIN_C_RE.findall(MAIN_C.read_text(encoding="utf-8"))]
+    """Return the functions in ROM order (asm/800.s)."""
+    if not MAIN_ASM.is_file():
+        raise SystemExit(f"No {MAIN_ASM}. Run 'make split' first.")
+    return GLABEL_RE.findall(MAIN_ASM.read_text(encoding="utf-8"))
+
+
+def unit_data() -> list[str]:
+    """Return the data objects the translation units define at file scope."""
+    names: list[str] = []
+    for path in sorted([*UNIT_DIRS[0].glob("*.c"), *UNIT_DIRS[1].rglob("*.c")]):
+        text = COMMENT_RE.sub("", path.read_text(encoding="utf-8"))
+        names += UNIT_DATA_RE.findall(text)
+    return names
 
 
 def externs() -> list[str]:
@@ -114,6 +123,7 @@ def main() -> int:
     game = [n for n in names if function_address(n) < SDK_START]
     sdk = [n for n in names if function_address(n) >= SDK_START]
     globals_ = externs()
+    local = [n for n in unit_data() if n not in globals_]
     types, members = types_and_members(DECOMP_H)
     counted = [m for m in members if not PAD_MEMBER_RE.fullmatch(m)]
 
@@ -130,6 +140,10 @@ def main() -> int:
             sum(not UNNAMED_DATA_RE.fullmatch(n) for n in globals_),
             len(globals_),
         ),
+        "unit data (not in globals.h)": (
+            sum(not UNNAMED_DATA_RE.fullmatch(n) for n in local),
+            len(local),
+        ),
         "types (decomp.h)": (
             sum(not ADDRESS_TYPE_RE.search(n) for n in types),
             len(types),
@@ -145,7 +159,7 @@ def main() -> int:
         )
         return 0
     for label, (named, total) in figures.items():
-        print(f"{label:22s} {ratio(named, total)}")
+        print(f"{label:28s} {ratio(named, total)}")
     return 0
 
 

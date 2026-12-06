@@ -29,7 +29,8 @@ never rewritten nor counted; a file name (`functions/func_X.c`) is.
 symbols `applied`, for scripts/ai/ghidra/sync_back.py.
 
 The gates still run by hand afterwards: make relink, make relink UNITS=,
-make verify, make shift-test, make validate, make check-prototypes.
+make verify, make match-unit, make shift-test, make validate,
+make check-prototypes.
 """
 
 from __future__ import annotations
@@ -413,7 +414,7 @@ def main() -> int:
         )
         return 1
     print("Renamed. Run the gates: make relink, make relink UNITS=, make verify, "
-          "make shift-test, make validate, make check-prototypes.")  # fmt: skip
+          "make match-unit, make shift-test, make validate, make check-prototypes.")  # fmt: skip
     return 0
 
 

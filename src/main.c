@@ -124,22 +124,7 @@ INCLUDE_ASM("asm/nonmatchings/main", func_8001A614);
 #include "functions/func_8001D490.c"
 #include "functions/func_8001D4DC.c"
 #include "functions/func_8001D5FC.c"
-#include "functions/func_8001D878.c"
-#include "functions/func_8001D89C.c"
-#include "functions/func_8001D8D0.c"
-#include "functions/func_8001D8DC.c"
-#include "functions/func_8001D96C.c"
-#include "functions/func_8001D9B8.c"
-#include "functions/func_8001DA00.c"
-#include "functions/func_8001DA34.c"
-#include "functions/func_8001DA70.c"
-#include "functions/func_8001DAAC.c"
-#include "functions/func_8001DB68.c"
-#include "functions/func_8001DCE8.c"
-#include "functions/func_8001DE60.c"
-#include "functions/func_8001DED4.c"
-#include "functions/func_8001DF48.c"
-#include "functions/func_8001DF7C.c"
+INCLUDE_UNIT("game/pad");
 #include "functions/func_8001E340.c"
 #include "functions/func_8001E404.c"
 #include "functions/func_8001E454.c"
@@ -821,11 +806,7 @@ INCLUDE_ASM("asm/nonmatchings/main", write);
 INCLUDE_ASM("asm/nonmatchings/main", close);
 INCLUDE_ASM("asm/nonmatchings/main", format);
 INCLUDE_ASM("asm/nonmatchings/main", nextfile);
-#include "functions/SetRCnt.c"
-#include "functions/GetRCnt.c"
-#include "functions/StartRCnt.c"
-#include "functions/StopRCnt.c"
-#include "functions/ResetRCnt.c"
+INCLUDE_UNIT("sdk/libapi/counter");
 #include "functions/firstfile.c"
 #include "functions/func_800575B0.c"
 INCLUDE_ASM("asm/nonmatchings/main", firstfile2);
@@ -877,7 +858,7 @@ INCLUDE_ASM("asm/nonmatchings/main", HookEntryInt);
 #include "functions/putchar.c"
 #include "functions/sprintf.c"
 #include "functions/memmove.c"
-#include "functions/puts.c"
+INCLUDE_UNIT("sdk/libc2/puts");
 INCLUDE_ASM("asm/nonmatchings/main", setjmp);
 INCLUDE_ASM("asm/nonmatchings/main", longjmp);
 INCLUDE_ASM("asm/nonmatchings/main", exit);
@@ -886,8 +867,7 @@ INCLUDE_ASM("asm/nonmatchings/main", exit);
 #include "functions/LoadClut2.c"
 #include "functions/SetDefDrawEnv.c"
 #include "functions/SetDefDispEnv.c"
-#include "functions/SetVideoMode.c"
-#include "functions/GetVideoMode.c"
+INCLUDE_UNIT("sdk/libetc/vmode");
 #include "functions/ResetGraph.c"
 #include "functions/SetGraphDebug.c"
 #include "functions/SetGraphQueue.c"

@@ -8,9 +8,11 @@ function definition (`func_XXXXXXXX` or a name of symbols/slus_004.25.txt). Game
 another type either (the include/prim.h helpers do that).
 
 `validate_source.py --check [--accept NAME]... FILE.c...` (make validate)
-checks function files named after their functions and prints the violations
-of each rejected one. Exit status 1 when a rejected function is not accepted
-with `--accept`.
+checks function files named after their functions, and translation units
+(any other file, `src/game/pad.c` named `game/pad`), which may define
+several functions and get the game only rule under src/game/. It prints the
+violations of each rejected file. Exit status 1 when a rejected file is not
+accepted with `--accept`.
 
 `validate_source.py CANDIDATE.c REPORT.txt` checks one file of any name and
 writes the verdict to REPORT.txt; exit status 1 and the violation names on
@@ -237,11 +239,11 @@ def analyze_asm_constructs(raw):
     return violations, allowed
 
 
-def check_source(raw, function_addr):
-    """Return (violations, allowed_asm) for the text of a function file.
+def check_source(raw, game, unit=False):
+    """Return (violations, allowed_asm) for the text of a function file, or
+    of a translation unit, which defines several functions.
 
-    The game only rule applies when `function_addr` lies before the SDK; 0
-    leaves it off.
+    The game only rule applies when `game` is true.
     """
     code = strip_comments_and_literals(raw)
 
@@ -287,13 +289,9 @@ def check_source(raw, function_addr):
     # Game code stores through a member's address with another width only via
     # the include/prim.h helpers; Sony's C keeps its own idioms, so the rule
     # stays off for it.
-    if (
-        function_addr
-        and function_addr < SDK_START
-        and re.search(
-            r"\*\s*\(\s*\w+\s*\*+\s*\)\s*&\s*\w+(?:\[[^\]]*\]|->\w+|\.\w+)*(?:->|\.)\w+",
-            code,
-        )
+    if game and re.search(
+        r"\*\s*\(\s*\w+\s*\*+\s*\)\s*&\s*\w+(?:\[[^\]]*\]|->\w+|\.\w+)*(?:->|\.)\w+",
+        code,
     ):
         violations.append("MEMBER_REINTERPRET_CAST")
 
@@ -301,20 +299,31 @@ def check_source(raw, function_addr):
         rf"(?m)^[ \t]*[^()\n;{{}}]*\b({function_name_regex()})[ \t]*\([^()\n;{{}}]*\)[ \t]*\{{",
         code,
     )
-    if len(set(function_defs)) > 1:
+    if not unit and len(set(function_defs)) > 1:
         violations.append("MULTIPLE_FUNCTION_DEFINITIONS")
 
     return sorted(set(violations)), allowed_asm
 
 
 def check_files(paths, accepted):
-    """Check files named after their functions and return the exit status."""
+    """Check function files, named after their functions, and translation
+    units (any file outside src/functions/, named by its path under src/,
+    such as `game/pad`), and return the exit status."""
     status = 0
     for path in paths:
-        name = path.stem
-        violations, _ = check_source(
-            path.read_text(errors="replace"), function_address(name)
-        )
+        if path.parent.name == "functions":
+            name = path.stem
+            violations, _ = check_source(
+                path.read_text(errors="replace"), function_address(name) < SDK_START
+            )
+        else:
+            parts = path.with_suffix("").parts
+            name = "/".join(
+                parts[parts.index("src") + 1 :] if "src" in parts else parts
+            )
+            violations, _ = check_source(
+                path.read_text(errors="replace"), name.startswith("game/"), unit=True
+            )
         if not violations:
             continue
         if name in accepted:
@@ -329,7 +338,8 @@ def check_candidate(source_path, report_path):
     """Check one file of any name, write its verdict and return the status."""
     function_addr = int(os.environ.get("FUNCTION_ADDR", "0"), 0)
     violations, allowed_asm = check_source(
-        source_path.read_text(errors="replace"), function_addr
+        source_path.read_text(errors="replace"),
+        bool(function_addr) and function_addr < SDK_START,
     )
 
     if violations:

@@ -325,5 +325,5 @@ DsStartCallback = 0x80068340; // type:func
 DsDataCallback = 0x80068354; // type:func
 D_80075510 = 0x80075510; // size:0x14
 D_80075E08 = 0x80075E08; // size:0x14
-g_PadActAlign = 0x80077544;
+s_PadActAlign = 0x80077544;
 g_ScriptPc = 0x8007782C;
