@@ -1,0 +1,64 @@
+# The game's original modules (C files and two assembly files), in link
+# order, which is ROM order. Started from `scripts/module_bounds.py map` and
+# kept by hand. `module_bounds.py check` validates it (every game function in
+# one module, every proven boundary present, no module across a span of one
+# module) and `module_bounds.py test` builds each C module as a candidate
+# unit and runs `make match-unit` on it.
+#
+# Columns: module, first function, last function, file under src/, certainty,
+# evidence (to the end of the line).
+#
+# Certainty is that of the weaker of the module's two boundaries:
+#   proven   no other position satisfies the evidence;
+#   bounded  the boundary must lie in a window of functions (named in the
+#            evidence) and this one was chosen in it;
+#   open     no evidence places the boundary, only a change of subsystem
+#            (Ghidra names, commons reached through $gp, strings).
+# A function that reaches no small data matches on either side of a window,
+# so `test` cannot settle one. Writing the module as a translation unit with
+# its data in C can; it did not for `frame` and `lines`.
+#
+# Names come from evidence (Ghidra names of the module's functions, strings,
+# the repository's own types), otherwise mod_<first function address>. They
+# are provisional until the module is a translation unit.
+main           func_80010000  func_80012F28  game/main.c                open     Ghidra main (func_80010334); the debug overlay, pause menu and CAMTWEAK strings; .sdata in inverted order across func_800100CC..func_80012A38; the first .lcomm statics. Start proven (the start or end of the game code); end open.
+tiles          func_800131E8  func_80014CF0  game/tiles.c               open     Ghidra tiled_layer_draw; .sdata D_800774D8..DE and .lcomm D_800776E0/E4. Start open; end bounded (in func_800150B0..func_80015224, gp: D_80077484 (sdata) $gp in func_80010334, lui/%lo in func_80015224).
+level          func_800150B0  func_80016128  game/level.c               open     Ghidra level_loading_screen, level_load, level_logic_frame; the literals \W9.IDX;1 and \W9.CDD;1 shared by func_80015224 and func_8001576C. Start bounded (in func_800150B0..func_80015224, gp: D_80077484 (sdata) $gp in func_80010334, lui/%lo in func_80015224); end open.
+physics        func_80016A9C  func_80017F00  game/physics.c             open     Ghidra entity_init_from_vcib, physics_velocity_*, entity_update_velocity; .sdata D_8007751C. Start open; end bounded (in func_80017B64..func_80018138, gp: D_8007751C (sdata) $gp in func_80017580, lui/%lo in func_80018138).
+path           func_80018138  func_8001A5D4  game/path.c                bounded  Ghidra entity_apply_motion, path_point_eval, camera_path_update, world_render_path_models. Start bounded (in func_80017B64..func_80018138, gp: D_8007751C (sdata) $gp in func_80017580, lui/%lo in func_80018138); end proven (asm: func_8001A614 handwritten (an assembly module)).
+polys          func_8001A614  func_8001A614  game/polys.s               proven   handwritten (Ghidra world_render_model_polys_gt3_gt4). Start proven (asm: func_8001A614 handwritten (an assembly module)); end proven (asm: func_8001A614 handwritten (an assembly module)).
+world          func_8001AB20  func_8001BD14  game/world.c               open     Ghidra world_render_model, entity_lists_reap, collision_pool_reset, script_select_entity; jtbl_80068944 at 4 mod 8. Start proven (asm: func_8001A614 handwritten (an assembly module)); end open.
+lines          DrawBox        AddLineF2      game/lines.c               open     retired unit game/lines: wireframe boxes (DrawBox, DrawWorldBox), lines (AddLine3D) and the LINE_F2/LINE_F4 helpers; reads g_CurOt as an array of one (its own declaration). Its one datum, the .sdata literal "%ld" (D_80077520), lies in link order between D_8007751C (reached through $gp by func_800172A4 and func_80017580) and D_80077524 (cd's), but settles neither boundary. Start open: func_8001BD14 (Ghidra actor_copy_transform) reaches no small data, func_8001BC64 reaches D_80077938 through $gp. End open: no function of the module reaches small data, so it could also belong to cd's module, whose first function func_8001C57C (Ghidra cd_read_ready_callback) reaches D_800777DC, D_80077894, D_80077B80 and D_80077BB4 through $gp.
+cd             func_8001C57C  func_8001D1B4  game/cd.c                  open     Ghidra cd_read_ready_callback, cd_file_read_by_name, cdd_block_read; commons D_800777DC, D_80077894, D_80077BB4 through $gp. Start open; end open.
+music          func_8001D1F0  func_8001D5FC  game/music.c               open     Ghidra cd_music_*; MUSIC READY/TIME/LOOP/ERROR and MUTED; .sdata D_8007752C..38. Start open; end open.
+pad            func_8001D878  func_8001DF7C  game/pad.c                 open     retired unit game/pad. Start open; end open.
+heap           func_8001E340  func_8001ED9C  game/heap.c                open     Ghidra heap_alloc, heap_shrink, heap_frame_block_free; .sdata D_80077550/54. Start open; end bounded (in func_8001ED60..FrameBeginSwapOt, gp: g_DrawBufferIndex (sdata) lui/%lo in func_8001EBF8, $gp in FrameBeginSwapOt).
+frame          FrameBeginSwapOt  IrisTransitionDraw  game/frame.c  bounded  retired unit game/frame. Ghidra frame_begin_swap_ot, iris_*; defines g_LogicFrameCount and g_DrawBufferIndex (.sdata), g_CurDrawEnv, g_CurOt and g_Iris (commons). Start bounded (in func_8001ED60..FrameBeginSwapOt, gp: g_DrawBufferIndex (sdata) lui/%lo in func_8001EBF8, $gp in FrameBeginSwapOt); end bounded (in func_8001F660..func_80020BA4, gp: g_CurOt (bss) $gp in IrisTransitionDraw, lui/%lo in func_80020BA4). Its data in C does not settle either window: the .sdata next to it (D_80077558, which no function reaches through $gp, and D_80077564, reached through $gp only by func_8001F78C and func_8001F7B4) may be its own or its neighbour's, and func_8001ED60 (allocates the OT pair D_80077A78) and func_8001ED9C (sets up the environment pair D_8007D2C0) reach no small data.
+rng            func_8001F660  func_8001F888  game/rng.c                 open     Ghidra pause_code_*, rng_*; .sdata D_80077564..6C. Start bounded (in func_8001F660..func_80020BA4, gp: g_CurOt (bss) $gp in IrisTransitionDraw, lui/%lo in func_80020BA4); end open.
+cdd            func_8001F9D0  func_80020BA4  game/cdd.c                 open     Ghidra cdd_block_load, cdd_chunk_handle, texscroll_emit_drmoves; .sdata D_80077570..80. Start open; end open.
+camera         func_800210F8  func_800228AC  game/camera.c              open     Ghidra vram_alloc, camera_shake_request, approx_dist2d; contiguous .sdata D_80077584..B0. Start open; end proven (gap: 4096 zero bytes between func_800228AC and func_800239D8).
+blend          func_800239D8  func_800245B8  game/blend.s               proven   the 4 KB zero block, an empty function and the handwritten polygon and key blend routines. Start proven (gap: 4096 zero bytes between func_800228AC and func_800239D8); end proven (asm: func_800239D8..func_800245B8 handwritten (an assembly module)).
+anim           func_8002461C  func_80024C8C  game/anim.c                open     func_8002461C, the animation key of a part. Start proven (asm: func_800239D8..func_800245B8 handwritten (an assembly module)); end open.
+collision_box  func_80024CFC  func_800254C0  game/collision_box.c       open     Ghidra collision_boxes_reset, collision_box_add; ACTOR COLLISION OUT, OUT OF COLLISIONS. Start open; end open.
+mod_80025728   func_80025728  func_80025F64  game/mod_80025728.c        open     commons D_800777CC, D_80077A68, D_80077B48, D_80077B54 through $gp; .sdata D_800775B4. Start open; end open.
+sprite_table   func_80026150  func_80026340  game/sprite_table.c        open     Ghidra sprite_table_register, sprite_table_tick_frames. Start open; end open.
+particle_draw  func_8002639C  func_80027810  game/particle_draw.c       open     Ghidra particles_update_draw; func_80027810 is the static helper of func_80027790. Start open; end bounded (in func_80027810..func_80027944, gp: D_800779A0 (bss) lui/%lo in func_80027790, $gp in func_80027944).
+particle       func_800278E0  func_80028754  game/particle.c            open     Ghidra particle_spawn; commons D_80077904, D_800779A0 through $gp. Start bounded (in func_80027810..func_80027944, gp: D_800779A0 (bss) lui/%lo in func_80027790, $gp in func_80027944); end open.
+actor          func_80028840  func_80029178  game/actor.c               open     Ghidra actor_create, actor_node_alloc, entity_list_append. Start open; end open.
+collision      func_800291EC  func_80029E54  game/collision.c           open     Ghidra collision_pass, collision_test_lists, collision_test_entity_pair, aabb_overlap (one call chain). Start open; end bounded (in func_80029BC0..func_8002AA78, gp: D_80077864 (bss) lui/%lo in func_80029A24, $gp in func_8002AA78).
+entity_event   func_80029EF4  func_8002AA08  game/entity_event.c        open     Ghidra entity_fire_event, entity_apply_damage, entity_list_find_type. Start bounded (in func_80029BC0..func_8002AA78, gp: D_80077864 (bss) lui/%lo in func_80029A24, $gp in func_8002AA78); end open.
+rig_beam       func_8002AA78  func_8002C65C  game/rig_beam.c            open     Ghidra rig_beam_*, rig_carry_spring; common D_80077864 through $gp. Start open; end open.
+script_native  func_8002C710  func_80032728  game/script_native.c       open     Ghidra script_native*; .lcomm D_80077710 (func_80030278..func_80031F4C); the native table D_8006E7EC. Start open; end bounded (in func_8002D19C..func_80035130, gp: D_80077760 (bss) lui/%lo in func_8002D0A4, $gp in func_80035130).
+script         func_80032788  func_8003BF84  game/script.c              bounded  the opcode handlers (Ghidra scr_op*) and ScriptThreadRun; g_ScriptPc through $gp. Start bounded (in func_8002D19C..func_80035130, gp: D_80077760 (bss) lui/%lo in func_8002D0A4, $gp in func_80035130); end bounded (in func_8003B9B4..func_8003F558, gp: D_80077760 (bss) $gp in func_800363A0, lui/%lo in func_8003F558).
+mod_8003BFE8   func_8003BFE8  func_8004AC80  game/mod_8003BFE8.c        open     commons D_80077A44 and others through $gp in large functions called from tables. Start bounded (in func_8003B9B4..func_8003F558, gp: D_80077760 (bss) $gp in func_800363A0, lui/%lo in func_8003F558); end open.
+entity_script  func_8004AE80  func_8004B1BC  game/entity_script.c       open     Ghidra entity_run_script_threads, entity_lists_run_scripts. Start open; end open.
+trigger        func_8004B250  func_8004C414  game/trigger.c             open     Ghidra trig_records_init, trig_spawn_update, spawn_record_find_unspawned; .sdata D_8007768C/90. Start open; end open.
+beam_trail     func_8004C464  func_8004D0A4  game/beam_trail.c          open     Ghidra beam_trail_*. Start open; end open.
+mod_8004D0E4   func_8004D0E4  func_8004EAF0  game/mod_8004D0E4.c        open     functions called from tables; .sdata D_80077694, D_80077698, D_8007769C. Start open; end bounded (in func_80048D38..func_8004EB10, jtbl: jtbl_80069014 (func_800485E8) at 4 mod 8, jtbl_80069040 (func_8004EE58) at 0 mod 8).
+sound          func_8004EB10  func_800509DC  game/sound.c               bounded  Ghidra snd_bank_*, sfx_*; .lcomm D_80077720..44 and .sdata D_800776A0..C0. Start bounded (in func_80048D38..func_8004EB10, jtbl: jtbl_80069014 (func_800485E8) at 4 mod 8, jtbl_80069040 (func_8004EE58) at 0 mod 8); end bounded (in func_800509E8..func_80053E6C, jtbl: jtbl_80069058 (func_80050628) at 0 mod 8, jtbl_8006907C (func_80053E6C) at 4 mod 8).
+particle_fx    func_800509E8  func_80052108  game/particle_fx.c         open     Ghidra spawn_particle_type9_burst, spawn_particle_type7_tinted. Start bounded (in func_800509E8..func_80053E6C, jtbl: jtbl_80069058 (func_80050628) at 0 mod 8, jtbl_8006907C (func_80053E6C) at 4 mod 8); end open.
+hud            func_800521DC  func_80053C40  game/hud.c                 open     Ghidra hud_*, rig_energy_*. Start open; end open.
+results        func_80053E6C  func_80054DF0  game/results.c             open     Ghidra results_screen_native52, continue_screen_exit; jtbl_8006907C and jtbl_8006909C at 4 mod 8. Start open; end open.
+prof           func_80055058  func_800551B8  game/prof.c                open     Ghidra prof_timer_*. Start open; end open.
+card           func_80055200  func_800566BC  game/card.c                open     Ghidra card_*; .sdata D_800776C4/C8. Start open; end open.
+movie          func_80056740  func_8005706C  game/movie.c               open     Ghidra movie_open, movie_play. Start open; end proven (the start or end of the game code).

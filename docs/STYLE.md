@@ -31,7 +31,7 @@ A cast at a use site usually means a wrong declaration: fix the member, the glob
 ### Declaring a type
 
 - Declare each type once. Before adding one, search `include/` and the functions that use the same pointer or global, and extend the existing type.
-- Game types live in `include/decomp.h`, Sony's in `include/psyq/`, never in a `.c` file.
+- Game types live in `include/decomp.h`, or in the header of the retired game unit that owns them (`include/<module>.h`); Sony's in `include/psyq/`. Never in a `.c` file.
 - One member per line, each with its hex offset comment (`/* 0x10 */`). The load and store instructions (`lb`, `lbu`, `lh`, `lhu`, `lw`) give the width and signedness.
 - Name an unknown member `unkXX` and an unknown range `u8 padXX[n]`, after its hex offset. Name a type after its global or function (`D_80077B14_Node`) until its meaning is known.
 
@@ -144,7 +144,13 @@ If you are not sure what something does, leave it unnamed and mention the doubt 
 
 Each decompiled function lives in `src/functions/<function>.c` until its translation unit takes it (below). `src/main.c` includes the matched functions in original address order; unmatched functions stay as `INCLUDE_ASM` entries at the same position.
 
-The files under `src/game/` and `src/sdk/<library>/` are translation units, one per original module or library object, with the object's data in C. A new unit first includes its functions' files from `src/functions/`. Once it matches as a whole, the files are retired: the unit holds its function bodies in ROM order, the data only its own functions use is `static`, a helper the original inlined is a `static inline` defined before its first use, and `src/main.c` has one `INCLUDE_UNIT` line in place of the functions. From then on the unit is where its functions are written, and `make match-unit` checks them (`README.md`, "Translation units").
+The files under `src/game/` and `src/sdk/<library>/` are translation units, one per original module or library object, with the object's data in C. A new unit first includes its functions' files from `src/functions/`. Once it matches as a whole, the files are retired: from then on the unit is where its functions are written, and `make match-unit` checks them (`README.md`, "Translation units"). In a retired unit:
+
+- The function bodies are in ROM order, and `src/main.c` has one `INCLUDE_UNIT` line in place of the functions.
+- Data only its own functions use is `static`. A common in the original stays a tentative definition.
+- A function is `static` only with evidence, such as an inlined copy.
+- A helper the original inlined is a `static inline` defined before its first use.
+- A game unit declares the data and functions other modules use in its header, `include/<module>.h`.
 
 If the original compiled a function with different flags, declare them in its file with a `// CFLAGS: <flags>` line (see "Per-function compiler flags" in `README.md`). Do not work around a missing flag with inline assembly or other tricks in the C.
 

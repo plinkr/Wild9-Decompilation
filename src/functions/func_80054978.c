@@ -3,6 +3,7 @@
 #include "functions.h"
 #include "globals.h"
 #include "prim.h"
+#include "frame.h"
 
 // Adds frame `index` of sheet `slot` at (x, y) in front of `buf`; returns
 // the new start of the buffer.
@@ -31,10 +32,10 @@ void* func_80054978(s32 x, s32 y, s32 slot, s32 index, void* buf) {
     } else {
         setRGBC0(&prim->sprt, 0x65808080);
     }
-    addPrimLen(D_800779A4 + 1, &prim->sprt, 4);
+    addPrimLen(g_CurOt + 1, &prim->sprt, 4);
     setlen(&prim->tpage, 1);
     // The ROM reads the OT between the two DR_TPAGE stores.
-    ot = D_800779A4;
+    ot = g_CurOt;
     prim->tpage.code[0] = _get_mode(1, 1, frame->tpage);
     prim->tpage.tag = ot[1] | (prim->tpage.tag & 0xFF000000);
     ot[1] = (u32)&prim->tpage & 0xFFFFFF;

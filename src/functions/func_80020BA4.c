@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "frame.h"
 
 void func_80020BA4(void) {
     D_80077BD8_Atx* atx;
@@ -46,7 +47,7 @@ void func_80020BA4(void) {
             rect.w = cur->unk2;
             rect.h = 1;
             SetDrawMove(prim, &rect, cur->unk4, cur->unk6);
-            ot = D_800779A4;
+            ot = g_CurOt;
             prim->tag = ot[0x3FF] | 0x05000000;
             ot[0x3FF] = (u32)prim & 0xFFFFFF;
             prim--;
@@ -90,7 +91,7 @@ void func_80020BA4(void) {
         rect.w = cur->unkC - x;
         rect.h = cur->unkE - y;
         SetDrawMove(prim, &rect, cur->unk10, cur->unk12);
-        ot = D_800779A4;
+        ot = g_CurOt;
         prim->tag = ot[0x3FF] | 0x05000000;
         ot[0x3FF] = (u32)prim & 0xFFFFFF;
         prim--;
@@ -100,7 +101,7 @@ void func_80020BA4(void) {
             rect.w = x;
             rect.h = cur->unkE - y;
             SetDrawMove(prim, &rect, cur->unk10 + cur->unkC - x, cur->unk12);
-            ot = D_800779A4;
+            ot = g_CurOt;
             prim->tag = ot[0x3FF] | 0x05000000;
             ot[0x3FF] = (u32)prim & 0xFFFFFF;
             prim--;
@@ -111,7 +112,7 @@ void func_80020BA4(void) {
             rect.w = cur->unkC - x;
             rect.h = y;
             SetDrawMove(prim, &rect, cur->unk10, cur->unk12 + cur->unkE - y);
-            ot = D_800779A4;
+            ot = g_CurOt;
             prim->tag = ot[0x3FF] | 0x05000000;
             ot[0x3FF] = (u32)prim & 0xFFFFFF;
             prim--;
@@ -123,7 +124,7 @@ void func_80020BA4(void) {
             rect.h = y;
             SetDrawMove(prim, &rect, cur->unk10 + cur->unkC - x,
                         cur->unk12 + cur->unkE - y);
-            ot = D_800779A4;
+            ot = g_CurOt;
             prim->tag = ot[0x3FF] | 0x05000000;
             ot[0x3FF] = (u32)prim & 0xFFFFFF;
             prim--;

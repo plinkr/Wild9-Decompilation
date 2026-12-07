@@ -3,6 +3,7 @@
 #include "functions.h"
 #include "globals.h"
 #include "prim.h"
+#include "frame.h"
 
 void func_80013774(D_8007B350_Slot* slot) {
     func_80026B20_Sheet* sheet;
@@ -29,7 +30,7 @@ void func_80013774(D_8007B350_Slot* slot) {
         SET_BG_COLOR();
         return;
     }
-    D_80077948->draw.isbg = 0;
+    g_CurDrawEnv->draw.isbg = 0;
     value = slot->unk24 + 0x80;
     rgbc = value | (value << 8) | (value << 16) | 0x64000000;
     if (sheet->frames[0].flags & 0x10) {
@@ -101,11 +102,11 @@ void func_80013774(D_8007B350_Slot* slot) {
             prim->sprt.h = 32;
             copyUV0Clut(&prim->sprt, frame);
             setRGBC0(&prim->sprt, rgbc);
-            ot = D_800779A4;
+            ot = g_CurOt;
             prim->sprt.tag = ot[0x3FF] | 0x04000000;
             ot[0x3FF] = (u32)&prim->sprt & 0xFFFFFF;
             setDrawTPage(&prim->tpage, 1, 1, frame->tpage);
-            ot2 = D_800779A4;
+            ot2 = g_CurOt;
             prim->tpage.tag = ot2[0x3FF] | (prim->tpage.tag & 0xFF000000);
             ot2[0x3FF] = (u32)&prim->tpage & 0xFFFFFF;
             prim++;

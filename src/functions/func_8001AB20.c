@@ -4,11 +4,12 @@
 #include "functions.h"
 #include "globals.h"
 #include "decomp.h"
+#include "lines.h"
 
 void* func_8001AB20(void* prim, D_80077968_Node* model, u8* mrg) {
     D_8007783C++;
     if (D_8007B350.vars.unk32C & 2) {
-        func_8001BE00(&model->unk1C, &model->unk24, 7);
+        DrawBox(&model->unk1C, &model->unk24, 7);
     }
     D_80077800 += model->unkA;
     D_80077818++;

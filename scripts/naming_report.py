@@ -1,16 +1,12 @@
 #!/usr/bin/env python3
-"""How much of the game is named: functions, globals, types and members.
+"""Report how much of the game is named: functions, globals, types, members.
 
-A symbol counts as unnamed while it keeps its placeholder (docs/STYLE.md,
-"Naming"): `func_XXXXXXXX`, `D_XXXXXXXX` (or a `DAT_` alias), a type named after an
-address (`D_80077B14_Node`, `func_8002461C_Key`), a member `unkXX`. Padding
-(`padXX`) is not counted. Before the first rename (2026-12-06): game
-functions 0 of 806 named, Sony library 320 of 423 (the PsyQ names and
-`entrypoint`), globals.h externs 0 of 889, decomp.h types 6 of 109, members
-220 of 969.
+A symbol is unnamed while it keeps its placeholder (docs/STYLE.md, "Naming"):
+`func_XXXXXXXX`, `D_XXXXXXXX` or `DAT_XXXXXXXX`, a type named after an address
+(`D_80077B14_Node`), a member `unkXX`. Padding (`padXX`) is not counted.
+Types and members come from decomp.h and the game unit headers.
 
-`naming_report.py` prints the table; `--json` prints the same figures as
-JSON.
+`--json` prints the figures as JSON.
 """
 
 from __future__ import annotations
@@ -44,7 +40,7 @@ MEMBER_RE = re.compile(r"([A-Za-z_]\w*)\s*(?:\[[^\]]*\]\s*)*(?::\s*\d+\s*)?$")
 
 
 def functions() -> list[str]:
-    """Return the functions in ROM order (asm/800.s)."""
+    """Return the function names in ROM order."""
     if not MAIN_ASM.is_file():
         raise SystemExit(f"No {MAIN_ASM}. Run 'make split' first.")
     return GLABEL_RE.findall(MAIN_ASM.read_text(encoding="utf-8"))
@@ -60,7 +56,6 @@ def unit_data() -> list[str]:
 
 
 def externs() -> list[str]:
-    """Return the names globals.h declares `extern`."""
     text = COMMENT_RE.sub("", GLOBALS_H.read_text(encoding="utf-8"))
     names: list[str] = []
     for body in EXTERN_RE.findall(text):
@@ -109,6 +104,15 @@ def types_and_members(path: Path) -> tuple[list[str], list[str]]:
     return types, members
 
 
+def game_headers() -> list[Path]:
+    """Return decomp.h and the header of each game unit (include/<unit>.h)."""
+    return [DECOMP_H] + [
+        header
+        for unit in sorted(UNIT_DIRS[0].glob("*.c"))
+        if (header := ROOT / "include" / f"{unit.stem}.h").is_file()
+    ]
+
+
 def ratio(named: int, total: int) -> str:
     share = 100 * named / total if total else 0.0
     return f"{named:5d} / {total:5d}  {share:5.1f}%"
@@ -124,7 +128,12 @@ def main() -> int:
     sdk = [n for n in names if function_address(n) >= SDK_START]
     globals_ = externs()
     local = [n for n in unit_data() if n not in globals_]
-    types, members = types_and_members(DECOMP_H)
+    types: list[str] = []
+    members: list[str] = []
+    for header in game_headers():
+        header_types, header_members = types_and_members(header)
+        types += header_types
+        members += header_members
     counted = [m for m in members if not PAD_MEMBER_RE.fullmatch(m)]
 
     figures = {
@@ -144,11 +153,11 @@ def main() -> int:
             sum(not UNNAMED_DATA_RE.fullmatch(n) for n in local),
             len(local),
         ),
-        "types (decomp.h)": (
+        "types (game headers)": (
             sum(not ADDRESS_TYPE_RE.search(n) for n in types),
             len(types),
         ),
-        "members (decomp.h)": (
+        "members (game headers)": (
             sum(not UNKNOWN_MEMBER_RE.fullmatch(m) for m in counted),
             len(counted),
         ),

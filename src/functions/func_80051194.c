@@ -4,6 +4,7 @@
 #include "globals.h"
 #include "prim.h"
 #include "gte.h"
+#include "frame.h"
 
 void func_80051194(func_80051194_Obj* obj, s32* from, s32* to) {
     VECTOR pos;
@@ -159,7 +160,7 @@ void func_80051194(func_80051194_Obj* obj, s32* from, s32* to) {
             } else {
                 prim->code = 0x2C;
             }
-            ot = D_800779A4;
+            ot = g_CurOt;
             prim->tag = ot[otz] | 0x09000000;
             ot[otz] = (u32)prim & 0xFFFFFF;
             prim++;

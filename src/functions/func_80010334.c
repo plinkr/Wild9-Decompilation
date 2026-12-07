@@ -4,6 +4,7 @@
 #include "types.h"
 #include "functions.h"
 #include "globals.h"
+#include "frame.h"
 
 void func_80010334(void) {
     D_8007B350_Type* object;
@@ -153,7 +154,7 @@ void func_80010334(void) {
                     }
                 }
 
-                func_8001F010();
+                FrameBeginSwapOt();
                 D_8007797C = 0;
                 D_80077800 = 0;
                 D_80077818 = 0;
@@ -185,7 +186,7 @@ void func_80010334(void) {
                 D_800779B0 = func_800551B8(D_800779B0);
                 func_80016128();
                 D_8007787C = func_80055194();
-                func_8001F160();
+                IrisTransitionTick();
                 D_8007787C = func_800551B8(D_8007787C);
                 func_80011B24();
 
@@ -215,8 +216,8 @@ void func_80010334(void) {
                 DrawSync(0);
                 D_80077B9C = func_800551B8(D_80077B9C);
                 D_80077484 = 1;
-                D_80077978 = D_80077948;
-                D_800779A8 = &D_800779A4[0x3FF];
+                D_80077978 = g_CurDrawEnv;
+                D_800779A8 = &g_CurOt[0x3FF];
                 VSync(2);
                 D_800779E4 = VSync(1);
             } while (object->unk10C == 0);

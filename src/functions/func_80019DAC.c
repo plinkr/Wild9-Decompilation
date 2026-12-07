@@ -5,6 +5,7 @@
 #include "globals.h"
 #include "decomp.h"
 #include "gte.h"
+#include "lines.h"
 
 #define SWAP(a, b)                                                             \
     {                                                                          \
@@ -21,7 +22,7 @@ void func_80019DAC(s32 all) {
     func_80019718_Anim* anim;
     func_80019718_Frame* frame;
     u8* buf;
-    func_8001C4E8_Line* prim;
+    LINE_F2* prim;
     s32 count;
     s32 i;
     u32 color;
@@ -50,7 +51,7 @@ void func_80019DAC(s32 all) {
         if (buf == NULL) {
             return;
         }
-        prim = (func_8001C4E8_Line*)(buf + anim->unk0 * 32 + 0xFE0);
+        prim = (LINE_F2*)(buf + anim->unk0 * 32 + 0xFE0);
         for (i = 0; i < anim->unk0; i++) {
             pos.vx = frame->unk10;
             pos.vy = frame->unk14;
@@ -68,14 +69,14 @@ void func_80019DAC(s32 all) {
                 line[1].vx = frame[1].unk10 - pos.vx;
                 line[1].vy = frame[1].unk14 - pos.vy;
                 line[1].vz = frame[1].unk18 - pos.vz;
-                prim = func_8001C3A4(line, color, prim);
+                prim = AddLine3D(line, color, prim);
                 line[0].vx = frame[0].unk10 - pos.vx;
                 line[0].vy = frame[0].unk14 - pos.vy - frame[0].unkC;
                 line[0].vz = frame[0].unk18 - pos.vz;
                 line[1].vx = frame[1].unk10 - pos.vx;
                 line[1].vy = frame[1].unk14 - pos.vy - frame[1].unkC;
                 line[1].vz = frame[1].unk18 - pos.vz;
-                prim = func_8001C3A4(line, colors[0], prim);
+                prim = AddLine3D(line, colors[0], prim);
                 frame++;
                 SWAP(color, other);
                 SWAP(colors[0], colors[1]);

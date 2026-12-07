@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "frame.h"
 
 s32 func_80016128(void) {
     Entity* obj;
@@ -186,7 +187,7 @@ s32 func_80016128(void) {
         func_8004B1BC();
         func_8001608C();
     }
-    if (D_8007754C == 6 && (D_8007755C & 0x10)) {
+    if (D_8007754C == 6 && (g_LogicFrameCount & 0x10)) {
         func_800150B0(200, 40, 91, D_8007B350.vars.unk64);
     }
     func_80015DC8();

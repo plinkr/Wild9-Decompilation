@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "functions.h"
-#include "globals.h"
 #include "prim.h"
+#include "frame.h"
 
 void func_80032018(POLY_FT4* prim, func_80026B20_Frame* frame, s32 otz) {
     u32* ot;
@@ -22,7 +22,7 @@ void func_80032018(POLY_FT4* prim, func_80026B20_Frame* frame, s32 otz) {
     prim->u2 = frame->u0;
     prim->v2 = frame->v1;
     copyUV3(prim, &frame->u1);
-    ot = D_800779A4;
+    ot = g_CurOt;
     prim->tag = ot[otz] | 0x09000000;
     ot[otz] = (u32)prim & 0xFFFFFF;
 }

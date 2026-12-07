@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "frame.h"
 
 void func_8002AC5C(ScriptCtx* ctx) {
     s32 vec[9];
@@ -69,7 +70,7 @@ void func_8002AC5C(ScriptCtx* ctx) {
             func_8004CEF8(trail, 1, 0x80, vec);
         } else {
             trail->unk2 = 0x1E;
-            if (!(D_8007755C & 3)) {
+            if (!(g_LogicFrameCount & 3)) {
                 func_8004CEF8(trail, 6, 0x80, vec);
             }
         }
@@ -96,7 +97,7 @@ void func_8002AC5C(ScriptCtx* ctx) {
         vec[1] = trail->unk4[1];
         vec[2] = trail->unk4[2];
         func_80050F60(vec, 0x32, 0x80);
-        if (level <= 0 && !(D_8007755C & 3)) {
+        if (level <= 0 && !(g_LogicFrameCount & 3)) {
             sound = func_80034860(ctx);
             func_8004F5F4(1, sound, func_80034920(&obj->unkF8), 1);
         }

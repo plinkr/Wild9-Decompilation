@@ -4,6 +4,7 @@
 #include "globals.h"
 #include "prim.h"
 #include "gte.h"
+#include "frame.h"
 
 void func_8004C8F0(func_8004C8F0_Obj* arg0, s32 bright) {
     VECTOR col;
@@ -119,7 +120,7 @@ void func_8004C8F0(func_8004C8F0_Obj* arg0, s32 bright) {
             gte_ldv0(&v[3]);
             gte_rtps();
             gte_stsxy(&prim->x3);
-            ot = D_800779A4;
+            ot = g_CurOt;
             prim->tag = ot[otz] | 0x0C000000;
             ot[otz] = (u32)prim & 0xFFFFFF;
             prim++;

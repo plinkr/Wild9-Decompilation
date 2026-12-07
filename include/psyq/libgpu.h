@@ -89,6 +89,25 @@ typedef struct {
 } POLY_G4;
 
 typedef struct {
+    u32 tag;       /* 0x00 */
+    u8 r0, g0, b0; /* 0x04 */
+    u8 code;       /* 0x07 */
+    s16 x0, y0;    /* 0x08 */
+    s16 x1, y1;    /* 0x0C */
+} LINE_F2;
+
+typedef struct {
+    u32 tag;       /* 0x00 */
+    u8 r0, g0, b0; /* 0x04 */
+    u8 code;       /* 0x07 */
+    s16 x0, y0;    /* 0x08 */
+    s16 x1, y1;    /* 0x0C */
+    s16 x2, y2;    /* 0x10 */
+    s16 x3, y3;    /* 0x14 */
+    u32 pad;       /* 0x18 */
+} LINE_F4;
+
+typedef struct {
     u32 tag;     /* 0x00 */
     u32 code[1]; /* 0x04 */
 } DR_TPAGE;

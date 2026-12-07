@@ -2,13 +2,13 @@
 
 #include "types.h"
 #include "functions.h"
-#include "globals.h"
+#include "frame.h"
 
 void func_8004E824(Entity* ent, EntityData* data, func_80043764_Spot* spot) {
     s32 vel[3];
     D_80077B14_Node* node;
 
-    if (!(D_8007755C & 1)) {
+    if (!(g_LogicFrameCount & 1)) {
         vel[0] = 0x64000;
         vel[1] = 0;
         vel[2] = 0;

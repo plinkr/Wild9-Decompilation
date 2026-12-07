@@ -3,6 +3,7 @@
 #include "functions.h"
 #include "globals.h"
 #include "prim.h"
+#include "frame.h"
 
 void func_80011B2C(void) {
     RECT vram;
@@ -24,7 +25,7 @@ void func_80011B2C(void) {
     s32 vramY;
 
     func_80039D4C();
-    if (!(D_80077560 & 1)) {
+    if (!(g_DrawBufferIndex & 1)) {
         prim = D_80077C10;
         vram.y = 0x100;
         vram.x = 0;
@@ -83,11 +84,11 @@ void func_80011B2C(void) {
         prim->tpage = ((vram.x + x) >> 6) | ((vramY & 0x100) >> 4) | 0x100;
         if (D_80077A74 == -1) {
             prim->code = 0x2C;
-            addPrimLen(&D_800779A4[0x3FF], prim, 9);
+            addPrimLen(&g_CurOt[0x3FF], prim, 9);
         } else {
             prim->code = 0x2E;
             prim->tpage |= D_80077A74 << 5;
-            addPrimLen(D_800779A4, prim, 9);
+            addPrimLen(g_CurOt, prim, 9);
         }
         x += step;
         remaining -= step;

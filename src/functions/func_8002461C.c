@@ -3,6 +3,7 @@
 #include "functions.h"
 #include "globals.h"
 #include "gte.h"
+#include "frame.h"
 
 void func_8002461C(Entity* ent) {
     EntityData* data;
@@ -167,7 +168,7 @@ void func_8002461C(Entity* ent) {
                 pos.vx = ent->unk18.t[0] + (m.t[0] << 12);
                 pos.vy = ent->unk18.t[1] + (m.t[1] << 12);
                 pos.vz = ent->unk18.t[2] + (m.t[2] << 12);
-                if (D_8007755C & 1) {
+                if (g_LogicFrameCount & 1) {
                     func_8005197C(&pos, data->unk190.unk40);
                 }
             } else {

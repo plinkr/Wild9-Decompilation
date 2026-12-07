@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "frame.h"
 
 // Draws frame 3 of sheet 102 as a 22x16 quad at (x, y), its texture scrolled
 // down by `scroll >> 8`.
@@ -41,7 +42,7 @@ void func_800524A4(s32 x, s32 y, s32 scroll, void* buf) {
     } else {
         prim->rgbc.c.code = 0x3C;
     }
-    ot = D_800779A4;
+    ot = g_CurOt;
     prim->tag = ot[2] | 0x0C000000;
     ot[2] = (u32)prim & 0xFFFFFF;
 }

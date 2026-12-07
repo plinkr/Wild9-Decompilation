@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "frame.h"
 
 // Draws digits[1] and digits[2] (func_800538C8) right to left from (x, y)
 // with frame 0 of sheet 155, the digit value scrolling the texture; returns
@@ -43,7 +44,7 @@ s32 func_8005231C(s32 x, s32 y, s32* digits, void* buf) {
         } else {
             prim->rgbc.c.code = 0x3C;
         }
-        ot = D_800779A4;
+        ot = g_CurOt;
         prim->tag = ot[2] | 0x0C000000;
         ot[2] = (u32)prim & 0xFFFFFF;
         x -= 7;

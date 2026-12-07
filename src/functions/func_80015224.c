@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "frame.h"
 
 s32 func_80015224(void) {
     RECT rect;
@@ -25,7 +26,7 @@ s32 func_80015224(void) {
     func_8001ED60();
     func_80020A20();
     func_80028840(10);
-    func_8001F0D4();
+    IrisOpenFromClosed();
     func_8001F660();
     func_8001FB68();
     func_8002AA78();
@@ -35,7 +36,7 @@ s32 func_80015224(void) {
     func_80026338();
     func_80027944(0x100);
     SetDispMask(0);
-    func_8001F010();
+    FrameBeginSwapOt();
     func_8001ED9C(0x140, 0xF0, 0x10);
     rect.x = 0x140;
     rect.y = 0;
@@ -75,7 +76,7 @@ s32 func_80015224(void) {
     D_8007B350.vars.unk334[0].unk8 = 0;
     D_8007B350.vars.unk334[0].unk4 = 1;
     for (i = 0; i < 2; i++) {
-        func_8001F010();
+        FrameBeginSwapOt();
         func_8001EB58();
         func_80025DF4();
         func_80050628();
@@ -116,8 +117,8 @@ s32 func_80015224(void) {
         func_80025CE8();
         DrawSync(0);
         D_80077484 = 1;
-        D_80077978 = D_80077948;
-        D_800779A8 = &D_800779A4[0x3FF];
+        D_80077978 = g_CurDrawEnv;
+        D_800779A8 = &g_CurOt[0x3FF];
         VSync(2);
     }
     SetDispMask(1);
@@ -138,7 +139,7 @@ s32 func_80015224(void) {
             } else if (D_8007C788[0].unk4 & 0x400000) {
                 return 1;
             }
-            func_8001F010();
+            FrameBeginSwapOt();
             func_8001EB58();
             func_80025DF4();
             func_80050628();
@@ -151,8 +152,8 @@ s32 func_80015224(void) {
             func_80025CE8();
             DrawSync(0);
             D_80077484 = 1;
-            D_80077978 = D_80077948;
-            D_800779A8 = &D_800779A4[0x3FF];
+            D_80077978 = g_CurDrawEnv;
+            D_800779A8 = &g_CurOt[0x3FF];
             func_8001DF7C(0);
             func_8001DF7C(1);
             VSync(2);

@@ -5,6 +5,7 @@
 #include "decomp.h"
 #include "functions.h"
 #include "globals.h"
+#include "frame.h"
 
 // Button maps from the raw pad bits to the game's (func_8001DB68): the
 // default one and the two that D_8007B350.vars.unk28 selects for pad 0.
@@ -70,7 +71,7 @@ void func_8001D89C(void) {
     if (D_80077B84 != 0) {
         D_800777D8 = 0;
         D_8007754C |= 4;
-        D_800779DC = D_8007755C;
+        D_800779DC = g_LogicFrameCount;
     }
 }
 
@@ -204,14 +205,14 @@ void func_8001DCE8(D_8007C788_Pad* pad, u16 raw) {
     s32 old;
 
     if (pad == D_8007C788 && D_8007754C == 6) {
-        if (D_8007755C - D_800779DC >= D_80077B84[D_800777D8].unk0) {
+        if (g_LogicFrameCount - D_800779DC >= D_80077B84[D_800777D8].unk0) {
             if (++D_800777D8 >= 10000) {
                 D_800777D8 = 9999;
             }
         }
         buttons = func_8001DB68(D_8006A3E4, D_80077B84[D_800777D8].unk4);
     } else if (pad == D_8007C788 && D_8007754C == 5) {
-        D_80077B84[D_800777D8].unk0 = frame = D_8007755C - D_800779DC;
+        D_80077B84[D_800777D8].unk0 = frame = g_LogicFrameCount - D_800779DC;
         if (raw != D_80077B84[D_800777D8].unk4) {
             if (++D_800777D8 >= 10000) {
                 D_800777D8 = 9999;

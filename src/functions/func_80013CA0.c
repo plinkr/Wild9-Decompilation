@@ -3,6 +3,7 @@
 #include "functions.h"
 #include "globals.h"
 #include "prim.h"
+#include "frame.h"
 
 void func_80013CA0(D_8007B350_Slot* slot) {
     func_80026B20_Frame* rowFrames;
@@ -38,7 +39,7 @@ void func_80013CA0(D_8007B350_Slot* slot) {
         SET_BG_COLOR();
         return;
     }
-    D_80077948->draw.isbg = 0;
+    g_CurDrawEnv->draw.isbg = 0;
     value = slot->unk24 + 0x80;
     rgbc = value | (value << 8) | (value << 16) | 0x2C000000;
     value >>= 1;
@@ -128,7 +129,7 @@ void func_80013CA0(D_8007B350_Slot* slot) {
             }
             // The ROM overwrites the dimmed colour with the full one.
             setRGBC0(prim, rgbc);
-            addPrimLen(&D_800779A4[0x3FF], prim, 9);
+            addPrimLen(&g_CurOt[0x3FF], prim, 9);
             prim++;
             if (split == -1) {
                 offset = wave - 0x20;
@@ -155,7 +156,7 @@ void func_80013CA0(D_8007B350_Slot* slot) {
                 } else {
                     setRGBC0(prim, rgbcDim);
                 }
-                addPrimLen(&D_800779A4[0x3FF], prim, 9);
+                addPrimLen(&g_CurOt[0x3FF], prim, 9);
                 prim++;
             }
         }

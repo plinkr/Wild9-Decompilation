@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "frame.h"
 
 void func_8002EC74(ScriptCtx* ctx) {
     s32 pos[3];
@@ -37,7 +38,7 @@ void func_8002EC74(ScriptCtx* ctx) {
     vel[0] += (vel[0] * speed) >> 2;
     vel[1] += (vel[1] * speed) >> 2;
     vel[2] += (vel[2] * speed) >> 2;
-    if (!(D_8007755C & 3)) {
+    if (!(g_LogicFrameCount & 3)) {
         node = func_80027B64(0x3D, pos, vel, 0x24);
         if (node != NULL) {
             if (ctx->unk8[5] != 0) {
@@ -53,7 +54,7 @@ void func_8002EC74(ScriptCtx* ctx) {
             node->unkC.c.step[2] = delta * 2;
             node->unk30 = (node->unk24 >> 5) + (node->unk24 >> 3);
             node->unk42 = (func_8001F7B4() & 0x1F) + 0x14;
-            if (D_8007755C & 4) {
+            if (g_LogicFrameCount & 4) {
                 node->unk42 = -node->unk42;
             }
             node->sprite->unk4 = func_8001F820(0x33, 0x80);

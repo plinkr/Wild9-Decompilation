@@ -3,6 +3,7 @@
 #include "types.h"
 #include "functions.h"
 #include "globals.h"
+#include "frame.h"
 
 void func_80014CF0(void) {
     D_800779AC_Data* data;
@@ -15,7 +16,7 @@ void func_80014CF0(void) {
     if (flags == 0) {
         SET_BG_COLOR();
     } else {
-        D_80077948->draw.isbg = 0;
+        g_CurDrawEnv->draw.isbg = 0;
     }
     flags = D_8007B350.vars.unk334[0].unk8 | D_8007B350.vars.unk334[1].unk8 |
             D_8007B350.vars.unk334[2].unk8;
@@ -25,13 +26,15 @@ void func_80014CF0(void) {
             slot->unk14 = slot->unk1C;
             slot->unk18 = slot->unk20;
             if (slot->unk8 & 8) {
-                slot->unk14 += -(data->unk6 >> 3) + (D_8007755C >> 1);
+                slot->unk14 += -(data->unk6 >> 3) + (g_LogicFrameCount >> 1);
             } else if (!(slot->unk8 & 4)) {
                 slot->unk14 -= data->unk6 >> 3;
             }
             if (slot->unk8 & 0x10) {
                 slot->unk18 +=
-                    ((D_8006FE08_HI((D_8007755C << 6) & 0xFC0) + 0x100) >> 9) -
+                    ((D_8006FE08_HI((g_LogicFrameCount << 6) & 0xFC0) +
+                      0x100) >>
+                     9) -
                     8;
             }
             if (slot->unk8 & 0x20) {
@@ -43,22 +46,22 @@ void func_80014CF0(void) {
         }
         switch (D_800774D8) {
         case 1:
-            D_80077948->draw.isbg = 1;
-            D_80077948->draw.r0 = 0xC8;
-            D_80077948->draw.g0 = 0x96;
-            D_80077948->draw.b0 = 0x8C;
+            g_CurDrawEnv->draw.isbg = 1;
+            g_CurDrawEnv->draw.r0 = 0xC8;
+            g_CurDrawEnv->draw.g0 = 0x96;
+            g_CurDrawEnv->draw.b0 = 0x8C;
             break;
         case 2:
-            D_80077948->draw.isbg = 1;
-            D_80077948->draw.r0 = 0;
-            D_80077948->draw.g0 = 0;
-            D_80077948->draw.b0 = 0;
+            g_CurDrawEnv->draw.isbg = 1;
+            g_CurDrawEnv->draw.r0 = 0;
+            g_CurDrawEnv->draw.g0 = 0;
+            g_CurDrawEnv->draw.b0 = 0;
             break;
         case 3:
-            D_80077948->draw.isbg = 1;
-            D_80077948->draw.r0 = 0xFF;
-            D_80077948->draw.g0 = 0xFF;
-            D_80077948->draw.b0 = 0xFF;
+            g_CurDrawEnv->draw.isbg = 1;
+            g_CurDrawEnv->draw.r0 = 0xFF;
+            g_CurDrawEnv->draw.g0 = 0xFF;
+            g_CurDrawEnv->draw.b0 = 0xFF;
             break;
         default:
             switch (slot->unk4) {

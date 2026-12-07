@@ -5,6 +5,7 @@
 #include "globals.h"
 #include "decomp.h"
 #include "prim.h"
+#include "frame.h"
 
 void func_800150B0(s32 x, s32 y, u32 sheet, s32 index) {
     func_80026B20_Sheet* obj;
@@ -29,9 +30,9 @@ void func_800150B0(s32 x, s32 y, u32 sheet, s32 index) {
                 } else {
                     setRGBC0(&prim->sprt, 0x64808080);
                 }
-                addPrimLen(D_800779A4, &prim->sprt, 4);
+                addPrimLen(g_CurOt, &prim->sprt, 4);
                 setDrawTPage(&prim->tpage, 1, 1, frame->tpage);
-                ot = D_800779A4;
+                ot = g_CurOt;
                 prim->tpage.tag = *ot | (prim->tpage.tag & 0xFF000000);
                 *ot = (u32)&prim->tpage & 0xFFFFFF;
             }

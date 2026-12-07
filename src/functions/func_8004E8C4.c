@@ -3,6 +3,7 @@
 #include "types.h"
 #include "functions.h"
 #include "globals.h"
+#include "frame.h"
 
 void func_8004E8C4(Entity* ent, EntityData* data, func_80043764_Spot* spot) {
     s32 vel[3];
@@ -15,7 +16,7 @@ void func_8004E8C4(Entity* ent, EntityData* data, func_80043764_Spot* spot) {
     vel[1] = 0;
     vel[2] = 0;
     // The spot address seeds the phase, so each spot turns differently.
-    angle = (((s32)spot << 1) >> 2) + D_8007755C;
+    angle = (((s32)spot << 1) >> 2) + g_LogicFrameCount;
     if ((s32)spot & 0x10) {
         angle = -angle;
     }

@@ -4,6 +4,7 @@
 #include "functions.h"
 #include "globals.h"
 #include "decomp.h"
+#include "lines.h"
 
 void* func_80019C80(func_80019718_Anim* anim, func_80019718_Frame* frame,
                     VECTOR* pos, void* prim) {
@@ -32,7 +33,7 @@ void* func_80019C80(func_80019718_Anim* anim, func_80019718_Frame* frame,
         if (link->unk0 & 0x80) {
             color |= 0x800000;
         }
-        return func_8001C3A4(line, color, prim);
+        return AddLine3D(line, color, prim);
     }
     return prim;
 }

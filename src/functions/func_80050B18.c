@@ -4,6 +4,7 @@
 #include "globals.h"
 #include "prim.h"
 #include "gte.h"
+#include "frame.h"
 
 // Draws `arg->unk0` POLY_FT4s between two polylines from `pos` to `to`, each
 // displaced at random by func_800509E8.
@@ -98,7 +99,7 @@ void func_80050B18(s32* pos, s32* to, func_80050B18_Arg* arg) {
             } else {
                 prim->code = 0x2C;
             }
-            ot = D_800779A4;
+            ot = g_CurOt;
             prim->tag = ot[otz] | 0x09000000;
             ot[otz] = (u32)prim & 0xFFFFFF;
             prim++;

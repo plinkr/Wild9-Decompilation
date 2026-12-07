@@ -407,7 +407,6 @@ extern s32 D_80077508;
 extern s32 D_8007750C;
 extern s32 D_80077510;
 extern s32 D_8007751C;
-extern char D_80077520[];
 extern u8* D_80077524;
 extern s32 D_80077528;
 extern s32 D_8007752C;
@@ -419,8 +418,6 @@ extern s32 D_8007754C;
 extern s32 D_80077550;
 extern s32 D_80077554;
 extern s32 D_80077558;
-extern s32 D_8007755C;
-extern s8 D_80077560;
 extern s32 D_80077564;
 extern s32 D_80077568;
 extern s32 D_8007756C;
@@ -606,7 +603,6 @@ extern Entity* D_80077938;
 extern s32 D_8007793C;
 extern POLY_GT4* D_80077940;
 extern s32 D_80077944;
-extern D_8007D2C0_Env* D_80077948;
 extern u16 D_8007794C;
 extern D_80075F0C_Block* D_80077950[2];
 extern s32 D_80077958;
@@ -628,7 +624,6 @@ extern s32 D_80077994;
 extern s32 D_80077998;
 extern s32 D_8007799C;
 extern D_80077B14_Node* D_800779A0;
-extern u32* D_800779A4;
 extern u32* D_800779A8;
 extern Entity* D_800779AC;
 extern s32 D_800779B0;
@@ -807,7 +802,6 @@ extern Ctx D_8007AFB8;
 extern Ctx D_8007B0A8;
 extern u32 D_8007B198;
 extern CdlFILE D_8007B1A0;
-extern D_8007B1B8_Type D_8007B1B8[];
 extern s32 D_8007B2D0[];
 extern s16 D_8007B2E0;
 extern s32 D_8007B2E4;
@@ -888,9 +882,9 @@ extern D_80081258_Type D_80081258;
 extern Entity* D_80081278[];
 extern volatile s32 D_800812B4;
 
-// D_800779A4 as the modules of func_80010254, func_8001C40C/func_8001C4E8 and
-// func_8002F624 declared it, an array: GCC keeps its [0] read below the packet
-// stores there, while the other modules read the scalar above them.
+// g_CurOt as the modules of func_80010254 and func_8002F624 declared it, an
+// array (the lines unit declares it so itself): GCC keeps its [0] read below
+// the packet stores there, while the other modules read the scalar above them.
 extern u32* DAT_800779A4[1];
 
 // D_80077798 as func_8001FD54's module reached its fields: under one name GCC

@@ -65,7 +65,7 @@
         }
     },
     "libsn": {
-        "objects": "LIBSN.LIB (scripts/layout.py LIBSN_RANGES)",
+        "objects": "LIBSN.LIB (config/sdk_objects.txt)",
         "compiler": {
             "family": "GCC",
             "version": "2.7.2",

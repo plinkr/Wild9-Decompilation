@@ -103,14 +103,6 @@ void func_8001BBE0(Entity* ent);
 void* func_8001BC28(void);
 Entity* func_8001BC64(Entity* ent, s32 which);
 void func_8001BD14(Entity*, Entity*, s32);
-void func_8001BE00(SVECTOR* a, SVECTOR* b, u32 color);
-void func_8001BFEC(s32* min, s32* max, u32 color, s32 value);
-func_8001C4E8_Line* func_8001C3A4(
-    SVECTOR* pos, u32 color, func_8001C4E8_Line* line);
-void func_8001C40C(func_8001C40C_Line* line, func_8001C470_Xy* xy, u32 color);
-s32 func_8001C470(func_8001C470_Xy* xy, s32 count);
-func_8001C4E8_Line* func_8001C4E8(
-    func_8001C4E8_Line* line, func_8001C470_Xy* xy, u32 color);
 void func_8001C57C(u8 intr, u8* result);
 s32 func_8001C694(void);
 s32 func_8001C714(void);
@@ -167,13 +159,6 @@ s32 func_8001ED3C(void);
 s32 func_8001ED54(void);
 void func_8001ED60(void);
 void func_8001ED9C(u16 width, u16 height, s32 arg2);
-void func_8001F010(void);
-s32 func_8001F090(s8* a, s8* b);
-void func_8001F0D4(void);
-void func_8001F100(void);
-void func_8001F12C(void);
-void func_8001F160(void);
-void func_8001F2D0(void);
 void func_8001F660(void);
 void func_8001F69C(void);
 void func_8001F78C(void);

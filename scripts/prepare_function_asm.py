@@ -335,10 +335,22 @@ def main() -> int:
         )
 
     # A tentative definition (`.comm`) stays global: maspsx gives it local
-    # .sbss storage like a `static`.
+    # .sbss or .bss storage like a `static`, aligned as ASPSX aligns a
+    # `.lcomm` (its size rounded up to a power of two, at most 16). The
+    # original linker placed commons on word boundaries (g_Iris, 280 bytes,
+    # is at 8 mod 16) and the link puts each at its ROM address, so a larger
+    # alignment is lowered to a word.
     for symbol in re.findall(
         r"^\s*\.comm\s+([A-Za-z_][A-Za-z0-9_]*)\s*,", gcc_asm, re.MULTILINE
     ):
+        final_asm = re.sub(
+            rf"^\s*\.align\s+([3-9])\s*\n((?:\s*\.globl\s+{re.escape(symbol)}\s*\n)*"
+            rf"{re.escape(symbol)}:\s*$)",
+            r"\t.align 2\n\2",
+            final_asm,
+            count=1,
+            flags=re.MULTILINE,
+        )
         final_asm = re.sub(
             rf"^{re.escape(symbol)}:\s*$",
             f"\t.globl {symbol}\n{symbol}:",

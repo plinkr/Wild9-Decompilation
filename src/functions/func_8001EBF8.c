@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "frame.h"
 
 s32 func_8001EBF8(void* ptr) {
     D_80075F0C_Block* block;
@@ -25,8 +26,8 @@ s32 func_8001EBF8(void* ptr) {
             if (next != NULL) {
                 next->unkC = prev;
             }
-            cur->unk8 = D_80077950[D_80077560];
-            D_80077950[D_80077560] = cur;
+            cur->unk8 = D_80077950[g_DrawBufferIndex];
+            D_80077950[g_DrawBufferIndex] = cur;
             return cur->unk10;
         }
     }

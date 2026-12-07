@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "frame.h"
 
 // Rotation about z by `angle` at half scale, from the sine/cosine table.
 #define FUNC_80052604_ROTZ(mat, angle)                                         \
@@ -112,10 +113,10 @@ void func_80052604(void) {
     m.m[2][2] = 0x1000;
     m.t[0] = 0x40 - D_80081258.unk4;
     m.t[1] = 0x22 - D_80081258.unk6;
-    if (hud->unk0 < 0x14E && !((D_8007755C >> 1) & (hud->unk0 / 111))) {
+    if (hud->unk0 < 0x14E && !((g_LogicFrameCount >> 1) & (hud->unk0 / 111))) {
         obj.unkD = 0;
     } else {
-        t = D_8007755C & 0xF;
+        t = g_LogicFrameCount & 0xF;
         if (t >= 8) {
             t = 0x10 - t;
         }
@@ -136,13 +137,13 @@ void func_80052604(void) {
     if (D_8007B350.vars.unk324 != 0) {
         obj.unkD = 2;
     }
-    if (hud->unk4 < 0x14E && D_8007755C % 8 >= hud->unk4 / 42) {
+    if (hud->unk4 < 0x14E && g_LogicFrameCount % 8 >= hud->unk4 / 42) {
         obj.unk8.c.r = 0x80;
         obj.unk8.c.g = 0x80;
         obj.unk8.c.b = 0x80;
         obj.unkD = 0;
     } else {
-        t = D_8007755C & 0xF;
+        t = g_LogicFrameCount & 0xF;
         if (t >= 8) {
             t = 0x10 - t;
         }

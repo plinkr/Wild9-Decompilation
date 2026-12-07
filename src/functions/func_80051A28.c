@@ -3,6 +3,7 @@
 #include "functions.h"
 #include "globals.h"
 #include "prim.h"
+#include "frame.h"
 
 // The angle in two parts: as one expression GCC moves the vertex offsets out
 // of the shifted part, which the ROM adds first.
@@ -77,7 +78,7 @@ void func_80051A28(s32* angle, s32* pos, s32* size) {
             prim->tpage = tpage;
             prim->clut = clut;
             prim->code = 0x2E;
-            ot = D_800779A4;
+            ot = g_CurOt;
             prim->tag = ot[10] | 0x09000000;
             ot[10] = (u32)prim & 0xFFFFFF;
             prim++;

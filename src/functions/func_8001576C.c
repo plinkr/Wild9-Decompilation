@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "frame.h"
 
 s32 func_8001576C(void) {
     RECT rect;
@@ -45,7 +46,7 @@ s32 func_8001576C(void) {
     func_8001ED60();
     func_80020A20();
     func_80028840((level->unk18 & 0x20) ? 0x3C : 0x32);
-    func_8001F0D4();
+    IrisOpenFromClosed();
     func_8001F660();
     func_8001FB68();
     func_8002AA78();

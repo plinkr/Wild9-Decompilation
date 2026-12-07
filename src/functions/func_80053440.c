@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "frame.h"
 
 // Draws the `digits` counter and sheets 98, 154 (rotated by `gauge->unk0`)
 // and 153; a sibling of func_80052ED4.
@@ -85,10 +86,11 @@ void func_80053440(
     m.m[2][2] = 0x1000;
     m.t[0] = 0x31 - D_80081258.unk4;
     m.t[1] = 0x57 - D_80081258.unk6;
-    if (gauge->unk0 < 0x14E && !((D_8007755C >> 1) & (gauge->unk0 / 111))) {
+    if (gauge->unk0 < 0x14E &&
+        !((g_LogicFrameCount >> 1) & (gauge->unk0 / 111))) {
         obj.unkD = arg0;
     } else {
-        t = D_8007755C & 0xF;
+        t = g_LogicFrameCount & 0xF;
         if (t >= 8) {
             t = 0x10 - t;
         }
@@ -103,7 +105,7 @@ void func_80053440(
     p -= func_80026B20(&obj, &m, (POLY_FT4*)p);
 
     if (arg3 == 1) {
-        t = D_8007755C & 0xF;
+        t = g_LogicFrameCount & 0xF;
         if (t >= 8) {
             t = 0x10 - t;
         }

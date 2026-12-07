@@ -4,6 +4,7 @@
 #include "functions.h"
 #include "globals.h"
 #include "decomp.h"
+#include "frame.h"
 
 #define SWAP_RB(p)                                                             \
     ((((p) & 0x1F) << 10) | ((p) & 0x3E0) | (((p) & 0x7C00) >> 10))
@@ -56,7 +57,7 @@ void func_80012F28(void) {
         return;
     }
     WRITE_ALL(fd, D_80069DD8, 18);
-    switch (D_80077560 & 1) {
+    switch (g_DrawBufferIndex & 1) {
     case 0:
         rect.x = 0;
         rect.y = 0;

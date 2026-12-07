@@ -3,6 +3,7 @@
 #include "functions.h"
 #include "globals.h"
 #include "prim.h"
+#include "frame.h"
 
 void func_80013328(D_8007B350_Slot* slot) {
     func_80026B20_Sheet* sheet;
@@ -82,7 +83,7 @@ void func_80013328(D_8007B350_Slot* slot) {
         }
         setRGBC0(prim, rgbc);
         if (prim->y2 > 0 && prim->y0 < D_80081258.unk2) {
-            ot = D_800779A4;
+            ot = g_CurOt;
             prim->tag = ot[0x3FF] | 0x09000000;
             ot[0x3FF] = (u32)prim & 0xFFFFFF;
         }

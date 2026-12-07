@@ -4,6 +4,7 @@
 #include "globals.h"
 #include "gte.h"
 #include "types.h"
+#include "frame.h"
 
 void func_8004E5D0(Entity* ent, EntityData* data, func_80043764_Spot* spot) {
     s32 vel[3];
@@ -11,7 +12,7 @@ void func_8004E5D0(Entity* ent, EntityData* data, func_80043764_Spot* spot) {
     s32 angle;
     D_80077B14_Node* node;
 
-    if (!(D_8007755C & 1)) {
+    if (!(g_LogicFrameCount & 1)) {
         angle = func_8001F820(-0xC0, 0xC0) + 0x100;
         dir.vx = 0;
         dir.vy = (D_8006FE08_HI(angle & 0xFFF) * 75) >> 11;

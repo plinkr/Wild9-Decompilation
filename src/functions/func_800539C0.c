@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "functions.h"
-#include "globals.h"
+#include "frame.h"
 
 // Moves the gauge toward `target` (0..999).
 void func_800539C0(func_800539C0_Gauge* gauge, s32 target) {
@@ -45,7 +45,7 @@ void func_800539C0(func_800539C0_Gauge* gauge, s32 target) {
     gauge->unkC = gauge->unkC * 4000 >> 12;
     gauge->unk0 = gauge->unk4 >> 8;
     if (target != 0) {
-        phase = (D_8007755C + gauge->unk10) & 0x1F;
+        phase = (g_LogicFrameCount + gauge->unk10) & 0x1F;
         if (phase >= 16) {
             phase = 32 - phase;
         }

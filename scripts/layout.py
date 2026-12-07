@@ -40,15 +40,15 @@ RODATA_START = 0x80068378
 # (`scripts/psyq_map.py map` lists its objects).
 SDK_START = 0x800571C4
 
+# The PsyQ objects in link order (`scripts/psyq_map.py map --objects`).
+SDK_OBJECTS = ROOT / "config" / "sdk_objects.txt"
+
 # LIBSN.LIB, SN Systems' own library inside the Sony code (OPEN.OBJ to
-# SNMAIN.OBJ and READ.OBJ to SNWRITE.OBJ in `scripts/psyq_map.py map`; LIBAPI
-# C57.OBJ sits between them). It was built like a game, with the stock GCC
-# 2.7.2 cc1 and ASPSX: PCread and PCwrite keep a branch delay slot empty that
-# the Cygnus snapshots fill, and ASPSX never fills the slot of `jr $ra`.
-LIBSN_RANGES = (
-    (0x8005F754, 0x8005F948),
-    (0x8005F958, 0x8005FB08),
-)
+# SNMAIN.OBJ and READ.OBJ to SNWRITE.OBJ; LIBAPI C57.OBJ sits between them),
+# was built like a game, with the stock GCC 2.7.2 cc1 and ASPSX: PCread and
+# PCwrite keep a branch delay slot empty that the Cygnus snapshots fill, and
+# ASPSX never fills the slot of `jr $ra`.
+LIBSN_LIBRARY = "LIBSN.LIB"
 
 UNNAMED_FUNCTION_RE = re.compile(r"func_([0-9A-Fa-f]{8})")
 UNNAMED_DATA_RE = re.compile(r"(?:D|DAT|jtbl)_([0-9A-Fa-f]{8})")
@@ -183,6 +183,17 @@ def assignments(paths: list[Path]) -> dict[str, int]:
     return symbols
 
 
+@cache
+def sdk_objects() -> list[tuple[int, int, str]]:
+    """Return (start, end, `LIB/OBJ`) of config/sdk_objects.txt."""
+    objects = []
+    for line in SDK_OBJECTS.read_text(encoding="utf-8").splitlines():
+        fields = line.split("#", 1)[0].split()
+        if fields:
+            objects.append((int(fields[0], 16), int(fields[1], 16), fields[2]))
+    return objects
+
+
 def is_sdk_function(name: str) -> bool:
     return function_address(name) >= SDK_START
 
@@ -190,8 +201,9 @@ def is_sdk_function(name: str) -> bool:
 def function_toolchain(name: str) -> str:
     """Return the toolchain class that builds a function."""
     address = function_address(name)
-    if any(start <= address < end for start, end in LIBSN_RANGES):
-        return "libsn"
+    for start, end, obj in sdk_objects():
+        if start <= address < end and obj.split("/", 1)[0] == LIBSN_LIBRARY:
+            return "libsn"
     return "sdk" if address >= SDK_START else "game"
 
 

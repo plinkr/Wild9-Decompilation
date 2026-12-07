@@ -13,7 +13,7 @@
 
 // Screen parameters, set by func_8001ED9C(width, height): `unk0`/`unk2`
 // the size, `unk4`/`unk6` its half (the GTE geometry offset), `unkC`/`unkE`
-// the last pixel (func_8001C470 clips against them), `unk1C` the projection
+// the last pixel (PointsOffScreen clips against them), `unk1C` the projection
 // distance (GTE H).
 typedef struct {
     s16 unk0;  /* 0x00 */
@@ -44,8 +44,8 @@ typedef struct {
 
 // Draw and display environments of one frame: D_8007D2C0 holds two
 // (func_8001ED9C fills them with SetDefDrawEnv and SetDefDispEnv),
-// func_8001F010 points D_80077948 to the current one and func_800100CC puts
-// D_80077978 on the GPU.
+// FrameBeginSwapOt points g_CurDrawEnv to the current one and func_800100CC
+// puts D_80077978 on the GPU.
 typedef struct {
     DRAWENV draw; /* 0x00 */
     DISPENV disp; /* 0x5C */
@@ -54,10 +54,10 @@ typedef struct {
 // Turns on the background clear of the current draw environment, in the
 // colour func_80013210 stores in D_800774DC..D_800774DE.
 #define SET_BG_COLOR()                                                         \
-    D_80077948->draw.isbg = 1;                                                 \
-    D_80077948->draw.r0 = D_800774DC;                                          \
-    D_80077948->draw.g0 = D_800774DD;                                          \
-    D_80077948->draw.b0 = D_800774DE
+    g_CurDrawEnv->draw.isbg = 1;                                               \
+    g_CurDrawEnv->draw.r0 = D_800774DC;                                        \
+    g_CurDrawEnv->draw.g0 = D_800774DD;                                        \
+    g_CurDrawEnv->draw.b0 = D_800774DE
 
 // Level descriptor, 0xF0 bytes, that D_80077A44 points to. By
 // D_8007B350.vars.unk300, func_8003E950 selects D_8006F8B4, D_8006F9A4,
@@ -187,7 +187,7 @@ typedef struct {
 // D_8007ADA0 indexes the meshes of the world, and func_8001FD54 attaches the
 // FAC2 and MRG2 chunks that follow it. func_8001AB20 draws it (from
 // func_8001A120, and as Entity.data from func_8001B0AC): `unkA` primitives of
-// 0x34 bytes, and the two corners func_8001BE00 draws as a box.
+// 0x34 bytes, and the two corners DrawBox draws as a box.
 typedef struct D_80077968_Node {
     struct D_80077968_Node* next; /* 0x00 */
     u8* unk4;                     /* 0x04 */
@@ -559,49 +559,6 @@ typedef struct {
     u32 xy2; /* 0x10 */
     u32 pad; /* 0x14 */
 } func_80010254_Line;
-
-// Screen point as the GTE stores it (`swc2 $14`): copied as one word,
-// tested as two halves by func_8001C470.
-typedef union {
-    u32 word; /* 0x00 */
-    struct {
-        s16 x; /* 0x00 */
-        s16 y; /* 0x02 */
-    } v;
-} func_8001C470_Xy;
-
-// LINE_F2 packet as func_8001C4E8 fills it: code 0x40, both xy pairs copied
-// as words.
-typedef struct {
-    u32 tag; /* 0x00 */
-    union {
-        struct {
-            u8 r0;   /* 0x04 */
-            u8 g0;   /* 0x05 */
-            u8 b0;   /* 0x06 */
-            u8 code; /* 0x07 */
-        } c;
-        u32 word; /* 0x04 */
-    } rgbc;
-    func_8001C470_Xy xy[2]; /* 0x08 */
-} func_8001C4E8_Line;
-
-// LINE_F4 packet as func_8001C40C fills it: code 0x4C, four xy pairs copied
-// as words and the 0x55555555 terminator in `pad`.
-typedef struct {
-    u32 tag; /* 0x00 */
-    union {
-        struct {
-            u8 r0;   /* 0x04 */
-            u8 g0;   /* 0x05 */
-            u8 b0;   /* 0x06 */
-            u8 code; /* 0x07 */
-        } c;
-        u32 word; /* 0x04 */
-    } rgbc;
-    func_8001C470_Xy xy[4]; /* 0x08 */
-    u32 pad;                /* 0x18 */
-} func_8001C40C_Line;
 
 struct Entity;
 
@@ -1034,8 +991,8 @@ typedef struct {
 } D_8007C230_Pad;
 
 // Pad recording of D_80077B84, indexed by D_800777D8: func_8001DCE8 stores
-// the frame (`unk0`, D_8007755C - D_800779DC) and the raw buttons (`unk4`)
-// each time they change, and replays them.
+// the frame (`unk0`, g_LogicFrameCount - D_800779DC) and the raw buttons
+// (`unk4`) each time they change, and replays them.
 typedef struct {
     s32 unk0; /* 0x00 */
     s32 unk4; /* 0x04 */
@@ -1062,21 +1019,6 @@ typedef struct D_80075F0C_Block {
     struct D_80075F0C_Block* unkC; /* 0x0C */
     s32 unk10;                     /* 0x10 */
 } D_80075F0C_Block;
-
-// D_8007B1B8, written by func_8001F0D4, func_8001F100 and func_8001F12C.
-// func_8001F2D0 draws `unk2` as the half size of a textured quad (`unk8`,
-// one per frame) centred on the screen and the four bars around it
-// (`unk58`). The global is declared without a size: the ROM addresses it
-// with lui/addiu.
-typedef struct {
-    u8 unk0;             /* 0x00 */
-    u8 unk1;             /* 0x01 */
-    s16 unk2;            /* 0x02 */
-    s16 unk4;            /* 0x04 */
-    s16 unk6;            /* 0x06 */
-    POLY_FT4 unk8[2];    /* 0x08 */
-    POLY_F4 unk58[2][4]; /* 0x58 */
-} D_8007B1B8_Type;
 
 // Block at EntityData + 0x3B4, 0x1C bytes: func_80018B7C compares two
 // animation states and writes `unk10`..`unk18`, returning `unk10`.
@@ -1647,7 +1589,7 @@ typedef struct {
 
 // Packet func_80054978 builds backwards in a caller's buffer: a sprite of a
 // D_8007C8C0 sheet frame and the texture page it needs, both linked into
-// D_800779A4[1].
+// g_CurOt[1].
 typedef struct {
     SPRT sprt;      /* 0x00 */
     DR_TPAGE tpage; /* 0x14 */

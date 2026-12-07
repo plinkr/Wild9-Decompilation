@@ -3,6 +3,7 @@
 #include "functions.h"
 #include "globals.h"
 #include "prim.h"
+#include "frame.h"
 
 // Adds character `c` of the sheet in slot `index` at (x, y) as the next
 // POLY_GT4 of D_80077940 and returns its advance (as func_800258EC counts it).
@@ -32,9 +33,9 @@ s32 func_800259E0(u8 c, s32 x, s32 y, D_8006E448_Entry* colors, s32 index) {
         setRGBP3(D_80077940, colors->rgb[3]);
         setcode(D_80077940, 0x3C);
         if (colors == &D_8006E448[8]) {
-            addPrimLen(&D_800779A4[0], D_80077940, 12);
+            addPrimLen(&g_CurOt[0], D_80077940, 12);
         } else {
-            addPrimLen(&D_800779A4[1], D_80077940, 12);
+            addPrimLen(&g_CurOt[1], D_80077940, 12);
         }
         if (!(sheet->unk12 & 1)) {
             D_80077940->x0 = frame->x0 + x;

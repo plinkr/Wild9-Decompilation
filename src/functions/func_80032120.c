@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "frame.h"
 
 void func_80032120(s32 x, s32 y, s32 w, s32 h, s32 flags) {
     func_80026B20_Sheet* sheet;
@@ -87,13 +88,13 @@ void func_80032120(s32 x, s32 y, s32 w, s32 h, s32 flags) {
     shade->poly.g0 = 0;
     shade->poly.b0 = 0;
     shade->poly.code = 0x28;
-    ot = D_800779A4;
+    ot = g_CurOt;
     shade->poly.tag = ot[otz] | 0x05000000;
     ot[otz] = (u32)&shade->poly & 0xFFFFFF;
     mode = &shade->mode;
     setlen(mode, 1);
     mode->code[0] = 0xE1000640;
-    ot2 = D_800779A4;
+    ot2 = g_CurOt;
     mode->tag = ot2[otz] | (mode->tag & 0xFF000000);
     ot2[otz] = (u32)mode & 0xFFFFFF;
 }

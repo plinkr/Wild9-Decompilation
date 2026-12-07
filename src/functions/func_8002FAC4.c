@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "frame.h"
 
 void func_8002FAC4(ScriptCtx* ctx) {
     s32 value;
@@ -16,14 +17,14 @@ void func_8002FAC4(ScriptCtx* ctx) {
         return;
     }
     if (flags < 0) {
-        value = ((D_8007755C * freq) >> 16) + phase;
+        value = ((g_LogicFrameCount * freq) >> 16) + phase;
         value = (D_8006FE08[value & 0xFFF] >> 16) << 4;
         if (flags & 0x20000000) {
             ctx->unk8[5] = value;
         }
         value = value * (amp >> 1);
     } else {
-        value = (((D_8007755C * freq) >> 20) + (phase << 1)) & 0x1FF;
+        value = (((g_LogicFrameCount * freq) >> 20) + (phase << 1)) & 0x1FF;
         if (value >= 0x100) {
             value = 0x200 - value;
         }

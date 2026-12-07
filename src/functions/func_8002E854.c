@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "functions.h"
-#include "globals.h"
+#include "frame.h"
 
 void func_8002E854(ScriptCtx* ctx) {
     s32 pos[3];
@@ -13,7 +13,7 @@ void func_8002E854(ScriptCtx* ctx) {
     s32 slot4 = ctx->unk8[4];
     s32 slot5 = ctx->unk8[5];
 
-    if (!(D_8007755C & 0x1F) || value < slot5) {
+    if (!(g_LogicFrameCount & 0x1F) || value < slot5) {
         ent = ctx->unk44;
         pos[0] = ent->unk18.t[0] + (func_8001F820(-slot4, slot4) << 12);
         pos[1] = ent->unk18.t[1];

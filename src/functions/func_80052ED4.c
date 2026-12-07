@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "frame.h"
 
 void func_80052ED4(
     s32 arg0, s32 arg1, void* arg2, func_800539C0_Gauge* gauge, s32 arg4) {
@@ -130,11 +131,12 @@ void func_80052ED4(
     m.m[2][2] = 0x1000;
     obj.unk8.c.r = 0;
     obj.unk8.c.b = 0;
-    if (gauge->unk0 < 0x14E && !((D_8007755C >> 1) & (gauge->unk0 / 111))) {
+    if (gauge->unk0 < 0x14E &&
+        !((g_LogicFrameCount >> 1) & (gauge->unk0 / 111))) {
         obj.unkD = 0;
         obj.unk8.c.g = 0x80;
     } else {
-        t = D_8007755C & 0xF;
+        t = g_LogicFrameCount & 0xF;
         if (t >= 8) {
             t = 0x10 - t;
         }
@@ -147,7 +149,7 @@ void func_80052ED4(
     p -= func_80026B20(&obj, &m, (POLY_FT4*)p);
 
     if (arg4 == 1) {
-        t = D_8007755C & 0xF;
+        t = g_LogicFrameCount & 0xF;
         if (t >= 8) {
             t = 0x10 - t;
         }

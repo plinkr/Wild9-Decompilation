@@ -2,9 +2,10 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "frame.h"
 
 void func_8002FE1C(D_80077B14_Node* node) {
-    if (!(D_8007755C & 0xF)) {
+    if (!(g_LogicFrameCount & 0xF)) {
         node->unk2C = (func_8001F7B4() & 1) ? -0x2000 : 0x2000;
         node->unk34 = (func_8001F7B4() & 1) ? -0x2000 : 0x2000;
     }

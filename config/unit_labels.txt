@@ -2,3 +2,4 @@
 # defining a symbol for them: its anonymous literals. One line per label:
 # the unit (source path under src/, without .c) and the label.
 sdk/libc2/puts D_800694F8
+game/lines D_80077520

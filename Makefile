@@ -32,6 +32,8 @@ ORIGINAL_LD_SCRIPT := $(BUILD)/slus_004.25.original.ld
 
 UNDEF_FUNCS := undefined_funcs_auto.txt
 UNDEF_SYMS := undefined_syms_auto.txt
+# scripts/layout.py reads it to choose the toolchain of a library function.
+SDK_OBJECTS := config/sdk_objects.txt
 
 HEADER_SRC := asm/header.s
 MAIN_ASM_SRC := asm/800.s
@@ -66,7 +68,7 @@ MAIN_O := $(SRC_BUILD)/main.o
 FUNCTION ?=
 FUNCTION_C := src/functions/$(FUNCTION).c
 FUNCTION_SRC_DIR := src/functions
-PROTOTYPE_HEADERS := include/functions.h
+PROTOTYPE_HEADERS := include/functions.h include/frame.h include/lines.h
 FUNCTION_BIN := $(FUNCTION_BUILD)/$(FUNCTION).bin
 
 # Below 2.70 maspsx only uses $gp for offset 0 of an external small symbol,
@@ -607,6 +609,7 @@ $(FUNCTION_BUILD)/%.s: \
 	scripts/data_symbols.py \
 	scripts/prepare_sdk_asm.py \
 	scripts/layout.py \
+	$(SDK_OBJECTS) \
 	| $(TOOLCHAIN_STAMPS)
 	@mkdir -p "$(dir $@)"
 	@toolchain="$(call function_toolchain,$*)"; \
@@ -677,7 +680,7 @@ match:
 
 check-prototypes:
 	$(PY) scripts/check_prototypes.py \
-		--header "$(PROTOTYPE_HEADERS)" \
+		$(foreach header,$(PROTOTYPE_HEADERS),--header "$(header)") \
 		--source-dir "$(FUNCTION_SRC_DIR)" \
 		--unit-dir src/game \
 		--unit-dir src/sdk \
@@ -953,7 +956,9 @@ UNITS ?= \
 	sdk/libapi/counter \
 	sdk/libc2/puts \
 	sdk/libetc/vmode \
-	game/pad
+	game/pad \
+	game/frame \
+	game/lines
 UNIT_OBJS := $(patsubst %,$(UNIT_BUILD)/%.o,$(UNITS))
 UNIT_LABELS := config/unit_labels.txt
 UNIT_SCRIPT_FLAGS := \

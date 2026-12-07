@@ -11,7 +11,7 @@ Matching decompilation of Wild 9 for the Sony PlayStation 1, NTSC-U executable `
 
 The project rewrites the Wild 9 executable (MIPS R3000A machine code) as C source that compiles to the same bytes as the original.
 
-`src/main.c` lists every function in ROM order: an `#include` of its C file under `src/functions/`, or an `INCLUDE_ASM` entry that assembles its disassembly. Every function except the hand-written assembly listed in `config/handwritten_functions.txt` is in C. The executable holds three kinds of code, each built with its own toolchain (see [Pipelines](#pipelines)): the game, the Sony PsyQ 4.2 library and the library's LIBSN objects.
+`src/main.c` lists every function in ROM order: an `#include` of its C file under `src/functions/`, an `INCLUDE_ASM` entry that assembles its disassembly, or the `INCLUDE_UNIT` line of its translation unit. Every function except the hand-written assembly listed in `config/handwritten_functions.txt` is in C. The executable holds three kinds of code, each built with its own toolchain (see [Pipelines](#pipelines)): the game, the Sony PsyQ 4.2 library and the library's LIBSN objects.
 
 Two images are built and compared with `SLUS_004.25`:
 
@@ -126,7 +126,7 @@ A translation unit is one C file per original object: `src/sdk/<library>/<object
 A unit defines its object's data in C and goes through two stages:
 
 1. It includes its functions' files from `src/functions/`, which stay the per-function check (`make match`, `make verify`, the objdiff report). Its data is global: the function files still build on their own against the externs in `include/globals.h`.
-2. Once it matches as a whole, its function files are retired: the unit holds the bodies in ROM order, the data only its functions use is `static` and leaves `globals.h`, and `src/main.c` has one `INCLUDE_UNIT("<unit>");` line in place of the functions. `make build` and `make verify` no longer cover them; `make match-unit` and `make relink` do, and objdiff counts the unit as one entry. Every unit of `UNITS` is at this stage.
+2. Once it matches as a whole, its function files are retired: the unit holds the bodies in ROM order, the data only its functions use is `static` (a common stays a tentative definition) and leaves `globals.h`, a game unit's API (the data and functions other modules use) moves to `include/<module>.h` (`frame.h`, `lines.h`; `game/pad` has no header yet), and `src/main.c` has one `INCLUDE_UNIT("<unit>");` line in place of the functions. `make build` and `make verify` no longer cover them; `make match-unit` and `make relink` do, and objdiff counts the unit as one entry. Every unit of `UNITS` is at this stage.
 
 `make match-unit UNIT=game/pad` compiles the unit, links it alone at its ROM range (its `.text` at its first function, each data section at the address of the symbols it defines, a section with no symbol at its jump tables or `unit_labels.txt` label) and compares its code and initialized data with the original, after checking that every function and data symbol lies at its original address. On a mismatch it prints a verdict and the first differing bytes for each function. Without `UNIT` it checks every unit.
 
@@ -135,6 +135,23 @@ make match-unit UNIT=sdk/libetc/vmode  # one unit
 make relink UNITS=                     # no unit: function files, and the assembly of retired units' functions
 make relink UNITS="sdk/libetc/vmode"   # only the listed units
 ```
+
+#### Module map
+
+`config/game_modules.txt` divides the game code into its original modules: one line per module with its first and last function, its future file, a certainty (`proven`, `bounded` or `open`) and the evidence. Its header defines the format. `config/sdk_objects.txt` lists the PsyQ objects of the library.
+
+Nothing in the image names the game's modules. `scripts/module_bounds.py` derives their boundaries from what the image keeps: small data reached through `$gp` only in the module that defines it, the link order of `.sdata` and of the `.lcomm` statics, literals pooled per module, the alignment of jump tables, the handwritten code and the 4 KB zero block. Its docstring states each rule.
+
+```bash
+.venv/bin/python scripts/module_bounds.py map          # fewest module starts and the window of each
+.venv/bin/python scripts/module_bounds.py constraints  # every constraint and its evidence
+.venv/bin/python scripts/module_bounds.py check        # validate config/game_modules.txt
+.venv/bin/python scripts/module_bounds.py test         # build each module as a temporary unit, make match-unit
+.venv/bin/python scripts/module_bounds.py candidate func_8001C57C func_8001D1B4  # print such a unit
+.venv/bin/python scripts/module_bounds.py sdk          # library padding and data per object
+```
+
+`test` cannot settle a boundary that is only `bounded` to a window of functions: a function that reaches no small data matches on either side.
 
 ## Matching
 
@@ -165,7 +182,7 @@ mipsel-linux-gnu-objdump -dr build/functions/func_800101A4.o
 
 ### Working on a function
 
-1. Edit `src/functions/<function>.c`. Follow [docs/STYLE.md](docs/STYLE.md); shared declarations live in the headers (prototypes in `include/functions.h`, globals in `include/globals.h`, game types in `include/decomp.h`, Sony's in `include/psyq/`).
+1. Edit `src/functions/<function>.c`. Follow [docs/STYLE.md](docs/STYLE.md); shared declarations live in the headers (prototypes in `include/functions.h`, globals in `include/globals.h`, game types in `include/decomp.h`, the API of a retired game unit in `include/<module>.h`, Sony's in `include/psyq/`).
 2. Run `make match FUNCTION=<function>` until it prints `MATCH`.
 3. For a function still included as `INCLUDE_ASM`, promote it:
 
@@ -188,11 +205,11 @@ mipsel-linux-gnu-objdump -dr build/functions/func_800101A4.o
 
    `make format` applies `.clang-format`, adds the SPDX line where it is missing and sorts the declarations of `functions.h` and `globals.h`; it must not change the generated code. `make c` compiles `src/main.c` as one translation unit to check that the functions compile together; its object is not linked.
 
-`make validate` checks every function file and translation unit against the source policy (`scripts/validate_source.py`): no inline assembly that emits instructions, no assembler directives, no fixed offsets and, in game code, no cast of a member's address to another type; a function file defines one function. `make validate FUNCTION=<function>` or `UNIT=<unit>` checks one. It reports the files listed in `VALIDATE_ACCEPTED` in the `Makefile` (a function, or a unit by its path under `src/`), whose instruction assembly the maintainer accepted, without failing. `make check-prototypes` compares the prototypes of `include/functions.h` with the definitions in `src/functions/` and in the units.
+`make validate` checks every function file and translation unit against the source policy (`scripts/validate_source.py`): no inline assembly that emits instructions, no assembler directives, no fixed offsets and, in game code, no cast of a member's address to another type; a function file defines one function. `make validate FUNCTION=<function>` or `UNIT=<unit>` checks one. It reports the files listed in `VALIDATE_ACCEPTED` in the `Makefile` (a function, or a unit by its path under `src/`), whose instruction assembly the maintainer accepted, without failing. `make check-prototypes` compares the prototypes of `include/functions.h` and of the unit headers in `PROTOTYPE_HEADERS` (`Makefile`) with the definitions in `src/functions/` and in the units.
 
 ### Pipelines
 
-`scripts/layout.py` decides which toolchain builds a function (`.venv/bin/python scripts/layout.py toolchain <function>` prints it): everything from `_bu_init` (`0x800571C4`) on is the Sony library, everything before it is game code, and the `LIBSN.LIB` objects inside the library (`PCopen` to `__do_global_dtors`, `PCread` to `_SN_write`) form a third class. `scripts/psyq_map.py map` (run by hand) lists the library's objects and function names from `tools/psx_psyq_signatures`.
+`scripts/layout.py` decides which toolchain builds a function (`.venv/bin/python scripts/layout.py toolchain <function>` prints it): everything from `_bu_init` (`0x800571C4`) on is the Sony library, everything before it is game code, and the `LIBSN.LIB` objects of `config/sdk_objects.txt` (`PCopen` to `__do_global_dtors`, `PCread` to `_SN_write`) form a third class. `scripts/psyq_map.py map` (run by hand) lists the library's objects and function names from `tools/psx_psyq_signatures`; `map --objects > config/sdk_objects.txt` regenerates that file.
 
 Game functions:
 
@@ -257,9 +274,9 @@ Rename with one command, a batch at a time:
 .venv/bin/python scripts/rename_symbols.py batch.csv
 ```
 
-The CSV has the columns `old,new,kind,evidence`, one row per name; `kind` is `func`, `label`, `data`, `type`, `member` (`Type.member`, when that member name is declared once) or `macro`. The script refuses a row without evidence, a new name already in the tree, `main` (a directory in every `asm/nonmatchings/main` path) and a batch that would leave the old name anywhere, including an identifier built from it (`D_8007782C_READ8` needs a row of its own). Then it writes `symbols/slus_004.25.txt`, moves `src/functions/<old>.c`, replaces the word in `src/`, `include/`, `config/`, `docs/`, `scripts/`, the `Makefile` and this file, formats the C it changed, splits again and checks that splat no longer writes the old name. Run the gates after each batch: `make relink`, `make relink UNITS=`, `make verify`, `make match-unit`, `make shift-test`, `make validate`, `make check-prototypes`.
+The CSV has the columns `old,new,kind,evidence`, one row per name; `kind` is `func`, `label`, `data`, `type`, `member` (`Type.member`, when that member name is declared once) or `macro`. The script refuses a row without evidence, a new name already in the tree, `main` (a directory in every `asm/nonmatchings/main` path) and a batch that would leave the old name anywhere, including an identifier built from it (`D_8007782C_READ8` needs a row of its own). Then it writes `symbols/slus_004.25.txt`, moves `src/functions/<old>.c`, replaces the word in the files git tracks in `src/`, `include/`, `config/`, `docs/`, `scripts/`, the `Makefile` and this file (`git add` a new unit before renaming its symbols), formats the C it changed, splits again and checks that splat no longer writes the old name. Run the gates after each batch: `make relink`, `make relink UNITS=`, `make verify`, `make match-unit`, `make shift-test`, `make validate`, `make check-prototypes`.
 
-`scripts/naming_report.py` prints how many game and library functions, `globals.h` externs, `decomp.h` types and members have a name.
+`scripts/naming_report.py` prints how many game and library functions, `globals.h` externs, data the units define, and types and members of `decomp.h` and the game units' headers have a name.
 
 ### Per-function compiler flags
 
@@ -294,12 +311,15 @@ src/main.c                   Every function in ROM order: #include of its C file
 src/functions/               One C file per decompiled function not yet in a unit
 src/sdk/, src/game/          Translation units (UNITS)
 include/                     types.h, decomp.h (game types), functions.h, globals.h,
-                             helper headers (gte.h, prim.h, rotate.h, script.h, movie.h,
+                             game unit headers (frame.h, lines.h), helper headers
+                             (gte.h, prim.h, rotate.h, script.h, movie.h,
                              func_8002211C_tables.h), psyq/ (Sony's declarations),
                              include_asm.h and *.inc (written by splat)
 config/
   handwritten_functions.txt  Functions that stay as assembly, with the reason
   data_aliases.txt           Second names of data objects (make relink)
+  game_modules.txt           The game's modules (scripts/module_bounds.py)
+  sdk_objects.txt            The PsyQ objects (scripts/psyq_map.py map --objects)
   unit_labels.txt            Anonymous literals a translation unit replaces
   slus_004.25/splat.yaml     splat configuration and expected SHA-1
   slus_004.25/toolchain.json Toolchains and flags, for reference (no rule reads it)

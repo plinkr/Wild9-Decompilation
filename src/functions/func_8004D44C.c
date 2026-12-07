@@ -3,6 +3,7 @@
 #include "types.h"
 #include "functions.h"
 #include "globals.h"
+#include "frame.h"
 
 void func_8004D44C(Entity* ent, EntityData* data, func_80043764_Spot* spot) {
     s32 vel[3];
@@ -11,7 +12,7 @@ void func_8004D44C(Entity* ent, EntityData* data, func_80043764_Spot* spot) {
 
     if (D_8007B350.vars.unk4E0 != 0) {
         D_8007B350.vars.unk4E0--;
-        if (!(D_8007755C & 1)) {
+        if (!(g_LogicFrameCount & 1)) {
             vel[0] = ((func_8001F7B4() & 0xF) - 8) << 12;
             vel[1] = -((func_8001F7B4() & 0xF) + 0x10) << 12;
             vel[2] = ((func_8001F7B4() & 0xF) - 8) << 12;
