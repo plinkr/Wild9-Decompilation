@@ -121,12 +121,12 @@ Every C object depends on every header under `include/`, so a header change rebu
 
 ### Translation units
 
-A translation unit is one C file per original object: `src/sdk/<library>/<object>.c` for the Sony library or `src/game/<module>.c` for the game. `make relink` links each unit listed in `UNITS` in the `Makefile` in place of the functions and data labels it defines, and of the anonymous literals `config/unit_labels.txt` assigns to it. Its functions must be consecutive in the ROM: the unit's `.text` takes the place of its first function. `src/sdk/` units build with the Sony library toolchain, `src/sdk/libsn/` units with LIBSN's and `src/game/` units with the game's.
+A translation unit is one C file per original object: `src/sdk/<library>/<object>.c` for the Sony library or `src/game/<module>.c` for the game. `make relink` links each unit listed in `UNITS` in the `Makefile` in place of the functions and data labels it defines, and of the anonymous literals and jump tables (`jtbl_` labels) `config/unit_labels.txt` assigns to it. A string literal GCC puts in an initialized section after a named object stays in that object's section, so it covers the labels splat gave those literals (the main module's short strings in `.sdata`). Its functions must be consecutive in the ROM: the unit's `.text` takes the place of its first function. `src/sdk/` units build with the Sony library toolchain, `src/sdk/libsn/` units with LIBSN's and `src/game/` units with the game's.
 
 A unit defines its object's data in C and goes through two stages:
 
 1. It includes its functions' files from `src/functions/`, which stay the per-function check (`make match`, `make verify`, the objdiff report). Its data is global: the function files still build on their own against the externs in `include/globals.h`.
-2. Once it matches as a whole, its function files are retired: the unit holds the bodies in ROM order, the data only its functions use is `static` (a common stays a tentative definition) and leaves `globals.h`, a game unit's API (the data and functions other modules use) moves to `include/<module>.h` (`frame.h`, `lines.h`; `game/pad` has no header yet), and `src/main.c` has one `INCLUDE_UNIT("<unit>");` line in place of the functions. `make build` and `make verify` no longer cover them; `make match-unit` and `make relink` do, and objdiff counts the unit as one entry. Every unit of `UNITS` is at this stage.
+2. Once it matches as a whole, its function files are retired: the unit holds the bodies in ROM order, the data only its functions use is `static` (a common stays a tentative definition) and leaves `globals.h`, a game unit's API (the data and functions other modules use) moves to `include/<module>.h` (`frame.h`, `lines.h`, `main.h`; `game/pad` has no header yet), and `src/main.c` has one `INCLUDE_UNIT("<unit>");` line in place of the functions. `make build` and `make verify` no longer cover them; `make match-unit` and `make relink` do, and objdiff counts the unit as one entry. Every unit of `UNITS` is at this stage.
 
 `make match-unit UNIT=game/pad` compiles the unit, links it alone at its ROM range (its `.text` at its first function, each data section at the address of the symbols it defines, a section with no symbol at its jump tables or `unit_labels.txt` label) and compares its code and initialized data with the original, after checking that every function and data symbol lies at its original address. On a mismatch it prints a verdict and the first differing bytes for each function. Without `UNIT` it checks every unit.
 
@@ -158,24 +158,24 @@ Nothing in the image names the game's modules. `scripts/module_bounds.py` derive
 To build one function and compare it, with its jump tables and the data its file defines, with the original:
 
 ```bash
-make match FUNCTION=func_800101A4
+make match FUNCTION=func_800150B0
 ```
 
 ```text
-func_800101A4: MATCH
+func_800150B0: MATCH
 ```
 
 A mismatch prints `MISMATCH` and the first differing bytes: offset in the function counted from 1, original byte, built byte, in decimal. To compare instructions, disassemble the built object and read it next to `asm/nonmatchings/main/<function>.s`:
 
 ```bash
 source scripts/binutils-env.sh
-mipsel-linux-gnu-objdump -dr build/functions/func_800101A4.o
+mipsel-linux-gnu-objdump -dr build/functions/DrawSyncGpuTime.o
 ```
 
 `make objdiff-config` writes `objdiff.json`, the project file of [objdiff](https://github.com/encounter/objdiff), which shows each function next to its target. `tools/m2c` gives a first draft to rewrite, not source to keep:
 
 ```bash
-.venv/bin/python tools/m2c/m2c.py -t mipsel-gcc-c asm/nonmatchings/main/func_800101A4.s
+.venv/bin/python tools/m2c/m2c.py -t mipsel-gcc-c asm/nonmatchings/main/DrawSyncGpuTime.s
 ```
 
 `tools/asm-differ` and `tools/decomp-permuter` are available as submodules; the repository does not configure them.
@@ -320,7 +320,7 @@ config/
   data_aliases.txt           Second names of data objects (make relink)
   game_modules.txt           The game's modules (scripts/module_bounds.py)
   sdk_objects.txt            The PsyQ objects (scripts/psyq_map.py map --objects)
-  unit_labels.txt            Anonymous literals a translation unit replaces
+  unit_labels.txt            Literals and jump tables a translation unit replaces
   slus_004.25/splat.yaml     splat configuration and expected SHA-1
   slus_004.25/toolchain.json Toolchains and flags, for reference (no rule reads it)
 symbols/slus_004.25.txt      Names of functions, entry points and data objects

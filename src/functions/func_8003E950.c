@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "tiles.h"
 
 void func_8003E950(ScriptCtx* ctx) {
     Entity* ent;
@@ -30,7 +31,7 @@ void func_8003E950(ScriptCtx* ctx) {
             break;
         }
         SetFarColor(0, 0, 0);
-        func_80013210(D_80077A44->unk0, D_80077A44->unk4, D_80077A44->unk8);
+        BgColorSet(D_80077A44->unk0, D_80077A44->unk4, D_80077A44->unk8);
         D_80077BAC = 0;
         if (D_80077A44->unk3C == 1) {
             D_80077758 = func_80028B98(0x39, 0);

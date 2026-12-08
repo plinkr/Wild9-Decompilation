@@ -3,6 +3,8 @@
 #include "functions.h"
 #include "globals.h"
 #include "frame.h"
+#include "main.h"
+#include "tiles.h"
 
 s32 func_80015224(void) {
     RECT rect;
@@ -20,7 +22,7 @@ s32 func_80015224(void) {
     D_8007B350.vars.unkC8 = 0;
     level = &D_80069E1C[D_8007B350.vars.unk4];
     DrawSync(0);
-    func_800131E8();
+    BgColorReset();
     func_8004EE24();
     func_8001E5BC();
     func_8001ED60();
@@ -72,15 +74,15 @@ s32 func_80015224(void) {
         return 0;
     }
     func_80025728(0x1F4);
-    D_8007B350.vars.unk334[0].unk0 = 0x2F;
-    D_8007B350.vars.unk334[0].unk8 = 0;
-    D_8007B350.vars.unk334[0].unk4 = 1;
+    D_8007B350.vars.bgLayers[0].sheetIndex = 0x2F;
+    D_8007B350.vars.bgLayers[0].flags = 0;
+    D_8007B350.vars.bgLayers[0].type = 1;
     for (i = 0; i < 2; i++) {
         FrameBeginSwapOt();
         func_8001EB58();
         func_80025DF4();
         func_80050628();
-        func_80013774(&D_8007B350.vars.unk334[0]);
+        TiledLayerDraw(&D_8007B350.vars.bgLayers[0]);
         D_8007D2C0[0].draw.isbg = 1;
         D_8007D2C0[1].draw.isbg = 1;
         if (i == 1 && !(level->unk18 & 2)) {
@@ -116,9 +118,9 @@ s32 func_80015224(void) {
         }
         func_80025CE8();
         DrawSync(0);
-        D_80077484 = 1;
-        D_80077978 = g_CurDrawEnv;
-        D_800779A8 = &g_CurOt[0x3FF];
+        g_FrameReadyToSubmit = 1;
+        g_SubmitDrawEnv = g_CurDrawEnv;
+        g_SubmitOt = &g_CurOt[0x3FF];
         VSync(2);
     }
     SetDispMask(1);
@@ -143,7 +145,7 @@ s32 func_80015224(void) {
             func_8001EB58();
             func_80025DF4();
             func_80050628();
-            func_80013774(&D_8007B350.vars.unk334[0]);
+            TiledLayerDraw(&D_8007B350.vars.bgLayers[0]);
             D_8007D2C0[0].draw.isbg = 1;
             D_8007D2C0[1].draw.isbg = 1;
             if (!(level->unk18 & 2) && !(i & 8)) {
@@ -151,9 +153,9 @@ s32 func_80015224(void) {
             }
             func_80025CE8();
             DrawSync(0);
-            D_80077484 = 1;
-            D_80077978 = g_CurDrawEnv;
-            D_800779A8 = &g_CurOt[0x3FF];
+            g_FrameReadyToSubmit = 1;
+            g_SubmitDrawEnv = g_CurDrawEnv;
+            g_SubmitOt = &g_CurOt[0x3FF];
             func_8001DF7C(0);
             func_8001DF7C(1);
             VSync(2);

@@ -3,6 +3,7 @@
 #include "functions.h"
 #include "globals.h"
 #include "frame.h"
+#include "tiles.h"
 
 s32 func_8001576C(void) {
     RECT rect;
@@ -40,7 +41,7 @@ s32 func_8001576C(void) {
         return 0;
     }
     DrawSync(0);
-    func_800131E8();
+    BgColorReset();
     func_8004EE24();
     func_8001E5BC();
     func_8001ED60();

@@ -446,7 +446,9 @@ def main() -> int:
                 return 1
             unit_of_label[label] = matches[0]
     # A data label a unit defines as a global would be defined twice: the link
-    # takes a copy of the data object where that label is local.
+    # takes a copy of the data object where that label is weak, so the data
+    # object's own references to it (SNMAIN's word for the start of .data,
+    # g_ScreenFeedbackColor) reach the unit's definition.
     unit_globals = sorted(
         line.split()[2]
         for unit in args.unit
@@ -455,22 +457,33 @@ def main() -> int:
         ).splitlines()
         if len(line.split()) == 3 and line.split()[2] in labels
     )
-    if unit_globals:
+    unit_objects = [
+        path for (name, _), path in zip(functions, objects) if name in unit_of_function
+    ]
+    linked_objects = [p for p in objects if p not in unit_objects] + list(args.unit)
+    # A label a unit replaces with a `static` that another object still names
+    # (entrypoint clears the bss from D_800776D0, the main module's first
+    # static): the script defines it where the unit's object starts, and the
+    # data object's copy becomes local.
+    _, outside = nm_symbols([args.header, *linked_objects])
+    static_labels = sorted(
+        label
+        for label in unit_split_label
+        if label in outside and label not in unit_globals
+    )
+    if unit_globals or static_labels:
         localized = args.output.with_suffix(".data.o")
         subprocess.run(
             [
                 OBJCOPY,
-                *[f"--localize-symbol={name}" for name in unit_globals],
+                *[f"--weaken-symbol={name}" for name in unit_globals],
+                *[f"--localize-symbol={name}" for name in static_labels],
                 str(args.data),
                 str(localized),
             ],
             check=True,
         )
         args.data = localized
-    unit_objects = [
-        path for (name, _), path in zip(functions, objects) if name in unit_of_function
-    ]
-    linked_objects = [p for p in objects if p not in unit_objects] + list(args.unit)
     defined, undefined = nm_symbols([args.header, *linked_objects, args.data])
     gap_labels = {
         label for words in gaps.values() for _, _, names in words for label in names
@@ -536,9 +549,11 @@ def main() -> int:
     count = 0
     previous = ".main"
     loaded = ".main"
+    # _gp is the start of .sdata, whichever object comes first.
+    gp_defined = False
 
     def flush() -> None:
-        nonlocal run, count, previous, loaded
+        nonlocal run, count, previous, loaded, gp_defined
         if not run:
             return
         kind = run_kind or ""
@@ -548,8 +563,13 @@ def main() -> int:
             loaded = previous
         lines.append(f"    {previous}{noload} :")
         lines.append("    {")
-        if kind == "sdata" and count == 0:
+        # Padding before the section's first label (shift test) moves the
+        # section's start symbols with it.
+        while run and run[0].lstrip().startswith(". +="):
+            lines.append(run.pop(0))
+        if kind == "sdata" and not gp_defined:
             lines.append("        _gp = .;")
+            gp_defined = True
         if kind == "sbss" and count == 0:
             lines.append("        __bss_start = .;")
         lines.extend(run)
@@ -567,12 +587,19 @@ def main() -> int:
         pad = padding.get(section.split(".", 2)[2])
         label = section.split(".", 2)[2]
         label_address = addresses[label]
-        if covered_until and kind in ("sbss", "bss"):
+        if covered_until:
             if label_address < covered_until:
-                # splat split the unit's object at the elements code reaches.
+                # splat split the unit's object at the elements code reaches,
+                # or labelled the literals that follow it in its section.
                 end = label_address + data_sizes[section]
                 if end > covered_until:
-                    run.append(f"        . += 0x{end - covered_until:X};")
+                    if kind in ("sbss", "bss"):
+                        run.append(f"        . += 0x{end - covered_until:X};")
+                    else:
+                        tail = data_bytes(args.data, section)[
+                            covered_until - label_address :
+                        ]
+                        run += [f"        BYTE(0x{b:02X});" for b in tail]
                     covered_until = end
                 continue
             covered_until = 0
@@ -582,6 +609,8 @@ def main() -> int:
             if pad:
                 run.append(f"        . += 0x{pad:X};")
                 padded.add(label)
+            if label in static_labels:
+                run.append(f"        {label} = .;")
             run.append(f"        {unit}({unit_section});")
             if data_sizes[section] > size:
                 run.append(f"        . += 0x{data_sizes[section] - size:X};")
@@ -593,15 +622,25 @@ def main() -> int:
             flush()
             size = dict(sections(unit))[unit_section]
             tail = data_bytes(args.data, section)[size:]
+            if size > data_sizes[section]:
+                covered_until = label_address + size
+            # A byte object (the background colour of game/tiles) sits at an
+            # odd address: align no further than the label itself.
+            align = min(4, label_address & -label_address)
             lines.append(
                 f"    .{kind}.{count} . : "
-                f"AT(LOADADDR({previous}) + SIZEOF({previous})) SUBALIGN(4)"
+                f"AT(LOADADDR({previous}) + SIZEOF({previous})) SUBALIGN({align})"
             )
             previous = loaded = f".{kind}.{count}"
             lines.append("    {")
             if pad:
                 lines.append(f"        . += 0x{pad:X};")
                 padded.add(label)
+            if kind == "sdata" and not gp_defined:
+                lines.append("        _gp = .;")
+                gp_defined = True
+            if label in static_labels:
+                lines.append(f"        {label} = .;")
             lines.append(f"        {unit}({unit_section});")
             lines += [f"        BYTE(0x{b:02X});" for b in tail]
             lines.append("    }")
@@ -635,6 +674,9 @@ def main() -> int:
             if pad:
                 lines.append(f"        . += 0x{pad:X};")
                 padded.add(label)
+            if kind == "sdata" and not gp_defined:
+                lines.append("        _gp = .;")
+                gp_defined = True
             lines.append(f"        {unit}(.{kind});")
             lines += [f"        BYTE(0x{b:02X});" for b in tail]
             lines.append("    }")

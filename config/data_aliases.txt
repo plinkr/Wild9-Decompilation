@@ -5,7 +5,7 @@
 # with one name GCC reuses the address it loads for func_800211E0.
 DAT_80077798 D_80077798
 #
-# g_CurOt (the OT pointer, bss) as an array: the modules of func_80010254 and
-# func_8002F624 declared it so, and GCC keeps their [0] read below the packet
-# stores (include/globals.h).
+# g_CurOt (the OT pointer, bss) as an array: the module of func_8002F624
+# declared it so, and GCC keeps its [0] read below the packet stores
+# (include/globals.h).
 DAT_800779A4 g_CurOt

@@ -758,17 +758,17 @@ void func_8003F558(ScriptCtx* ctx) {
             {
                 s32 spin = (D_80077B88 + D_800777F0) >> 5;
 
-                D_8007B350.vars.unk334[1].unk1C += spin;
-                D_8007B350.vars.unk334[1].unk20 = D_80077A44->unkC;
-                D_8007B350.vars.unk334[0].unk1C += spin;
-                D_8007B350.vars.unk334[0].unk20 = D_80077A44->unkC;
+                D_8007B350.vars.bgLayers[1].originX += spin;
+                D_8007B350.vars.bgLayers[1].originY = D_80077A44->unkC;
+                D_8007B350.vars.bgLayers[0].originX += spin;
+                D_8007B350.vars.bgLayers[0].originY = D_80077A44->unkC;
             }
         }
         if (D_80077828 != 0) {
             D_80077828--;
             D_8007BF40[1] = 0x40 - (func_8001F7B4() & 0x7F);
             obj->unk2CC.unk24 += D_8007BF40[1] << 10;
-            D_8007B350.vars.unk334[0].unk20 += D_8007BF40[1] >> 5;
+            D_8007B350.vars.bgLayers[0].originY += D_8007BF40[1] >> 5;
         } else {
             D_8007BF40[1] = 0;
         }

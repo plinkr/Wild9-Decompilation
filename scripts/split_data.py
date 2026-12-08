@@ -32,7 +32,7 @@ import sys
 from pathlib import Path
 
 RODATA_START = 0x80068378
-DATA_START = 0x80069D88  # D_80069D88, the first game .data object
+DATA_START = 0x80069D88  # g_ScreenFeedbackColor, the first game .data object
 BSS_START = 0x800776D0  # entrypoint clears bss from here
 TEXT_START = 0x80010000
 

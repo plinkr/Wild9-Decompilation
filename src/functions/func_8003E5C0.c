@@ -110,7 +110,7 @@ void func_8003E5C0(void) {
             func_8003C174(D_80077758, 0x15, -1);
         }
     }
-    D_8007B350.vars.unk334[0].unk20 = D_80077A44->unkC;
-    D_8007B350.vars.unk334[1].unk20 = D_80077A44->unkC;
+    D_8007B350.vars.bgLayers[0].originY = D_80077A44->unkC;
+    D_8007B350.vars.bgLayers[1].originY = D_80077A44->unkC;
     D_80077C00 = NULL;
 }

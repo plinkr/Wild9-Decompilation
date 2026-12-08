@@ -1,5 +1,55 @@
 # Data labels a translation unit (UNITS in the Makefile) replaces without
-# defining a symbol for them: its anonymous literals. One line per label:
+# defining a symbol for them: its anonymous literals and its jump tables
+# (game/tiles jtbl_80068888). One line per label:
 # the unit (source path under src/, without .c) and the label.
 sdk/libc2/puts D_800694F8
 game/lines D_80077520
+game/main D_80068378
+game/main D_80068384
+game/main D_80068394
+game/main D_800683A0
+game/main D_800683AC
+game/main D_800683BC
+game/main D_800683C8
+game/main D_800683D8
+game/main D_800683E8
+game/main D_800683F8
+game/main D_80068420
+game/main D_80068450
+game/main D_80068474
+game/main D_80068490
+game/main D_800684AC
+game/main D_800684CC
+game/main D_800684E8
+game/main D_80068504
+game/main D_8006852C
+game/main D_80068540
+game/main D_80068560
+game/main D_80068570
+game/main D_80068594
+game/main D_800685B0
+game/main D_800685D8
+game/main D_800685F4
+game/main D_80068618
+game/main D_80068640
+game/main D_8006865C
+game/main D_8006867C
+game/main D_8006869C
+game/main D_800686AC
+game/main D_800686D0
+game/main D_800686E0
+game/main D_80068704
+game/main D_80068718
+game/main D_80068738
+game/main D_80068758
+game/main D_8006877C
+game/main D_80068794
+game/main D_800687AC
+game/main D_800687C8
+game/main D_800687E4
+game/main D_80068800
+game/main D_80068820
+game/main D_80068840
+game/main D_80068858
+game/main D_80068874
+game/tiles jtbl_80068888

@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "main.h"
 
 void func_80039D4C(void) {
     s32 phase1;
@@ -14,11 +15,11 @@ void func_80039D4C(void) {
         return;
     }
     phase1 = D_800779E8;
-    D_80077468 = D_8006FE08[D_800779E0 & 0xFFF] >> 26;
-    D_8007746C = D_8006FE08[phase1 & 0xFFF] >> 26;
-    D_80077464 = (D_8006FE08[D_80077A34 & 0xFFF] >> 24) + 0x100;
-    D_80069D88[1] = (D_8006FE08[D_80077A34 & 0xFFF] >> 24) + 0x20;
-    D_80069D88[2] = (D_8006FE08[D_80077A34 & 0xFFF] >> 24) + 0x20;
+    g_ScreenFeedbackDx = D_8006FE08[D_800779E0 & 0xFFF] >> 26;
+    g_ScreenFeedbackDy = D_8006FE08[phase1 & 0xFFF] >> 26;
+    g_ScreenFeedbackScale = (D_8006FE08[D_80077A34 & 0xFFF] >> 24) + 0x100;
+    g_ScreenFeedbackColor[1] = (D_8006FE08[D_80077A34 & 0xFFF] >> 24) + 0x20;
+    g_ScreenFeedbackColor[2] = (D_8006FE08[D_80077A34 & 0xFFF] >> 24) + 0x20;
     phase1 = (phase1 - 0x6C) & 0xFFF;
     phase2 = (phase1 + 0xA4) & 0xFFF;
     sine = D_8006FE08[phase2] >> 16;
@@ -34,23 +35,23 @@ void func_80039D4C(void) {
     func_8001DA70(0, 3, 0x50);
     if (--D_80077974 < 0) {
         count = 0;
-        D_80069D88[0] += D_80077974 * 8;
-        D_80069D88[1] += D_80077974 * 8;
-        D_80069D88[2] += D_80077974 * 8;
-        if (D_80069D88[0] < 0) {
-            D_80069D88[0] = 0;
+        g_ScreenFeedbackColor[0] += D_80077974 * 8;
+        g_ScreenFeedbackColor[1] += D_80077974 * 8;
+        g_ScreenFeedbackColor[2] += D_80077974 * 8;
+        if (g_ScreenFeedbackColor[0] < 0) {
+            g_ScreenFeedbackColor[0] = 0;
             count = 1;
         }
-        if (D_80069D88[1] < 0) {
-            D_80069D88[1] = 0;
+        if (g_ScreenFeedbackColor[1] < 0) {
+            g_ScreenFeedbackColor[1] = 0;
             count++;
         }
-        if (D_80069D88[2] < 0) {
-            D_80069D88[2] = 0;
+        if (g_ScreenFeedbackColor[2] < 0) {
+            g_ScreenFeedbackColor[2] = 0;
             count++;
         }
         if (count == 3) {
-            D_80077A74 = -2;
+            g_ScreenFeedbackBlend = -2;
             D_80077670 = 0;
         }
     }

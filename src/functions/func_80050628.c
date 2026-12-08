@@ -3,6 +3,7 @@
 #include "types.h"
 #include "functions.h"
 #include "globals.h"
+#include "main.h"
 
 void func_80050628(void) {
     char status[24];

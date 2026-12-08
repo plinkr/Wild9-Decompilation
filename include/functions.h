@@ -13,33 +13,6 @@
 #include "psyq/libgte.h" // IWYU pragma: export
 #include "psyq/libspu.h" // IWYU pragma: export
 
-void func_80010000(void);
-void func_800100CC(void);
-void func_800101A4(void);
-void func_80010334(void);
-s32 func_80010B00(func_80019718_Key* key, func_80019718_Frame* frame);
-void func_80010E18(void);
-void func_800110F8(func_80019718_Key* key, func_80019718_Frame* frame);
-void func_80011170(func_80019718_Key* key, func_80019718_Frame* frame);
-void func_800111FC(func_80019718_Key* key, func_80019718_Frame* frame);
-void func_80011B24(void);
-void func_80011B2C(void);
-void func_80011F2C(void);
-void func_80011F94(void);
-void func_80011FDC(void);
-void func_80012048(void);
-void func_800120A4(void);
-void func_80012F28(void);
-void func_800131E8(void);
-void func_80013210(s32 arg0, s32 arg1, s32 arg2);
-void func_80013224(s32 index, D_8007B350_Slot* slot);
-void func_80013328(D_8007B350_Slot* slot);
-void func_80013624(D_8007B350_Slot* slot);
-void func_80013774(D_8007B350_Slot* slot);
-void func_80013CA0(D_8007B350_Slot* slot);
-void func_800143BC(D_8007B350_Slot* slot);
-void func_800148CC(D_8007B350_Slot* slot);
-void func_80014CF0(void);
 void func_800150B0(s32 x, s32 y, u32 sheet, s32 index);
 s32 func_80015224(void);
 s32 func_8001576C(void);

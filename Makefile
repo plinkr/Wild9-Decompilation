@@ -68,7 +68,7 @@ MAIN_O := $(SRC_BUILD)/main.o
 FUNCTION ?=
 FUNCTION_C := src/functions/$(FUNCTION).c
 FUNCTION_SRC_DIR := src/functions
-PROTOTYPE_HEADERS := include/functions.h include/frame.h include/lines.h
+PROTOTYPE_HEADERS := include/functions.h include/frame.h include/lines.h include/main.h include/tiles.h
 FUNCTION_BIN := $(FUNCTION_BUILD)/$(FUNCTION).bin
 
 # Below 2.70 maspsx only uses $gp for offset 0 of an external small symbol,
@@ -663,7 +663,7 @@ $(FUNCTION_BUILD)/%.bin: \
 
 match:
 	@test -n "$(FUNCTION)" || { \
-		echo "Usage: make match FUNCTION=func_800101A4" >&2; \
+		echo "Usage: make match FUNCTION=DrawSyncGpuTime" >&2; \
 		exit 1; \
 	}
 	@test -f "$(FUNCTION_C)" || { \
@@ -699,7 +699,7 @@ validate:
 
 promote:
 	@test -n "$(FUNCTION)" || { \
-		echo "Usage: make promote FUNCTION=func_800101A4" >&2; \
+		echo "Usage: make promote FUNCTION=DrawSyncGpuTime" >&2; \
 		exit 1; \
 	}
 	@test -f "$(FUNCTION_C)" || { \
@@ -958,7 +958,9 @@ UNITS ?= \
 	sdk/libetc/vmode \
 	game/pad \
 	game/frame \
-	game/lines
+	game/lines \
+	game/main \
+	game/tiles
 UNIT_OBJS := $(patsubst %,$(UNIT_BUILD)/%.o,$(UNITS))
 UNIT_LABELS := config/unit_labels.txt
 UNIT_SCRIPT_FLAGS := \

@@ -3,6 +3,8 @@
 #include "functions.h"
 #include "globals.h"
 #include "frame.h"
+#include "main.h"
+#include "tiles.h"
 
 s32 func_80016128(void) {
     Entity* obj;
@@ -201,9 +203,9 @@ s32 func_80016128(void) {
         func_80052C68();
     }
     D_800778B4 = func_80055194();
-    func_80014CF0();
-    if (D_8007B350.vars.unk308 == 0 && D_80077A74 != -2) {
-        func_80011B2C();
+    BgLayersDraw();
+    if (D_8007B350.vars.unk308 == 0 && g_ScreenFeedbackBlend != -2) {
+        ScreenFeedbackPulseDraw();
     }
     D_800778B4 = func_800551B8(D_800778B4);
     D_800778B0 = func_80055194();

@@ -65,7 +65,7 @@ GAME_MODULES = ROOT / "config" / "game_modules.txt"
 GLOBALS_H = ROOT / "include" / "globals.h"
 FUNCTION_SRC = ROOT / "src" / "functions"
 
-DATA_START = 0x80069D88  # D_80069D88, the first game .data object
+DATA_START = 0x80069D88  # g_ScreenFeedbackColor, the first game .data object
 SDATA_START = 0x80077464  # _gp
 BSS_START = 0x800776D0
 # The `.lcomm` statics of every module, in link order, end with LIBSN

@@ -53,11 +53,18 @@ def current_section(line: str) -> str | None:
 def split_data_sections(text: str) -> tuple[str, list[str]]:
     """Give every object defined in a data section a section of its own.
 
+    Anonymous data GCC emits in an initialized section after an object (the
+    string literals of a table, or of a function) stays in that object's
+    section: the original object's section was one run in emission order, so
+    each split section is a contiguous part of it.
+
     Returns the new assembly and the symbols moved.
     """
     out: list[str] = []
     moved: list[str] = []
     section: str | None = None
+    # The section of the last object split from each initialized section.
+    last_split: dict[str, str] = {}
     # Index in `out` after the last line that emitted data in this section;
     # the `.align`/`.globl` lines after it belong to the next object.
     boundary = 0
@@ -68,6 +75,8 @@ def split_data_sections(text: str) -> tuple[str, list[str]]:
         if switched is not None:
             section = switched
             out.append(line)
+            if section in last_split:
+                out.append(last_split[section])
             boundary = len(out)
             continue
 
@@ -79,6 +88,8 @@ def split_data_sections(text: str) -> tuple[str, list[str]]:
             out.insert(boundary, directive)
             out.append(line)
             moved.append(symbol)
+            if DATA_SECTIONS[section] == "@progbits":
+                last_split[section] = directive
             boundary = len(out)
             continue
 

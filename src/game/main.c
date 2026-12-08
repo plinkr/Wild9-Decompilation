@@ -1,0 +1,1481 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The main module (func_80010000 to SaveScreenshot): see main.h. Its string
+// literals replace the labels config/unit_labels.txt lists; the short ones
+// sit in .sdata after the object GCC emitted before them.
+
+#include "types.h"
+#include "decomp.h"
+#include "functions.h"
+#include "globals.h"
+#include "prim.h"
+#include "frame.h"
+#include "main.h"
+
+s32 g_ScreenFeedbackColor[3] = {64, 64, 64};
+
+s32 g_ScreenFeedbackScale = 256;
+s32 g_ScreenFeedbackDx = 0;
+s32 g_ScreenFeedbackDy = 0;
+// Nothing reads it.
+static s32 D_80077470 = 0;
+s8 D_80077474[4] = {0};
+static s32 D_80077478 = -1;
+static s32 D_8007747C = 0;
+static s32 D_80077480 = 2;
+volatile s32 g_FrameReadyToSubmit = 0;
+static s32 s_GpuDrawStart = 0;
+func_80019718_State* D_8007748C = 0;
+
+static char* s_SurfaceNames[12] = {
+    "",       "1  ICY",      "2  STICKY", "3  SNOW",  "4  DEATH FLOOR",
+    "5  ??",  "6  ??",       "7  WATER",  "8  SLIDE", "9  DEATH FALL",
+    "10 AIR", "**UNKNOWN**",
+};
+
+static char* s_PathFlagNames[5] = {
+    "", "1 NO_X_TRACK", "2 CRYSTAL LIGHT", "3 WOOD", "**UNKNOWN**",
+};
+
+static s32 D_800774C4 = 0;
+
+static u8 s_TgaHeader[18] = {
+    0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x40, 1, 0xF0, 0, 16, 0,
+};
+
+// PauseMenuUpdate's blink counter. The image's first .lcomm: entrypoint
+// clears the bss from its address, so the link script defines the label.
+static s32 D_800776D0;
+static s32 s_PauseMenuState;
+static s32 s_PauseMenuChoice;
+static s32 s_ScreenshotDelay;
+
+static POLY_FT4 s_ScreenFeedbackPrims0[8];
+static POLY_FT4 s_ScreenFeedbackPrims1[8];
+
+// Tentative definitions: commons in the ROM.
+s32 g_GpuDrawTime;
+s32 D_800777B4;
+s32 D_8007785C;
+s32 D_8007787C;
+s32 D_8007788C;
+s32 g_GpuDrawPending;
+s32 D_80077958;
+D_8007D2C0_Env* g_SubmitDrawEnv;
+u32* g_SubmitOt;
+s32 D_800779B0;
+s32 D_800779B4;
+s32 g_FrameStartHcount;
+s32 g_ScreenFeedbackBlend;
+s32 D_80077A84;
+s16 D_80077B18;
+s32 g_FrameHblanks;
+s32 D_80077B94;
+s32 g_DrawSyncWait;
+s32 D_80077BB0;
+
+void func_80010000(void) {
+    D_8007B350_Type* base;
+    s32 temp_v0;
+    s32 temp_v1;
+
+    base = &D_8007B350.vars;
+
+    if (base->unkF0 != 0) {
+        temp_v1 = D_8007C788[0].unk4;
+        base->unk3C = 0x3C;
+
+        if (temp_v1 != 0) {
+            base->unk40 = 0x384;
+            return;
+        }
+
+        temp_v0 = base->unk40 - 1;
+        base->unk40 = temp_v0;
+        if (temp_v0 <= 0) {
+            base->unk110 = 1;
+            D_8007754C = 2;
+        }
+    } else {
+        base->unk40 = 0x384;
+
+        if ((D_8007C788[0].unk4 & 0x30000000) ||
+            (((D_8007C788[0].unk4 & 0x3000) == 0x3000) &&
+             (base->unk3C < 0x3C))) {
+            if (base->unk3C > 0) {
+                base->unk3C = base->unk3C - 1;
+                return;
+            }
+            return;
+        }
+
+        D_8007B350.vars.unk3C = 0x3C;
+    }
+}
+
+void VSyncSubmitFrame(void) {
+    s32 count;
+
+    func_8001D5FC();
+
+    if (D_800774C4 != 0) {
+        count = D_800774C4 + 1;
+        D_800774C4 = count;
+        if (count == 0x11) {
+            PutDispEnv(&D_8007D2C0[0].disp);
+        } else if (count == 0x21) {
+            D_800774C4 = 1;
+            PutDispEnv(&D_8007D2C0[1].disp);
+        }
+    } else if (g_FrameReadyToSubmit != 0) {
+        if (g_SubmitDrawEnv != NULL) {
+            PutDrawEnv(&g_SubmitDrawEnv->draw);
+            PutDispEnv(&g_SubmitDrawEnv->disp);
+        }
+        if (g_SubmitOt != NULL) {
+            DrawOTag(g_SubmitOt);
+        }
+        s_GpuDrawStart = func_80055194();
+        g_GpuDrawPending = 1;
+        g_FrameReadyToSubmit = 0;
+    }
+}
+
+void DrawSyncGpuTime(void) {
+    if (g_GpuDrawPending != 0) {
+        g_GpuDrawTime = func_800551B8(s_GpuDrawStart);
+        g_GpuDrawPending = 0;
+    }
+}
+
+#define ADDR_MASK 0xFFFFFF
+
+void OtSkipEmptyEntries(s32* base, s32 count) {
+    s32 i;
+    s32* current;
+    s32* run_start;
+
+    i = 0;
+    current = base + count - 1;
+    run_start = NULL;
+
+    if (count > 0) {
+        do {
+            if (*current == (((s32)current - 4) & ADDR_MASK)) {
+                if (run_start == NULL) {
+                    run_start = current;
+                }
+            } else if (run_start != NULL) {
+                *run_start = (s32)current & ADDR_MASK;
+                run_start = NULL;
+            }
+
+            i++;
+            current--;
+        } while (i < count);
+    }
+
+    if (run_start != NULL) {
+        *run_start = ADDR_MASK;
+    }
+}
+
+void DrawScreenBorder(void) {
+    LINE_F3* line;
+
+    line = func_8001E920(2 * sizeof(LINE_F3));
+    if (line != NULL) {
+        func_8001EBF8(line);
+
+        setSXY0(line, 0x00140010);
+        setSXY1(line, 0x00140130);
+        setSXY2(line, 0x00E00130);
+        setRGBC0(line, 0x8080);
+        line->code = 0x48;
+        line->pad = 0x55555555;
+        addPrimLen(&g_CurOt[10], line, 5);
+        line++;
+
+        setSXY0(line, 0x00140010);
+        setSXY1(line, 0x00E00010);
+        setSXY2(line, 0x00E00130);
+        setRGBC0(line, 0x8080);
+        line->code = 0x48;
+        line->pad = 0x55555555;
+        addPrimLen(&g_CurOt[10], line, 5);
+    }
+}
+
+void func_80010334(void) {
+    D_8007B350_Type* object;
+    s32 one;
+    s32 minusOne;
+    register s32* spSave asm("sp");
+    s32 result;
+    s32 two;
+    s32 t1;
+
+    __main();
+    ResetCallback();
+    SetDispMask(0);
+    CdInit();
+    func_8005515C();
+    ResetGraph(0);
+    func_80055200();
+    func_8001DE60(0);
+    func_8001DA00();
+    func_8004EB38();
+    InitGeom();
+    func_8001F660();
+
+    g_FrameReadyToSubmit = 0;
+    VSyncCallback(VSyncSubmitFrame);
+    DrawSyncCallback(DrawSyncGpuTime);
+    func_800550DC();
+    object = &D_8007B350.vars;
+    __asm__ volatile("" : "+r"(object));
+    __asm__("" : "=r"(t1) : "0"(1) : "memory");
+    object->unkC = 4;
+    object->unk14 = 0x100;
+    object->unk10 = 0x100;
+    object->unk64 = 2;
+    object->unk18 = t1;
+    object->unk50 = -1;
+    object->unk2C = t1;
+
+    func_8005706C(3);
+    func_8005706C(5);
+    func_8005706C(4);
+
+    g_FrameReadyToSubmit = 0;
+    g_SubmitDrawEnv = 0;
+    g_SubmitOt = 0;
+    object->unk4 = 0x11;
+    func_80015224();
+
+    g_FrameReadyToSubmit = 0;
+    g_SubmitDrawEnv = 0;
+    g_SubmitOt = 0;
+    object->unk4 = 0x28;
+    func_80015224();
+
+    object->unk4 = 0x29;
+    object->unk4 = 0x29;
+    D_8007C788[0].unk0 = 0;
+    D_8007C788[0].unk4 = 0;
+
+    while (1) {
+        one = 1;
+        minusOne = -1;
+        SetDispMask(0);
+        func_80055100();
+
+        g_FrameReadyToSubmit = 0;
+        g_SubmitDrawEnv = 0;
+        g_SubmitOt = 0;
+        g_FrameReadyToSubmit = 0;
+        g_SubmitDrawEnv = 0;
+        g_SubmitOt = 0;
+        func_80015224();
+
+        D_800774C4 = one;
+        func_80055100();
+        func_80055138();
+        func_8001F78C();
+        D_80077478 = minusOne;
+
+        if (func_8001576C() == 0) {
+            D_800774C4 = 0;
+            DrawSync(0);
+            continue;
+        }
+
+        g_ScreenFeedbackBlend = -2;
+        D_800774C4 = 0;
+        D_8007C788[0].unk0 = 0;
+        D_8007C788[0].unk4 = 0;
+        func_8001DE60(1);
+        D_80077670 = 0;
+        DrawSync(0);
+        VSync(0);
+
+        if (object->unk34 == 0x29) {
+            D_8007754C = 0;
+        } else {
+            func_8001D89C();
+        }
+
+        SetDispMask(1);
+        {
+            register s32* scratch asm("t0");
+            register s32* addr asm("a2");
+            addr = (s32*)0x1F8003FC;
+            __asm__ volatile("" : "+r"(addr));
+            scratch = addr;
+            *(s32**)scratch = spSave;
+            scratch = scratch - 1;
+            __asm__ volatile("" : "+r"(scratch));
+            spSave = scratch;
+        }
+
+        if (object->unk10C == 0) {
+            do {
+                func_80010000();
+                func_8001DAAC();
+
+                if (D_8007754C == 6) {
+                    if ((D_8007C788[0].unk4 != 0) ||
+                        (D_8007C788[0].unk0 & 0x2000)) {
+                        object->unk110 = one;
+                    }
+                    if ((D_8007754C == 6) && (object->unk308 != 0)) {
+                        object->unk110 = one;
+                    }
+                }
+
+                if ((D_8007754C == 5) && (D_8007C788[0].unk4 & 0x2000)) {
+                    object->unk110 = one;
+                }
+
+                if (object->unk3C <= 0) {
+                    object->unk3C = 0x3C;
+                    object->unk50 = minusOne;
+                    object->unk4 = 0x29;
+                    object->unk110 = one;
+                    object->unk48 = 0;
+                }
+
+                if (object->unk110 != 0) {
+                    if (object->unk114 == 0) {
+                        object->unk114 = one;
+                        object->unk30 = minusOne;
+                    } else if (object->unk30 == 0) {
+                        object->unk10C = one;
+                    }
+                }
+
+                FrameBeginSwapOt();
+                D_8007797C = 0;
+                D_80077800 = 0;
+                D_80077818 = 0;
+                D_8007783C = 0;
+                D_8007784C = 0;
+                D_80077B18 = 0;
+
+                D_80077958 = func_80055194();
+                func_8001EB58();
+                D_80077958 = func_800551B8(D_80077958);
+                D_800777B4 = func_80055194();
+                func_80025DF4();
+                D_800777B4 = func_800551B8(D_800777B4);
+                D_800779B4 = func_80055194();
+                func_80026340();
+                D_800779B4 = func_800551B8(D_800779B4);
+                D_8007788C = func_80055194();
+                func_8001BBC8();
+                D_8007788C = func_800551B8(D_8007788C);
+                D_8007785C = func_80055194();
+                func_8001F69C();
+                D_8007785C = func_800551B8(D_8007785C);
+                D_80077B94 = func_80055194();
+                func_80050628();
+                D_80077B94 = func_800551B8(D_80077B94);
+                D_800779B0 = func_80055194();
+                func_8001DF7C(0);
+                func_8001DF7C(1);
+                D_800779B0 = func_800551B8(D_800779B0);
+                func_80016128();
+                D_8007787C = func_80055194();
+                IrisTransitionTick();
+                D_8007787C = func_800551B8(D_8007787C);
+                func_80011B24();
+
+                if (object->unk308 == 0) {
+                    D_80077BB0 = func_80055194();
+                    func_80027790();
+                }
+                func_8002733C();
+                if (object->unk308 == 0) {
+                    D_80077BB0 = func_800551B8(D_80077BB0);
+                }
+
+                PauseMenuUpdate();
+                if (object->unk32C & 4) {
+                    func_80019DAC(D_8007747C);
+                }
+
+                if (object->unk308 == 0) {
+                    D_80077A84 = func_80055194();
+                    func_80020BA4();
+                    D_80077A84 = func_800551B8(D_80077A84);
+                }
+
+                func_80025CE8();
+                g_FrameHblanks = VSync(1) - g_FrameStartHcount;
+                g_DrawSyncWait = func_80055194();
+                DrawSync(0);
+                g_DrawSyncWait = func_800551B8(g_DrawSyncWait);
+                g_FrameReadyToSubmit = 1;
+                g_SubmitDrawEnv = g_CurDrawEnv;
+                g_SubmitOt = &g_CurOt[0x3FF];
+                VSync(2);
+                g_FrameStartHcount = VSync(1);
+            } while (object->unk10C == 0);
+        }
+
+        {
+            s32 flag = D_8007754C;
+
+            if ((flag != 0) && (object->unk34 != 0x29)) {
+                if (flag & 4) {
+                    object->unk48 = 0;
+                    object->unk50 = minusOne;
+                    object->unkC8 |= 0x2000;
+                }
+                func_8001D8D0();
+            }
+        }
+
+        func_8001DA00();
+        func_8004EC68();
+        func_8001D490();
+        spSave = spSave + 1;
+        spSave = *(s32**)spSave;
+        func_800279E8();
+
+        if (object->unk48 == one) {
+            object->unkC = 4;
+            object->unk48 = 0;
+            object->unk4 = 0x2B;
+            object->unk50 = 0;
+        }
+
+        if (object->unk48 == 2) {
+            s32 countdown;
+            register s32 nextState asm("v0");
+
+            countdown = object->unk100;
+            object->unk48 = 0;
+            object->unk54 = countdown;
+
+            if (countdown >= 0x64) {
+                object->unk54 = 0x63;
+            } else if (countdown < 0) {
+                object->unk54 = 0;
+            }
+
+            if (object->unk3F8 != 0) {
+                result = ((object->unk3F8 * 0x64) / object->unk3FC) + 2;
+                object->unk58 = result;
+                if (result >= 0x64) {
+                    object->unk58 = 0x63;
+                }
+            } else {
+                object->unk58 = 0;
+            }
+
+            if (object->unk34 == 0x18) {
+                func_8005706C(0);
+                func_8005706C(6);
+                g_FrameReadyToSubmit = 0;
+                g_SubmitDrawEnv = 0;
+                g_SubmitOt = 0;
+                object->unk4 = 0xF;
+                func_80015224();
+                object->unkC = 4;
+                __asm__ volatile("" ::: "memory");
+                object->unk50 = minusOne;
+                object->unk8 = 0;
+                nextState = 0x29;
+                __asm__ volatile("" : "+r"(nextState));
+                object->unk18 = one;
+            } else {
+                register s32 flag asm("v0");
+                flag = object->unkC8 & 0x2000;
+                if (!flag) {
+                    nextState = 0x2C;
+                } else {
+                    nextState = 0x29;
+                }
+            }
+            object->unk4 = nextState;
+        }
+
+        if (object->unk40 > 0) {
+            continue;
+        }
+
+        object->unk40 = 0x384;
+
+        two = 2;
+        if (D_80077480 == two) {
+            object->unk4 = one;
+            D_80077480 = one;
+            continue;
+        }
+
+        object->unk4 = two;
+        D_80077480 = two;
+        continue;
+    }
+}
+
+s32 CamKeysClose(func_80019718_Key* key, func_80019718_Frame* frame) {
+    if (frame->unk4 != 0) {
+        if (ABS(key[0].unk0 - key[1].unk0) >= 2) {
+            goto fail;
+        }
+        if (ABS(key[0].unk2 - key[1].unk2) >= 2) {
+            goto fail;
+        }
+        if (ABS(key[0].unk4 - key[1].unk4) >= 2) {
+            goto fail;
+        }
+        if (ABS(key[0].unk6 - key[1].unk6) >= 2) {
+            goto fail;
+        }
+        if (ABS(key[0].unk8 - key[1].unk8) >= 2) {
+            goto fail;
+        }
+        if (ABS(key[0].unkA - key[1].unkA) >= 2) {
+            goto fail;
+        }
+        if (((key[0].unkE - key[1].unkE) & 0xFFF) >= 2) {
+            goto fail;
+        }
+        if (ABS(((key[0].unk10 - frame[0].unk8) & 0xFFF) -
+                ((key[1].unk10 - frame[1].unk8) & 0xFFF)) >= 2) {
+            goto fail;
+        }
+        if (((key[0].unk12 - key[1].unk12) & 0xFFF) >= 2) {
+            goto fail;
+        }
+    }
+    return 1;
+
+fail:
+    return 0;
+}
+
+// A copy of CamKeysClose that nothing calls.
+s32 func_80010C8C(func_80019718_Key* key, func_80019718_Frame* frame) {
+    if (frame->unk4 != 0) {
+        if (ABS(key[0].unk0 - key[1].unk0) >= 2) {
+            goto fail;
+        }
+        if (ABS(key[0].unk2 - key[1].unk2) >= 2) {
+            goto fail;
+        }
+        if (ABS(key[0].unk4 - key[1].unk4) >= 2) {
+            goto fail;
+        }
+        if (ABS(key[0].unk6 - key[1].unk6) >= 2) {
+            goto fail;
+        }
+        if (ABS(key[0].unk8 - key[1].unk8) >= 2) {
+            goto fail;
+        }
+        if (ABS(key[0].unkA - key[1].unkA) >= 2) {
+            goto fail;
+        }
+        if (((key[0].unkE - key[1].unkE) & 0xFFF) >= 2) {
+            goto fail;
+        }
+        if (ABS(((key[0].unk10 - frame[0].unk8) & 0xFFF) -
+                ((key[1].unk10 - frame[1].unk8) & 0xFFF)) >= 2) {
+            goto fail;
+        }
+        if (((key[0].unk12 - key[1].unk12) & 0xFFF) >= 2) {
+            goto fail;
+        }
+    }
+    return 1;
+
+fail:
+    return 0;
+}
+
+static inline void CamTweakWrite(s32 fd) {
+    s32 len;
+    s32 done;
+
+    len = 0;
+    while (D_8007C7A8[len] != 0) {
+        len++;
+    }
+    done = 0;
+    do {
+        done += PCwrite(fd, &D_8007C7A8[done], len - done);
+    } while (done != len);
+}
+
+void CamTweakSave(void) {
+    s32 i;
+    s32 fd;
+    s32 j;
+    func_80019718_Anim* anim;
+    func_80019718_Frame* frame;
+    func_80019718_Key* key;
+
+    if (D_80077B1C != NULL) {
+        fd = PCcreat("C:\\CAMTWEAK.PTH", 0);
+        if (fd != -1) {
+            sprintf(D_8007C7A8, "; format: path position Y Z Rx Ry\r\n\r\n");
+            CamTweakWrite(fd);
+            anim = D_80077B1C;
+            for (i = 0; i < D_8007786C; i++, anim++) {
+                frame = anim->unk4;
+                key = anim->unkC;
+                for (j = 0; j < anim->unk0; j++, frame++, key++) {
+                    if (j == 0 || j == anim->unk0 - 1 ||
+                        (CamKeysClose(key - 1, frame - 1) == 0 &&
+                         !(frame->unkF & 1))) {
+                        sprintf(
+                            D_8007C7A8,
+                            "@PATH%d: CAM_MOD % 6ld % 6d % 6d % 5d % 5d\r\n",
+                            anim->unk2, frame->unk1C, key->unk2, key->unk4,
+                            key->unkE, (key->unk10 - frame->unk8) & 0xFFF);
+                        CamTweakWrite(fd);
+                    }
+                }
+                sprintf(D_8007C7A8, "\r\n");
+                CamTweakWrite(fd);
+            }
+            while (PCclose(fd) < 0) {
+            }
+        }
+    }
+}
+
+void func_800110F8(func_80019718_Key* key, func_80019718_Frame* frame) {
+    if (frame->unk4 != 0) {
+        key[1].unk0 = key[0].unk0;
+        key[1].unk2 = key[0].unk2;
+        key[1].unk4 = key[0].unk4;
+        key[1].unk6 = key[0].unk6;
+        key[1].unk8 = key[0].unk8;
+        key[1].unkA = key[0].unkA;
+        key[1].unkE = key[0].unkE;
+        key[1].unk10 = (frame[1].unk8 + key[0].unk10 - frame[0].unk8) & 0xFFF;
+        key[1].unk12 = key[0].unk12;
+    }
+}
+
+void func_80011170(func_80019718_Key* key, func_80019718_Frame* frame) {
+    if (frame->unk4 != 0) {
+        do {
+            if (frame[1].unkF & 1) {
+                func_800110F8(key, frame);
+            } else if (CamKeysClose(key, frame) == 0) {
+                return;
+            }
+            key++;
+            frame++;
+        } while (frame->unk4 != 0);
+    }
+}
+
+// Interpolates the keys between the previous key (the last one whose frame
+// has flag 0x1 at unkF clear) and this one, using the frame times at unk1C.
+void func_800111FC(func_80019718_Key* key, func_80019718_Frame* frame) {
+    func_80019718_Key* prev;
+    func_80019718_Frame* prevFrame;
+    func_80019718_Key* k;
+    func_80019718_Frame* f;
+    s32 duration;
+    s32 t;
+    s32 d0, d2, d4, d6, d8, dA, dE, d10, d12;
+    s32 base;
+
+    if (frame->unk1C == 0) {
+        return;
+    }
+    prevFrame = frame - 1;
+    if (frame->unkF & 1) {
+        return;
+    }
+    prev = key - 1;
+    while (prevFrame->unk1C != 0 && (prevFrame->unkF & 1)) {
+        prev--;
+        prevFrame--;
+    }
+    duration = frame->unk1C - prevFrame->unk1C;
+    d0 = key->unk0 - prev->unk0;
+    d2 = key->unk2 - prev->unk2;
+    d4 = key->unk4 - prev->unk4;
+    d6 = key->unk6 - prev->unk6;
+    d8 = key->unk8 - prev->unk8;
+    dA = key->unkA - prev->unkA;
+    dE = key->unkE - prev->unkE;
+    base = (prev->unk10 - prevFrame->unk8) & 0xFFF;
+    d10 =
+        ((((key->unk10 - frame->unk8) & 0xFFF) - base + 0x800) & 0xFFF) - 0x800;
+    d12 = key->unk12 - prev->unk12;
+
+    for (k = prev + 1, f = prevFrame + 1; k < key; k++, f++) {
+        t = f->unk1C - prevFrame->unk1C;
+        k->unk0 = prev->unk0 + d0 * t / duration;
+        k->unk2 = prev->unk2 + d2 * t / duration;
+        k->unk4 = prev->unk4 + d4 * t / duration;
+        k->unk6 = prev->unk6 + d6 * t / duration;
+        k->unk8 = prev->unk8 + d8 * t / duration;
+        k->unkA = prev->unkA + dA * t / duration;
+        k->unkE = prev->unkE + dE * t / duration;
+        k->unk10 = (f->unk8 + (d10 * t / duration + base)) & 0xFFF;
+        k->unk12 = prev->unk12 + d12 * t / duration;
+    }
+}
+
+void func_80011678(void) {
+    EntityData* data;
+    func_80019718_Anim* anim;
+    func_80019718_Frame* frame;
+    func_80019718_Key* key;
+    s32 index;
+    s32 i;
+    s32 ok;
+
+    if (D_80077938 != NULL) {
+        data = D_80077938->data;
+        anim = data->unk2CC.unk4;
+        if (anim != NULL) {
+            index = data->unk2CC.unkE;
+            frame = &anim->unk4[index];
+            key = &anim->unkC[index];
+            while ((frame->unkF & 1) && index != 0) {
+                index--;
+                frame--;
+                key--;
+            }
+
+            func_80011170(key, frame);
+
+            ok = 1;
+            for (i = index; i < data->unk2CC.unk4->unk0; i++, frame++, key++) {
+                if (CamKeysClose(key, frame) == 0) {
+                    ok = 0;
+                }
+                key->unk2 += D_8006C394[1];
+                key->unk4 += D_8006C394[2];
+                key->unkE += D_8006C3A0[0];
+                key->unk10 += D_8006C3A0[1];
+                if (ok == 0) {
+                    break;
+                }
+            }
+
+            if (frame->unk4 != 0) {
+                func_800111FC(key + 1, frame + 1);
+            }
+
+            func_800111FC(&data->unk2CC.unk4->unkC[index],
+                          &data->unk2CC.unk4->unk4[index]);
+
+            D_8006C394[0] = 0;
+            D_8006C394[1] = 0;
+            D_8006C394[2] = 0;
+            D_8006C3A0[0] = 0;
+            D_8006C3A0[1] = 0;
+            D_8006C3A0[2] = 0;
+        }
+    }
+}
+
+void func_80011880(void) {
+    EntityData* data;
+    func_80019718_Anim* anim;
+    func_80019718_Frame* frame;
+    func_80019718_Key* key;
+    s32 x0;
+    s32 x2;
+    s32 x4;
+    s32 x6;
+    s32 x8;
+    s32 xA;
+    s32 xE;
+    s32 x10;
+    s32 x12;
+    s32 i;
+    s32 ok;
+
+    if (D_80077938 != NULL) {
+        data = D_80077938->data;
+        anim = data->unk2CC.unk4;
+        if (anim != NULL) {
+            frame = &anim->unk4[data->unk2CC.unkE];
+            key = &anim->unkC[data->unk2CC.unkE];
+            if (CamKeysClose(key, frame) == 0) {
+                ok = 1;
+                x0 = key->unk0;
+                x2 = key->unk2;
+                x4 = key->unk4;
+                x6 = key->unk6;
+                x8 = key->unk8;
+                xA = key->unkA;
+                xE = key->unkE;
+                x10 = key->unk10 - frame->unk8;
+                x12 = key->unk12;
+                frame++;
+                key++;
+                for (i = data->unk2CC.unkE + 1; i < data->unk2CC.unk4->unk0;
+                     i++, frame++, key++) {
+                    if (CamKeysClose(key, frame) == 0) {
+                        ok = 0;
+                    }
+                    key->unk0 = x0;
+                    key->unk2 = x2;
+                    key->unk4 = x4;
+                    key->unk6 = x6;
+                    key->unk8 = x8;
+                    key->unkA = xA;
+                    key->unkE = xE;
+                    key->unk10 = (frame->unk8 + x10) & 0xFFF;
+                    key->unk12 = x12;
+                    if (ok == 0) {
+                        break;
+                    }
+                }
+            }
+        }
+    }
+}
+
+void func_80011A50(void) {
+    EntityData* data;
+    func_80019718_Anim* anim;
+    func_80019718_Frame* frame;
+    func_80019718_Key* key;
+    s32 i;
+
+    if (D_80077938 != NULL) {
+        data = D_80077938->data;
+        anim = data->unk2CC.unk4;
+        if (anim != NULL) {
+            frame = anim->unk4;
+            key = anim->unkC;
+            for (i = 0; i < data->unk2CC.unk4->unk0; i++, frame++, key++) {
+                key->unk0 = 0;
+                key->unk2 = 0;
+                key->unk4 = -0x1900;
+                key->unk6 = 0;
+                key->unk8 = -0x640;
+                key->unkA = 0;
+                key->unkE = -0xE9;
+                key->unk10 = (frame->unk8 + 0x400) & 0xFFF;
+                key->unk12 = 0;
+            }
+
+            D_8006C394[0] = 0;
+            D_8006C394[1] = 0;
+            D_8006C394[2] = 0;
+            D_8006C3A0[0] = 0;
+            D_8006C3A0[1] = 0;
+            D_8006C3A0[2] = 0;
+        }
+    }
+}
+
+void func_80011B24(void) {}
+
+void ScreenFeedbackPulseDraw(void) {
+    RECT vram;
+    POLY_FT4* prim;
+    s32 x;
+    s32 remaining;
+    s32 dx;
+    s32 dy;
+    s32 x0;
+    s32 y0;
+    s32 x1;
+    s32 y2;
+    s32 w;
+    s32 h;
+    s32 step;
+    // s16: its extension to the s32 argument is what loop.c moves out of the
+    // loop first, which keeps the address of g_ScreenFeedbackColor inside it.
+    s16 height;
+    s32 vramY;
+
+    func_80039D4C();
+    if (!(g_DrawBufferIndex & 1)) {
+        prim = s_ScreenFeedbackPrims0;
+        vram.y = 0x100;
+        vram.x = 0;
+    } else {
+        prim = s_ScreenFeedbackPrims1;
+        vram.y = 0;
+        vram.x = 0;
+    }
+    remaining = D_80081258.unk0;
+    dx = (D_80081258.unk0 -
+          func_80024300(g_ScreenFeedbackScale, remaining, 8)) >>
+         1;
+    x = 0;
+    dy = (D_80081258.unk2 -
+          func_80024300(g_ScreenFeedbackScale, D_80081258.unk2, 8)) >>
+         1;
+    dx += g_ScreenFeedbackDx;
+    dy += g_ScreenFeedbackDy;
+    step = 0xC0;
+    height = 0xF0;
+    while (remaining > 0) {
+        x0 = func_80024300(g_ScreenFeedbackScale, x, 8);
+        y0 = func_80024300(g_ScreenFeedbackScale, 0, 8);
+        // Both arms scale the height: the ROM has the call in each.
+        if (remaining >= step) {
+            x1 = func_80024300(g_ScreenFeedbackScale, x + step, 8);
+            y2 = func_80024300(g_ScreenFeedbackScale, height, 8);
+            w = step;
+            h = height;
+        } else {
+            x1 = func_80024300(g_ScreenFeedbackScale, x + remaining, 8);
+            y2 = func_80024300(g_ScreenFeedbackScale, height, 8);
+            w = remaining;
+            h = height;
+        }
+        x0 += dx;
+        y0 += dy;
+        x1 += dx;
+        y2 += dy;
+        prim->v2 = h;
+        prim->v3 = h;
+        prim->x0 = x0;
+        prim->y0 = y0;
+        prim->x1 = x1;
+        prim->y1 = y0;
+        prim->x2 = x0;
+        prim->y2 = y2;
+        prim->x3 = x1;
+        prim->y3 = y2;
+        prim->u0 = 0;
+        prim->v0 = 0;
+        prim->u1 = w;
+        prim->v1 = 0;
+        prim->u2 = 0;
+        prim->u3 = w;
+        prim->r0 = g_ScreenFeedbackColor[0];
+        prim->g0 = g_ScreenFeedbackColor[1];
+        prim->b0 = g_ScreenFeedbackColor[2];
+        vramY = vram.y;
+        prim->tpage = ((vram.x + x) >> 6) | ((vramY & 0x100) >> 4) | 0x100;
+        if (g_ScreenFeedbackBlend == -1) {
+            prim->code = 0x2C;
+            addPrimLen(&g_CurOt[0x3FF], prim, 9);
+        } else {
+            prim->code = 0x2E;
+            prim->tpage |= g_ScreenFeedbackBlend << 5;
+            addPrimLen(g_CurOt, prim, 9);
+        }
+        x += step;
+        remaining -= step;
+        prim++;
+    }
+}
+
+void AdjustDisplayPosition(void) {
+    DISPENV env;
+    s32 buttons;
+
+    env.disp.w = 0x140;
+    env.disp.x = 0;
+    env.disp.y = 0;
+    env.disp.h = 0xF0;
+    env.screen.x = 0;
+    env.screen.y = 0;
+    env.screen.w = 0x100;
+    env.screen.h = 0xF0;
+    env.isinter = 0;
+    env.isrgb24 = 0;
+    env.pad0 = 0;
+    env.pad1 = 0;
+
+    if (D_8007C788[0].unk4 & 0x80) {
+        do {
+            VSync(0);
+            func_8001DF7C(0);
+
+            buttons = D_8007C788[0].unk4;
+            if (buttons & 4) {
+                env.disp.x -= 8;
+            }
+            if (buttons & 8) {
+                env.disp.x += 8;
+            }
+            if (buttons & 1) {
+                env.disp.y -= 8;
+            }
+            if (buttons & 2) {
+                env.disp.y += 8;
+            }
+
+            PutDispEnv(&env);
+        } while (D_8007C788[0].unk4 & 0x80);
+    }
+}
+
+void ControllerPauseStart(void) {
+    D_8007B350_Type* base = &D_8007B350.vars;
+    register s32 flags asm("v1");
+    register s32 value asm("v0");
+
+    flags = base->unk308;
+    value = flags & 2;
+    if (value == 0) {
+        value = flags | 2;
+        base->unk308 = value;
+        func_8001D8DC(0, 0, 0);
+
+        value = base->unk308 & 1;
+        if (value == 0) {
+            func_8004EE58();
+        }
+    }
+}
+
+void ControllerPauseEnd(void) {
+    D_8007B350_Type* base = &D_8007B350.vars;
+    register s32 flags asm("v0");
+    s32 original;
+
+    original = base->unk308;
+    if (original & 2) {
+        flags = original & ~2;
+        base->unk308 = flags;
+        if (flags == 0) {
+            func_8004EF08();
+        }
+    }
+}
+
+void PauseMenuOpen(void) {
+    D_8007B350_Type* base = &D_8007B350.vars;
+    register s32 flags asm("v1");
+    register s32 value asm("v0");
+
+    flags = base->unk308;
+    value = flags & 1;
+    if (value == 0) {
+        value = flags | 1;
+        base->unk308 = value;
+        func_8001D3D4();
+        func_8001D8DC(0, 0, 0);
+
+        value = base->unk308 & 2;
+        if (value == 0) {
+            func_8004EE58();
+        }
+    }
+}
+
+void PauseMenuClose(void) {
+    D_8007B350_Type* base = &D_8007B350.vars;
+    register s32 flags asm("v1");
+    register s32 value asm("v0");
+
+    flags = base->unk308;
+    value = flags & 1;
+    if (value != 0) {
+        value = flags & ~1;
+        base->unk308 = value;
+        func_8001D400();
+
+        value = base->unk308;
+        if (value == 0) {
+            func_8004EF08();
+        }
+    }
+}
+
+void PauseMenuUpdate(void) {
+    s32 value;
+    s32 mode;
+
+    if (D_8007B350.vars.unk110 == 0 && D_8007B350.vars.unk5C == 0 &&
+        D_8007B350.vars.unk30 == 0) {
+        if (D_8007B350.vars.unk304 == 1 || D_8007B350.vars.unk304 < 0) {
+            ControllerPauseStart();
+            D_8007B350.vars.unk304 *= 2;
+            goto check_state;
+        }
+    } else if (D_8007B350.vars.unk304 < 0) {
+        goto check_state;
+    }
+    value = D_8007B350.vars.unk304;
+    if (value >= 2 && !(D_8007B350.vars.unk308 & 1) &&
+        (D_8007C788[0].unk4 & 0x500000)) {
+        if ((D_8007B350.vars.unk304 = value - 2) == 0) {
+            ControllerPauseEnd();
+        }
+    }
+
+check_state:
+    if ((u32)(D_8007B350.vars.unk44 - 2) < 2) {
+        D_80077478 = 1;
+    }
+    if (D_80077478 > 0 && D_8007B350.vars.unk5C == 0 &&
+        D_8007B350.vars.unk110 == 0 && D_8007B350.vars.unk30 == 0) {
+        D_80077478--;
+        if (D_80077478 != 0) {
+            return;
+        }
+        s_ScreenshotDelay = 0;
+        D_800776D0 = 0;
+        s_PauseMenuState = 0;
+        s_PauseMenuChoice = 0;
+        PauseMenuOpen();
+    } else if (
+        D_80077478 != 0 && !(D_8007B350.vars.unkC8 & 0x10) &&
+        (D_8007C788[0].unk4 & 0x20000000) && D_8007B350.vars.unk110 == 0 &&
+        D_8007B350.vars.unk5C == 0 && D_8007B350.vars.unk30 == 0) {
+        D_80077478 = 2;
+    }
+    if (D_80077478 != 0) {
+        return;
+    }
+
+    mode = D_8007B350.vars.unk44;
+    if (mode == 2) {
+        func_80032120(0x19, 0x3C, 0x10E, 0x42, 2);
+        switch (D_8007B350.vars.unk64) {
+        case 0:
+            func_80025E3C(
+                "CONTROLLER NON SUPPORTATO RILEVATO", 0x23, 0x46, 8, 0x56);
+            func_80025E3C("NELL'INGRESSO CONTROLLER 1.", 0x23, 0x54, 8, 0x56);
+            func_80025E3C("INSERIRE CONTROLLER VALIDO.", 0x23, 0x70, 8, 0x56);
+            break;
+        case 1:
+            func_80025E3C("DETECTADO MANDO INCOMPATIBLE", 0x23, 0x46, 8, 0x56);
+            func_80025E3C("EN EL PUERTO DEL MANDO 1.", 0x23, 0x54, 8, 0x56);
+            func_80025E3C("INTRODUCIR MANDO APROPIADO.", 0x23, 0x70, 8, 0x56);
+            break;
+        case 3:
+            func_80025E3C(
+                "CONTROLLER IN CONTROLLER STECKPLATZ 1", 0x23, 0x46, 8, 0x56);
+            func_80025E3C("NICHT UNTERST\334TZT.", 0x23, 0x54, 8, 0x56);
+            func_80025E3C(
+                "BITTE UNTERST\334TZTEN CONTROLLER", 0x23, 0x62, 8, 0x56);
+            func_80025E3C("ANSCHLIE\337EN.", 0x23, 0x70, 8, 0x56);
+            break;
+        case 4:
+            func_80025E3C(
+                "LE PORT DE MANETTE N\2601 NE SUPPORTE", 0x23, 0x46, 8, 0x56);
+            func_80025E3C("PAS LA MANETTE ACTUELLE.", 0x23, 0x54, 8, 0x56);
+            func_80025E3C(
+                "VEUILLEZ INS\311RER UNE MANETTE VALIDE.", 0x23, 0x70, 8, 0x56);
+            break;
+        default:
+            func_80025E3C("THE CONTROLLER PLUGGED INTO", 0x23, 0x46, 8, 0x56);
+            func_80025E3C(
+                "CONTROLLER PORT 1 IS NOT SUPPORTED.", 0x23, 0x54, 8, 0x56);
+            func_80025E3C(
+                "PLEASE INSERT A SUPPORTED CONTROLLER.", 0x23, 0x70, 8, 0x56);
+            break;
+        }
+    } else if (mode == 3) {
+        func_80032120(0x19, 0x3C, 0x10E, 0x42, 2);
+        switch (D_8007B350.vars.unk64) {
+        case 0:
+            func_80025E3C("NESSUN CONTROLLER RILEVATO", 0x23, 0x46, 8, 0x56);
+            func_80025E3C("NELL'INGRESSO CONTROLLER 1.", 0x23, 0x54, 8, 0x56);
+            func_80025E3C("INSERIRE CONTROLLER VALIDO.", 0x23, 0x70, 8, 0x56);
+            break;
+        case 1:
+            func_80025E3C(
+                "NO SE HA DETECTADO NING\332N MANDO", 0x23, 0x46, 8, 0x56);
+            func_80025E3C("EN EL PUERTO DEL MANDO 1.", 0x23, 0x54, 8, 0x56);
+            func_80025E3C("INTRODUCIR MANDO APROPIADO.", 0x23, 0x70, 8, 0x56);
+            break;
+        case 3:
+            func_80025E3C(
+                "KEIN CONTROLLER IN CONTROLLER ", 0x23, 0x46, 8, 0x56);
+            func_80025E3C("STECKPLATZ 1.", 0x23, 0x54, 8, 0x56);
+            func_80025E3C(
+                "BITTE UNTERST\334TZTEN CONTROLLER", 0x23, 0x62, 8, 0x56);
+            func_80025E3C("ANSCHLIE\337EN.", 0x23, 0x70, 8, 0x56);
+            break;
+        case 4:
+            func_80025E3C(
+                "LE PORT DE MANETTE N\2601 NE D\311TECTE", 0x23, 0x46, 8, 0x56);
+            func_80025E3C("AUCUNE MANETTE.", 0x23, 0x54, 8, 0x56);
+            func_80025E3C(
+                "VEUILLEZ INS\311RER UNE MANETTE VALIDE.", 0x23, 0x70, 8, 0x56);
+            break;
+        default:
+            func_80025E3C(
+                "THERE IS NO CONTROLLER PLUGGED INTO", 0x23, 0x46, 8, 0x56);
+            func_80025E3C("CONTROLLER PORT 1.", 0x23, 0x54, 8, 0x56);
+            func_80025E3C(
+                "PLEASE INSERT A SUPPORTED CONTROLLER.", 0x23, 0x70, 8, 0x56);
+            break;
+        }
+    } else {
+        if (D_8007B350.vars.unkC8 & 0x10) {
+            goto quit;
+        }
+        if (s_ScreenshotDelay != 0) {
+            s_ScreenshotDelay--;
+            if (s_ScreenshotDelay == 0) {
+                SaveScreenshot();
+            }
+        }
+        if (s_ScreenshotDelay == 0) {
+            func_80032120(0x78, 0x28, 0x5A, 0x64, 2);
+        }
+        switch (s_PauseMenuState) {
+        case 0:
+            if (s_ScreenshotDelay == 0) {
+                func_800150B0(0x82, 0x32, 0x26, D_8007B350.vars.unk64);
+                func_800150B0(0x96, 0x5A, 0x26, 0xF);
+            }
+            if (D_8007C788[0].unk4 & 0x10000000) {
+                func_8004F5F4(0x2E, 0x3FFF, 0x40, 1);
+                s_PauseMenuState = 1;
+            }
+            break;
+        case 1:
+            if (D_8007C788[0].unk4 & 0x30000) {
+                func_8004F5F4(0x2D, 0x3FFF, 0x40, 1);
+            }
+            if (D_8007C788[0].unk4 & 0x10000) {
+                s_PauseMenuChoice--;
+                if (s_PauseMenuChoice < 0) {
+                    s_PauseMenuChoice = 1;
+                }
+            }
+            if (D_8007C788[0].unk4 & 0x20000) {
+                s_PauseMenuChoice++;
+                if (s_PauseMenuChoice >= 2) {
+                    s_PauseMenuChoice = 0;
+                }
+            }
+            if (D_8007C788[0].unk4 & 0x400000) {
+                func_8004F5F4(0x2E, 0x3FFF, 0x40, 1);
+                if (s_PauseMenuChoice != 1) {
+                    goto quit;
+                }
+                s_PauseMenuState = 2;
+            }
+            if (s_ScreenshotDelay == 0) {
+                if (!(D_800776D0 & 8)) {
+                    if (s_PauseMenuChoice == 0) {
+                        func_800150B0(0x87, 0x44, 0x26, 0x10);
+                    } else if (s_PauseMenuChoice == 1) {
+                        func_800150B0(0x88, 0x50, 0x26, 0x10);
+                    }
+                }
+                func_800150B0(0x82, 0x32, 0x26, D_8007B350.vars.unk64 + 5);
+                func_800150B0(0x96, 0x5A, 0x26, 0xF);
+            }
+            break;
+        case 2:
+            if (D_8007B350.vars.unk110 == 0) {
+                if (D_8007C788[0].unk4 & 0x30000) {
+                    func_8004F5F4(0x2D, 0x3FFF, 0x40, 1);
+                    s_PauseMenuChoice ^= 1;
+                }
+                if (D_8007B350.vars.unk110 == 0 &&
+                    (D_8007C788[0].unk4 & 0x400000)) {
+                    func_8004F5F4(0x2E, 0x3FFF, 0x40, 1);
+                    if (s_PauseMenuChoice != 0) {
+                        goto quit;
+                    }
+                    D_8007B350.vars.unk50 = -1;
+                    D_8007B350.vars.unk110 = 1;
+                    D_8007B350.vars.unk4 = 0x29;
+                    D_8007B350.vars.unk48 = 0;
+                }
+            }
+            if (s_ScreenshotDelay == 0) {
+                if (!(D_800776D0 & 8) || D_8007B350.vars.unk110 != 0) {
+                    if (s_PauseMenuChoice == 0) {
+                        func_800150B0(0x87, 0x44, 0x26, 0x10);
+                    } else if (s_PauseMenuChoice == 1) {
+                        func_800150B0(0x88, 0x50, 0x26, 0x10);
+                    }
+                }
+                func_800150B0(0x82, 0x32, 0x26, D_8007B350.vars.unk64 + 10);
+                func_800150B0(0x96, 0x5A, 0x26, 0xF);
+            }
+            break;
+        }
+        D_800776D0++;
+        if (D_8007B350.vars.unk110 == 0 && (D_8007C788[0].unk4 & 0x20000000)) {
+            goto quit;
+        }
+    }
+    return;
+
+quit:
+    PauseMenuClose();
+    D_80077478 = -1;
+}
+
+void DebugOverlayDraw(void) {
+    u32 stat1;
+    u32 stat0;
+    s32 row = 0xA;
+    s32 y;
+    EntityData* data;
+    func_80019718_Frame* frame;
+    func_80019718_Anim* anim;
+
+    stat0 = func_8001EC9C();
+    stat1 = (u32)func_8001ED3C() >> 10;
+    sprintf(D_8007C7A8, "MEMORY LEFT: %ldK/%ldK (%ld)", stat0 >> 10, stat1,
+            func_8001ED54());
+    func_80025F44(D_8007C7A8, row, row, 2);
+    sprintf(D_8007C7A8, "PROCESSOR USAGE : %3ld%% (%ld)",
+            (g_FrameHblanks * 0x64 + 0x80) >> 9, g_FrameHblanks);
+    func_80025F44(D_8007C7A8, row, 0x19, 2);
+    sprintf(D_8007C7A8, "GPU USAGE : %3ld%% (%5ld) WAIT %ld",
+            g_GpuDrawTime / 320, g_GpuDrawTime, g_DrawSyncWait);
+    func_80025F44(D_8007C7A8, row, 0x23, 2);
+    sprintf(D_8007C7A8, "MODELS PROCESSED: %d", D_8007783C);
+    func_80025F44(D_8007C7A8, row, 0x32, 2);
+    sprintf(D_8007C7A8, "MODELS ON SCREEN: %d", D_80077818);
+    func_80025F44(D_8007C7A8, row, 0x3C, 2);
+    sprintf(D_8007C7A8, "ACTORS PROCESSED: %d/%ld", D_8007784C, D_800778AC);
+    func_80025F44(D_8007C7A8, row, 0x50, 2);
+    sprintf(D_8007C7A8, "ACTOR POLYS ON SCREEN: %d", D_80077B30);
+    func_80025F44(D_8007C7A8, row, 0x64, 2);
+    sprintf(D_8007C7A8, "WORLD POLYS ON SCREEN: %d", D_80077B64);
+    func_80025F44(D_8007C7A8, row, 0x6E, 2);
+    sprintf(D_8007C7A8, "POLYS IN WORLD: %d(%dT + %dQ)", D_80077830, D_80077BF4,
+            D_800777EC);
+    func_80025F44(D_8007C7A8, row, 0x7D, 2);
+    sprintf(D_8007C7A8, "MODELS IN WORLD: %d*%d = %dK", D_8007794C, 0x24,
+            ((u32)D_8007794C * 0x24 + 0x3FF) >> 10);
+    func_80025F44(D_8007C7A8, row, 0x87, 2);
+    sprintf(D_8007C7A8, "TOTAL PATH POINTS: %ld", D_80077814);
+    func_80025F44(D_8007C7A8, row, 0x91, 2);
+
+    if (D_80077938 != NULL) {
+        data = D_80077938->data;
+        anim = data->unk2CC.unk4;
+        if (anim != NULL) {
+            y = 0xA0;
+            frame = &anim->unk4[data->unk2CC.unkE];
+
+            sprintf(D_8007C7A8, "%s",
+                    frame->unk1 < 12 ? s_SurfaceNames[frame->unk1]
+                                     : s_SurfaceNames[11]);
+            func_80025F44(D_8007C7A8, row, y, 0);
+            y += 0xA;
+
+            //! @bug Flags above 3 print "3 WOOD": both fallbacks are [3], not
+            //! "**UNKNOWN**" at [4].
+            sprintf(D_8007C7A8, "%s",
+                    frame->unk2[0] < 3 ? s_PathFlagNames[frame->unk2[0]]
+                                       : s_PathFlagNames[3]);
+            func_80025F44(D_8007C7A8, row, y, 0);
+            y += 0xA;
+
+            sprintf(D_8007C7A8, "%s",
+                    frame->unk2[1] < 3 ? s_PathFlagNames[frame->unk2[1]]
+                                       : s_PathFlagNames[3]);
+            func_80025F44(D_8007C7A8, row, y, 0);
+            y += 0xF;
+
+            func_80025F44("WEX: PATH  COARSE FINE POS", row, y, 2);
+            y += 0xA;
+            sprintf(D_8007C7A8, "%d", D_8007748C->unk4->unk2);
+            func_80025F44(D_8007C7A8, row + 0x28, y, 0);
+            sprintf(D_8007C7A8, "%d", data->unk2CC.unkE);
+            func_80025F44(D_8007C7A8, row + 0x58, y, 0);
+            sprintf(D_8007C7A8, "%d", data->unk2CC.unk10);
+            func_80025F44(D_8007C7A8, row | 0x90, y, 0);
+            sprintf(D_8007C7A8, "%ld", data->unk2CC.unk30 >> 12);
+            func_80025F44(D_8007C7A8, row + 0xB8, y, 0);
+        }
+    }
+}
+
+#define SWAP_RB(p)                                                             \
+    ((((p) & 0x1F) << 10) | ((p) & 0x3E0) | (((p) & 0x7C00) >> 10))
+
+#define WRITE_ALL(fd, data, size)                                              \
+    {                                                                          \
+        s32 done = 0;                                                          \
+        s32 total = (size);                                                    \
+                                                                               \
+        do {                                                                   \
+            done += PCwrite(fd, (data) + done, total - done);                  \
+        } while (done != total);                                               \
+    }
+
+// Saves the displayed frame buffer to the PC as the next free
+// "<D_80077524>SONYnnnn.TGA", 16 rows at a time, bottom up.
+void SaveScreenshot(void) {
+    RECT rect;
+    u16 pixel[2];
+    char name[0x80];
+    s32 i;
+    s32 fd;
+    s32 rows;
+    s32 size;
+    s32 left;
+    s32 j;
+    void* buf;
+    u16* top;
+    u16* bottom;
+
+    for (i = 0; i < 9999; i++) {
+        sprintf(name, "%sSONY%4.4ld.TGA", D_80077524, i);
+        if ((fd = PCopen(name, 0, 0)) == -1) {
+            break;
+        }
+        while (PCclose(fd) != 0) {
+        }
+    }
+    if (fd != -1) {
+        return;
+    }
+    fd = PCcreat(name, 0);
+    if (fd == -1) {
+        return;
+    }
+    rows = 16;
+    size = D_80081258.unk0 * 32;
+    buf = func_8001E7BC(size);
+    if (buf == NULL) {
+        return;
+    }
+    WRITE_ALL(fd, s_TgaHeader, 18);
+    switch (g_DrawBufferIndex & 1) {
+    case 0:
+        rect.x = 0;
+        rect.y = 0;
+        break;
+    case 1:
+        rect.x = 0;
+        rect.y = 0x100;
+        break;
+    }
+    left = D_80081258.unk2;
+    rect.y += left - rows;
+    rect.w = D_80081258.unk0;
+    rect.h = rows;
+    do {
+        if (left < rows) {
+            rows = left;
+        }
+        StoreImage(&rect, buf);
+        DrawSync(0);
+        top = buf;
+        bottom = top + rect.w * (rect.h - 1);
+        for (j = 0; j < rect.h; j += 2) {
+            for (i = 0; i < rect.w; i++) {
+                pixel[0] = SWAP_RB(*top);
+                pixel[1] = SWAP_RB(*bottom);
+                *top++ = pixel[1];
+                *bottom++ = pixel[0];
+            }
+            bottom -= rect.w * 2;
+        }
+        WRITE_ALL(fd, (char*)buf, size);
+        left -= rows;
+        rect.y -= rows;
+    } while (left > 0);
+    while (PCclose(fd) != 0) {
+    }
+    func_8001EA44(buf);
+}

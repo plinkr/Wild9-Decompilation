@@ -44,20 +44,12 @@ typedef struct {
 
 // Draw and display environments of one frame: D_8007D2C0 holds two
 // (func_8001ED9C fills them with SetDefDrawEnv and SetDefDispEnv),
-// FrameBeginSwapOt points g_CurDrawEnv to the current one and func_800100CC
-// puts D_80077978 on the GPU.
+// FrameBeginSwapOt points g_CurDrawEnv to the current one and VSyncSubmitFrame
+// puts g_SubmitDrawEnv on the GPU.
 typedef struct {
     DRAWENV draw; /* 0x00 */
     DISPENV disp; /* 0x5C */
 } D_8007D2C0_Env;
-
-// Turns on the background clear of the current draw environment, in the
-// colour func_80013210 stores in D_800774DC..D_800774DE.
-#define SET_BG_COLOR()                                                         \
-    g_CurDrawEnv->draw.isbg = 1;                                               \
-    g_CurDrawEnv->draw.r0 = D_800774DC;                                        \
-    g_CurDrawEnv->draw.g0 = D_800774DD;                                        \
-    g_CurDrawEnv->draw.b0 = D_800774DE
 
 // Level descriptor, 0xF0 bytes, that D_80077A44 points to. By
 // D_8007B350.vars.unk300, func_8003E950 selects D_8006F8B4, D_8006F9A4,
@@ -539,26 +531,6 @@ typedef struct D_8006A308_Entry {
     s32 unkC;
     void (*unk10)(void*);
 } D_8006A308_Entry;
-
-// LINE_F3 packet as func_80010254 fills it: code 0x48, five words after the
-// tag and the 0x55555555 terminator in `pad`. The colour and each xy pair are
-// written as whole words.
-typedef struct {
-    u32 tag; /* 0x00 */
-    union {
-        struct {
-            u8 r0;   /* 0x04 */
-            u8 g0;   /* 0x05 */
-            u8 b0;   /* 0x06 */
-            u8 code; /* 0x07 */
-        } c;
-        u32 word; /* 0x04 */
-    } rgbc;
-    u32 xy0; /* 0x08 */
-    u32 xy1; /* 0x0C */
-    u32 xy2; /* 0x10 */
-    u32 pad; /* 0x14 */
-} func_80010254_Line;
 
 struct Entity;
 
@@ -1210,28 +1182,28 @@ typedef struct {
     s32 unk4; /* 0x04 */
 } D_8006E524_Entry;
 
-// One of the three 0x2C byte records at D_8007B350 + 0x334 that
-// func_80014CF0 walks (indexes 0..2, the same index as D_80069DEC).
+// One of the three background layers at D_8007B350.vars.bgLayers that
+// BgLayersDraw scrolls and draws by `type` (1 to 6, 0 none), from the sprite
+// sheet D_8007C8C0[sheetIndex]. `flags`: 0x1 flashes all three layers
+// (LayerFlashTick), 0x4 keeps the layer from scrolling with the camera, 0x8
+// scrolls it with the frame count, 0x10 bobs it, 0x20 moves it by a sine of
+// the camera's unk4, 0x40 changes how TiledLayerDraw fills the screen
+// vertically. `unkC` and `unk10` depend on the type: the wrap width of
+// StripLayerDraw (StripLayerInit defaults them to the screen's size), the
+// split row and the dim flag of ReflectLayerDraw.
 typedef struct {
-    s32 unk0;      /* 0x00 */
-    s32 unk4;      /* 0x04 */
-    s32 unk8;      /* 0x08 */
-    s32 unkC;      /* 0x0C */
-    s32 unk10;     /* 0x10 */
-    s32 unk14;     /* 0x14 */
-    s32 unk18;     /* 0x18 */
-    s32 unk1C;     /* 0x1C */
-    s32 unk20;     /* 0x20 */
-    s32 unk24;     /* 0x24 */
-    u8 pad28[0x4]; /* 0x28 */
-} D_8007B350_Slot;
-
-// Per slot state of func_80013224, one entry per D_8007B350_Slot.
-typedef struct {
-    s16 unk0; /* 0x00 */
-    s8 unk2;  /* 0x02 */
-    s8 unk3;  /* 0x03 */
-} D_80069DEC_Entry;
+    s32 sheetIndex; /* 0x00 */
+    s32 type;       /* 0x04 */
+    s32 flags;      /* 0x08 */
+    s32 unkC;       /* 0x0C */
+    s32 unk10;      /* 0x10 */
+    s32 scrollX;    /* 0x14 */
+    s32 scrollY;    /* 0x18 */
+    s32 originX;    /* 0x1C */
+    s32 originY;    /* 0x20 */
+    s32 brightness; /* 0x24 */
+    u8 pad28[0x4];  /* 0x28 */
+} BgLayer;
 
 // Screen sized quad and texture page func_80015DC8 allocates (0x20 bytes).
 typedef struct {
@@ -1271,18 +1243,6 @@ typedef struct {
     DR_TPAGE tpage; /* 0x14 */
 } func_800150B0_Prim;
 
-// Six 0xE byte records func_80013624 fills from the sprite sheet of a
-// D_8007B350_Slot and func_80013328 reads.
-typedef struct {
-    s16 unk0; /* 0x00 */
-    s16 unk2; /* 0x02 */
-    s16 unk4; /* 0x04 */
-    s16 unk6; /* 0x06 */
-    s16 unk8; /* 0x08 */
-    s16 unkA; /* 0x0A */
-    s16 unkC; /* 0x0C */
-} D_8007BCC0_Entry;
-
 // One of the 45 0x1C byte records of D_80069E1C, one per level, indexed by
 // D_8007B350.vars.unk4 (func_80015224) or its copy `unk34` (func_8001576C).
 // `unk0` lists the W9.CDD entries func_8001576C loads with func_8001FB98 (0
@@ -1298,97 +1258,97 @@ typedef struct {
 // its first 50 words (up to `unkC8`), func_80055100 the 250 words from `unkC8`
 // on and func_80055138 the 50 words from `unk4B0` on.
 typedef struct {
-    s32 unk0;                  /* 0x000 */
-    s32 unk4;                  /* 0x004 */
-    s32 unk8;                  /* 0x008 */
-    s32 unkC;                  /* 0x00C */
-    s32 unk10;                 /* 0x010 */
-    s32 unk14;                 /* 0x014 */
-    s32 unk18;                 /* 0x018 */
-    u8 pad1C[0x8];             /* 0x01C */
-    s32 unk24;                 /* 0x024 */
-    s32 unk28;                 /* 0x028 */
-    s32 unk2C;                 /* 0x02C */
-    s32 unk30;                 /* 0x030 */
-    s32 unk34;                 /* 0x034 */
-    u8 pad38[0x4];             /* 0x038 */
-    s32 unk3C;                 /* 0x03C */
-    s32 unk40;                 /* 0x040 */
-    s32 unk44;                 /* 0x044 */
-    s32 unk48;                 /* 0x048 */
-    u8 pad4C[0x4];             /* 0x04C */
-    s32 unk50;                 /* 0x050 */
-    s32 unk54;                 /* 0x054 */
-    s32 unk58;                 /* 0x058 */
-    s32 unk5C;                 /* 0x05C */
-    s32 unk60;                 /* 0x060 */
-    s32 unk64;                 /* 0x064 */
-    u8 pad68[0x60];            /* 0x068 */
-    s32 unkC8;                 /* 0x0C8 */
-    u8 padCC[0x18];            /* 0x0CC */
-    s32 unkE4;                 /* 0x0E4 */
-    struct Entity* unkE8;      /* 0x0E8 */
-    s32 unkEC;                 /* 0x0EC */
-    s32 unkF0;                 /* 0x0F0 */
-    s32 unkF4;                 /* 0x0F4 */
-    s32 unkF8;                 /* 0x0F8 */
-    s32 unkFC;                 /* 0x0FC */
-    s32 unk100;                /* 0x100 */
-    s32 unk104;                /* 0x104 */
-    struct Entity* unk108;     /* 0x108 */
-    s32 unk10C;                /* 0x10C */
-    s32 unk110;                /* 0x110 */
-    s32 unk114;                /* 0x114 */
-    u8 pad118[0x14];           /* 0x118 */
-    s32 unk12C;                /* 0x12C */
-    s32 unk130;                /* 0x130 */
-    u8 pad134[0x1AC];          /* 0x134 */
-    s32 unk2E0;                /* 0x2E0 */
-    s32 unk2E4;                /* 0x2E4 */
-    s32 unk2E8;                /* 0x2E8 */
-    u8 pad2EC[0x4];            /* 0x2EC */
-    s32 unk2F0;                /* 0x2F0 */
-    u8 pad2F4[0x4];            /* 0x2F4 */
-    s32 unk2F8;                /* 0x2F8 */
-    s32 unk2FC;                /* 0x2FC */
-    s32 unk300;                /* 0x300 */
-    s32 unk304;                /* 0x304 */
-    s32 unk308;                /* 0x308 */
-    s32 unk30C;                /* 0x30C */
-    s32 unk310;                /* 0x310 */
-    u8 pad314[0x8];            /* 0x314 */
-    s32 unk31C;                /* 0x31C */
-    s32 unk320;                /* 0x320 */
-    s32 unk324;                /* 0x324 */
-    s32 unk328;                /* 0x328 */
-    s32 unk32C;                /* 0x32C */
-    u8 pad330[0x4];            /* 0x330 */
-    D_8007B350_Slot unk334[3]; /* 0x334 */
-    s32 unk3B8;                /* 0x3B8 */
-    u8 pad3BC[0x4];            /* 0x3BC */
-    s32 unk3C0;                /* 0x3C0 */
-    u8 pad3C4[0x10];           /* 0x3C4 */
-    s32 unk3D4;                /* 0x3D4 */
-    s32 unk3D8;                /* 0x3D8 */
-    s32 unk3DC;                /* 0x3DC */
-    s32 unk3E0;                /* 0x3E0 */
-    s32 unk3E4;                /* 0x3E4 */
-    s32 unk3E8;                /* 0x3E8 */
-    s32 unk3EC;                /* 0x3EC */
-    s32 unk3F0;                /* 0x3F0 */
-    u8 pad3F4[0x4];            /* 0x3F4 */
-    s32 unk3F8;                /* 0x3F8 */
-    s32 unk3FC;                /* 0x3FC */
-    u8 pad400[0xB0];           /* 0x400 */
-    s32 unk4B0;                /* 0x4B0 */
-    u8 pad4B4[0x2C];           /* 0x4B4 */
-    s32 unk4E0;                /* 0x4E0 */
-    s32 unk4E4;                /* 0x4E4 */
-    s32 unk4E8;                /* 0x4E8 */
-    u8 pad4EC[0x8];            /* 0x4EC */
-    s32 unk4F4;                /* 0x4F4 */
-    s32 unk4F8;                /* 0x4F8 */
-    u8 pad4FC[0x7C];           /* 0x4FC */
+    s32 unk0;              /* 0x000 */
+    s32 unk4;              /* 0x004 */
+    s32 unk8;              /* 0x008 */
+    s32 unkC;              /* 0x00C */
+    s32 unk10;             /* 0x010 */
+    s32 unk14;             /* 0x014 */
+    s32 unk18;             /* 0x018 */
+    u8 pad1C[0x8];         /* 0x01C */
+    s32 unk24;             /* 0x024 */
+    s32 unk28;             /* 0x028 */
+    s32 unk2C;             /* 0x02C */
+    s32 unk30;             /* 0x030 */
+    s32 unk34;             /* 0x034 */
+    u8 pad38[0x4];         /* 0x038 */
+    s32 unk3C;             /* 0x03C */
+    s32 unk40;             /* 0x040 */
+    s32 unk44;             /* 0x044 */
+    s32 unk48;             /* 0x048 */
+    u8 pad4C[0x4];         /* 0x04C */
+    s32 unk50;             /* 0x050 */
+    s32 unk54;             /* 0x054 */
+    s32 unk58;             /* 0x058 */
+    s32 unk5C;             /* 0x05C */
+    s32 unk60;             /* 0x060 */
+    s32 unk64;             /* 0x064 */
+    u8 pad68[0x60];        /* 0x068 */
+    s32 unkC8;             /* 0x0C8 */
+    u8 padCC[0x18];        /* 0x0CC */
+    s32 unkE4;             /* 0x0E4 */
+    struct Entity* unkE8;  /* 0x0E8 */
+    s32 unkEC;             /* 0x0EC */
+    s32 unkF0;             /* 0x0F0 */
+    s32 unkF4;             /* 0x0F4 */
+    s32 unkF8;             /* 0x0F8 */
+    s32 unkFC;             /* 0x0FC */
+    s32 unk100;            /* 0x100 */
+    s32 unk104;            /* 0x104 */
+    struct Entity* unk108; /* 0x108 */
+    s32 unk10C;            /* 0x10C */
+    s32 unk110;            /* 0x110 */
+    s32 unk114;            /* 0x114 */
+    u8 pad118[0x14];       /* 0x118 */
+    s32 unk12C;            /* 0x12C */
+    s32 unk130;            /* 0x130 */
+    u8 pad134[0x1AC];      /* 0x134 */
+    s32 unk2E0;            /* 0x2E0 */
+    s32 unk2E4;            /* 0x2E4 */
+    s32 unk2E8;            /* 0x2E8 */
+    u8 pad2EC[0x4];        /* 0x2EC */
+    s32 unk2F0;            /* 0x2F0 */
+    u8 pad2F4[0x4];        /* 0x2F4 */
+    s32 unk2F8;            /* 0x2F8 */
+    s32 unk2FC;            /* 0x2FC */
+    s32 unk300;            /* 0x300 */
+    s32 unk304;            /* 0x304 */
+    s32 unk308;            /* 0x308 */
+    s32 unk30C;            /* 0x30C */
+    s32 unk310;            /* 0x310 */
+    u8 pad314[0x8];        /* 0x314 */
+    s32 unk31C;            /* 0x31C */
+    s32 unk320;            /* 0x320 */
+    s32 unk324;            /* 0x324 */
+    s32 unk328;            /* 0x328 */
+    s32 unk32C;            /* 0x32C */
+    u8 pad330[0x4];        /* 0x330 */
+    BgLayer bgLayers[3];   /* 0x334 */
+    s32 unk3B8;            /* 0x3B8 */
+    u8 pad3BC[0x4];        /* 0x3BC */
+    s32 unk3C0;            /* 0x3C0 */
+    u8 pad3C4[0x10];       /* 0x3C4 */
+    s32 unk3D4;            /* 0x3D4 */
+    s32 unk3D8;            /* 0x3D8 */
+    s32 unk3DC;            /* 0x3DC */
+    s32 unk3E0;            /* 0x3E0 */
+    s32 unk3E4;            /* 0x3E4 */
+    s32 unk3E8;            /* 0x3E8 */
+    s32 unk3EC;            /* 0x3EC */
+    s32 unk3F0;            /* 0x3F0 */
+    u8 pad3F4[0x4];        /* 0x3F4 */
+    s32 unk3F8;            /* 0x3F8 */
+    s32 unk3FC;            /* 0x3FC */
+    u8 pad400[0xB0];       /* 0x400 */
+    s32 unk4B0;            /* 0x4B0 */
+    u8 pad4B4[0x2C];       /* 0x4B4 */
+    s32 unk4E0;            /* 0x4E0 */
+    s32 unk4E4;            /* 0x4E4 */
+    s32 unk4E8;            /* 0x4E8 */
+    u8 pad4EC[0x8];        /* 0x4EC */
+    s32 unk4F4;            /* 0x4F4 */
+    s32 unk4F8;            /* 0x4F8 */
+    u8 pad4FC[0x7C];       /* 0x4FC */
 } D_8007B350_Type;
 
 // func_80037E70 and func_80037F9C index it as words. Their bound check

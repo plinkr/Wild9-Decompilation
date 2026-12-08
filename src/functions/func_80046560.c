@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "tiles.h"
 
 void func_80046560(ScriptCtx* ctx) {
     EntityData* data;
@@ -14,7 +15,7 @@ void func_80046560(ScriptCtx* ctx) {
     }
     SetFogNearFar(10000, 15000, 0x105);
     SetFarColor(0, 0, 0);
-    func_80013210(0, 0, 0);
+    BgColorSet(0, 0, 0);
     func_80046004();
     D_8007776C = func_80028B98(0xA4, 0);
     func_8004637C();

@@ -233,8 +233,8 @@ void func_80046ABC(ScriptCtx* ctx) {
         func_8001D9B8(0, (u8)D_80077A00);
         D_800779F8--;
     }
-    D_8007B350.vars.unk334[0].unk1C = (-D_8007C828.unk0 >> 5) - 30;
-    D_8007B350.vars.unk334[0].unk20 = (-D_8007C828.unk4 >> 5) - 20;
+    D_8007B350.vars.bgLayers[0].originX = (-D_8007C828.unk0 >> 5) - 30;
+    D_8007B350.vars.bgLayers[0].originY = (-D_8007C828.unk4 >> 5) - 20;
 
     if (D_8007780C == 0 || D_80077880 != D_80077834[D_80077764]->unk4) {
         D_80077880 = D_80077834[D_80077764]->unk4;

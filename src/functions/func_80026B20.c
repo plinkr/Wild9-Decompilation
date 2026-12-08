@@ -5,6 +5,7 @@
 #include "prim.h"
 #include "gte.h"
 #include "frame.h"
+#include "main.h"
 
 #define FUNC_80026B20_llir_sf0() GTE_CMD(0x4A43E012)
 
