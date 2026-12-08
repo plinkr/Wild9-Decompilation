@@ -24,9 +24,9 @@ void func_8002EC74(ScriptCtx* ctx) {
     pos[1] = ent->unk18.t[1];
     pos[2] = ent->unk18.t[2];
     value = func_8001F7B4();
-    pitch = data->unk190.unkBE[0].unk2;
+    pitch = data->props.rot[0].angle;
     speed = ctx->unk8[4] - 0x20;
-    yaw = data->unk190.unkBE[1].unk2;
+    yaw = data->props.rot[1].angle;
     delta = -ctx->unk8[7];
     sc1 = D_8006FE08[pitch & 0xFFF];
     vel[1] = sc1 >> 16;
@@ -60,7 +60,7 @@ void func_8002EC74(ScriptCtx* ctx) {
             node->sprite->unk4 = func_8001F820(0x33, 0x80);
         }
     }
-    if (data->unk190.unk0 & 0x40) {
+    if (data->props.flags & 0x40) {
         rec.unk0 = 1;
         rec.unk1 = 100;
         rec.unkA = 0xC0;

@@ -19,17 +19,17 @@ void func_8002CB48(ScriptCtx* ctx) {
         break;
 
     case 2:
-        if (data->unk190.unk0 & 0x200) {
+        if (data->props.flags & 0x200) {
             value = D_8006FE08[data->unk2CC.unk36 & 0xFFF];
             high = value >> 16;
             low = (s16)value;
-            data->unk190.unk4C[0].unk0 += high * 150;
-            data->unk190.unk4C[1].unk0 = -(low * 300);
-            other->unk190.unk4C[1].unk0 = -(low * 600);
-            other->unk190.unk4C[0].unk0 += high * 400;
+            data->props.velocity[0].speed += high * 150;
+            data->props.velocity[1].speed = -(low * 300);
+            other->props.velocity[1].speed = -(low * 600);
+            other->props.velocity[0].speed += high * 400;
         } else {
-            data->unk190.unk4C[1].unk0 = -300 * 4096;
-            other->unk190.unk4C[1].unk0 = -600 * 4096;
+            data->props.velocity[1].speed = -300 * 4096;
+            other->props.velocity[1].speed = -600 * 4096;
         }
         break;
     }

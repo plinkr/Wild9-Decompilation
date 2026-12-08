@@ -6,46 +6,46 @@
 #include "rotate.h"
 
 // Places the entity: position from its animation state plus the motion
-// offsets and, when flag 0x20 is set, its matrix: the scale `unkEA` rotated
-// about z, y and x by the angles `unkBE`, then about y again by the animation
+// offsets and, when flag 0x20 is set, its matrix: the scale `axisScale` rotated
+// about z, y and x by the angles `rot`, then about y again by the animation
 // angle (flag 0x400).
 void func_8001B694(Entity* ent) {
     MATRIX m;
     EntityData* data = ent->data;
-    s32 flags = data->unk190.unk0;
+    s32 flags = data->props.flags;
     s16 x;
     s16 y;
     s16 z;
     s16 y2 = 0;
 
     if (flags & 0x80) {
-        x = data->unk190.unkBE[0].unk2;
-        y = data->unk190.unkBE[1].unk2 + data->unk190.unk46;
-        z = data->unk190.unkBE[2].unk2;
+        x = data->props.rot[0].angle;
+        y = data->props.rot[1].angle + data->props.unk46;
+        z = data->props.rot[2].angle;
         if (flags & 0x400) {
             y2 = data->unk2CC.unk34;
         }
         if (flags & 0x200) {
-            x += data->unk190.unk10E;
+            x += data->props.unk10E;
         }
     } else {
-        x = data->unk190.unkBE[0].unk2;
-        y = data->unk190.unkBE[1].unk2;
-        z = data->unk190.unkBE[2].unk2;
+        x = data->props.rot[0].angle;
+        y = data->props.rot[1].angle;
+        z = data->props.rot[2].angle;
     }
-    ent->unk18.t[0] = data->unk2CC.unk20 + data->unk190.unk4C[0].unk1C;
-    ent->unk18.t[1] = data->unk2CC.unk24 + data->unk190.unk4C[1].unk1C;
-    ent->unk18.t[2] = data->unk2CC.unk28 + data->unk190.unk4C[2].unk1C;
-    if (data->unk190.unk0 & 0x20) {
-        m.m[0][0] = data->unk190.unkEA[0] << 4;
+    ent->unk18.t[0] = data->unk2CC.unk20 + data->props.velocity[0].unk1C;
+    ent->unk18.t[1] = data->unk2CC.unk24 + data->props.velocity[1].unk1C;
+    ent->unk18.t[2] = data->unk2CC.unk28 + data->props.velocity[2].unk1C;
+    if (data->props.flags & 0x20) {
+        m.m[0][0] = data->props.axisScale[0] << 4;
         m.m[0][1] = 0;
         m.m[0][2] = 0;
         m.m[1][0] = 0;
-        m.m[1][1] = data->unk190.unkEA[1] << 4;
+        m.m[1][1] = data->props.axisScale[1] << 4;
         m.m[1][2] = 0;
         m.m[2][0] = 0;
         m.m[2][1] = 0;
-        m.m[2][2] = data->unk190.unkEA[2] << 4;
+        m.m[2][2] = data->props.axisScale[2] << 4;
         ROT_Z(m, z);
         ROT_Y(m, y);
         ROT_X(m, x);

@@ -5,7 +5,7 @@
 
 // Sets `box` around `arg`'s offset rotated by the GTE rotation matrix (in two
 // parts, the sign then the low 15 bits, with no fraction shift) plus `ent`'s
-// translation, with `arg`'s half size scaled by `unk190.unkEA`.
+// translation, with `arg`'s half size scaled by `props.axisScale`.
 void func_80024D94(
     Entity* ent, func_80025304_Arg* arg, func_80027E24_Box* box) {
     VECTOR pos;
@@ -39,9 +39,9 @@ void func_80024D94(
     pos.vz = hi.vz;
 
     data = ent->data;
-    extent.vx = (arg->unkA * data->unk190.unkEA[0]) << 4;
-    extent.vy = (arg->unkC * data->unk190.unkEA[1]) << 4;
-    extent.vz = (arg->unkE * data->unk190.unkEA[2]) << 4;
+    extent.vx = (arg->unkA * data->props.axisScale[0]) << 4;
+    extent.vy = (arg->unkC * data->props.axisScale[1]) << 4;
+    extent.vz = (arg->unkE * data->props.axisScale[2]) << 4;
     box->unk8.min[0] = pos.vx - extent.vx;
     box->unk8.min[1] = pos.vy - extent.vy;
     box->unk8.min[2] = pos.vz - extent.vz;

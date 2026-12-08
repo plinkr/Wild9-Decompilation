@@ -38,19 +38,19 @@ s32 func_800397B4(ScriptCtx* ctx) {
     if (value < 0) {
         value = -0x80;
     }
-    value = func_80024300(data->unk190.unk8 * scale, value, 15);
+    value = func_80024300(data->props.unk8 * scale, value, 15);
     switch (which) {
     case 1:
-        data->unk190.unk4C[0].unk4 = value;
-        data->unk190.unk0 |= 0x08000000;
+        data->props.velocity[0].targetSpeed = value;
+        data->props.flags |= 0x08000000;
         break;
     case 2:
-        data->unk190.unk4C[1].unk4 = value;
-        data->unk190.unk0 |= 0x10000000;
+        data->props.velocity[1].targetSpeed = value;
+        data->props.flags |= 0x10000000;
         break;
     case 4:
-        data->unk190.unk4C[2].unk4 = value;
-        data->unk190.unk0 |= 0x20000000;
+        data->props.velocity[2].targetSpeed = value;
+        data->props.flags |= 0x20000000;
         break;
     }
     return 1;

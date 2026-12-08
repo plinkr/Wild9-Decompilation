@@ -263,7 +263,7 @@ void func_800306DC(
             EntityData* owner = ent->data;
 
             D_80077710->unk50.val =
-                owner->unk190.unkBE[1].unk2 + owner->unk2CC.unk34 + 0x400;
+                owner->props.rot[1].angle + owner->unk2CC.unk34 + 0x400;
             break;
         }
         case 0x300:

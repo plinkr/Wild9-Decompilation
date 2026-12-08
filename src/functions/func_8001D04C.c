@@ -6,7 +6,7 @@
 // Loads entry `index` of the archive `name`: offsets[0] is the entry count,
 // offsets[index] and offsets[index + 1] the bounds of the entry in the file.
 // The rest is func_8001CEE4 with a buffer allocated by the reader.
-u8* func_8001D04C(u8* name, s32* offsets, s32 index) {
+void* func_8001D04C(u8* name, s32* offsets, s32 index) {
     u8 path[0x80];
     s32 i;
 

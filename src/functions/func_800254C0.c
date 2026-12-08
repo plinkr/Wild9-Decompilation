@@ -47,11 +47,11 @@ void func_800254C0(Entity* ent) {
         spot++;
     }
 
-    min.vx = ent->unk18.t[0] - (data->unk190.unk48 << 11);
-    max.vx = ent->unk18.t[0] + (data->unk190.unk48 << 11);
+    min.vx = ent->unk18.t[0] - (data->props.unk48 << 11);
+    max.vx = ent->unk18.t[0] + (data->props.unk48 << 11);
     max.vy = ent->unk18.t[1];
-    min.vy = max.vy - (data->unk190.unk36 << 12);
-    min.vz = ent->unk18.t[2] - (data->unk190.unk48 << 11);
-    max.vz = ent->unk18.t[2] + (data->unk190.unk48 << 11);
+    min.vy = max.vy - (data->props.height << 12);
+    min.vz = ent->unk18.t[2] - (data->props.unk48 << 11);
+    max.vz = ent->unk18.t[2] + (data->props.unk48 << 11);
     DrawWorldBox(&min.vx, &max.vx, 4, 0);
 }

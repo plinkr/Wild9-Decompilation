@@ -16,11 +16,11 @@ s32 func_8003BA74(ScriptCtx* ctx) {
     SCRIPT_READ8(index);
     data = ctx->unk44->data;
     value = ctx->unk8[index];
-    volume = data->unk190.unk32;
+    volume = data->props.hitPoints;
     switch (mode) {
     case 0:
         D_800777A8 = value;
-        D_800777D4 = ctx->unk54->unk32;
+        D_800777D4 = ctx->unk54->hitPoints;
         func_800539C0(&D_8007C218, 0);
         break;
     case 1:

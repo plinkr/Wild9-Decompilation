@@ -3,7 +3,7 @@
 #include "functions.h"
 #include "globals.h"
 
-void func_80022258(D_800779AC_Data* obj, Entity* ent) {
+void func_80022258(CameraEntityData* obj, Entity* ent) {
     EntityData* data;
     EntityData* other;
     s32 i;
@@ -42,9 +42,9 @@ void func_80022258(D_800779AC_Data* obj, Entity* ent) {
             obj->unk54[1] = obj->unk48[2] / 7 + 250;
         }
     } else {
-        if (data->unk190.unk45 == 0) {
+        if (data->props.unk45 == 0) {
             obj->unk54[0] = 0;
-        } else if (data->unk190.unk45 == -1) {
+        } else if (data->props.unk45 == -1) {
             obj->unk54[0] = 1500;
         } else {
             obj->unk54[0] = -1500;
@@ -55,11 +55,11 @@ void func_80022258(D_800779AC_Data* obj, Entity* ent) {
         D_800775AE = 0;
         D_800775B0 = NULL;
     }
-    if (data->unk190.unk45 != D_800775AE) {
+    if (data->props.unk45 != D_800775AE) {
         if (obj->unk60[0] == 0) {
             obj->unk3C[0] = 10;
         }
-        D_800775AE = data->unk190.unk45;
+        D_800775AE = data->props.unk45;
     }
     if (!(D_8007B350.vars.unkC8 & 0x800)) {
         if (!(D_8007B350.vars.unkC8 & 8) && D_8007B350.vars.unk12C == 0 &&

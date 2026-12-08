@@ -64,15 +64,15 @@ void func_80054138(Entity* ent) {
     p -= func_80053F80(0x40, 0xA2, D_8007D2B0, p);
     p -= func_80053F80(0xBF, 0xB5, D_80080F28, p);
     p += 0xC;
-    obj.unkD = D_8007B350.vars.unk64;
+    obj.unkD = D_8007B350.vars.language;
     m.t[0] = 0x72 - D_80081258.unk4;
     m.t[1] = 0x85 - D_80081258.unk6;
     p -= func_80026B20(&obj, &m, (POLY_FT4*)p);
     if ((g_LogicFrameCount & 8) && D_8007778C < 9 && D_80077A50 == 0) {
         if (D_8007778C < 5) {
-            obj.unkD = D_8007B350.vars.unk64 + 10;
+            obj.unkD = D_8007B350.vars.language + 10;
         } else {
-            obj.unkD = D_8007B350.vars.unk64 + 5;
+            obj.unkD = D_8007B350.vars.language + 5;
         }
         m.t[0] = 0xEF - D_80081258.unk4;
         m.t[1] = 0x8B - D_80081258.unk6;

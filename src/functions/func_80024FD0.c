@@ -33,7 +33,7 @@ void func_80024FD0(void) {
             m = &ent->unk18;
             gte_SetRotMatrix(m);
             gte_SetTransMatrix(m);
-            if (shape->unk0.byte[2] != 0 && (data->unk190.unk0 & 0x40) &&
+            if (shape->unk0.byte[2] != 0 && (data->props.flags & 0x40) &&
                 data->unk8 != 0xE) {
                 count = D_80077A1C + shape->unk0.byte[2];
                 if (count < 0xF0) {
@@ -53,7 +53,7 @@ void func_80024FD0(void) {
                     func_80025F44(D_800689B8, 0x14, 0x1E, 0);
                 }
             }
-            if (data->unk190.unk0 & 8) {
+            if (data->props.flags & 8) {
                 data->unk30C[5] = shape->unk0.byte[3];
                 if (data->unk30C[5] != 0) {
                     spot = shape->unkC;

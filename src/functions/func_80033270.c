@@ -28,24 +28,24 @@ s32 func_80033270(ScriptCtx* ctx) {
         if (z & 0x4000) {
             z = ctx->unk8[z & 0x3FFF];
         }
-        if (data->unk190.unkB8 == data->unk190.unkB6) {
-            if (data->unk190.unkB6 != x) {
+        if (data->props.unkB8 == data->props.unkB6) {
+            if (data->props.unkB6 != x) {
                 data->unk24 = 0;
                 data->unk28 = 0;
             }
-        } else if (data->unk190.unkBA == data->unk190.unkB6) {
-            if (data->unk190.unkB6 != y) {
+        } else if (data->props.unkBA == data->props.unkB6) {
+            if (data->props.unkB6 != y) {
                 data->unk24 = 0;
                 data->unk28 = 0;
             }
-        } else if (data->unk190.unkBC == data->unk190.unkB6 &&
-                   data->unk190.unkBC != z) {
+        } else if (
+            data->props.unkBC == data->props.unkB6 && data->props.unkBC != z) {
             data->unk24 = 0;
             data->unk28 = 0;
         }
-        data->unk190.unkB8 = x;
-        data->unk190.unkBA = y;
-        data->unk190.unkBC = z;
+        data->props.unkB8 = x;
+        data->props.unkBA = y;
+        data->props.unkBC = z;
         data->unk2C = 0x100;
         data->unk1C &= 0x7F;
     } else {
@@ -59,7 +59,7 @@ s32 func_80033270(ScriptCtx* ctx) {
         if (node != NULL) {
             func_800278E0(node->sprite, index);
             node->unkA |= 4;
-            node->sprite->unk4 = data->unk190.unkE8;
+            node->sprite->unk4 = data->props.scale;
         }
     }
     return 1;

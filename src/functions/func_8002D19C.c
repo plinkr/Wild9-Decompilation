@@ -11,10 +11,10 @@ void func_8002D19C(ScriptCtx* ctx) {
     s32 divisor;
     s32 value;
 
-    if (!(data->unk190.unk0 & 0xC0000)) {
+    if (!(data->props.flags & 0xC0000)) {
         return;
     }
-    if (data->unk190.unk0 & 0x40000) {
+    if (data->props.flags & 0x40000) {
         if (data->unk2CC.unk36 > 0x800) {
             angle = data->unk2CC.unk36 - 0x1000;
         } else {
@@ -23,31 +23,31 @@ void func_8002D19C(ScriptCtx* ctx) {
     } else {
         angle = 0;
     }
-    speed = (angle * data->unk190.unk8) >> 9;
+    speed = (angle * data->props.unk8) >> 9;
     if (D_80077B38->unk8 != 0) {
-        speed += func_80024300(D_80077B38->unk8, data->unk190.unk8, 7);
-        data->unk190.unk0 |= 0x8000000;
-        if (data->unk190.unk45 == 1) {
-            data->unk190.unk4C[0].unk4 = speed;
+        speed += func_80024300(D_80077B38->unk8, data->props.unk8, 7);
+        data->props.flags |= 0x8000000;
+        if (data->props.unk45 == 1) {
+            data->props.velocity[0].targetSpeed = speed;
         } else {
-            data->unk190.unk4C[0].unk4 = -speed;
+            data->props.velocity[0].targetSpeed = -speed;
         }
     } else if (speed < -0x13FFF || speed > 0x13FFF) {
-        data->unk190.unk0 |= 0x8000000;
-        if (data->unk190.unk45 == 1) {
-            data->unk190.unk4C[0].unk4 = speed;
+        data->props.flags |= 0x8000000;
+        if (data->props.unk45 == 1) {
+            data->props.velocity[0].targetSpeed = speed;
         } else {
-            data->unk190.unk4C[0].unk4 = -speed;
+            data->props.velocity[0].targetSpeed = -speed;
         }
     } else {
-        data->unk190.unk0 &= ~0x8000000;
+        data->props.flags &= ~0x8000000;
     }
-    divisor = (data->unk190.unk36 * 12867) >> 12;
-    value = data->unk190.unk4C[0].unk0 / divisor;
-    data->unk190.unkBE[0].unk0 |= 1;
-    data->unk190.unkBE[0].unk6 = value;
-    data->unk190.unkBE[0].unk4 = value;
-    if (!(data->unk190.unk4 & 0xC0000)) {
-        data->unk190.unkBE[0].unk6 += func_8001F7B4() & 0x3F;
+    divisor = (data->props.height * 12867) >> 12;
+    value = data->props.velocity[0].speed / divisor;
+    data->props.rot[0].flags |= 1;
+    data->props.rot[0].speed = value;
+    data->props.rot[0].target = value;
+    if (!(data->props.unk4 & 0xC0000)) {
+        data->props.rot[0].speed += func_8001F7B4() & 0x3F;
     }
 }

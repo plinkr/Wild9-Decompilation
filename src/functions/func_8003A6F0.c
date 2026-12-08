@@ -25,34 +25,37 @@ s32 func_8003A6F0(ScriptCtx* ctx) {
     if (other == D_80077938) {
         return 1;
     }
-    if (!(otherData->unk190.unk0 & 0x40000000) &&
-        !(otherData->unk190.unk4 & 0x40000000)) {
-        if (!(otherData->unk190.unk0 & 0x1000)) {
-            otherData->unk190.unk4C[0].unk10 +=
-                data->unk190.unk4C[0].unk14 >> 1;
-            otherData->unk190.unk4C[1].unk10 +=
-                data->unk190.unk4C[1].unk14 >> 1;
-            otherData->unk190.unk4C[2].unk10 +=
-                data->unk190.unk4C[2].unk14 >> 1;
-            otherData->unk190.unk4C[0].unkC += data->unk190.unk4C[0].unk14 >> 2;
-            otherData->unk190.unk4C[1].unkC += data->unk190.unk4C[1].unk14 >> 2;
-            otherData->unk190.unk4C[2].unkC += data->unk190.unk4C[2].unk14 >> 2;
-            otherData->unk190.unk0 &= ~0x1C0000;
-            otherData->unk190.unk4 &= ~0x1C0000;
+    if (!(otherData->props.flags & 0x40000000) &&
+        !(otherData->props.unk4 & 0x40000000)) {
+        if (!(otherData->props.flags & 0x1000)) {
+            otherData->props.velocity[0].unk10 +=
+                data->props.velocity[0].unk14 >> 1;
+            otherData->props.velocity[1].unk10 +=
+                data->props.velocity[1].unk14 >> 1;
+            otherData->props.velocity[2].unk10 +=
+                data->props.velocity[2].unk14 >> 1;
+            otherData->props.velocity[0].unkC +=
+                data->props.velocity[0].unk14 >> 2;
+            otherData->props.velocity[1].unkC +=
+                data->props.velocity[1].unk14 >> 2;
+            otherData->props.velocity[2].unkC +=
+                data->props.velocity[2].unk14 >> 2;
+            otherData->props.flags &= ~0x1C0000;
+            otherData->props.unk4 &= ~0x1C0000;
         }
-        v.vx = data->unk190.unk4C[0].unk14;
-        v.vy = data->unk190.unk4C[1].unk14;
-        v.vz = data->unk190.unk4C[2].unk14;
+        v.vx = data->props.velocity[0].unk14;
+        v.vy = data->props.velocity[1].unk14;
+        v.vz = data->props.velocity[2].unk14;
         if (func_80027CA8(&v) > 0x190000) {
-            otherData->unk190.unk0 |= 0x10;
-            if (func_8002A0A8(otherData, -0x14D - data->unk190.unk3C) == 0) {
+            otherData->props.flags |= 0x10;
+            if (func_8002A0A8(otherData, -0x14D - data->props.unk3C) == 0) {
                 for (n = otherData->unkC; n != 0; n--) {
                     func_80028F50(other, 0x25, 7);
                 }
             }
         }
     }
-    data->unk190.unk0 |= 0x40000000;
-    otherData->unk190.unk0 |= 0x40000000;
+    data->props.flags |= 0x40000000;
+    otherData->props.flags |= 0x40000000;
     return 1;
 }

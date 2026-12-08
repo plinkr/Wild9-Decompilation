@@ -6,7 +6,7 @@
 #include "decomp.h"
 
 // Like func_8002A2F4, over the lists D_8006E4D8 names (up to -1), for the
-// objects with flag 0x40 of unk190 set and its sign bit clear, other than
+// objects with flag 0x40 of props.flags set and its sign bit clear, other than
 // type 0x89 and not flagged 0x80 in their animation state.
 Entity* func_8002A418(Entity* ent) {
     s32 best = 0x7FFFFFFF;
@@ -33,7 +33,7 @@ Entity* func_8002A418(Entity* ent) {
             if ((data->unk4.half[0] & 0x11) || data->unkA == 0x89) {
                 continue;
             }
-            if (!(data->unk190.unk0 & 0x40) || data->unk190.unk0 < 0) {
+            if (!(data->props.flags & 0x40) || data->props.flags < 0) {
                 continue;
             }
             if (data->unk2CC.unk8.half[0] & 0x80) {

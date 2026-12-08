@@ -149,7 +149,7 @@ The files under `src/game/` and `src/sdk/<library>/` are translation units, one 
 - The function bodies are in ROM order, and `src/main.c` has one `INCLUDE_UNIT` line in place of the functions.
 - Data only its own functions use is `static`. A common in the original stays a tentative definition.
 - A function is `static` only with evidence, such as an inlined copy.
-- A helper the original inlined is a `static inline` defined before its first use.
+- A helper the original inlined is a `static inline` defined before its first use. If the ROM also has its out-of-line copy and nothing calls it, it is a public `inline` function: GCC 2.8.1 emits that copy at the end of the file (`Approach` and `ClampAbs` in `src/game/physics.c`).
 - A game unit declares the data and functions other modules use in its header, `include/<module>.h`.
 
 If the original compiled a function with different flags, declare them in its file with a `// CFLAGS: <flags>` line (see "Per-function compiler flags" in `README.md`). Do not work around a missing flag with inline assembly or other tricks in the C.

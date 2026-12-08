@@ -13,25 +13,6 @@
 #include "psyq/libgte.h" // IWYU pragma: export
 #include "psyq/libspu.h" // IWYU pragma: export
 
-void func_800150B0(s32 x, s32 y, u32 sheet, s32 index);
-s32 func_80015224(void);
-s32 func_8001576C(void);
-void func_80015DC8(void);
-void func_8001608C(void);
-s32 func_80016128(void);
-void func_80016A9C(func_80016A9C_Rec* rec);
-void func_80016AC8(func_80033908_Obj* obj);
-void func_80016BDC(func_80033908_Obj* obj, func_80028B98_Rec* rec);
-void func_80016D84(func_80016A9C_Rec* rec);
-void func_80016F64(Entity* ent);
-void func_8001712C(void);
-void func_8001719C(EntityData* data, s32 delta, s32 limit);
-void func_800172A4(EntityData* data);
-void func_80017580(EntityData* arg0);
-void func_80017B64(Entity* ent);
-void func_80017BB0(void);
-s32 func_80017C20(s32 arg0, s32 arg1, s32 arg2);
-s32 func_80017C5C(s32 arg0, s32 arg1);
 s32 func_80017C84(func_80019718_State* state, func_80019718_Anim* anim,
                   func_80019718_Frame* frame, s32 dir);
 s32 func_80017D50(
@@ -86,7 +67,7 @@ s32 func_8001CB6C(void);
 u8* func_8001CBD4(u8* name, u8* buf, s32 size);
 s32 func_8001CDB0(void);
 void* func_8001CEE4(u8* name, u8* buf, s32 size);
-u8* func_8001D04C(u8* name, s32* offsets, s32 index);
+void* func_8001D04C(u8* name, s32* offsets, s32 index);
 s32 func_8001D1B4(void);
 void func_8001D1F0(void);
 void func_8001D344(void);
@@ -162,7 +143,7 @@ void func_80021520(Entity*);
 void func_80021F94(void);
 void func_8002211C(void);
 void func_80022210(void);
-void func_80022258(D_800779AC_Data* obj, Entity* ent);
+void func_80022258(CameraEntityData* obj, Entity* ent);
 void func_80022644(s32* arg0, s32 arg1, s32 arg2);
 void func_800226C4(void);
 void func_80022708(s32* vec, s16 angle);
@@ -227,7 +208,7 @@ void func_80028840(s32 count);
 D_8007CDD8_Ent* func_80028934(func_80028934_Data* data);
 Entity* func_80028A38(void);
 void func_80028A8C(Entity* ent);
-func_80028B98_Rec* func_80028B28(u32 type, u32 index);
+VcibRecord* func_80028B28(u32 type, u32 index);
 Entity* func_80028B98(s32 type, u32 subtype);
 Entity* func_80028F50(Entity*, s32, s32);
 void func_80029030(Entity* ent);
@@ -319,7 +300,7 @@ s32 func_80033814(ScriptCtx* ctx);
 s32 func_8003384C(ScriptCtx* ctx);
 s32 func_80033898(ScriptCtx* ctx);
 s32 func_800338D0(ScriptCtx* ctx);
-void func_80033908(func_80033908_Obj* arg0, s32 arg1);
+void func_80033908(EntityProps* arg0, s32 arg1);
 s32 func_8003395C(ScriptCtx* ctx);
 s32 func_800339A0(ScriptCtx* ctx);
 s32 func_800339E8(ScriptCtx* ctx);

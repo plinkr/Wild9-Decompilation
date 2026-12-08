@@ -54,7 +54,7 @@ s32 func_80054DF0(s32 mode, Entity* ent, EntityData* data) {
         }
         if (D_80077A50 != 0 || D_800778A4 <= 0) {
             D_8007B350.vars.unk110 = 1;
-            D_8007B350.vars.unk4 = 0x29;
+            D_8007B350.vars.nextLevel = 0x29;
         } else {
             func_80050024(D_800777F4, 0x33, 0x3FFF, 0x40, 0x7F);
         }

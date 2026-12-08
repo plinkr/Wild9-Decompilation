@@ -10,6 +10,7 @@
 #include "prim.h"
 #include "frame.h"
 #include "main.h"
+#include "level.h"
 
 s32 g_ScreenFeedbackColor[3] = {64, 64, 64};
 
@@ -237,7 +238,7 @@ void func_80010334(void) {
     object->unkC = 4;
     object->unk14 = 0x100;
     object->unk10 = 0x100;
-    object->unk64 = 2;
+    object->language = 2;
     object->unk18 = t1;
     object->unk50 = -1;
     object->unk2C = t1;
@@ -249,17 +250,17 @@ void func_80010334(void) {
     g_FrameReadyToSubmit = 0;
     g_SubmitDrawEnv = 0;
     g_SubmitOt = 0;
-    object->unk4 = 0x11;
-    func_80015224();
+    object->nextLevel = 17;
+    LevelLoadingScreen();
 
     g_FrameReadyToSubmit = 0;
     g_SubmitDrawEnv = 0;
     g_SubmitOt = 0;
-    object->unk4 = 0x28;
-    func_80015224();
+    object->nextLevel = 40;
+    LevelLoadingScreen();
 
-    object->unk4 = 0x29;
-    object->unk4 = 0x29;
+    object->nextLevel = LEVEL_MAIN_MENU;
+    object->nextLevel = LEVEL_MAIN_MENU;
     D_8007C788[0].unk0 = 0;
     D_8007C788[0].unk4 = 0;
 
@@ -275,7 +276,7 @@ void func_80010334(void) {
         g_FrameReadyToSubmit = 0;
         g_SubmitDrawEnv = 0;
         g_SubmitOt = 0;
-        func_80015224();
+        LevelLoadingScreen();
 
         D_800774C4 = one;
         func_80055100();
@@ -283,7 +284,7 @@ void func_80010334(void) {
         func_8001F78C();
         D_80077478 = minusOne;
 
-        if (func_8001576C() == 0) {
+        if (LevelLoad() == 0) {
             D_800774C4 = 0;
             DrawSync(0);
             continue;
@@ -298,7 +299,7 @@ void func_80010334(void) {
         DrawSync(0);
         VSync(0);
 
-        if (object->unk34 == 0x29) {
+        if (object->prevLevel == LEVEL_MAIN_MENU) {
             D_8007754C = 0;
         } else {
             func_8001D89C();
@@ -339,7 +340,7 @@ void func_80010334(void) {
                 if (object->unk3C <= 0) {
                     object->unk3C = 0x3C;
                     object->unk50 = minusOne;
-                    object->unk4 = 0x29;
+                    object->nextLevel = LEVEL_MAIN_MENU;
                     object->unk110 = one;
                     object->unk48 = 0;
                 }
@@ -383,7 +384,7 @@ void func_80010334(void) {
                 func_8001DF7C(0);
                 func_8001DF7C(1);
                 D_800779B0 = func_800551B8(D_800779B0);
-                func_80016128();
+                LevelLogicFrame();
                 D_8007787C = func_80055194();
                 IrisTransitionTick();
                 D_8007787C = func_800551B8(D_8007787C);
@@ -425,7 +426,7 @@ void func_80010334(void) {
         {
             s32 flag = D_8007754C;
 
-            if ((flag != 0) && (object->unk34 != 0x29)) {
+            if ((flag != 0) && (object->prevLevel != LEVEL_MAIN_MENU)) {
                 if (flag & 4) {
                     object->unk48 = 0;
                     object->unk50 = minusOne;
@@ -445,7 +446,7 @@ void func_80010334(void) {
         if (object->unk48 == one) {
             object->unkC = 4;
             object->unk48 = 0;
-            object->unk4 = 0x2B;
+            object->nextLevel = 43;
             object->unk50 = 0;
         }
 
@@ -473,31 +474,31 @@ void func_80010334(void) {
                 object->unk58 = 0;
             }
 
-            if (object->unk34 == 0x18) {
+            if (object->prevLevel == 24) {
                 func_8005706C(0);
                 func_8005706C(6);
                 g_FrameReadyToSubmit = 0;
                 g_SubmitDrawEnv = 0;
                 g_SubmitOt = 0;
-                object->unk4 = 0xF;
-                func_80015224();
+                object->nextLevel = 15;
+                LevelLoadingScreen();
                 object->unkC = 4;
                 __asm__ volatile("" ::: "memory");
                 object->unk50 = minusOne;
                 object->unk8 = 0;
-                nextState = 0x29;
+                nextState = LEVEL_MAIN_MENU;
                 __asm__ volatile("" : "+r"(nextState));
                 object->unk18 = one;
             } else {
                 register s32 flag asm("v0");
                 flag = object->unkC8 & 0x2000;
                 if (!flag) {
-                    nextState = 0x2C;
+                    nextState = 44;
                 } else {
-                    nextState = 0x29;
+                    nextState = LEVEL_MAIN_MENU;
                 }
             }
-            object->unk4 = nextState;
+            object->nextLevel = nextState;
         }
 
         if (object->unk40 > 0) {
@@ -508,12 +509,12 @@ void func_80010334(void) {
 
         two = 2;
         if (D_80077480 == two) {
-            object->unk4 = one;
+            object->nextLevel = one;
             D_80077480 = one;
             continue;
         }
 
-        object->unk4 = two;
+        object->nextLevel = two;
         D_80077480 = two;
         continue;
     }
@@ -1135,7 +1136,7 @@ check_state:
     mode = D_8007B350.vars.unk44;
     if (mode == 2) {
         func_80032120(0x19, 0x3C, 0x10E, 0x42, 2);
-        switch (D_8007B350.vars.unk64) {
+        switch (D_8007B350.vars.language) {
         case 0:
             func_80025E3C(
                 "CONTROLLER NON SUPPORTATO RILEVATO", 0x23, 0x46, 8, 0x56);
@@ -1172,7 +1173,7 @@ check_state:
         }
     } else if (mode == 3) {
         func_80032120(0x19, 0x3C, 0x10E, 0x42, 2);
-        switch (D_8007B350.vars.unk64) {
+        switch (D_8007B350.vars.language) {
         case 0:
             func_80025E3C("NESSUN CONTROLLER RILEVATO", 0x23, 0x46, 8, 0x56);
             func_80025E3C("NELL'INGRESSO CONTROLLER 1.", 0x23, 0x54, 8, 0x56);
@@ -1223,8 +1224,8 @@ check_state:
         switch (s_PauseMenuState) {
         case 0:
             if (s_ScreenshotDelay == 0) {
-                func_800150B0(0x82, 0x32, 0x26, D_8007B350.vars.unk64);
-                func_800150B0(0x96, 0x5A, 0x26, 0xF);
+                SpriteFrameDraw(0x82, 0x32, 0x26, D_8007B350.vars.language);
+                SpriteFrameDraw(0x96, 0x5A, 0x26, 0xF);
             }
             if (D_8007C788[0].unk4 & 0x10000000) {
                 func_8004F5F4(0x2E, 0x3FFF, 0x40, 1);
@@ -1257,13 +1258,13 @@ check_state:
             if (s_ScreenshotDelay == 0) {
                 if (!(D_800776D0 & 8)) {
                     if (s_PauseMenuChoice == 0) {
-                        func_800150B0(0x87, 0x44, 0x26, 0x10);
+                        SpriteFrameDraw(0x87, 0x44, 0x26, 0x10);
                     } else if (s_PauseMenuChoice == 1) {
-                        func_800150B0(0x88, 0x50, 0x26, 0x10);
+                        SpriteFrameDraw(0x88, 0x50, 0x26, 0x10);
                     }
                 }
-                func_800150B0(0x82, 0x32, 0x26, D_8007B350.vars.unk64 + 5);
-                func_800150B0(0x96, 0x5A, 0x26, 0xF);
+                SpriteFrameDraw(0x82, 0x32, 0x26, D_8007B350.vars.language + 5);
+                SpriteFrameDraw(0x96, 0x5A, 0x26, 0xF);
             }
             break;
         case 2:
@@ -1280,20 +1281,21 @@ check_state:
                     }
                     D_8007B350.vars.unk50 = -1;
                     D_8007B350.vars.unk110 = 1;
-                    D_8007B350.vars.unk4 = 0x29;
+                    D_8007B350.vars.nextLevel = LEVEL_MAIN_MENU;
                     D_8007B350.vars.unk48 = 0;
                 }
             }
             if (s_ScreenshotDelay == 0) {
                 if (!(D_800776D0 & 8) || D_8007B350.vars.unk110 != 0) {
                     if (s_PauseMenuChoice == 0) {
-                        func_800150B0(0x87, 0x44, 0x26, 0x10);
+                        SpriteFrameDraw(0x87, 0x44, 0x26, 0x10);
                     } else if (s_PauseMenuChoice == 1) {
-                        func_800150B0(0x88, 0x50, 0x26, 0x10);
+                        SpriteFrameDraw(0x88, 0x50, 0x26, 0x10);
                     }
                 }
-                func_800150B0(0x82, 0x32, 0x26, D_8007B350.vars.unk64 + 10);
-                func_800150B0(0x96, 0x5A, 0x26, 0xF);
+                SpriteFrameDraw(
+                    0x82, 0x32, 0x26, D_8007B350.vars.language + 10);
+                SpriteFrameDraw(0x96, 0x5A, 0x26, 0xF);
             }
             break;
         }

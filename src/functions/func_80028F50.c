@@ -13,16 +13,16 @@ Entity* func_80028F50(Entity* parent, s32 type, s32 subtype) {
     if (ent != NULL) {
         EntityData* data = ent->data;
 
-        data->unk190.unk45 = parentData->unk190.unk45;
-        if (data->unk190.unk45 == 1) {
-            data->unk190.unkB0 = 0;
-            data->unk190.unk46 = 0;
+        data->props.unk45 = parentData->props.unk45;
+        if (data->props.unk45 == 1) {
+            data->props.unkB0 = 0;
+            data->props.unk46 = 0;
         } else {
-            data->unk190.unkB0 = -0x800;
-            data->unk190.unk46 = -0x800;
+            data->props.unkB0 = -0x800;
+            data->props.unk46 = -0x800;
         }
-        data->unk190.unk0 &= ~0x80;
-        data->unk190.unk0 |= parentData->unk190.unk0 & 0x80;
+        data->props.flags &= ~0x80;
+        data->props.flags |= parentData->props.flags & 0x80;
         func_80018A28(&parentData->unk2CC, &data->unk2CC);
         ent->unk18.t[0] = parent->unk18.t[0];
         ent->unk18.t[1] = parent->unk18.t[1];

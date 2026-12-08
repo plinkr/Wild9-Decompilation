@@ -29,23 +29,23 @@ void func_80042AF8(ScriptCtx* ctx) {
             data->unk2CC.unk20 = D_8007792C[slot].vx << 12;
             data->unk2CC.unk24 = D_8007792C[slot].vy << 12;
             data->unk2CC.unk28 = D_8007792C[slot].vz << 12;
-            data->unk190.unkBE[0].unk2 = 0;
+            data->props.rot[0].angle = 0;
             angle = -D_80077808;
-            data->unk190.unkBE[1].unk2 = D_80077AC0[slot] + angle;
+            data->props.rot[1].angle = D_80077AC0[slot] + angle;
             if (D_80077A44 != &D_8006F8B4) {
-                data->unk190.unkBE[2].unk2 =
+                data->props.rot[2].angle =
                     (D_80077A0C[slot] == 2 || D_80077A0C[slot] == 3)
                         ? D_80077B5C[slot]
                         : 0;
             }
             data->unk4.half[0] &= ~4;
-            data->unk190.unk0 |= 0x40;
+            data->props.flags |= 0x40;
             if (D_80077A44->unk18 == 1) {
                 v = D_80077A0C[slot];
                 if (v < 2) {
                     if (slot == D_80077910 && D_80077A94 >= 6) {
                         anim = 0;
-                        data->unk190.unkBE[1].unk2 = 0;
+                        data->props.rot[1].angle = 0;
                     } else if (data->unk2CC.unk28 > 0xFA0000) {
                         anim = D_80077A0C[slot] * 3 + 1;
                     } else {
@@ -87,13 +87,13 @@ void func_80042AF8(ScriptCtx* ctx) {
                     spawnData->unk4.half[0] |= 0x100;
                     spawnData->unk160[0] = slot;
                     spawnData->unk160[3] = 0x1E;
-                    spawnData->unk190.unk0 &= ~0x80;
+                    spawnData->props.flags &= ~0x80;
                     spawnData->unk2CC.unk20 = D_8007792C[slot].vx << 12;
                     spawnData->unk2CC.unk24 = D_8007792C[slot].vy << 12;
                     spawnData->unk2CC.unk28 = D_8007792C[slot].vz << 12;
-                    spawnData->unk190.unkBE[1].unk2 =
+                    spawnData->props.rot[1].angle =
                         D_80077AC0[slot] - D_80077808;
-                    spawnData->unk190.unkBE[2].unk2 = D_80077B5C[slot];
+                    spawnData->props.rot[2].angle = D_80077B5C[slot];
                     func_8003C104(spawn);
                     func_8003C174(spawn, 0, -1);
                 }
@@ -153,19 +153,19 @@ void func_80042AF8(ScriptCtx* ctx) {
                         }
                         spawnData->unk4.half[0] |= 0x100;
                         spawnData->unk160[2] = n;
-                        spawnData->unk190.unk0 &= ~0x80;
+                        spawnData->props.flags &= ~0x80;
                         spawnData->unk2CC.unk20 = D_8007792C[slot].vx << 12;
                         spawnData->unk2CC.unk24 = D_8007792C[slot].vy << 12;
                         spawnData->unk2CC.unk28 = D_8007792C[slot].vz << 12;
-                        spawnData->unk190.unkBE[1].unk2 =
+                        spawnData->props.rot[1].angle =
                             D_80077AC0[slot] - D_80077808;
-                        spawnData->unk190.unkBE[2].unk2 = D_80077B5C[slot];
+                        spawnData->props.rot[2].angle = D_80077B5C[slot];
                         if (D_80077A0C[slot] == 0x800) {
-                            spawnData->unk190.unkBE[0].unk2 = 0;
+                            spawnData->props.rot[0].angle = 0;
                             D_80077B60[slot] =
                                 (D_80077808 - D_80077AC0[slot] - 0x400) & 0xFFF;
-                            spawnData->unk190.unkBE[1].unk2 =
-                                (spawnData->unk190.unkBE[1].unk2 +
+                            spawnData->props.rot[1].angle =
+                                (spawnData->props.rot[1].angle +
                                  D_80077B60[slot]) &
                                 0xFFF;
                         }
@@ -188,7 +188,7 @@ void func_80042AF8(ScriptCtx* ctx) {
             }
         } else {
             data->unk4.half[0] |= 4;
-            data->unk190.unk0 &= ~0x40;
+            data->props.flags &= ~0x40;
         }
         data->unk160[0] = slot;
         return;
@@ -198,11 +198,11 @@ void func_80042AF8(ScriptCtx* ctx) {
     }
     func_8003C104(self);
     angle = -D_80077808;
-    data->unk190.unkBE[1].unk2 = D_80077AC0[slot] + angle;
+    data->props.rot[1].angle = D_80077AC0[slot] + angle;
     data->unk2CC.unk20 = D_8007792C[slot].vx << 12;
     data->unk2CC.unk24 = D_8007792C[slot].vy << 12;
     data->unk2CC.unk28 = D_8007792C[slot].vz << 12;
-    data->unk190.unkBE[1].unk2 = (D_80077AC0[slot] + angle) & 0xFFF;
+    data->props.rot[1].angle = (D_80077AC0[slot] + angle) & 0xFFF;
     if (D_80077A44 == &D_8006F8B4) {
         func_8003C174(self, 0, -1);
         if (data->unk160[3] == 0) {
@@ -214,13 +214,13 @@ void func_80042AF8(ScriptCtx* ctx) {
             func_8004F5F4(0x57, 0xFFF, 0x40, 1);
         }
     } else if (D_80077A44 == &D_8006FB84) {
-        data->unk190.unkBE[1].unk2 = 0;
+        data->props.rot[1].angle = 0;
         func_8003C174(self, 7, -1);
     } else if (D_80077A44 == &D_8006FA94) {
-        data->unk190.unkBE[2].unk2 = D_80077B5C[slot];
+        data->props.rot[2].angle = D_80077B5C[slot];
         if (data->unk160[2] == 2) {
-            data->unk190.unkBE[1].unk2 =
-                (data->unk190.unkBE[1].unk2 + D_80077B60[slot]) & 0xFFF;
+            data->props.rot[1].angle =
+                (data->props.rot[1].angle + D_80077B60[slot]) & 0xFFF;
         }
         if (D_80077848[slot] == 0 || D_80077A0C[slot] != 0x100) {
             data->unk4.half[0] |= 0x10;

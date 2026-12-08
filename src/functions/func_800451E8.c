@@ -66,7 +66,7 @@ void func_800451E8(ScriptCtx* ctx) {
         // An int temporary keeps the s16 store from narrowing the
         // slot->unk10 load to lhu.
         angle = (slot->unk10 + 0x800) & 0xFFF;
-        data->unk190.unkBE[1].unk2 = angle - D_80077808;
+        data->props.rot[1].angle = angle - D_80077808;
         if (slot->unk14 == 3) {
             if (slot->unk1C == 1) {
                 slot->unk10 = D_800777A4 & 0xFFF;

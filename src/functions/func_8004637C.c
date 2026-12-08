@@ -8,11 +8,11 @@ void func_8004637C(void) {
 
     func_8003C13C(D_800779F0);
     data = D_800779F0->data;
-    data->unk190.unkBE[1].unk2 = 0x154;
-    data->unk190.unk32 = 999;
-    data->unk190.unk45 = 0;
+    data->props.rot[1].angle = 0x154;
+    data->props.hitPoints = 999;
+    data->props.unk45 = 0;
     D_80077924 = 0;
-    data->unk190.unk0 |= 0x40;
+    data->props.flags |= 0x40;
     data->unk4.half[0] &= ~4;
     memset(D_8007D3C0, 0, 0xC);
     memset(&D_8007F618, 0, sizeof(D_8007F618));

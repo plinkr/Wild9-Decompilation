@@ -158,18 +158,18 @@ Nothing in the image names the game's modules. `scripts/module_bounds.py` derive
 To build one function and compare it, with its jump tables and the data its file defines, with the original:
 
 ```bash
-make match FUNCTION=func_800150B0
+make match FUNCTION=func_80030278
 ```
 
 ```text
-func_800150B0: MATCH
+func_80030278: MATCH
 ```
 
 A mismatch prints `MISMATCH` and the first differing bytes: offset in the function counted from 1, original byte, built byte, in decimal. To compare instructions, disassemble the built object and read it next to `asm/nonmatchings/main/<function>.s`:
 
 ```bash
 source scripts/binutils-env.sh
-mipsel-linux-gnu-objdump -dr build/functions/DrawSyncGpuTime.o
+mipsel-linux-gnu-objdump -dr build/functions/func_80030278.o
 ```
 
 `make objdiff-config` writes `objdiff.json`, the project file of [objdiff](https://github.com/encounter/objdiff), which shows each function next to its target. `tools/m2c` gives a first draft to rewrite, not source to keep:

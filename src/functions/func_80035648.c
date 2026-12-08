@@ -37,12 +37,12 @@ s32 func_80035648(ScriptCtx* ctx) {
             }
             break;
         case 24:
-            if (data->unk190.unk45 == data->unk3B4.unk18) {
+            if (data->props.unk45 == data->unk3B4.unk18) {
                 result = 1;
             }
             break;
         case 25:
-            if (data->unk190.unk45 != data->unk3B4.unk18) {
+            if (data->props.unk45 != data->unk3B4.unk18) {
                 result = 1;
             }
             break;

@@ -23,8 +23,8 @@ void func_80018CB4(void) {
 
                     if (other->unk0 != out->unk8) {
                         out->unk0 = NULL;
-                    } else if (--data->unk190.unk2A <= 0) {
-                        data->unk190.unk2A = data->unk190.unk28;
+                    } else if (--data->props.unk2A <= 0) {
+                        data->props.unk2A = data->props.unk28;
                         func_80018B7C(&data->unk2CC, &other->unk2CC, out);
                     }
                 }

@@ -27,21 +27,22 @@ void func_80054AB4(Entity* ent) {
     case 1:
         if (D_8007B350.vars.unk8 == 0) {
             p = func_80054978(
-                0xE3, 0x41, 0x72, (D_8007B350.vars.unk64 + 10) * 2, p);
+                0xE3, 0x41, 0x72, (D_8007B350.vars.language + 10) * 2, p);
             p = func_80054978(
-                0xE3, 0x41, 0x72, (D_8007B350.vars.unk64 + 10) * 2 + 1, p);
+                0xE3, 0x41, 0x72, (D_8007B350.vars.language + 10) * 2 + 1, p);
         } else {
             p = func_80054978(
-                0xE5, 0x3F, 0x72, (D_8007B350.vars.unk64 + 5) * 2, p);
+                0xE5, 0x3F, 0x72, (D_8007B350.vars.language + 5) * 2, p);
             p = func_80054978(
-                0xE5, 0x3F, 0x72, (D_8007B350.vars.unk64 + 5) * 2 + 1, p);
+                0xE5, 0x3F, 0x72, (D_8007B350.vars.language + 5) * 2 + 1, p);
             p = func_80054978(0xE0, 0x65, 0x72, D_800778A4 / 30 * 2 + 30, p);
             p = func_80054978(0xE0, 0x65, 0x72, D_800778A4 / 30 * 2 + 31, p);
         }
         break;
     case 2:
-        p = func_80054978(0xE1, 0x3C, 0x72, D_8007B350.vars.unk64 * 2, p);
-        p = func_80054978(0xE1, 0x3C, 0x72, D_8007B350.vars.unk64 * 2 + 1, p);
+        p = func_80054978(0xE1, 0x3C, 0x72, D_8007B350.vars.language * 2, p);
+        p = func_80054978(
+            0xE1, 0x3C, 0x72, D_8007B350.vars.language * 2 + 1, p);
         break;
     }
     p = func_80054978(0x2E, 0xD6, 0x72, 0x34, p);

@@ -19,7 +19,7 @@ void func_80032658(ScriptCtx* ctx) {
                 targetData = node->unk8->data;
                 data->unk3B4.unk0 = node->unk8;
                 data->unk3B4.unk8 = targetData->unk0;
-                data->unk190.unk2A = data->unk190.unk28;
+                data->props.unk2A = data->props.unk28;
                 func_80018B7C(
                     &data->unk2CC, &targetData->unk2CC, &data->unk3B4);
                 return;

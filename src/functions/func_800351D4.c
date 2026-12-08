@@ -9,17 +9,17 @@ s32 func_800351D4(ScriptCtx* ctx) {
     func_8001938C_Out out;
     s8 found = 0;
 
-    data->unk190.unk110.unk0 = 0xFFFF;
+    data->props.unk110.unk0 = 0xFFFF;
     if (func_8001938C(data, &out)) {
         if (out.unk6 == -1) {
-            if (data->unk190.unk45 == -1) {
+            if (data->props.unk45 == -1) {
                 found = 1;
             }
-        } else if (data->unk190.unk45 == 1) {
+        } else if (data->props.unk45 == 1) {
             found = 1;
         }
         if (found) {
-            data->unk190.unk110 = out;
+            data->props.unk110 = out;
         }
     }
     if (!found) {

@@ -29,6 +29,6 @@ s32 func_80039B80(ScriptCtx* ctx) {
         return 1;
     }
     other = source->data;
-    func_8002A0A8(data, -other->unk190.unk34);
+    func_8002A0A8(data, -other->props.unk34);
     return 1;
 }

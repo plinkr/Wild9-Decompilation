@@ -2,15 +2,16 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "physics.h"
 
 Entity* func_80028B98(s32 type, u32 subtype) {
     D_8007CDD8_Ent* desc;
-    func_80028B98_Rec* rec;
+    VcibRecord* rec;
     Entity* nodes;
     Entity* prev;
     Entity* ent;
     EntityData* data;
-    func_80033908_Obj* obj;
+    EntityProps* obj;
     s32 i;
 
     if (type >= 0xF0 || (desc = D_8007CDD8[type]) == NULL ||
@@ -34,7 +35,7 @@ Entity* func_80028B98(s32 type, u32 subtype) {
         return NULL;
     }
     data = ent->data;
-    obj = &data->unk190;
+    obj = &data->props;
     ent->unkC.half[1] = 5;
     ent->unkC.half[0] = 0;
     ent->unk8 = nodes;
@@ -79,7 +80,7 @@ Entity* func_80028B98(s32 type, u32 subtype) {
     data->unkF8.pc = rec->unk0 != 0xFFFF ? data->unkF8.unk4C + rec->unk0 : NULL;
     data->unk3F0 = desc->unk9C;
     data->unk3F4 = desc->unkA0;
-    func_80016BDC(obj, rec);
+    EntityInitFromVcib(obj, rec);
     data->unk3B4.unk0 = NULL;
     data->unk3B4.unk4 = 0;
     data->unk3D0 = NULL;
@@ -87,10 +88,10 @@ Entity* func_80028B98(s32 type, u32 subtype) {
     data->unk3D8 = NULL;
     data->unk3E0 = NULL;
     data->unkE = 0xFFFF;
-    data->unk190.unk0 |= 0x80;
+    data->props.flags |= 0x80;
     func_80018990(&data->unk2CC, D_80077B1C);
     data->unk2CC.unk3E = obj->unk48;
-    data->unk2CC.unk3C = obj->unk36;
+    data->unk2CC.unk3C = obj->height;
     ent->unk18.m[0][0] = 0x1000;
     ent->unk18.m[1][0] = 0;
     ent->unk18.m[2][0] = 0;

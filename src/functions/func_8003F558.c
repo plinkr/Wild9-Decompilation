@@ -23,15 +23,15 @@ void func_8003F558(ScriptCtx* ctx) {
     ent = ctx->unk44;
     obj = ent->data;
     if (obj->unkA == 2) {
-        if (obj->unk190.unk32 >= 1000) {
-            obj->unk190.unk32 = 999;
+        if (obj->props.hitPoints >= 1000) {
+            obj->props.hitPoints = 999;
         }
         if (D_80077A44->unk40 == 0 && D_80077A44 != &D_8006F8B4) {
-            obj->unk190.unk32 = 999 - (D_80077A38 + D_80077B90) * 166;
+            obj->props.hitPoints = 999 - (D_80077A38 + D_80077B90) * 166;
         }
         func_800538C8(
             D_8007D3C0, D_8007B350.vars.unkC - (D_8007B350.vars.unkC != 0), 5);
-        func_800539C0(&D_8007F618, obj->unk190.unk32);
+        func_800539C0(&D_8007F618, obj->props.hitPoints);
         if (D_80077924 > 0 && D_8007B350.vars.unk30 == 0) {
             D_80077924++;
             if (D_80077924 >= 51) {
@@ -84,20 +84,20 @@ void func_8003F558(ScriptCtx* ctx) {
                 D_80077BA8 = 0;
             }
         }
-        if (obj->unk190.unk32 <= 0 && D_80077A44 == &D_8006F8B4) {
+        if (obj->props.hitPoints <= 0 && D_80077A44 == &D_8006F8B4) {
             D_80077B74 = 0;
             D_80077A38 = 3;
             D_80077B90 = 3;
         }
         if (D_80077A94 != 0) {
-            func_8002A0A8(obj, -obj->unk190.unk32);
+            func_8002A0A8(obj, -obj->props.hitPoints);
             D_80077B88 = 0;
             D_80077BC8 = 0;
             D_800777F0 = 0;
-            obj->unk190.unkBE[2].unk2 = 0;
+            obj->props.rot[2].angle = 0;
             if (D_80077BE8 == 0) {
-                obj->unk190.unkBE[1].unk2 +=
-                    (0x800 - obj->unk190.unkBE[1].unk2) >> 3;
+                obj->props.rot[1].angle +=
+                    (0x800 - obj->props.rot[1].angle) >> 3;
                 D_8007BF40[0] += (D_8007D420[0] - D_8007BF40[0]) >> 2;
                 D_8007BF40[2] += (D_8007D420[2] - D_8007BF40[2]) >> 2;
                 pos[0] = ent->unk18.t[0];
@@ -115,8 +115,8 @@ void func_8003F558(ScriptCtx* ctx) {
                     part->unk44 = -2;
                     part->sprite->unk4 = func_8001F820(20, 25);
                 }
-                if (obj->unk190.unkBE[0].unk2 < 0x3FC) {
-                    if (obj->unk190.unkBE[0].unk2 < 0x2BC) {
+                if (obj->props.rot[0].angle < 0x3FC) {
+                    if (obj->props.rot[0].angle < 0x2BC) {
                         pos[0] = 0;
                         pos[1] = 0xA0000;
                         pos[2] = 0;
@@ -127,10 +127,10 @@ void func_8003F558(ScriptCtx* ctx) {
                         (D_8007BCB0[1] - obj->unk2CC.unk24) >> 2;
                     obj->unk2CC.unk28 +=
                         (D_8007BCB0[2] - obj->unk2CC.unk28) >> 2;
-                    obj->unk190.unkBE[0].unk2 +=
-                        (0x400 - obj->unk190.unkBE[0].unk2) >> 2;
+                    obj->props.rot[0].angle +=
+                        (0x400 - obj->props.rot[0].angle) >> 2;
                 } else {
-                    if (obj->unk190.unkB8 == 0) {
+                    if (obj->props.unkB8 == 0) {
                         ENTITY_SET_UNKB8(obj, 11);
                     }
                     if (D_80077A94 >= 0x4C) {
@@ -139,10 +139,9 @@ void func_8003F558(ScriptCtx* ctx) {
                         }
                         if (obj->unk2CC.unk24 < 0x12C000) {
                             obj->unk2CC.unk24 +=
-                                ((obj->unk190.unkBE[0].unk2 - 0x400) >> 4)
-                                << 12;
-                            obj->unk190.unkBE[0].unk2 +=
-                                (0x800 - obj->unk190.unkBE[0].unk2) >> 6;
+                                ((obj->props.rot[0].angle - 0x400) >> 4) << 12;
+                            obj->props.rot[0].angle +=
+                                (0x800 - obj->props.rot[0].angle) >> 6;
                         } else {
                             if (D_80077924 == 0 &&
                                 D_8007B350.vars.unk110 == 0) {
@@ -175,15 +174,15 @@ void func_8003F558(ScriptCtx* ctx) {
                         D_80077824 = 0x40;
                     }
                     D_8007796C += 0x96;
-                    obj->unk190.unkBE[1].unk2 += 0x100;
+                    obj->props.rot[1].angle += 0x100;
                     obj->unk2CC.unk28 += D_80077824 << 12;
                 } else if (D_80077A44 == &D_8006F8B4) {
                     obj->unk2CC.unk24 = y - 0x6E000;
                     if (D_80077824 >= 0x10) {
                         D_80077824 = 0xF;
                     }
-                    obj->unk190.unkBE[1].unk2 += 0xD;
-                    obj->unk190.unkBE[0].unk2 += 0x1D;
+                    obj->props.rot[1].angle += 0xD;
+                    obj->props.rot[0].angle += 0x1D;
                     obj->unk2CC.unk28 += D_80077824 << 12;
                 } else {
                     obj->unk2CC.unk24 =
@@ -248,7 +247,7 @@ void func_8003F558(ScriptCtx* ctx) {
                             }
                         }
                     }
-                    if (D_80077984 < 30 && obj->unk190.unkB8 != 0) {
+                    if (D_80077984 < 30 && obj->props.unkB8 != 0) {
                         ENTITY_SET_UNKB8(obj, 0);
                     }
                 }
@@ -270,12 +269,12 @@ void func_8003F558(ScriptCtx* ctx) {
                     }
                 }
             }
-            if (obj->unk190.unk32 == 0 && D_80077A44->unk40 == 1) {
-                if (((obj->unk1C & 0x80) && obj->unk190.unkB8 == 0x13) ||
-                    obj->unk190.unkB8 == 3) {
+            if (obj->props.hitPoints == 0 && D_80077A44->unk40 == 1) {
+                if (((obj->unk1C & 0x80) && obj->props.unkB8 == 0x13) ||
+                    obj->props.unkB8 == 3) {
                     ENTITY_SET_UNKB8(obj, 0x16);
                     func_8004F5F4(0x86, 0x3FFF, 0x40, 1);
-                } else if (obj->unk190.unkB8 == 0x17 && D_80077BE8 == 0) {
+                } else if (obj->props.unkB8 == 0x17 && D_80077BE8 == 0) {
                     D_80077BE8 = 1;
                     D_8007B350.vars.unkC--;
                 }
@@ -343,8 +342,8 @@ void func_8003F558(ScriptCtx* ctx) {
                 } else {
                     D_80077B88 = 0;
                 }
-                if ((obj->unk190.unkB8 >= 0x11 && obj->unk190.unkB8 <= 0x13) ||
-                    obj->unk190.unk32 <= 0) {
+                if ((obj->props.unkB8 >= 0x11 && obj->props.unkB8 <= 0x13) ||
+                    obj->props.hitPoints <= 0) {
                     D_80077964 = 5;
                 }
                 if (D_80077964 == 0 &&
@@ -377,7 +376,7 @@ void func_8003F558(ScriptCtx* ctx) {
                     }
                     if (D_80077A44->unk40 == 1) {
                         mode = 0;
-                        if (obj->unk190.unkB8 == 0x11) {
+                        if (obj->props.unkB8 == 0x11) {
                             D_800779C0++;
                             if (D_800779C0 == 20) {
                                 if (D_800779FC < 0x9C) {
@@ -453,7 +452,7 @@ void func_8003F558(ScriptCtx* ctx) {
                         }
                     } else {
                         if (D_80077984 != 0) {
-                            switch (obj->unk190.unkB8) {
+                            switch (obj->props.unkB8) {
                             case 5:
                             case 10:
                                 if (D_8007796C < 0x470) {
@@ -468,7 +467,7 @@ void func_8003F558(ScriptCtx* ctx) {
                                 break;
                             }
                         } else if (
-                            obj->unk190.unkB8 == 7 || obj->unk190.unkB8 == 12) {
+                            obj->props.unkB8 == 7 || obj->props.unkB8 == 12) {
                             if (D_800779FC < 0xC9) {
                                 D_800779FC = 0xC8;
                                 D_800779F4 = 5;
@@ -479,9 +478,9 @@ void func_8003F558(ScriptCtx* ctx) {
                             }
                             func_8004F5F4(0x88, 0x3FFF, 0x40, 1);
                         }
-                        base = obj->unk190.unkB8;
+                        base = obj->props.unkB8;
                         if (!(base >= 0x11 && base <= 0x12) &&
-                            obj->unk190.unk32 != 0 &&
+                            obj->props.hitPoints != 0 &&
                             (D_8007C788[0].unk4 & 0x8080) && D_80077984 == 0) {
                             if (base == 0) {
                                 ENTITY_SET_UNKB8(obj, 4);
@@ -532,7 +531,7 @@ void func_8003F558(ScriptCtx* ctx) {
             } else if (D_80077A44->unk40 == 1) {
                 D_80077B88 = 0;
                 D_80077964--;
-                if (obj->unk190.unkB8 == 0x11) {
+                if (obj->props.unkB8 == 0x11) {
                     D_800779C0++;
                     if (D_800779C0 == 20) {
                         func_8004F5F4(0x73, 0x3FFF, 0x40, 1);
@@ -600,17 +599,17 @@ void func_8003F558(ScriptCtx* ctx) {
                 ((D_80077C08[1] - 0xA0 + D_80077A44->unk34) << 12) - D_800777E8;
             obj->unk2CC.unk28 = (D_80077C08[2] + D_80077BDC) << 12;
             D_80077BEC = (D_80077BEC + 0x80) & 0xFFF;
-            obj->unk190.unkBE[0].unk2 = D_80077A44->unk38;
-            obj->unk190.unkBE[1].unk2 = 0x800;
-            obj->unk190.unkBE[2].unk2 = D_80077B88 + D_800777F0;
+            obj->props.rot[0].angle = D_80077A44->unk38;
+            obj->props.rot[1].angle = 0x800;
+            obj->props.rot[2].angle = D_80077B88 + D_800777F0;
             if (D_80077A44->unk40 == 0) {
                 obj->unk2CC.unk24 += D_8006FE08[D_80077BEC] >> 13;
-                obj->unk190.unkBE[0].unk2 += D_800777E8 >> 12;
-                obj->unk190.unkBE[1].unk2 -= D_80077BC8;
+                obj->props.rot[0].angle += D_800777E8 >> 12;
+                obj->props.rot[1].angle -= D_80077BC8;
             } else {
                 for (i = 0, pt = obj->unk334; i < obj->unk30C[5]; i++, pt++) {
                     if (pt->unk0 == 8 || pt->unk0 == 9) {
-                        if (obj->unk190.unkB8 == 3) {
+                        if (obj->props.unkB8 == 3) {
                             if (D_800779FC < 0xC9) {
                                 D_800779FC = 0xC8;
                                 D_800779F4 = 2;
@@ -654,7 +653,7 @@ void func_8003F558(ScriptCtx* ctx) {
             }
             if (D_800779B8 <= 0) {
                 if (D_80077A44->unk40 == 1) {
-                    obj->unk190.unkBE[2].unk2 = 0;
+                    obj->props.rot[2].angle = 0;
                     D_80077824 = D_80077A44->unk28;
                     D_80077B88 = 0;
                     D_80077BC8 = 0;
@@ -663,16 +662,16 @@ void func_8003F558(ScriptCtx* ctx) {
                     D_8007BF40[2] += (D_8007D410[2] - D_8007BF40[2]) >> 4;
                     if (ABS(D_8007D410[0] - D_8007BF40[0]) < 0x40) {
                         if (ABS(D_8007D410[2] - D_8007BF40[2]) < 0x40) {
-                            if (!(obj->unk190.unkB8 >= 0xE &&
-                                  obj->unk190.unkB8 <= 0xF)) {
+                            if (!(obj->props.unkB8 >= 0xE &&
+                                  obj->props.unkB8 <= 0xF)) {
                                 ENTITY_SET_UNKB8(obj, 0xF);
                             }
                             if ((obj->unk1C & 0x80) &&
-                                obj->unk190.unkB8 == 0xF) {
+                                obj->props.unkB8 == 0xF) {
                                 func_8004F5F4(0x87, 0x3FFF, 0x40, 1);
                             }
                             if (D_80077A44->unk40 == 1 &&
-                                obj->unk190.unkB8 == 0xF &&
+                                obj->props.unkB8 == 0xF &&
                                 (obj->unk24 >> 8) == 0xF) {
                                 pos[0] = ent->unk18.t[0];
                                 pos[1] = ent->unk18.t[1];
@@ -699,7 +698,7 @@ void func_8003F558(ScriptCtx* ctx) {
                         }
                     }
                 } else {
-                    obj->unk190.unk0 &= ~0x40;
+                    obj->props.flags &= ~0x40;
                     D_80077BDC -= D_800778B8 >> 3;
                     D_8007BF40[0] += (D_8007B2D0[0] - D_8007BF40[0]) >> 4;
                     D_8007BF40[2] += (D_8007B2D0[2] - D_8007BF40[2]) >> 4;
@@ -776,10 +775,10 @@ void func_8003F558(ScriptCtx* ctx) {
             if ((D_800778D8 != mode && D_800779BC != 0) ||
                 (obj->unk1C & 0x80)) {
                 ENTITY_SET_UNKB8(
-                    obj, D_80077A44->unk88[obj->unk190.unkB8 * 8 + mode]);
+                    obj, D_80077A44->unk88[obj->props.unkB8 * 8 + mode]);
             }
         } else {
-            if (obj->unk190.unkB8 == 6 || obj->unk190.unkB8 == 11) {
+            if (obj->props.unkB8 == 6 || obj->props.unkB8 == 11) {
                 if (D_80077BB8 == 0) {
                     func_8004F5F4(
                         (func_8001F7B4() & 1) ? 0x78 : 0x77, 0x3FFF, 0x40, 1);
@@ -789,17 +788,17 @@ void func_8003F558(ScriptCtx* ctx) {
                 D_80077BB8 = 0;
             }
             if ((obj->unk1C & 0x80) &&
-                (obj->unk190.unkB8 != 0x17 || obj->unk190.unk32 > 0)) {
-                if (obj->unk190.unkB8 == 0x10) {
+                (obj->props.unkB8 != 0x17 || obj->props.hitPoints > 0)) {
+                if (obj->props.unkB8 == 0x10) {
                     ENTITY_SET_UNKB8(obj, 0x14);
                     func_8004F5F4(
                         (func_8001F7B4() & 1) ? 0x5C : 0x5D, 0x3FFF, 0x40, 1);
                 }
-                if (obj->unk190.unkB8 == 0x16) {
+                if (obj->props.unkB8 == 0x16) {
                     func_8004F5F4(0x85, 0x3FFF, 0x40, 1);
                 }
                 ENTITY_SET_UNKB8(
-                    obj, D_80077A44->unk88[obj->unk190.unkB8 * 8 + mode]);
+                    obj, D_80077A44->unk88[obj->props.unkB8 * 8 + mode]);
             }
         }
         D_800778D8 = mode;
@@ -888,11 +887,11 @@ void func_8003F558(ScriptCtx* ctx) {
         obj->unk2CC.unk20 = D_80077C08[0] << 12;
         obj->unk2CC.unk24 = ((D_80077C08[1] - 0x46) << 12) + D_800777E8;
         obj->unk2CC.unk28 = (D_80077C08[2] + D_80077BDC) << 12;
-        obj->unk190.unkBE[0].unk2 = D_800777E8 >> 13;
-        obj->unk190.unkBE[1].unk2 = 0x800;
+        obj->props.rot[0].angle = D_800777E8 >> 13;
+        obj->props.rot[1].angle = 0x800;
         if (D_80077A44->unk40 == 0) {
             obj->unk2CC.unk24 -= D_8006FE08[D_80077BEC] >> 13;
-            obj->unk190.unkBE[1].unk2 -= D_80077BC8;
+            obj->props.rot[1].angle -= D_80077BC8;
             if (D_80077A94 != 0) {
                 obj->unk4.half[0] |= 4;
             }

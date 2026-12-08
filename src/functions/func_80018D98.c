@@ -12,6 +12,6 @@ void func_80018D98(EntityData* data) {
         D_80077558 += 1;
         return;
     }
-    data->unk190.unk2A = 0;
+    data->props.unk2A = 0;
     func_80018E14(data);
 }

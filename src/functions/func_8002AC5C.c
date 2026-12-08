@@ -59,14 +59,14 @@ void func_8002AC5C(ScriptCtx* ctx) {
     if (otherEnt != NULL) {
         other = otherEnt->data;
         vec[0] =
-            otherEnt->unk18.t[0] - func_8001F7EC(other->unk190.unk48 << 12) +
-            (other->unk190.unk48 << 11);
+            otherEnt->unk18.t[0] - func_8001F7EC(other->props.unk48 << 12) +
+            (other->props.unk48 << 11);
         vec[1] =
-            otherEnt->unk18.t[1] - func_8001F7EC(other->unk190.unk36 << 12);
+            otherEnt->unk18.t[1] - func_8001F7EC(other->props.height << 12);
         vec[2] =
-            otherEnt->unk18.t[2] - func_8001F7EC(other->unk190.unk48 << 12) +
-            (other->unk190.unk48 << 11);
-        if (D_8007B350.vars.unk2E8 && !(other->unk190.unk3A & 0x30)) {
+            otherEnt->unk18.t[2] - func_8001F7EC(other->props.unk48 << 12) +
+            (other->props.unk48 << 11);
+        if (D_8007B350.vars.unk2E8 && !(other->props.unk3A & 0x30)) {
             func_8004CEF8(trail, 1, 0x80, vec);
         } else {
             trail->unk2 = 0x1E;
@@ -74,15 +74,15 @@ void func_8002AC5C(ScriptCtx* ctx) {
                 func_8004CEF8(trail, 6, 0x80, vec);
             }
         }
-        if (other->unk190.unk3A & 0x10) {
+        if (other->props.unk3A & 0x10) {
             level = func_80052258(-1);
             trail->unk2 = 0x3A;
         } else {
             func_80018A28(&holder->unk2CC, &obj->unk2CC);
             level = func_80052258(-2);
         }
-        if ((other->unk4.half[0] & 0x11) || (other->unk190.unk3A & 4) ||
-            other->unk190.unk0 < 0) {
+        if ((other->unk4.half[0] & 0x11) || (other->props.unk3A & 4) ||
+            other->props.flags < 0) {
             func_8002C65C(ctx);
             otherEnt = NULL;
             other = NULL;
@@ -108,7 +108,7 @@ void func_8002AC5C(ScriptCtx* ctx) {
     if (ctx->unk8[4] >= 3) {
         ctx->unk8[9] = 0;
     }
-    if (holder->unk190.unk45 == -1) {
+    if (holder->props.unk45 == -1) {
         delta = D_8006E4E4[D_8007C788[0].unk0 & 0xF] - ctx->unk8[8];
     } else {
         delta = D_8006E504[D_8007C788[0].unk0 & 0xF] - ctx->unk8[8];
@@ -131,7 +131,7 @@ void func_8002AC5C(ScriptCtx* ctx) {
     angle = (func_8001F7B4() & 0xFF) - 0x80;
     angle += ctx->unk8[8];
     angle &= 0xFFF;
-    radius = obj->unk190.unk8;
+    radius = obj->props.unk8;
     radius >>= 12;
     radius += func_8001F7B4() & 0x3F;
     vec[6] = (D_8006FE08_HI(angle) * radius) >> 12;
@@ -187,7 +187,7 @@ void func_8002AC5C(ScriptCtx* ctx) {
     if (ctx->unk8[4] >= 3 || other == NULL) {
         return;
     }
-    if (other->unk190.unk3A & 0x10) {
+    if (other->props.unk3A & 0x10) {
         func_8002C1A8(ctx, ent, otherEnt);
     } else {
         func_8002B8CC(ctx);
@@ -196,10 +196,10 @@ void func_8002AC5C(ScriptCtx* ctx) {
         ctx->unk8[4] = 3;
     }
     step = 0x28000;
-    target[0] = other->unk190.unk12C;
+    target[0] = other->props.unk12C;
     range = 0xC8000;
-    target[1] = other->unk190.unk130;
-    target[2] = other->unk190.unk134;
+    target[1] = other->props.unk130;
+    target[2] = other->props.unk134;
     for (i = 0; i < trail->unk1; i++) {
         pt = &trail->unk1C[(trail->unk0 + trail->unk1 - i) & 0x1F];
         if (!(pt->unk0 & 2)) {

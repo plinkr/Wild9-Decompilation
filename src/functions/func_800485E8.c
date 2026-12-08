@@ -183,7 +183,7 @@ void func_800485E8(ScriptCtx* ctx) {
         return;
     }
     if (D_8007F630.unk70 == 0 && D_8007C828.unk70 == 0) {
-        if (obj->unk190.unkB8 == 8 &&
+        if (obj->props.unkB8 == 8 &&
             ABS(D_8007C828.unk0 - D_8007F630.unk0) < 100 &&
             ABS(D_8007C828.unk4 - D_8007F630.unk4) < 100) {
             func_8004F5F4(0x37, 0x3FFF, 0x40, 1);

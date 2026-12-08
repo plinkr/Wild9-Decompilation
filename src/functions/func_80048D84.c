@@ -41,7 +41,7 @@ void func_80048D84(ScriptCtx* ctx) {
         if (D_80077834[idx]->unkC >= 0) {
             func_80046288(idx);
         }
-        obj->unk190.unkBE[2].unk2 = D_80077834[idx]->unk6;
+        obj->props.rot[2].angle = D_80077834[idx]->unk6;
         if (D_800778CC == 0) {
             if (++D_80077B58 == 15) {
                 D_80077B58 = 0;
@@ -49,7 +49,7 @@ void func_80048D84(ScriptCtx* ctx) {
             }
         }
         if (D_800778CC == 1) {
-            obj->unk190.unkBE[2].unk2 +=
+            obj->props.rot[2].angle +=
                 ((D_80077820[14] - D_80077820[idx]) / 48) *
                 D_80077834[idx]->unk8;
             if (idx == 14) {
@@ -71,15 +71,15 @@ void func_80048D84(ScriptCtx* ctx) {
                     D_80077A04[idx * 4] = func_8001F820(-range, range);
                     D_80077A04[idx * 4 + 1] = func_8001F820(-range, range);
                     otherObj = D_80077750[idx]->data;
-                    otherObj->unk190.unkE8 = 0x30;
-                    otherObj->unk190.unkEA[0] = 0x30;
-                    otherObj->unk190.unkEA[1] = 0x30;
-                    otherObj->unk190.unkEA[2] = 0x30;
-                    otherObj->unk190.unkF0[0] = 0x30;
-                    otherObj->unk190.unkF0[1] = 0x30;
-                    otherObj->unk190.unkF0[2] = 0x30;
+                    otherObj->props.scale = 0x30;
+                    otherObj->props.axisScale[0] = 0x30;
+                    otherObj->props.axisScale[1] = 0x30;
+                    otherObj->props.axisScale[2] = 0x30;
+                    otherObj->props.axisScaleTarget[0] = 0x30;
+                    otherObj->props.axisScaleTarget[1] = 0x30;
+                    otherObj->props.axisScaleTarget[2] = 0x30;
                     otherObj->unk4.half[0] |= 0x100;
-                    otherObj->unk190.unk0 &= ~0x80;
+                    otherObj->props.flags &= ~0x80;
                 }
             }
             if (D_80077784 == 0) {
@@ -96,7 +96,7 @@ void func_80048D84(ScriptCtx* ctx) {
             D_80077BC0 = (z < 0x5DC) ? 2 : 1;
         }
     }
-    obj->unk190.unkBE[2].unk2 += D_80077834[idx]->unk8;
+    obj->props.rot[2].angle += D_80077834[idx]->unk8;
     obj->unk2CC.unk20 = (D_80077C08[0] + D_8007BF40[0] + D_80077A6C) << 12;
     obj->unk2CC.unk24 = (D_80077C08[1] + D_8007BF40[1] + D_80077A70) << 12;
     obj->unk2CC.unk28 = (D_80077C08[2] + z) << 12;

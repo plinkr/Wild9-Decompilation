@@ -16,7 +16,7 @@ void func_8002C4C0(ScriptCtx* ctx) {
     if (data->unk3D4 != NULL) {
         return;
     }
-    if (other->unk190.unk3A & 8) {
+    if (other->props.unk3A & 8) {
         point = &trail->unk1C[data->unk3DC->unk5];
         point->unk0 |= 1;
         point->unk1C[0] = 0;
@@ -24,10 +24,10 @@ void func_8002C4C0(ScriptCtx* ctx) {
         point->unk1C[2] = 0;
         return;
     }
-    if (ctx->unk8[4] < 2 && !(other->unk190.unk3A & 4) &&
-        other->unk190.unk0 >= 0 && !(other->unk4.half[0] & 0x11)) {
+    if (ctx->unk8[4] < 2 && !(other->props.unk3A & 4) &&
+        other->props.flags >= 0 && !(other->unk4.half[0] & 0x11)) {
         data->unk3D4 = target;
-        other->unk190.unk0 |= 4;
+        other->props.flags |= 4;
         other->unk4.half[0] |= 0x40;
         data->unk160[0] = 0;
         holder = data->unk3D0->data;
@@ -36,13 +36,13 @@ void func_8002C4C0(ScriptCtx* ctx) {
         base[1] = other->unk2CC.unk24 - trail->unk4[1];
         D_8007B350.vars.unkEC = func_80022870(base[0], base[1]);
         holder->unk160[8] = 0;
-        data->unk190.unkBE[0].unk8 = 0x11;
-        data->unk190.unkBE[0].unkA = 0x93;
-        data->unk190.unkBE[0].unk4 = 0;
-        data->unk190.unkBE[0].unk6 = 0;
-        data->unk190.unkBE[0].unkC = 0xF5C;
-        data->unk190.unkBE[0].unk0 = (data->unk190.unkBE[0].unk0 | 0xC) & ~1;
+        data->props.rot[0].accel = 0x11;
+        data->props.rot[0].maxSpeed = 0x93;
+        data->props.rot[0].target = 0;
+        data->props.rot[0].speed = 0;
+        data->props.rot[0].damping = 0xF5C;
+        data->props.rot[0].flags = (data->props.rot[0].flags | 0xC) & ~1;
         D_80077AF8 = 0xBB8000;
-        data->unk190.unkBE[0].unk2 = -func_800228AC(base[0], base[1]) + 0x800;
+        data->props.rot[0].angle = -func_800228AC(base[0], base[1]) + 0x800;
     }
 }

@@ -14,41 +14,41 @@ s32 func_800352E8(ScriptCtx* ctx) {
     value = func_8003BE8C_inline();
     value = ctx->unk8[value];
     data = ctx->unk44->data;
-    if (data->unk2CC.unk0 == 0 || data->unk190.unk110.unk0 == 0xFFFF) {
+    if (data->unk2CC.unk0 == 0 || data->props.unk110.unk0 == 0xFFFF) {
         return 1;
     }
-    func_800188E8(&data->unk2CC, data->unk190.unk110.unk0,
-                  data->unk190.unk110.unk2, data->unk190.unk110.unk4);
+    func_800188E8(&data->unk2CC, data->props.unk110.unk0,
+                  data->props.unk110.unk2, data->props.unk110.unk4);
     if (mode == 1) {
         value = 10 - value;
     }
     if (value < 0) {
         data->unk2CC.unk24 =
-            data->unk190.unk110.unk8 + (data->unk2CC.unk3C << 12);
+            data->props.unk110.unk8 + (data->unk2CC.unk3C << 12);
     } else {
-        data->unk2CC.unk24 = data->unk190.unk110.unk8 +
-                             ((data->unk2CC.unk3C * value / 10) << 12);
+        data->unk2CC.unk24 =
+            data->props.unk110.unk8 + ((data->unk2CC.unk3C * value / 10) << 12);
     }
     delta = 0;
-    if (data->unk190.unk110.unk6 == -1) {
+    if (data->props.unk110.unk6 == -1) {
         if (value >= 0 && value <= 5) {
-            delta = (-(data->unk190.unk48 << 12) * (5 - value)) / 5;
+            delta = (-(data->props.unk48 << 12) * (5 - value)) / 5;
         }
     } else if (value >= 0 && value <= 5) {
-        delta = ((data->unk190.unk48 << 12) * (5 - value)) / 5;
+        delta = ((data->props.unk48 << 12) * (5 - value)) / 5;
     }
     if (delta != 0) {
-        func_80017F00(&data->unk2CC, delta, data->unk190.unk48);
+        func_80017F00(&data->unk2CC, delta, data->props.unk48);
     }
-    data->unk190.unk4C[0].unk0 = 0;
-    data->unk190.unk4C[1].unk0 = 0;
-    data->unk190.unk4C[2].unk0 = 0;
-    data->unk190.unk4C[0].unk4 = 0;
-    data->unk190.unk4C[1].unk4 = 0;
-    data->unk190.unk4C[2].unk4 = 0;
-    data->unk190.unk4C[0].unkC = 0;
-    data->unk190.unk4C[1].unkC = 0;
-    data->unk190.unk4C[2].unkC = 0;
-    data->unk190.unkAC = 0;
+    data->props.velocity[0].speed = 0;
+    data->props.velocity[1].speed = 0;
+    data->props.velocity[2].speed = 0;
+    data->props.velocity[0].targetSpeed = 0;
+    data->props.velocity[1].targetSpeed = 0;
+    data->props.velocity[2].targetSpeed = 0;
+    data->props.velocity[0].unkC = 0;
+    data->props.velocity[1].unkC = 0;
+    data->props.velocity[2].unkC = 0;
+    data->props.unkAC = 0;
     return 1;
 }

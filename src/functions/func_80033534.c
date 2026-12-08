@@ -8,8 +8,8 @@ s32 func_80033534(ScriptCtx* ctx) {
     EntityData* data = ctx->unk44->data;
     s32 value;
 
-    if (data->unk190.unk0 & 0x40000) {
-        if (data->unk190.unk45 == -1) {
+    if (data->props.flags & 0x40000) {
+        if (data->props.unk45 == -1) {
             value = -data->unk2CC.unk36 & 0xFFF;
         } else {
             value = data->unk2CC.unk36 & 0xFFF;

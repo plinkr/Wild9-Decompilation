@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "physics.h"
 
 s32 func_80027E24(Entity* arg0, Entity* arg1, s32 arg2, s32 arg3) {
     s32 self[8];
@@ -34,11 +35,13 @@ s32 func_80027E24(Entity* arg0, Entity* arg1, s32 arg2, s32 arg3) {
     other[9] = box1->unk8.max[1] - box1->unk8.min[1];
     dist = func_80027D78(self, other, obj1->unk2CC.unk34);
     if (arg1 == D_80077864) {
-        other[4] = ((box1->unk8.max[0] >> 1) + (box1->unk8.min[0] >> 1)) -
-                   obj1->unk190.unk4C[0].unk14 - obj0->unk190.unk4C[0].unk14;
+        other[4] =
+            ((box1->unk8.max[0] >> 1) + (box1->unk8.min[0] >> 1)) -
+            obj1->props.velocity[0].unk14 - obj0->props.velocity[0].unk14;
         other[5] = (box1->unk8.max[1] >> 1) + (box1->unk8.min[1] >> 1);
-        other[6] = ((box1->unk8.max[2] >> 1) + (box1->unk8.min[2] >> 1)) -
-                   obj1->unk190.unk4C[2].unk14 - obj0->unk190.unk4C[2].unk14;
+        other[6] =
+            ((box1->unk8.max[2] >> 1) + (box1->unk8.min[2] >> 1)) -
+            obj1->props.velocity[2].unk14 - obj0->props.velocity[2].unk14;
         dist2 = func_80027D78(self, &other[4], obj1->unk2CC.unk34);
     } else {
         dist2 = dist;
@@ -47,137 +50,137 @@ s32 func_80027E24(Entity* arg0, Entity* arg1, s32 arg2, s32 arg3) {
     if (dist + (other[8] >> 2) <= (self[4] >> 1) &&
         dist - (other[8] >> 2) >= (-self[4] >> 1) &&
         (((limit = box1->unk8.max[1] - (other[9] >> 2), arg2 >= limit) &&
-          ((obj1->unk190.unk4 & 0x80000) ||
-           obj1->unk190.unk4C[1].unk0 >= obj0->unk190.unk4C[1].unk0)) ||
-         (limit - obj1->unk190.unk4C[1].unk14 <=
-              arg2 - obj0->unk190.unk4C[1].unk14 &&
-          obj1->unk190.unk4C[1].unk0 >= obj0->unk190.unk4C[1].unk0))) {
-        obj0->unk190.unk0 |= 0x01000000;
+          ((obj1->props.unk4 & 0x80000) ||
+           obj1->props.velocity[1].speed >= obj0->props.velocity[1].speed)) ||
+         (limit - obj1->props.velocity[1].unk14 <=
+              arg2 - obj0->props.velocity[1].unk14 &&
+          obj1->props.velocity[1].speed >= obj0->props.velocity[1].speed))) {
+        obj0->props.flags |= 0x01000000;
         if (arg1 == D_80077938) {
-            obj0->unk190.unk0 |= 0x80000000;
+            obj0->props.flags |= 0x80000000;
         }
-        if (obj1->unk190.unk0 & 0x1000) {
+        if (obj1->props.flags & 0x1000) {
             return 0;
         }
-        obj1->unk190.unk0 |= 0x02080000;
-        top = arg2 + D_8007751C * 2;
-        obj1->unk190.unk4C[1].unk10 += (top - box1->unk8.max[1]) >> 1;
+        obj1->props.flags |= 0x02080000;
+        top = arg2 + g_Gravity * 2;
+        obj1->props.velocity[1].unk10 += (top - box1->unk8.max[1]) >> 1;
         if (obj1->unkA == 0x63) {
-            obj1->unk190.unk4C[1].unk10 += (top - box1->unk8.max[1]) >> 2;
+            obj1->props.velocity[1].unk10 += (top - box1->unk8.max[1]) >> 2;
         }
-        if (obj1->unk190.unk4C[1].unk14 > obj0->unk190.unk4C[1].unk14) {
-            obj1->unk190.unk4C[1].unk0 = func_80024300(
-                obj1->unk190.unk4C[1].unk0, obj1->unk190.unk30, 8);
-            if (-D_8007751C * 2 < obj1->unk190.unk4C[1].unk0) {
-                obj1->unk190.unk4C[1].unk0 = 0;
+        if (obj1->props.velocity[1].unk14 > obj0->props.velocity[1].unk14) {
+            obj1->props.velocity[1].speed = func_80024300(
+                obj1->props.velocity[1].speed, obj1->props.unk30, 8);
+            if (-g_Gravity * 2 < obj1->props.velocity[1].speed) {
+                obj1->props.velocity[1].speed = 0;
             }
         }
-        if (obj1->unk190.unk120 != arg0 &&
-            ((obj1->unk190.unk11C & 1) || !(obj0->unk190.unk11C & 0xC))) {
+        if (obj1->props.unk120 != arg0 &&
+            ((obj1->props.unk11C & 1) || !(obj0->props.unk11C & 0xC))) {
             return 1;
         }
-        obj1->unk190.unk120 = arg0;
-        obj1->unk190.unk124 = obj0->unk0;
-        obj1->unk190.unk11C |= 2;
+        obj1->props.unk120 = arg0;
+        obj1->props.unk124 = obj0->unk0;
+        obj1->props.unk11C |= 2;
         if (dist > 0) {
-            obj1->unk190.unk128 = -1;
+            obj1->props.unk128 = -1;
         } else {
-            obj1->unk190.unk128 = 1;
+            obj1->props.unk128 = 1;
         }
         if (dist + (other[8] >> 1) + (other[8] >> 2) > (self[4] >> 1) &&
-            (obj0->unk190.unk11C & 8)) {
-            obj1->unk190.unk11C |= 0x20;
+            (obj0->props.unk11C & 8)) {
+            obj1->props.unk11C |= 0x20;
         }
         if (dist - (other[8] >> 1) - (other[8] >> 2) < (-self[4] >> 1) &&
-            (obj0->unk190.unk11C & 4)) {
-            obj1->unk190.unk11C |= 0x10;
+            (obj0->props.unk11C & 4)) {
+            obj1->props.unk11C |= 0x10;
         }
         if (dist + (other[8] >> 3) > (self[4] >> 1) &&
-            (obj0->unk190.unk11C & 8)) {
-            obj1->unk190.unk11C |= 0x80;
+            (obj0->props.unk11C & 8)) {
+            obj1->props.unk11C |= 0x80;
         }
         if (dist - (other[8] >> 3) < (-self[4] >> 1) &&
-            (obj0->unk190.unk11C & 4)) {
-            obj1->unk190.unk11C |= 0x40;
+            (obj0->props.unk11C & 4)) {
+            obj1->props.unk11C |= 0x40;
         }
         return 1;
     }
 
     if (!(dist + (other[8] >> 3) > (self[4] >> 1) &&
-          (obj0->unk190.unk11C & 8)) &&
+          (obj0->props.unk11C & 8)) &&
         !(dist - (other[8] >> 3) < (-self[4] >> 1) &&
-          (obj0->unk190.unk11C & 4)) &&
-        !(obj1->unk190.unk120 == arg0 && (obj1->unk190.unk11C & 1)) &&
+          (obj0->props.unk11C & 4)) &&
+        !(obj1->props.unk120 == arg0 && (obj1->props.unk11C & 1)) &&
         !((limit = box1->unk8.min[1] + (other[9] >> 2)) < arg3 &&
-          limit - obj1->unk190.unk4C[1].unk14 <
-              arg3 - obj0->unk190.unk4C[1].unk14) &&
-        obj1->unk190.unk4C[1].unk0 <= obj0->unk190.unk4C[1].unk0) {
-        obj0->unk190.unk0 |= 0x02000000;
-        obj1->unk190.unk0 |= 0x01000000;
-        if (obj0->unk190.unk4C[1].unk0 > 0x40000) {
-            obj1->unk190.unk0 |= 0x04000000;
+          limit - obj1->props.velocity[1].unk14 <
+              arg3 - obj0->props.velocity[1].unk14) &&
+        obj1->props.velocity[1].speed <= obj0->props.velocity[1].speed) {
+        obj0->props.flags |= 0x02000000;
+        obj1->props.flags |= 0x01000000;
+        if (obj0->props.velocity[1].speed > 0x40000) {
+            obj1->props.flags |= 0x04000000;
         }
-        if (obj1->unk190.unk0 & 0xC1000) {
+        if (obj1->props.flags & 0xC1000) {
             return 0;
         }
-        if (obj1->unk190.unk4 & 0x80000) {
+        if (obj1->props.unk4 & 0x80000) {
             return 0;
         }
-        obj1->unk190.unk4C[1].unk10 += arg3 - box1->unk8.min[1];
-        if (obj1->unk190.unk4C[1].unk0 < obj0->unk190.unk4C[1].unk0) {
-            obj1->unk190.unk4C[1].unk0 = obj0->unk190.unk4C[1].unk0;
+        obj1->props.velocity[1].unk10 += arg3 - box1->unk8.min[1];
+        if (obj1->props.velocity[1].speed < obj0->props.velocity[1].speed) {
+            obj1->props.velocity[1].speed = obj0->props.velocity[1].speed;
         }
         return 0;
     }
 
     if (dist2 <= 0) {
-        obj0->unk190.unk0 |= 0x400000;
-        obj1->unk190.unk0 |= 0x800000;
-        if ((obj1->unk190.unk120 == arg0 || !(obj1->unk190.unk11C & 1)) &&
-            (obj0->unk190.unk11C & 4)) {
-            obj1->unk190.unk120 = arg0;
-            obj1->unk190.unk124 = obj0->unk0;
-            obj1->unk190.unk128 = 1;
-            obj1->unk190.unk11C |= 0x42;
+        obj0->props.flags |= 0x400000;
+        obj1->props.flags |= 0x800000;
+        if ((obj1->props.unk120 == arg0 || !(obj1->props.unk11C & 1)) &&
+            (obj0->props.unk11C & 4)) {
+            obj1->props.unk120 = arg0;
+            obj1->props.unk124 = obj0->unk0;
+            obj1->props.unk128 = 1;
+            obj1->props.unk11C |= 0x42;
         } else {
-            if ((obj1->unk190.unk0 | obj1->unk190.unk4) & 0x1000) {
+            if ((obj1->props.flags | obj1->props.unk4) & 0x1000) {
                 return 0;
             }
-            if (obj0->unk190.unk0 & 0x8000) {
+            if (obj0->props.flags & 0x8000) {
                 return 0;
             }
             if (-dist < (self[4] + other[8]) >> 1) {
                 if (arg1 == D_80077864) {
-                    obj1->unk190.unk4C[0].unk10 -=
+                    obj1->props.velocity[0].unk10 -=
                         (other[8] >> 1) + (self[4] >> 1) + dist;
                 } else {
-                    obj1->unk190.unk4C[0].unk10 -=
+                    obj1->props.velocity[0].unk10 -=
                         ((other[8] >> 1) + (self[4] >> 1) + dist) >> 1;
                 }
             }
         }
     } else {
-        obj0->unk190.unk0 |= 0x800000;
-        obj1->unk190.unk0 |= 0x400000;
-        if ((obj1->unk190.unk120 == arg0 || !(obj1->unk190.unk11C & 1)) &&
-            (obj0->unk190.unk11C & 8)) {
-            obj1->unk190.unk120 = arg0;
-            obj1->unk190.unk124 = obj0->unk0;
-            obj1->unk190.unk128 = -1;
-            obj1->unk190.unk11C |= 0x82;
+        obj0->props.flags |= 0x800000;
+        obj1->props.flags |= 0x400000;
+        if ((obj1->props.unk120 == arg0 || !(obj1->props.unk11C & 1)) &&
+            (obj0->props.unk11C & 8)) {
+            obj1->props.unk120 = arg0;
+            obj1->props.unk124 = obj0->unk0;
+            obj1->props.unk128 = -1;
+            obj1->props.unk11C |= 0x82;
         } else {
-            if ((obj1->unk190.unk0 | obj1->unk190.unk4) & 0x1000) {
+            if ((obj1->props.flags | obj1->props.unk4) & 0x1000) {
                 return 0;
             }
-            if (obj0->unk190.unk0 & 0x8000) {
+            if (obj0->props.flags & 0x8000) {
                 return 0;
             }
             if (dist < (self[4] + other[8]) >> 1) {
                 if (arg1 == D_80077864) {
-                    obj1->unk190.unk4C[0].unk10 +=
+                    obj1->props.velocity[0].unk10 +=
                         (other[8] >> 1) + (self[4] >> 1) - dist;
                 } else {
-                    obj1->unk190.unk4C[0].unk10 +=
+                    obj1->props.velocity[0].unk10 +=
                         ((other[8] >> 1) + (self[4] >> 1) - dist) >> 1;
                 }
             }

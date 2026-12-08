@@ -33,12 +33,12 @@ void func_80029BC0(s32 arg0, Entity* a, s32 arg2, Entity* b) {
         listA->unk5 = 0;
         listA->unk6 = 0;
         listA->unk7 = 0;
-        listA->unk8.min[0] = a->unk18.t[0] - (dataA->unk190.unk48 << 11);
-        listA->unk8.max[0] = a->unk18.t[0] + (dataA->unk190.unk48 << 11);
+        listA->unk8.min[0] = a->unk18.t[0] - (dataA->props.unk48 << 11);
+        listA->unk8.max[0] = a->unk18.t[0] + (dataA->props.unk48 << 11);
         listA->unk8.max[1] = a->unk18.t[1];
-        listA->unk8.min[1] = listA->unk8.max[1] - (dataA->unk190.unk36 << 12);
-        listA->unk8.min[2] = a->unk18.t[2] - (dataA->unk190.unk48 << 11);
-        listA->unk8.max[2] = a->unk18.t[2] + (dataA->unk190.unk48 << 11);
+        listA->unk8.min[1] = listA->unk8.max[1] - (dataA->props.height << 12);
+        listA->unk8.min[2] = a->unk18.t[2] - (dataA->props.unk48 << 11);
+        listA->unk8.max[2] = a->unk18.t[2] + (dataA->props.unk48 << 11);
         countA = 1;
         break;
     default:
@@ -57,12 +57,12 @@ void func_80029BC0(s32 arg0, Entity* a, s32 arg2, Entity* b) {
         listB->unk5 = 0;
         listB->unk6 = 0;
         listB->unk7 = 0;
-        listB->unk8.min[0] = b->unk18.t[0] - (dataB->unk190.unk48 << 11);
-        listB->unk8.max[0] = b->unk18.t[0] + (dataB->unk190.unk48 << 11);
+        listB->unk8.min[0] = b->unk18.t[0] - (dataB->props.unk48 << 11);
+        listB->unk8.max[0] = b->unk18.t[0] + (dataB->props.unk48 << 11);
         listB->unk8.max[1] = b->unk18.t[1];
-        listB->unk8.min[1] = listB->unk8.max[1] - (dataB->unk190.unk36 << 12);
-        listB->unk8.min[2] = b->unk18.t[2] - (dataB->unk190.unk48 << 11);
-        listB->unk8.max[2] = b->unk18.t[2] + (dataB->unk190.unk48 << 11);
+        listB->unk8.min[1] = listB->unk8.max[1] - (dataB->props.height << 12);
+        listB->unk8.min[2] = b->unk18.t[2] - (dataB->props.unk48 << 11);
+        listB->unk8.max[2] = b->unk18.t[2] + (dataB->props.unk48 << 11);
         countB = 1;
         break;
     default:

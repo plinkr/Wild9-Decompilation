@@ -12,9 +12,9 @@ s32 func_80034334(ScriptCtx* ctx) {
     if (max != value) {
         value = func_8001F820(value, max);
     }
-    value *= data->unk190.unk20 >> 8;
-    if (value < data->unk190.unk4C[1].unk0) {
-        data->unk190.unk4C[1].unk0 = value;
+    value *= data->props.unk20 >> 8;
+    if (value < data->props.velocity[1].speed) {
+        data->props.velocity[1].speed = value;
     }
     return 1;
 }

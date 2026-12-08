@@ -26,7 +26,7 @@ void func_8003D398(void) {
         }
         data = D_80077A60->data;
         data->unk4.half[0] |= 0x100;
-        data->unk190.unk0 &= ~0x80;
+        data->props.flags &= ~0x80;
     }
     if (D_80077A60->unk14 != NULL && (D_80077A60->unk14->sprite->unkC & 4)) {
         D_80077A60 = NULL;

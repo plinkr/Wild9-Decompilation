@@ -36,7 +36,7 @@ void func_8002EF38(ScriptCtx* ctx, Entity* ent, EntityData* data,
         v.vx = ((D_8006FE08[angle & 0xFFF] >> 16) * radius) >> 12;
         v.vy = height;
         v.vz = ((s16)D_8006FE08[angle & 0xFFF] * radius) >> 12;
-        func_80022708(&v.vx, data->unk190.unkBE[0].unk2);
+        func_80022708(&v.vx, data->props.rot[0].angle);
         func_80022780(&v.vx, data->unk2CC.unk34);
         angle += step;
         points->v.vx = v.vx;
@@ -50,7 +50,7 @@ void func_8002EF38(ScriptCtx* ctx, Entity* ent, EntityData* data,
         v.vx = ((D_8006FE08[angle & 0xFFF] >> 16) * radius2) >> 12;
         v.vy = 0x2000;
         v.vz = ((s16)D_8006FE08[angle & 0xFFF] * radius2) >> 12;
-        func_80022708(&v.vx, data->unk190.unkBE[0].unk2);
+        func_80022708(&v.vx, data->props.rot[0].angle);
         func_80022780(&v.vx, data->unk2CC.unk34);
         over = v.vy - limit;
         if (over > 0) {

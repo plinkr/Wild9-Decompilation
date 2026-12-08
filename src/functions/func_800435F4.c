@@ -27,6 +27,6 @@ void func_800435F4(ScriptCtx* ctx) {
     data->unk2CC.unk28 =
         (D_8007792C[index].vz << 12) +
         (D_8006FE08[(D_80077AC0[index] + 0x400) & 0xFFF] >> 16) * 400;
-    data->unk190.unkBE[1].unk2 = D_80077AC0[index] + 0x400;
+    data->props.rot[1].angle = D_80077AC0[index] + 0x400;
     D_80077AC0[index] = (D_80077AC0[index] - 0x20) & 0xFFF;
 }

@@ -10,7 +10,7 @@ void func_80021520(Entity* arg0) {
     VECTOR b;
     MATRIX tm;
     VECTOR d;
-    D_800779AC_Data* obj;
+    CameraEntityData* obj;
     s32 yaw;
     s32 pitch;
     s32 f;

@@ -9,6 +9,7 @@
 #include "prim.h"
 #include "frame.h"
 #include "tiles.h"
+#include "level.h"
 
 static LayerFlash s_LayerFlash[3] = {{0, 0, 0x20}, {0, 0, 0x20}, {0, 0, 0x20}};
 static u16 s_StripX[6] = {0, 160, 0, 80, 240, 0};
@@ -190,7 +191,7 @@ void TiledLayerDraw(BgLayer* layer) {
     func_80026B20_Sheet* sheet;
     func_80026B20_Frame* rowFrames;
     func_80026B20_Frame* frame;
-    func_800150B0_Prim* prim;
+    SpritePrim* prim;
     s32 scrollX;
     s32 scrollY;
     s32 rgbc;
@@ -241,7 +242,7 @@ void TiledLayerDraw(BgLayer* layer) {
         rows = sheet->unk12;
         SET_BG_COLOR();
     }
-    prim = func_8001E7BC(cols * rows * sizeof(func_800150B0_Prim));
+    prim = func_8001E7BC(cols * rows * sizeof(SpritePrim));
     if (prim == NULL) {
         SET_BG_COLOR();
         return;
@@ -650,7 +651,7 @@ void WarpLayerDraw(BgLayer* layer) {
 }
 
 void BgLayersDraw(void) {
-    D_800779AC_Data* data;
+    CameraEntityData* data;
     BgLayer* layer;
     s32 flags;
     s32 i;
@@ -667,7 +668,7 @@ void BgLayersDraw(void) {
     flags = D_8007B350.vars.bgLayers[0].flags |
             D_8007B350.vars.bgLayers[1].flags |
             D_8007B350.vars.bgLayers[2].flags;
-    data = D_800779AC->data;
+    data = g_CameraEntity->data;
     for (i = 0, layer = D_8007B350.vars.bgLayers; i < 3; i++, layer++) {
         if (!D_8007B350.vars.unk308) {
             layer->scrollX = layer->originX;

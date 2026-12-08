@@ -5,7 +5,7 @@
 #include "globals.h"
 #include "decomp.h"
 
-func_80028B98_Rec* func_80028B28(u32 type, u32 index) {
+VcibRecord* func_80028B28(u32 type, u32 index) {
     D_8007CDD8_Ent* ent;
 
     if (type < 0xF0) {

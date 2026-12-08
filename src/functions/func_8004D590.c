@@ -9,5 +9,5 @@ void func_8004D590(s32 arg0, EntityData* data, s32* arg2) {
     zero[2] = 0;
     zero[1] = 0;
     zero[0] = 0;
-    func_80027B64(1, &arg2[1], zero, data->unk190.unk45 == -1);
+    func_80027B64(1, &arg2[1], zero, data->props.unk45 == -1);
 }

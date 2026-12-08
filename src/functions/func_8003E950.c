@@ -59,9 +59,9 @@ void func_8003E950(ScriptCtx* ctx) {
         func_8003E5C0();
         D_80077C00 = func_80028B98(0xB6, 2);
         data = D_80077C00->data;
-        data->unk190.unk0 &= ~0xC0;
+        data->props.flags &= ~0xC0;
         data->unk4.half[0] |= 0x100;
     } else {
-        data->unk190.unk0 &= ~0xC0;
+        data->props.flags &= ~0xC0;
     }
 }

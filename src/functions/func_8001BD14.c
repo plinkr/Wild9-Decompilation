@@ -11,7 +11,7 @@ void func_8001BD14(Entity* src, Entity* dst, s32 flags) {
     func_80019718_State* dstState = &dstData->unk2CC;
     s32 saved;
 
-    if ((srcData->unk190.unk0 & 0x80) && (dstData->unk190.unk0 & 0x80)) {
+    if ((srcData->props.flags & 0x80) && (dstData->props.flags & 0x80)) {
         if (flags & 1) {
             saved = dstState->unk24;
             func_80018A28(srcState, dstState);
@@ -22,8 +22,8 @@ void func_8001BD14(Entity* src, Entity* dst, s32 flags) {
         }
         dst->unk18.t[0] = src->unk18.t[0];
         dst->unk18.t[2] = src->unk18.t[2];
-        dstData->unk190.unk45 = srcData->unk190.unk45;
-        dstData->unk190.unk46 = srcData->unk190.unk46;
-        dstData->unk190.unkB0 = srcData->unk190.unkB0;
+        dstData->props.unk45 = srcData->props.unk45;
+        dstData->props.unk46 = srcData->props.unk46;
+        dstData->props.unkB0 = srcData->props.unkB0;
     }
 }

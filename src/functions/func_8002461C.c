@@ -4,6 +4,7 @@
 #include "globals.h"
 #include "gte.h"
 #include "frame.h"
+#include "physics.h"
 
 void func_8002461C(Entity* ent) {
     EntityData* data;
@@ -29,34 +30,34 @@ void func_8002461C(Entity* ent) {
     s32 c;
 
     data = ent->data;
-    index = data->unk190.unkB8;
+    index = data->props.unkB8;
     data->unk1C &= 0x7F;
-    if ((data->unk190.unk0 & 0x80) && (data->unk190.unk0 & 0xC0000)) {
-        if (data->unk190.unk45 == -1) {
-            angle = -data->unk190.unk10E & 0xFFF;
+    if ((data->props.flags & 0x80) && (data->props.flags & 0xC0000)) {
+        if (data->props.unk45 == -1) {
+            angle = -data->props.unk10E & 0xFFF;
         } else {
-            angle = data->unk190.unk10E & 0xFFF;
+            angle = data->props.unk10E & 0xFFF;
         }
         if (angle <= 0x400) {
             if (angle >= 0x156) {
-                index = data->unk190.unkBC;
+                index = data->props.unkBC;
             }
         } else if (angle >= 0xC00) {
             angle = -angle & 0xFFF;
             if (angle >= 0x156) {
-                index = data->unk190.unkBA;
+                index = data->props.unkBA;
             }
         }
     }
     if (index >= 0 && index < data->unk1D) {
         data->unk14 = data->unk10[index];
-        data->unk190.unkB6 = index;
+        data->props.unkB6 = index;
     }
     anim = data->unk14;
     if (anim == NULL) {
         return;
     }
-    speed = func_80024300(D_8007751C, data->unk190.unk2E, 8);
+    speed = func_80024300(g_Gravity, data->props.gravityScale, 8);
     time = data->unk24;
     mask = data->unk20;
     last = (anim->count - 1) << 8;
@@ -169,7 +170,7 @@ void func_8002461C(Entity* ent) {
                 pos.vy = ent->unk18.t[1] + (m.t[1] << 12);
                 pos.vz = ent->unk18.t[2] + (m.t[2] << 12);
                 if (g_LogicFrameCount & 1) {
-                    func_8005197C(&pos, data->unk190.unk40);
+                    func_8005197C(&pos, data->props.unk40);
                 }
             } else {
                 translate(key0, key1, &m);

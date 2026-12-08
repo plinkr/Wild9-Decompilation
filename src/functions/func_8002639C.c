@@ -5,7 +5,7 @@
 #include "rotate.h"
 
 // Draws sprite sheet D_8007C8C0[29] (grey 0x30) for every object with flag
-// 0x40 in unk2CC.unk8, scaled by unk190.unk138/unk13A less an eighth of the
+// 0x40 in unk2CC.unk8, scaled by props.unk138/unk13A less an eighth of the
 // height between unk2CC.unk18 and unk2CC.unk24, turned by two angles, into a
 // POLY_FT4 buffer filled from its end.
 void func_8002639C(void) {
@@ -40,14 +40,14 @@ void func_8002639C(void) {
                 data->unk2CC.unk39 == 9) {
                 continue;
             }
-            if (data->unk190.unk0 & 0x80000) {
+            if (data->props.flags & 0x80000) {
                 top = data->unk2CC.unk24 >> 12;
             } else {
                 top = data->unk2CC.unk18 >> 12;
             }
             d = (top - (data->unk2CC.unk24 >> 12)) >> 3;
-            sx = (data->unk190.unk138 - d) << 4;
-            sy = (data->unk190.unk13A - d) << 4;
+            sx = (data->props.unk138 - d) << 4;
+            sy = (data->props.unk13A - d) << 4;
             if (sx <= 0 || sy <= 0) {
                 continue;
             }
@@ -70,15 +70,15 @@ void func_8002639C(void) {
             obj.unk18 = D_8007C8C0[29].obj;
 
             x = 0x400;
-            if (data->unk190.unk45 == 1) {
-                x += data->unk190.unk10E;
+            if (data->props.unk45 == 1) {
+                x += data->props.unk10E;
             } else {
-                x -= data->unk190.unk10E;
+                x -= data->props.unk10E;
             }
             ROT_X(m, x);
 
-            y = data->unk190.unkBE[1].unk2 + data->unk190.unk46;
-            if (data->unk190.unk0 & 0x400) {
+            y = data->props.rot[1].angle + data->props.unk46;
+            if (data->props.flags & 0x400) {
                 y += data->unk2CC.unk34;
             }
             ROT_Y(m, y);

@@ -19,10 +19,10 @@ void func_80046288(s32 idx) {
         data->unk160[0] = idx;
         data->unk160[1] = 0;
         data->unk160[2] = 0;
-        data->unk190.unk0 &= ~0x80;
-        data->unk190.unkBE[2].unk2 = rec->unk12;
+        data->props.flags &= ~0x80;
+        data->props.rot[2].angle = rec->unk12;
         if (D_800778CC == 1) {
-            data->unk190.unkBE[2].unk2 +=
+            data->props.rot[2].angle +=
                 ((D_80077820[14] - D_80077820[idx]) / 48) * rec->unk14;
         }
     }

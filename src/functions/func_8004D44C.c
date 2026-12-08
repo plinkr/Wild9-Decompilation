@@ -20,7 +20,7 @@ void func_8004D44C(Entity* ent, EntityData* data, func_80043764_Spot* spot) {
             if (node != NULL) {
                 node->unkC.c.unk6 = 0x40;
                 if (D_80077864 != NULL &&
-                    ((other = D_80077864->data)->unk190.unk3A & 0x10)) {
+                    ((other = D_80077864->data)->props.unk3A & 0x10)) {
                     node->unkC.c.r = 0x18;
                     node->unkC.c.g = 0x30;
                     node->unkC.c.b = 0x20;

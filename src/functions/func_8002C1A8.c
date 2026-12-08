@@ -23,49 +23,49 @@ void func_8002C1A8(ScriptCtx* ctx, Entity* a, Entity* b) {
                (D_8007B350.vars.unkEC += 0x96000) > D_80077AF8) {
         D_8007B350.vars.unkEC = D_80077AF8;
     }
-    base[0] = -func_80024300(
-        D_8007B350.vars.unkEC,
-        D_8006FE08[data->unk190.unkBE[0].unk2 & 0xFFF] >> 16, 12);
+    base[0] =
+        -func_80024300(D_8007B350.vars.unkEC,
+                       D_8006FE08[data->props.rot[0].angle & 0xFFF] >> 16, 12);
     base[1] =
         func_80024300(D_8007B350.vars.unkEC,
-                      (s16)D_8006FE08[data->unk190.unkBE[0].unk2 & 0xFFF], 12);
+                      (s16)D_8006FE08[data->props.rot[0].angle & 0xFFF], 12);
     base[0] -= func_8002AA9C(&other->unk2CC, &data->unk2CC.unk20);
     base[1] = other->unk2CC.unk24 + base[1] - data->unk2CC.unk24;
-    func_80017F00(&data->unk2CC, base[0], data->unk190.unk48);
+    func_80017F00(&data->unk2CC, base[0], data->props.unk48);
     data->unk2CC.unk24 += base[1];
     if (data->unk2CC.unk24 >= data->unk2CC.unk18) {
         data->unk2CC.unk24 = data->unk2CC.unk18;
     }
     if (D_8007C788[0].unk0 & 8) {
-        data->unk190.unkBE[0].unk6 -= 8;
+        data->props.rot[0].speed -= 8;
     } else if (D_8007C788[0].unk0 & 4) {
-        data->unk190.unkBE[0].unk6 += 8;
+        data->props.rot[0].speed += 8;
     }
-    if (data->unk190.unkBE[0].unk6 < 0) {
+    if (data->props.rot[0].speed < 0) {
         holder->unk160[8] = 1;
-    } else if (data->unk190.unkBE[0].unk6 > 0) {
+    } else if (data->props.rot[0].speed > 0) {
         holder->unk160[8] = -1;
-    } else if (data->unk190.unkBE[0].unk2 == data->unk190.unkBE[0].unk4) {
+    } else if (data->props.rot[0].angle == data->props.rot[0].target) {
         holder->unk160[8] = 0;
     }
-    if (holder->unk190.unk44 != 0xC && holder->unk190.unk44 != 0x1F) {
-        holder->unk190.unk44 = 0x1F;
+    if (holder->props.unk44 != 0xC && holder->props.unk44 != 0x1F) {
+        holder->props.unk44 = 0x1F;
         func_8004F5F4(2, 0x3FFF, func_80034920(&holder->unkF8), 1);
     }
     value = func_8002AA9C(&holder->unk2CC, &data->unk2CC.unk20);
-    holder->unk190.unk4C[0].unk0 = value;
-    holder->unk190.unk4C[0].unk4 = value;
+    holder->props.velocity[0].speed = value;
+    holder->props.velocity[0].targetSpeed = value;
     delta = data->unk2CC.unk24 - holder->unk2CC.unk24;
-    holder->unk190.unk4C[2].unk0 = 0;
-    holder->unk190.unk4C[2].unk4 = 0;
-    holder->unk190.unk4C[0].unkC = 0;
-    holder->unk190.unk4C[1].unkC = 0;
-    holder->unk190.unk4C[2].unkC = 0;
-    holder->unk190.unk4C[0].unk10 = 0;
-    holder->unk190.unk4C[1].unk10 = 0;
-    holder->unk190.unk4C[2].unk10 = 0;
-    holder->unk190.unkAC = 0;
-    holder->unk190.unk4C[1].unk0 = delta;
-    holder->unk190.unk4C[1].unk4 = delta;
-    holder->unk190.unk0 &= 0xE7FFFFFF;
+    holder->props.velocity[2].speed = 0;
+    holder->props.velocity[2].targetSpeed = 0;
+    holder->props.velocity[0].unkC = 0;
+    holder->props.velocity[1].unkC = 0;
+    holder->props.velocity[2].unkC = 0;
+    holder->props.velocity[0].unk10 = 0;
+    holder->props.velocity[1].unk10 = 0;
+    holder->props.velocity[2].unk10 = 0;
+    holder->props.unkAC = 0;
+    holder->props.velocity[1].speed = delta;
+    holder->props.velocity[1].targetSpeed = delta;
+    holder->props.flags &= 0xE7FFFFFF;
 }

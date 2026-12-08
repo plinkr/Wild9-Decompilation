@@ -18,13 +18,13 @@ s32 func_80033004(ScriptCtx* ctx) {
     value = func_8003BF24_inline() << 12;
     data = ctx->unk44->data;
     if (kind == 0x18) {
-        if (data->unk190.unk45 == -1) {
+        if (data->props.unk45 == -1) {
             result = func_800192A0(&data->unk2CC, 0);
         } else {
             result = func_800192A0(&data->unk2CC, 1);
         }
     } else if (kind == 0x19) {
-        if (data->unk190.unk45 == -1) {
+        if (data->props.unk45 == -1) {
             result = func_800192A0(&data->unk2CC, 1);
         } else {
             result = func_800192A0(&data->unk2CC, 0);

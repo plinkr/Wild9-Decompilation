@@ -14,7 +14,7 @@ s32 func_80032C38(ScriptCtx* ctx) {
     op = func_8003BF08_inline();
     value = func_8003BF24_inline() << 12;
     data = ctx->unk44->data;
-    if (data->unk190.unk0 & 0x80000) {
+    if (data->props.flags & 0x80000) {
         dist = 0;
     } else {
         dist = data->unk2CC.unk18 - data->unk2CC.unk24;
@@ -22,13 +22,13 @@ s32 func_80032C38(ScriptCtx* ctx) {
     result = 0;
     switch (op) {
     case 0:
-        if (!(data->unk190.unk0 & 0xC0000)) {
+        if (!(data->props.flags & 0xC0000)) {
             result = 1;
         }
         break;
 
     case 1:
-        if (data->unk190.unk0 & 0xC0000) {
+        if (data->props.flags & 0xC0000) {
             result = 1;
         }
         break;

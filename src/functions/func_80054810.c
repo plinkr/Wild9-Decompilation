@@ -38,7 +38,7 @@ s32 func_80054810(s32 mode, Entity* ent, EntityData* data) {
             return 0;
         }
         D_8007B350.vars.unk110 = 1;
-        D_8007B350.vars.unk4 = 0x29;
+        D_8007B350.vars.nextLevel = 0x29;
         return 1;
     case 10:
         func_8005448C(ent, data);

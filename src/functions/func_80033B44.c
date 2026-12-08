@@ -17,7 +17,7 @@ s32 func_80033B44(ScriptCtx* ctx) {
     }
     switch (op & 0xF) {
     case 1:
-        func_80017F00(&data->unk2CC, value, data->unk190.unk48);
+        func_80017F00(&data->unk2CC, value, data->props.unk48);
         break;
 
     case 2:

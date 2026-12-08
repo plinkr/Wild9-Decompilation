@@ -15,7 +15,7 @@ s32 func_8003AAD4(ScriptCtx* ctx) {
     if (ent != NULL) {
         data = ent->data;
         set = 0;
-        if (data->unk190.unk0 & 4) {
+        if (data->props.flags & 4) {
             set = 1;
         }
         if (flags & 0x80) {

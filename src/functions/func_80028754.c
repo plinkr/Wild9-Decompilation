@@ -17,6 +17,6 @@ void func_80028754(Entity* arg0, Entity* arg1) {
             arg0, arg1,
             box->unk8.min[1] + (width << 12) - (s16)D_8006FE08[angle] * width,
             box->unk8.max[1])) {
-        data1->unk190.unk10E = angle;
+        data1->props.unk10E = angle;
     }
 }

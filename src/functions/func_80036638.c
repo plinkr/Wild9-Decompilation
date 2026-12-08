@@ -8,7 +8,7 @@ s32 func_80036638(ScriptCtx* ctx) {
     u8 mode = func_8003BE8C_inline();
     s32 value = func_8003BF24_inline();
     EntityData* data = ctx->unk44->data;
-    func_80033908_Obj* obj = &data->unk190;
+    EntityProps* obj = &data->props;
 
     value <<= 12;
     switch (mode) {

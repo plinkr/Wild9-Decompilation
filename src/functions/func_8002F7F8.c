@@ -8,22 +8,22 @@ void func_8002F7F8(ScriptCtx* ctx) {
     s32 scaled;
 
     if (ctx->unk8[4] == -1) {
-        value = data->unk190.unk36;
+        value = data->props.height;
     } else {
         value = ctx->unk8[5];
     }
-    if (data->unk190.unk0 & 0xC0000) {
-        data->unk190.unkBE[0].unk0 |= 3;
+    if (data->props.flags & 0xC0000) {
+        data->props.rot[0].flags |= 3;
         scaled = (value * 25734) >> 13;
         if (scaled != 0) {
-            data->unk190.unkBE[0].unk6 = 32 / scaled;
+            data->props.rot[0].speed = 32 / scaled;
         } else {
-            data->unk190.unkBE[0].unk6 = 32;
+            data->props.rot[0].speed = 32;
         }
-        data->unk190.unkBE[0].unk4 = data->unk190.unkBE[0].unk6;
-        if (!(data->unk190.unk4 & 0xC0000)) {
-            data->unk190.unkBE[0].unk6 += func_8001F7B4() & 0x3F;
+        data->props.rot[0].target = data->props.rot[0].speed;
+        if (!(data->props.unk4 & 0xC0000)) {
+            data->props.rot[0].speed += func_8001F7B4() & 0x3F;
         }
-        data->unk190.unk0 |= 0x400;
+        data->props.flags |= 0x400;
     }
 }

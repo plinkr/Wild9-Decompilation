@@ -9,8 +9,8 @@ s32 func_80033AEC(ScriptCtx* ctx) {
 
     // Operand and result share value: dying twice, it gets the ROM's $v1.
     value = ctx->unk8[func_8003BE8C_inline()];
-    value = data->unk190.unk8 * value >> 8;
-    data->unk190.unk0 |= 0x20000000;
-    data->unk190.unk4C[2].unk4 = value;
+    value = data->props.unk8 * value >> 8;
+    data->props.flags |= 0x20000000;
+    data->props.velocity[2].targetSpeed = value;
     return 1;
 }

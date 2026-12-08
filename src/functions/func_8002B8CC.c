@@ -34,17 +34,17 @@ void func_8002B8CC(ScriptCtx* ctx) {
     objData = obj->data;
     out = state->unk3E4;
     other = state->unk3D0->data;
-    if (objData->unk190.unk0 & 0x1000) {
+    if (objData->props.flags & 0x1000) {
         func_8002C65C(ctx);
         return;
     }
-    if (((objData->unk190.unk0 & 0xC0000) &&
-         !(objData->unk190.unk4 & 0xC0000)) ||
+    if (((objData->props.flags & 0xC0000) &&
+         !(objData->props.unk4 & 0xC0000)) ||
         ((objData->unk2CC.unk8.word & 0x20002) == 2) ||
         ((objData->unk2CC.unk8.half[0] & 1) &&
          !(objData->unk2CC.unk8.half[1] & 1)) ||
-        ((objData->unk190.unk0 & 0x40000000) &&
-         !(objData->unk190.unk4 & 0x40000000))) {
+        ((objData->props.flags & 0x40000000) &&
+         !(objData->props.unk4 & 0x40000000))) {
         v = state->unk160[0];
         n = ABS(v) >> 1;
         if (n > 30) {
@@ -52,7 +52,7 @@ void func_8002B8CC(ScriptCtx* ctx) {
                 n = 200;
             }
             func_80022644(&obj->unk18.t[0], -n * 2, 0);
-            objData->unk190.unk0 |= 0x10;
+            objData->props.flags |= 0x10;
             n = 200;
             if (D_8007B350.vars.unk12C > 8) {
                 n = 0;
@@ -69,19 +69,19 @@ void func_8002B8CC(ScriptCtx* ctx) {
             }
         }
         state->unk160[0] = (state->unk160[0] >> 1) - state->unk160[0];
-    } else if (objData->unk190.unk0 & 0xC0000) {
+    } else if (objData->props.flags & 0xC0000) {
         v = state->unk160[0];
         if (ABS(v) > 32) {
             state->unk160[0] = 0;
         }
     }
-    base[0] = func_8002AA9C(&other->unk2CC, &objData->unk190.unk12C);
-    base[1] = objData->unk190.unk130 - out->unk4[1];
+    base[0] = func_8002AA9C(&other->unk2CC, &objData->props.unk12C);
+    base[1] = objData->props.unk130 - out->unk4[1];
     D_8007B350.vars.unkEC = func_80022870(base[0], base[1]);
     pos[0] = base[0];
     pos[1] = base[1];
     angle = -func_800228AC(base[0] >> 9, base[1] >> 9) + 0x800;
-    f = objData->unk190.unk3A;
+    f = objData->props.unk3A;
     if (!(f & 2) && (D_8007B350.vars.unk2E8 != 0 || !(f & 1))) {
         d = D_8007B350.vars.unkEC >> 12;
         push = 0;
@@ -106,7 +106,7 @@ void func_8002B8CC(ScriptCtx* ctx) {
                 (delta[0] > 0 && (objData->unk2CC.unk8.half[0] & 1))) {
                 delta[1] = 0;
             }
-            if (delta[1] < 0 && (objData->unk190.unk0 & 0x200000)) {
+            if (delta[1] < 0 && (objData->props.flags & 0x200000)) {
                 delta[0] = 0;
             }
             pos[0] += delta[0];
@@ -143,7 +143,7 @@ void func_8002B8CC(ScriptCtx* ctx) {
         state->unk160[2] = 0x200;
         state->unk160[3] = 0x40;
         if (other->unk160[8] == 0) {
-            if (other->unk190.unk45 == -1) {
+            if (other->props.unk45 == -1) {
                 state->unk160[4] = D_8006E4E4[D_8007C788[0].unk0 & 0xF];
             } else {
                 state->unk160[4] = D_8006E504[D_8007C788[0].unk0 & 0xF];
@@ -174,7 +174,7 @@ void func_8002B8CC(ScriptCtx* ctx) {
     target = state->unk160[4];
     ctx->unk8[10] += 0x100;
     target += D_8006FE08[ctx->unk8[10] & 0xFFF] >> 24;
-    f = objData->unk190.unk3A;
+    f = objData->props.unk3A;
     if (f & 2) {
         k = 0x100;
     } else {
@@ -188,7 +188,7 @@ void func_8002B8CC(ScriptCtx* ctx) {
             if (D_8007B350.vars.unk2E8 != 0) {
             block:
                 k = 0x96;
-                if (!(objData->unk190.unk3A & 0x20)) {
+                if (!(objData->props.unk3A & 0x20)) {
                     k = 0x80;
                 }
             }
@@ -228,23 +228,23 @@ void func_8002B8CC(ScriptCtx* ctx) {
                base[0];
     delta[1] = func_80024300(pos[0], cos, 12) + func_80024300(pos[1], sin, 12) -
                base[1];
-    if ((delta[0] < 0 && (objData->unk190.unk0 & 0x400000)) ||
-        (delta[0] > 0 && (objData->unk190.unk0 & 0x800000))) {
-        objData->unk190.unk4C[0].unk0 = 0;
-        objData->unk190.unk4C[0].unk4 = 0;
+    if ((delta[0] < 0 && (objData->props.flags & 0x400000)) ||
+        (delta[0] > 0 && (objData->props.flags & 0x800000))) {
+        objData->props.velocity[0].speed = 0;
+        objData->props.velocity[0].targetSpeed = 0;
     } else {
-        objData->unk190.unk4C[0].unk4 = objData->unk190.unk4C[0].unk0 =
-            delta[0];
+        objData->props.velocity[0].targetSpeed =
+            objData->props.velocity[0].speed = delta[0];
     }
-    if ((delta[1] < 0 && (objData->unk190.unk0 & 0x1000000)) ||
-        (delta[1] > 0 && (objData->unk190.unk0 & 0x2000000))) {
-        objData->unk190.unk4C[1].unk0 = 0;
-        objData->unk190.unk4C[1].unk4 = 0;
+    if ((delta[1] < 0 && (objData->props.flags & 0x1000000)) ||
+        (delta[1] > 0 && (objData->props.flags & 0x2000000))) {
+        objData->props.velocity[1].speed = 0;
+        objData->props.velocity[1].targetSpeed = 0;
     } else {
-        objData->unk190.unk4C[1].unk4 = objData->unk190.unk4C[1].unk0 =
-            delta[1];
+        objData->props.velocity[1].targetSpeed =
+            objData->props.velocity[1].speed = delta[1];
     }
-    out->unk10 = objData->unk190.unk4C[0].unk0;
-    out->unk14 = objData->unk190.unk4C[1].unk0;
+    out->unk10 = objData->props.velocity[0].speed;
+    out->unk14 = objData->props.velocity[1].speed;
     out->unk18 = objData->unk2CC.unk34 & 0xFFF;
 }

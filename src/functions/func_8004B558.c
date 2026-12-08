@@ -8,7 +8,7 @@ void func_8004B558(D_8007768C_List* list) {
     D_8007768C_Node** link;
     D_8007768C_Node* node;
     D_8007768C_Node* saved;
-    func_80028B98_Rec* rec;
+    VcibRecord* rec;
     Entity* ent;
     EntityData* data;
     s32 count;
@@ -89,7 +89,7 @@ void func_8004B558(D_8007768C_List* list) {
                     ent = node->unk8;
                     data = ent->data;
                     D_80077938 = ent;
-                    data->unk190.unk0 |= 0xCE2;
+                    data->props.flags |= 0xCE2;
                     D_800777E0 = data;
                     func_800188E8(
                         &data->unk2CC, node->unk12, node->unk14, node->unk16);
@@ -97,7 +97,7 @@ void func_8004B558(D_8007768C_List* list) {
                     if (((data->unk2CC.unk20 - data->unk2CC.unk14) |
                          (data->unk2CC.unk24 - data->unk2CC.unk18) |
                          (data->unk2CC.unk28 - data->unk2CC.unk1C)) == 0) {
-                        data->unk190.unk0 |= 0x40000;
+                        data->props.flags |= 0x40000;
                     }
                 }
             }

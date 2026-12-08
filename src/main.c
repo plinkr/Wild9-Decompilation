@@ -3,27 +3,8 @@
 
 INCLUDE_UNIT("game/main");
 INCLUDE_UNIT("game/tiles");
-#include "functions/func_800150B0.c"
-#include "functions/func_80015224.c"
-#include "functions/func_8001576C.c"
-#include "functions/func_80015DC8.c"
-#include "functions/func_8001608C.c"
-#include "functions/func_80016128.c"
-#include "functions/func_80016A9C.c"
-#include "functions/func_80016AC8.c"
-#include "functions/func_80016BDC.c"
-#include "functions/func_80016D84.c"
-#include "functions/func_80016F64.c"
-#include "functions/func_8001712C.c"
-#include "functions/func_8001719C.c"
-#include "functions/func_800171E8.c"
-#include "functions/func_80017224.c"
-#include "functions/func_800172A4.c"
-#include "functions/func_80017580.c"
-#include "functions/func_80017B64.c"
-#include "functions/func_80017BB0.c"
-#include "functions/func_80017C20.c"
-#include "functions/func_80017C5C.c"
+INCLUDE_UNIT("game/level");
+INCLUDE_UNIT("game/physics");
 #include "functions/func_80017C84.c"
 #include "functions/func_80017D50.c"
 #include "functions/func_80017EE0.c"

@@ -31,15 +31,15 @@ void func_8001B25C(Entity* ent, MATRIX* m) {
                     ent->unk14->unk1C = ent->unk18.t[2];
                 }
                 if (ent->unk14->sprite->unkC & 0x10) {
-                    ent->unk14->unk38 = data->unk190.unkBE[0].unk2;
+                    ent->unk14->unk38 = data->props.rot[0].angle;
                     ent->unk14->unk3A =
-                        data->unk190.unkBE[1].unk2 + data->unk2CC.unk34 + 0x400;
-                    ent->unk14->unk3C = data->unk190.unkBE[2].unk2;
+                        data->props.rot[1].angle + data->unk2CC.unk34 + 0x400;
+                    ent->unk14->unk3C = data->props.rot[2].angle;
                 }
                 if (ent->unk14->sprite->unkC & 0x20) {
-                    ent->unk14->sprite->unk4 = data->unk190.unkE8;
+                    ent->unk14->sprite->unk4 = data->props.scale;
                 }
-                if (data->unk190.unk45 == 1) {
+                if (data->props.unk45 == 1) {
                     sprite = ent->unk14->sprite;
                     flags = sprite->unkC & ~1;
                 } else {

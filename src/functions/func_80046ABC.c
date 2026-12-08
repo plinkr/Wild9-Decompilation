@@ -32,7 +32,7 @@ void func_80046ABC(ScriptCtx* ctx) {
     D_80077854++;
     func_800538C8(
         D_8007D3C0, D_8007B350.vars.unkC - (D_8007B350.vars.unkC != 0), 5);
-    func_800539C0(&D_8007F618, obj->unk190.unk32);
+    func_800539C0(&D_8007F618, obj->props.hitPoints);
 
     if (D_80077A2C >= 15) {
         D_80077930 = 1;
@@ -42,7 +42,7 @@ void func_80046ABC(ScriptCtx* ctx) {
         D_80077B28 == 0 && D_8007C828.unk70 == 0 && D_8007F630.unk70 == 0 &&
         D_8007C828.unk6C == 0 && D_8007F630.unk6C == 0) {
         D_80077930 = 2;
-        if (obj->unk190.unkB8 == 8) {
+        if (obj->props.unkB8 == 8) {
             D_8007F630.unk74 = 1000;
             D_8007C828.unk74 = 1000;
         } else {
@@ -101,9 +101,9 @@ void func_80046ABC(ScriptCtx* ctx) {
                     ENTITY_SET_UNKB8(obj, 0x21);
                     D_8007C828.unk7C = 0;
                 }
-            } else if (obj->unk190.unkB8 == 0x23) {
+            } else if (obj->props.unkB8 == 0x23) {
                 ENTITY_SET_UNKB8(obj, 0x20);
-            } else if (obj->unk190.unkB8 == 0x22) {
+            } else if (obj->props.unkB8 == 0x22) {
                 ENTITY_SET_UNKB8(obj, 0x1D);
             }
             break;
@@ -149,7 +149,7 @@ void func_80046ABC(ScriptCtx* ctx) {
             } else if (D_8007C828.unk7C == 2) {
                 ENTITY_SET_UNKB8(obj, 0x21);
                 D_8007C828.unk7C = 0;
-            } else if (obj->unk190.unkB8 == 0x24 || obj->unk190.unkB8 == 0x13) {
+            } else if (obj->props.unkB8 == 0x24 || obj->props.unkB8 == 0x13) {
                 ENTITY_SET_UNKB8(obj, 0);
             }
             if (!(D_8007C788[0].unk4 & 0x80)) {
@@ -159,8 +159,8 @@ void func_80046ABC(ScriptCtx* ctx) {
         }
     }
 
-    if (obj->unk190.unk32 >= 1000) {
-        obj->unk190.unk32 = 999;
+    if (obj->props.hitPoints >= 1000) {
+        obj->props.hitPoints = 999;
     }
 
     if (D_80077B28 == 1 || D_80077B28 == 2) {
@@ -192,16 +192,16 @@ void func_80046ABC(ScriptCtx* ctx) {
     }
 
     if (D_8007C828.unk68 == 0) {
-        if (D_8007C828.unk64 == 0 && obj->unk190.unk32 <= 0) {
+        if (D_8007C828.unk64 == 0 && obj->props.hitPoints <= 0) {
             func_8004F5F4(0xCE, 0x3FFF, 0x40, 1);
             D_80077B28 = 0;
             D_80077AE8 = 0;
             D_8007B350.vars.unkC--;
-            obj->unk190.unk0 &= ~0x40;
+            obj->props.flags &= ~0x40;
             D_8007C828.unk68 = 1;
             D_8007F630.unk70 = 0;
         } else {
-            delta = ((s16)(obj->unk190.unk32 / 10) - D_800778D0) >> 3;
+            delta = ((s16)(obj->props.hitPoints / 10) - D_800778D0) >> 3;
             D_800778D0 += delta;
             if (delta > 0) {
                 D_800777F8 = 60;
@@ -245,7 +245,7 @@ void func_80046ABC(ScriptCtx* ctx) {
 
     dir = 0;
     if (D_8007C828.unk64 == 0 && D_8007C828.unk68 == 0 && D_80077A98 != 0) {
-        if (obj->unk190.unkB8 != 8 && obj->unk190.unkB8 != 0x13) {
+        if (obj->props.unkB8 != 8 && obj->props.unkB8 != 0x13) {
             if (D_8007C788[0].unk4 & 4) {
                 dir = 1;
             } else if (D_8007C788[0].unk4 & 8) {
@@ -280,32 +280,31 @@ void func_80046ABC(ScriptCtx* ctx) {
         dir = 1;
     } else if (D_80077B28 == 3) {
         dir = 0;
-        if (obj->unk190.unkB8 != 0x24) {
+        if (obj->props.unkB8 != 0x24) {
             ENTITY_SET_UNKB8(obj, 0x24);
         }
     }
 
     if (D_8007F630.unk68 == 0 &&
-        ((obj->unk190.unkB8 == 0 && D_800778D8 != dir) ||
-         (obj->unk1C & 0x80))) {
+        ((obj->props.unkB8 == 0 && D_800778D8 != dir) || (obj->unk1C & 0x80))) {
         if (D_8007C828.unk4 > 500) {
             ENTITY_SET_UNKB8(obj, 0x11);
         } else {
-            obj->unk190.unkB8 = D_8006F0F4[obj->unk190.unkB8 * 8 + dir];
-            obj->unk190.unkBA = D_8006F0F4[obj->unk190.unkB8 * 8 + dir];
-            obj->unk190.unkBC = D_8006F0F4[obj->unk190.unkB8 * 8 + dir];
+            obj->props.unkB8 = D_8006F0F4[obj->props.unkB8 * 8 + dir];
+            obj->props.unkBA = D_8006F0F4[obj->props.unkB8 * 8 + dir];
+            obj->props.unkBC = D_8006F0F4[obj->props.unkB8 * 8 + dir];
             obj->unk1C &= 0x7F;
             obj->unk24 = 0;
-            if (obj->unk190.unkB8 == 0x12) {
+            if (obj->props.unkB8 == 0x12) {
                 D_8007C828.unk64 = 0;
-            } else if (obj->unk190.unkB8 == 0x10) {
+            } else if (obj->props.unkB8 == 0x10) {
                 func_8004F5F4(0xB1, 0x3FFF, 0x40, 1);
             }
         }
     }
     D_800778D8 = dir;
 
-    if (obj->unk190.unkB8 == 0x10 &&
+    if (obj->props.unkB8 == 0x10 &&
         (obj->unk24 >> 8) == (obj->unk14->count >> 1)) {
         func_8004F5F4(0xA2, 0x3FFF, 0x40, 1);
     }
@@ -320,8 +319,8 @@ void func_80046ABC(ScriptCtx* ctx) {
         if (D_80077824 >= -0xAF) {
             D_80077824 -= 4;
         }
-        if (obj->unk190.unkBE[1].unk2 > 0) {
-            obj->unk190.unkBE[1].unk2 -= 4;
+        if (obj->props.rot[1].angle > 0) {
+            obj->props.rot[1].angle -= 4;
         }
     } else if (D_8007C828.unk68 == 0 && D_8007F630.unk68 == 0) {
         D_8007C828.unk10 = 0x18;
@@ -401,7 +400,7 @@ void func_80046ABC(ScriptCtx* ctx) {
                             func_80050024(
                                 D_8007C828.unk44, 0x8B, 0x1FFF, 0x40, 0x7F);
                         }
-                        if (D_80077768 == 1 && obj->unk190.unkB8 < 0x1A) {
+                        if (D_80077768 == 1 && obj->props.unkB8 < 0x1A) {
                             if (D_8007C828.unk0 > 0) {
                                 ENTITY_SET_UNKB8(obj, 0x19);
                             } else {
@@ -462,9 +461,9 @@ void func_80046ABC(ScriptCtx* ctx) {
             D_8007C828.unk54 = 0;
         }
     } else {
-        if (obj->unk190.unkB8 == 0x1A) {
+        if (obj->props.unkB8 == 0x1A) {
             ENTITY_SET_UNKB8(obj, 0x1B);
-        } else if (obj->unk190.unkB8 == 0x17) {
+        } else if (obj->props.unkB8 == 0x17) {
             ENTITY_SET_UNKB8(obj, 0x18);
         }
         D_8007C828.unk44 = 0;
@@ -479,24 +478,24 @@ void func_80046ABC(ScriptCtx* ctx) {
         D_80077B20 = 1000;
         D_80077AF4 = 1000;
         if (D_8007F630.unk68 == 1) {
-            if (D_80077BC0 == 0 && obj->unk190.unkB8 != 2) {
+            if (D_80077BC0 == 0 && obj->props.unkB8 != 2) {
                 if (D_80077A98 == 0) {
-                    if (obj->unk190.unkB8 != 1) {
+                    if (obj->props.unkB8 != 1) {
                         ENTITY_SET_UNKB8(obj, 1);
                     } else if (obj->unk1C & 0x80) {
                         ENTITY_SET_UNKB8(obj, 2);
                     }
-                } else if (obj->unk190.unkB8 != 0) {
+                } else if (obj->props.unkB8 != 0) {
                     ENTITY_SET_UNKB8(obj, 0);
                 }
-            } else if (D_80077BC0 == 2 && obj->unk190.unkB8 < 0x25) {
+            } else if (D_80077BC0 == 2 && obj->props.unkB8 < 0x25) {
                 ENTITY_SET_UNKB8(obj, 0x25);
-            } else if (obj->unk190.unkB8 == 0x25 && (obj->unk1C & 0x80)) {
+            } else if (obj->props.unkB8 == 0x25 && (obj->unk1C & 0x80)) {
                 obj->unk24 = 0;
                 obj->unk1C &= 0x7F;
-                obj->unk190.unkB8 = 0x26;
-                obj->unk190.unkBA = 0x26;
-                obj->unk190.unkBC = 0x26;
+                obj->props.unkB8 = 0x26;
+                obj->props.unkBA = 0x26;
+                obj->props.unkBC = 0x26;
                 if (D_800779FC < 0x41) {
                     D_800779FC = 0x40;
                     D_800779F4 = 1;
@@ -505,7 +504,7 @@ void func_80046ABC(ScriptCtx* ctx) {
                     D_80077A00 = 0x40;
                     D_800779F8 = 1;
                 }
-            } else if (obj->unk190.unkB8 == 0x26 && (obj->unk1C & 0x80)) {
+            } else if (obj->props.unkB8 == 0x26 && (obj->unk1C & 0x80)) {
                 ENTITY_SET_UNKB8(obj, 0x27);
                 if (D_8007B350.vars.unk110 == 0) {
                     if (D_8007C828.unk68 == 1) {
@@ -529,7 +528,7 @@ void func_80046ABC(ScriptCtx* ctx) {
                 D_8007C828.unk4 += (0x172 - D_8007C828.unk4) >> 5;
             }
         } else {
-            if (obj->unk190.unkB8 != 0x28 && obj->unk190.unkB8 != 0x29) {
+            if (obj->props.unkB8 != 0x28 && obj->props.unkB8 != 0x29) {
                 ENTITY_SET_UNKB8(obj, 0x28);
             }
             D_8007C828.unk0 += -D_8007C828.unk0 >> 5;
@@ -568,8 +567,8 @@ void func_80046ABC(ScriptCtx* ctx) {
         ((D_80077C08[1] + D_8007BF40[1] + D_8007C828.unk4) << 12) +
         (D_8006FE08[(D_80077BEC * 2) & 0xFFE] >> 11);
     obj->unk2CC.unk28 = (D_80077C08[2] + D_8007C828.unk8) << 12;
-    obj->unk190.unkBE[0].unk2 = D_8007C828.unk54 + 0x400;
-    obj->unk190.unkBE[2].unk2 = D_8007C828.unk5C;
+    obj->props.rot[0].angle = D_8007C828.unk54 + 0x400;
+    obj->props.rot[2].angle = D_8007C828.unk5C;
     D_8007D2A0[0] = (D_80077AE0 - D_8007BF40[0]) << 12;
     D_8007D2A0[1] = (D_80077AE2 - D_8007BF40[1]) << 12;
     if (D_800779D4 == 0) {
@@ -580,7 +579,7 @@ void func_80046ABC(ScriptCtx* ctx) {
     D_80077AE4 = D_8007BF40[2];
 
     if (D_8007C828.unk64 == 0 && D_8007C828.unk68 == 0 && D_80077A98 != 0 &&
-        obj->unk190.unkB8 != 8 && obj->unk190.unkB8 != 0x12) {
+        obj->props.unkB8 != 8 && obj->props.unkB8 != 0x12) {
         if (D_8007C788[0].unk4 & 4) {
             if (D_8007C828.unk10 >= -0x7F) {
                 D_8007C828.unk10 -= 8;

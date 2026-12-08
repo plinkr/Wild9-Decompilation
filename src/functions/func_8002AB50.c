@@ -13,7 +13,7 @@ void func_8002AB50(ScriptCtx* ctx) {
     data->unk160[3] = 1;
     D_80077864 = NULL;
     data->unk160[0] = 0;
-    data->unk190.unkBE[0].unk0 |= 0x4000;
+    data->props.rot[0].flags |= 0x4000;
     holder = data->unk3D0->data;
     holder->unk160[8] = 0;
     data->unk3B4.unk0 = holder->unk3B4.unk0;
@@ -23,7 +23,7 @@ void func_8002AB50(ScriptCtx* ctx) {
         data->unk4.half[0] |= 0x10;
         return;
     }
-    if (holder->unk190.unk45 == -1) {
+    if (holder->props.unk45 == -1) {
         value = D_8006E4E4[D_8007C788[0].unk0 & 0xF];
     } else {
         value = D_8006E504[D_8007C788[0].unk0 & 0xF];

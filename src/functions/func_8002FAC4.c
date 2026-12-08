@@ -43,28 +43,28 @@ void func_8002FAC4(ScriptCtx* ctx) {
     }
     if (flags & 0x40000000) {
         if (flags & 1) {
-            data->unk190.unkBE[0].unk2 = value >> 16;
-            data->unk190.unkBE[0].unk4 = value >> 16;
+            data->props.rot[0].angle = value >> 16;
+            data->props.rot[0].target = value >> 16;
         }
         if (flags & 2) {
-            data->unk190.unkBE[1].unk2 = value >> 16;
-            data->unk190.unkBE[1].unk4 = value >> 16;
+            data->props.rot[1].angle = value >> 16;
+            data->props.rot[1].target = value >> 16;
         }
         if (flags & 4) {
-            data->unk190.unkBE[2].unk2 = value >> 16;
-            data->unk190.unkBE[2].unk4 = value >> 16;
+            data->props.rot[2].angle = value >> 16;
+            data->props.rot[2].target = value >> 16;
         }
     } else {
         if (flags & 1) {
             value = (data->unk3E0->unk20 << 12) + value - state->unk20;
-            data->unk190.unk4C[0].unk0 = value;
+            data->props.velocity[0].speed = value;
         }
         if (flags & 2) {
-            data->unk190.unk4C[1].unk0 =
+            data->props.velocity[1].speed =
                 (data->unk3E0->unk24 << 12) + value - state->unk24;
         }
         if (flags & 4) {
-            data->unk190.unk4C[2].unk0 =
+            data->props.velocity[2].speed =
                 (data->unk3E0->unk28 << 12) + value - state->unk28;
         }
     }

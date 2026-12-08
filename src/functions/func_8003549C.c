@@ -11,7 +11,7 @@ s32 func_8003549C(ScriptCtx* ctx) {
 
     if ((mask & 0xC) == 0xC) {
         data = ctx->unk44->data;
-        if (data->unk190.unk45 == -1) {
+        if (data->props.unk45 == -1) {
             mask &= ~4;
         } else {
             mask &= ~8;

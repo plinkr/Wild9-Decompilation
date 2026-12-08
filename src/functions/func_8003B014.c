@@ -16,10 +16,10 @@ s32 func_8003B014(ScriptCtx* ctx) {
     step = func_8003BE8C_inline();
     step = ctx->unk8[step];
     data = ctx->unk44->data;
-    if (data->unk2CC.unk0 == 0 || !(data->unk190.unk11C & 1)) {
+    if (data->unk2CC.unk0 == 0 || !(data->props.unk11C & 1)) {
         return 1;
     }
-    other = data->unk190.unk120->data;
+    other = data->props.unk120->data;
     if (mode == 1) {
         step = 10 - step;
     }
@@ -34,27 +34,27 @@ s32 func_8003B014(ScriptCtx* ctx) {
     if (res.unk18 == -1) {
         angle = -angle;
     }
-    if (data->unk190.unk128 == -1) {
-        angle += (other->unk190.unk48 + data->unk190.unk48) << 11;
+    if (data->props.unk128 == -1) {
+        angle += (other->props.unk48 + data->props.unk48) << 11;
         if (step >= 0 && step < 6) {
-            angle -= (data->unk190.unk48 << 12) * (5 - step) / 5;
+            angle -= (data->props.unk48 << 12) * (5 - step) / 5;
         }
     } else {
-        angle -= (other->unk190.unk48 + data->unk190.unk48) << 11;
+        angle -= (other->props.unk48 + data->props.unk48) << 11;
         if (step >= 0 && step < 6) {
-            angle += (data->unk190.unk48 << 12) * (5 - step) / 5;
+            angle += (data->props.unk48 << 12) * (5 - step) / 5;
         }
     }
-    func_80017F00(&data->unk2CC, angle, data->unk190.unk48);
-    data->unk190.unk4C[0].unk0 = other->unk190.unk4C[0].unk0;
-    data->unk190.unk4C[1].unk0 = other->unk190.unk4C[1].unk0;
-    data->unk190.unk4C[2].unk0 = other->unk190.unk4C[2].unk0;
-    data->unk190.unk4C[0].unk4 = other->unk190.unk4C[0].unk4;
-    data->unk190.unk4C[1].unk4 = other->unk190.unk4C[1].unk4;
-    data->unk190.unk4C[2].unk4 = other->unk190.unk4C[2].unk4;
-    data->unk190.unk4C[0].unkC = 0;
-    data->unk190.unk4C[1].unkC = 0;
-    data->unk190.unk4C[2].unkC = 0;
-    data->unk190.unkAC = 0;
+    func_80017F00(&data->unk2CC, angle, data->props.unk48);
+    data->props.velocity[0].speed = other->props.velocity[0].speed;
+    data->props.velocity[1].speed = other->props.velocity[1].speed;
+    data->props.velocity[2].speed = other->props.velocity[2].speed;
+    data->props.velocity[0].targetSpeed = other->props.velocity[0].targetSpeed;
+    data->props.velocity[1].targetSpeed = other->props.velocity[1].targetSpeed;
+    data->props.velocity[2].targetSpeed = other->props.velocity[2].targetSpeed;
+    data->props.velocity[0].unkC = 0;
+    data->props.velocity[1].unkC = 0;
+    data->props.velocity[2].unkC = 0;
+    data->props.unkAC = 0;
     return 1;
 }

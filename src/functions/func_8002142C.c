@@ -6,12 +6,12 @@
 // Creates the camera object and clears its data block and the camera globals.
 Entity* func_8002142C(void) {
     Entity* ent;
-    D_800779AC_Data* data;
+    CameraEntityData* data;
     s32 i;
 
     ent = func_8001BC28();
     ent->unkC.half[1] = 1;
-    ent->data = data = func_8001E7BC(sizeof(D_800779AC_Data));
+    ent->data = data = func_8001E7BC(sizeof(CameraEntityData));
     data->unkC = 0;
     data->unk10 = 0;
     data->unk14 = 0;

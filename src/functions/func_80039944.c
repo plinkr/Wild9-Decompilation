@@ -16,10 +16,10 @@ s32 func_80039944(ScriptCtx* ctx) {
     a = -func_8003BF24_inline();
     b = func_8003BF24_inline();
     data = ent->data;
-    data->unk190.unk2E = func_8003BF24_inline();
-    data->unk190.unk40 =
-        func_80024300(data->unk190.unkE8, func_8003BEA8_inline(), 8);
-    data->unk190.unkB0 = data->unk190.unk46;
+    data->props.gravityScale = func_8003BF24_inline();
+    data->props.unk40 =
+        func_80024300(data->props.scale, func_8003BEA8_inline(), 8);
+    data->props.unkB0 = data->props.unk46;
     half = a >> 1;
     nb = -b;
     for (child = ent->unk8; child != NULL; child = child->next) {

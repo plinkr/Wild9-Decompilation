@@ -13,8 +13,6 @@
 #include "psyq/libgpu.h"
 #include "psyq/libc2.h"
 
-extern u8 D_800688A0[];
-extern u8 D_800688AC[];
 extern char D_80068960[];
 extern u8 D_8006897C[];
 extern u8 D_80068988[];
@@ -107,10 +105,6 @@ extern char D_80069D38[];
 extern char D_80069D54[];
 extern char D_80069D64[];
 extern char D_80069D74[];
-extern s32 D_80069E10[3];
-extern D_80069E1C_Entry D_80069E1C[45];
-extern D_8006A308_Entry D_8006A308[];
-extern D_8006A308_Entry D_8006A3D0;
 extern s32 D_8006A444[];
 extern s32 D_8006A468[];
 extern s32 D_8006A48C[];
@@ -331,10 +325,6 @@ extern volatile s32* D_80076614;
 extern volatile s32* D_80076618;
 extern volatile s32* D_8007661C;
 extern u8 D_80076654[];
-extern s32 D_80077508;
-extern s32 D_8007750C;
-extern s32 D_80077510;
-extern s32 D_8007751C;
 extern u8* D_80077524;
 extern s32 D_80077528;
 extern s32 D_8007752C;
@@ -538,7 +528,6 @@ extern s32 D_80077994;
 extern s32 D_80077998;
 extern s32 D_8007799C;
 extern D_80077B14_Node* D_800779A0;
-extern Entity* D_800779AC;
 extern s32 D_800779B8;
 extern s32 D_800779BC;
 extern s32 D_800779C0;
@@ -622,7 +611,7 @@ extern s32 D_80077B24;
 extern s32 D_80077B28;
 extern s32 D_80077B2C;
 extern u16 D_80077B30;
-extern D_800779AC_Data* D_80077B38;
+extern CameraEntityData* D_80077B38;
 extern s16 D_80077B40[3];
 extern s32 D_80077B48;
 extern u8* D_80077B4C;

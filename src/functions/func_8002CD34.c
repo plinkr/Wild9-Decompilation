@@ -31,7 +31,7 @@ void func_8002CD34(ScriptCtx* ctx) {
             value = ((10000 - value) << 8) / 8000;
         }
     }
-    value = value * data->unk190.unk34 / 333;
+    value = value * data->props.unk34 / 333;
     if (value > 10) {
         if (value > 255) {
             value = 255;

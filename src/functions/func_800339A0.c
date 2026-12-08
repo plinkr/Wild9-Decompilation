@@ -10,6 +10,6 @@ s32 func_800339A0(ScriptCtx* ctx) {
 
     g_ScriptPc++;
     target = ctx->unk44->data;
-    func_80033908(&target->unk190, ctx->unk8[index]);
+    func_80033908(&target->props, ctx->unk8[index]);
     return 1;
 }

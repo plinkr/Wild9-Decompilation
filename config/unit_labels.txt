@@ -53,3 +53,8 @@ game/main D_80068840
 game/main D_80068858
 game/main D_80068874
 game/tiles jtbl_80068888
+game/level D_800688A0
+game/level D_800688AC
+game/level jtbl_800688B8
+game/level jtbl_80068918
+game/level jtbl_80068930

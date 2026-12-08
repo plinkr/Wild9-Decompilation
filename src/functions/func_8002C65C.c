@@ -12,16 +12,16 @@ void func_8002C65C(ScriptCtx* ctx) {
     }
     D_80077864 = NULL;
     second = data->unk3D4->data;
-    second->unk190.unk0 &= ~4;
+    second->props.flags &= ~4;
     second->unk4.half[0] &= ~0x40;
     data->unk3D4 = NULL;
-    if (!(second->unk190.unk3A & 0x10)) {
-        second->unk190.unk4C[0].unk4 >>= 2;
-        second->unk190.unk4C[0].unk0 >>= 2;
-        second->unk190.unk4C[1].unk4 >>= 2;
-        second->unk190.unk4C[1].unk0 >>= 2;
+    if (!(second->props.unk3A & 0x10)) {
+        second->props.velocity[0].targetSpeed >>= 2;
+        second->props.velocity[0].speed >>= 2;
+        second->props.velocity[1].targetSpeed >>= 2;
+        second->props.velocity[1].speed >>= 2;
     }
-    if (first->unk190.unk44 == 0xC || first->unk190.unk44 == 0x1F) {
-        first->unk190.unk44 = 0x10;
+    if (first->props.unk44 == 0xC || first->props.unk44 == 0x1F) {
+        first->props.unk44 = 0x10;
     }
 }

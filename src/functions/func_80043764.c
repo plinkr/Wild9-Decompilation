@@ -183,7 +183,7 @@ void func_80043764(ScriptCtx* ctx) {
                 D_80077BBC > 0x80) {
                 D_800777A4 = D_80077808;
                 data->unk4.half[0] |= 4;
-                data->unk190.unk0 &= ~0x40;
+                data->props.flags &= ~0x40;
                 D_80077BBC = 0;
                 D_80077A8C = 0;
                 D_80077870 = 0;
@@ -204,7 +204,7 @@ void func_80043764(ScriptCtx* ctx) {
                 D_80077BBC++;
                 D_800777A4 = D_80077808;
                 data->unk4.half[0] |= 4;
-                data->unk190.unk0 &= ~0x40;
+                data->props.flags &= ~0x40;
                 D_80077A8C = 0;
                 D_80077870 = 0;
                 angle = D_800777A4;
@@ -222,8 +222,8 @@ void func_80043764(ScriptCtx* ctx) {
                     D_80077BBC = 0;
                     D_80077A8C++;
                     data->unk4.half[0] &= ~4;
-                    data->unk190.unk0 |= 0x40;
-                    if (data->unk190.unkB8 == 0 && D_80077A08 != 0 &&
+                    data->props.flags |= 0x40;
+                    if (data->props.unkB8 == 0 && D_80077A08 != 0 &&
                         D_80077B70 == 0) {
                         D_80077A08 = 0;
                         if (D_80077A44->unk40 == 0) {
@@ -265,10 +265,10 @@ void func_80043764(ScriptCtx* ctx) {
             } else {
                 if (dz > 0x4000) {
                     data->unk4.half[0] |= 4;
-                    data->unk190.unk0 &= ~0x40;
+                    data->props.flags &= ~0x40;
                 } else {
                     data->unk4.half[0] &= ~4;
-                    data->unk190.unk0 |= 0x40;
+                    data->props.flags |= 0x40;
                 }
                 D_80077BBC = 0;
                 D_80077A8C++;
@@ -291,14 +291,14 @@ void func_80043764(ScriptCtx* ctx) {
             if (sv[0] < 0) {
                 sv[0] = -sv[0];
             }
-            data->unk190.unkEA[0] = D_800777B0;
+            data->props.axisScale[0] = D_800777B0;
             if (sv[0] > 0x1F4 && sv[2] < 0x1000) {
-                data->unk190.unkEA[0] =
+                data->props.axisScale[0] =
                     D_800777B0 +
                     ((((sv[0] - 0x1F4) >> 7) * (0x1000 - sv[0])) >> 12);
             }
-            data->unk190.unkEA[1] = data->unk190.unkEA[0];
-            data->unk190.unkEA[2] = data->unk190.unkEA[0];
+            data->props.axisScale[1] = data->props.axisScale[0];
+            data->props.axisScale[2] = data->props.axisScale[0];
             if (D_80077788 == 0) {
                 D_800777C0 = speed;
             } else {
@@ -482,7 +482,7 @@ void func_80043764(ScriptCtx* ctx) {
                 D_800779B8--;
                 if (D_80077A44 == &D_8006F8B4) {
                     D_800777A4 += 0xD;
-                    data->unk190.unkBE[0].unk2 += 0x1D;
+                    data->props.rot[0].angle += 0x1D;
                     D_8007B2D0[0] += (D_80077AA4 << 5) >> 11;
                     D_8007B2D0[2] += (D_80077A9C << 5) >> 11;
                 } else if (D_80077A44 == &D_8006F9A4 && D_800779B8 == -0x13B5) {
@@ -511,35 +511,35 @@ void func_80043764(ScriptCtx* ctx) {
             if (D_80077A44->unk40 == 1) {
                 if ((D_8007B350.vars.unk24 == 0 && D_800777B8 != 3) ||
                     (data->unk2CC.unk28 >> 12) - D_80077C08[2] > 0x7D0 ||
-                    data->unk190.unkB8 == 0xF || D_800779B8 <= 0) {
+                    data->props.unkB8 == 0xF || D_800779B8 <= 0) {
                     D_800777B8++;
                     if (D_800777B8 >= 4) {
                         D_800777B8 = 0;
                     }
-                    data->unk190.unkB8 =
-                        D_80077A44->unk8C[data->unk190.unkB8 * 8 + anim];
-                    data->unk190.unkBA =
-                        D_80077A44->unk8C[data->unk190.unkB8 * 8 + anim];
-                    data->unk190.unkBC =
-                        D_80077A44->unk8C[data->unk190.unkB8 * 8 + anim];
+                    data->props.unkB8 =
+                        D_80077A44->unk8C[data->props.unkB8 * 8 + anim];
+                    data->props.unkBA =
+                        D_80077A44->unk8C[data->props.unkB8 * 8 + anim];
+                    data->props.unkBC =
+                        D_80077A44->unk8C[data->props.unkB8 * 8 + anim];
                     data->unk1C &= 0x7F;
                     data->unk24 = 0;
                 } else {
                     D_800777B8 = 0;
                     data->unk1C &= 0x7F;
-                    data->unk190.unkB8 = 0xF;
-                    data->unk190.unkBA = 0xF;
-                    data->unk190.unkBC = 0xF;
+                    data->props.unkB8 = 0xF;
+                    data->props.unkBA = 0xF;
+                    data->props.unkBC = 0xF;
                     data->unk24 = 0;
                     func_8004F5F4(0x80, D_800779CC, 0x40, 1);
                 }
             } else {
-                data->unk190.unkB8 =
-                    D_80077A44->unk8C[data->unk190.unkB8 * 8 + anim];
-                data->unk190.unkBA =
-                    D_80077A44->unk8C[data->unk190.unkB8 * 8 + anim];
-                data->unk190.unkBC =
-                    D_80077A44->unk8C[data->unk190.unkB8 * 8 + anim];
+                data->props.unkB8 =
+                    D_80077A44->unk8C[data->props.unkB8 * 8 + anim];
+                data->props.unkBA =
+                    D_80077A44->unk8C[data->props.unkB8 * 8 + anim];
+                data->props.unkBC =
+                    D_80077A44->unk8C[data->props.unkB8 * 8 + anim];
                 data->unk1C &= 0x7F;
                 data->unk24 = 0;
             }
@@ -569,14 +569,14 @@ void func_80043764(ScriptCtx* ctx) {
         if (D_800779B8 <= 0) {
             func_8003C104(obj);
         }
-        data->unk190.unkBE[2].unk2 = 0;
+        data->props.rot[2].angle = 0;
     } else {
-        data->unk190.unkBE[2].unk2 = D_80077870 >> 2;
+        data->props.rot[2].angle = D_80077870 >> 2;
     }
     gte_ldv0(sv);
     gte_rtv0tr();
     gte_stlvl(out);
-    data->unk190.unkBE[1].unk2 = angle - D_80077808 - (s16)(D_80077898 - 0x800);
+    data->props.rot[1].angle = angle - D_80077808 - (s16)(D_80077898 - 0x800);
     data->unk2CC.unk20 = out[0] << 12;
     data->unk2CC.unk28 = out[2] << 12;
     if (data->unk160[0] == 1) {

@@ -22,7 +22,7 @@ void func_8002D8EC(ScriptCtx* ctx) {
     if (first == NULL || second == NULL) {
         return;
     }
-    if (!(secondData->unk190.unk0 & 0x80)) {
+    if (!(secondData->props.flags & 0x80)) {
         second->unk18.t[0] = secondData->unk2CC.unk20 = data->unk2CC.unk20;
         second->unk18.t[1] = secondData->unk2CC.unk24 = data->unk2CC.unk24;
         second->unk18.t[2] = secondData->unk2CC.unk28 = data->unk2CC.unk28;
@@ -33,7 +33,7 @@ void func_8002D8EC(ScriptCtx* ctx) {
     kind = ctx->unk8[6];
     for (i = 0; i < data->unk30C[5]; i++, spot++) {
         if (spot->unk0 == kind) {
-            if (!(secondData->unk190.unk0 & 0x80)) {
+            if (!(secondData->props.flags & 0x80)) {
                 second->unk18.t[0] = secondData->unk2CC.unk20 = spot->unk4[0];
                 second->unk18.t[1] = secondData->unk2CC.unk24 = spot->unk4[1];
                 second->unk18.t[2] = secondData->unk2CC.unk28 = spot->unk4[2];

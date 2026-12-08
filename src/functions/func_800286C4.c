@@ -9,10 +9,10 @@ void func_800286C4(Entity* arg0, Entity* arg1) {
     EntityData* data1 = arg1->data;
 
     if (func_80027E24(arg0, arg1, box->unk8.min[1], box->unk8.max[1])) {
-        data1->unk190.unk10E = 0;
-        if ((data1->unk190.unk0 & 0x81000) == 0x80000) {
-            data1->unk190.unk4C[0].unk10 += data0->unk190.unk4C[0].unk0;
-            data1->unk190.unk4C[1].unk10 += data0->unk190.unk4C[1].unk0;
+        data1->props.unk10E = 0;
+        if ((data1->props.flags & 0x81000) == 0x80000) {
+            data1->props.velocity[0].unk10 += data0->props.velocity[0].speed;
+            data1->props.velocity[1].unk10 += data0->props.velocity[1].speed;
         }
     }
 }

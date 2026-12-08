@@ -14,10 +14,10 @@ void func_80018E14(EntityData* data) {
     if (data->unk3B4.unk0 == NULL) {
         return;
     }
-    if (data->unk190.unk2A == data->unk190.unk28) {
+    if (data->props.unk2A == data->props.unk28) {
         return;
     }
-    data->unk190.unk2A = data->unk190.unk28;
+    data->props.unk2A = data->props.unk28;
     other = data->unk3B4.unk0->data;
     if (other == NULL) {
         return;

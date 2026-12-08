@@ -24,30 +24,30 @@ s32 func_800369E4(ScriptCtx* ctx) {
     result = 0;
     switch (op) {
     case 0:
-        data->unk190.unk44 = value;
+        data->props.unk44 = value;
         result = 1;
         break;
 
     case 1:
-        if (data->unk190.unk44 == value) {
+        if (data->props.unk44 == value) {
             result = 1;
         }
         break;
 
     case 2:
-        if (data->unk190.unk44 != value) {
+        if (data->props.unk44 != value) {
             result = 1;
         }
         break;
 
     case 3:
-        if (other != NULL && other->unk190.unk44 == value) {
+        if (other != NULL && other->props.unk44 == value) {
             result = 1;
         }
         break;
 
     case 4:
-        if (other != NULL && other->unk190.unk44 != value) {
+        if (other != NULL && other->props.unk44 != value) {
             result = 1;
         }
         break;

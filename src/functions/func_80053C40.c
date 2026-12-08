@@ -19,18 +19,18 @@ void func_80053C40(void) {
         }
         D_8007B350.vars.unk4E8 = 0;
     }
-    if (D_800777E0->unk190.unk32 >= 1000) {
-        D_800777E0->unk190.unk32 = 999;
+    if (D_800777E0->props.hitPoints >= 1000) {
+        D_800777E0->props.hitPoints = 999;
     }
-    if (hud->unk0 < D_800777E0->unk190.unk32) {
+    if (hud->unk0 < D_800777E0->props.hitPoints) {
         hud->unk0 += 20;
-        if (D_800777E0->unk190.unk32 < hud->unk0) {
-            hud->unk0 = D_800777E0->unk190.unk32;
+        if (D_800777E0->props.hitPoints < hud->unk0) {
+            hud->unk0 = D_800777E0->props.hitPoints;
         }
-    } else if (D_800777E0->unk190.unk32 < hud->unk0) {
+    } else if (D_800777E0->props.hitPoints < hud->unk0) {
         hud->unk0 -= 20;
-        if (hud->unk0 < D_800777E0->unk190.unk32) {
-            hud->unk0 = D_800777E0->unk190.unk32;
+        if (hud->unk0 < D_800777E0->props.hitPoints) {
+            hud->unk0 = D_800777E0->props.hitPoints;
         }
     }
     if (hud->unk4 < D_8007B350.vars.unk2E0) {
@@ -49,7 +49,7 @@ void func_80053C40(void) {
     }
     func_800538C8(hud->unk3C, D_8007B350.vars.unk100, 5);
     func_800538C8(hud->unk30, D_8007B350.vars.unkC - 1, 5);
-    func_800539C0(&hud->unk1C, D_800777E0->unk190.unk32);
+    func_800539C0(&hud->unk1C, D_800777E0->props.hitPoints);
     func_800539C0(&hud->unk8, D_8007B350.vars.unk2E0);
     if (hud->unk0 <= 0) {
         func_80052258(-10);

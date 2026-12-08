@@ -17,7 +17,7 @@ void func_8004E9A8(void) {
             if (data->unk4.half[0] & 0x200) {
                 continue;
             }
-            if (!(data->unk190.unk0 & 8)) {
+            if (!(data->props.flags & 8)) {
                 continue;
             }
             spot = data->unk334;

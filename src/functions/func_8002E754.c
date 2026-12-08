@@ -16,14 +16,14 @@ void func_8002E754(ScriptCtx* ctx) {
     if (y < half) {
         speed = ((y * -35) / half - 35) << 12;
     } else if (top - (height >> 16) < y &&
-               -(otherData->unk190.unk4C[1].unk14 >> 1) < -0x46000) {
-        speed = -otherData->unk190.unk4C[1].unk14 >> 1;
+               -(otherData->props.velocity[1].unk14 >> 1) < -0x46000) {
+        speed = -otherData->props.velocity[1].unk14 >> 1;
     } else {
         speed = -0x46000;
     }
-    otherData->unk190.unkAC = 0;
-    otherData->unk190.unk4C[1].unkC += speed;
-    if (!(otherData->unk190.unk0 & 0x40000)) {
-        otherData->unk190.unk44 = 0x1A;
+    otherData->props.unkAC = 0;
+    otherData->props.velocity[1].unkC += speed;
+    if (!(otherData->props.flags & 0x40000)) {
+        otherData->props.unk44 = 0x1A;
     }
 }

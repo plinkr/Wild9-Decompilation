@@ -7,7 +7,7 @@ void func_8002F918(ScriptCtx* ctx) {
     EntityData* data = ctx->unk44->data;
     s32 value = ctx->unk8[4];
 
-    if (data->unk190.unk45 == -1) {
+    if (data->props.unk45 == -1) {
         value = -value;
     }
     func_80018A28(&data->unk2CC, &state);

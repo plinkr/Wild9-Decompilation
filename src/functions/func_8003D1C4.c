@@ -42,7 +42,7 @@ void func_8003D1C4(void) {
         data->unk160[1] = -1;
         data->unk160[2] = 0;
         data->unk4.half[0] |= 0x104;
-        data->unk190.unk0 &= ~0xC0;
+        data->props.flags &= ~0xC0;
         func_8003C104(ent);
 
         if (D_80077A44->unk40 == 1) {

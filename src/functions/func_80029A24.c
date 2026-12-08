@@ -6,7 +6,7 @@
 #include "decomp.h"
 
 // Calls func_80029BC0 for every pair of objects of lists `list` and
-// `otherList` that both have flag 0x40 set and whose unk190.unk3E mask lets
+// `otherList` that both have flag 0x40 set and whose props.unk3E mask lets
 // the other list through. With `arg2` 1, the pair D_80077938/D_80077864 is
 // skipped.
 void func_80029A24(s32 arg0, s32 list, s32 arg2, s32 otherList) {
@@ -16,8 +16,8 @@ void func_80029A24(s32 arg0, s32 list, s32 arg2, s32 otherList) {
     for (ent = D_80081218[list]; ent != NULL; ent = ent->next) {
         EntityData* data = ent->data;
 
-        if (!(data->unk190.unk0 & 0x40) || (data->unk4.half[0] & 0x200) ||
-            ((data->unk190.unk3E >> otherList) & 1)) {
+        if (!(data->props.flags & 0x40) || (data->unk4.half[0] & 0x200) ||
+            ((data->props.unk3E >> otherList) & 1)) {
             continue;
         }
         for (other = D_80081218[otherList]; other != NULL;
@@ -32,9 +32,9 @@ void func_80029A24(s32 arg0, s32 list, s32 arg2, s32 otherList) {
             }
             otherData = other->data;
             // The ROM tests flag 0x200 of `data` again, not of `otherData`.
-            if (!(otherData->unk190.unk0 & 0x40) ||
+            if (!(otherData->props.flags & 0x40) ||
                 (data->unk4.half[0] & 0x200) ||
-                ((otherData->unk190.unk3E >> list) & 1)) {
+                ((otherData->props.unk3E >> list) & 1)) {
                 continue;
             }
             func_80029BC0(arg0, ent, arg2, other);

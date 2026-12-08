@@ -11,9 +11,9 @@ s32 func_80036784(ScriptCtx* ctx) {
     SCRIPT_READ8(set);
     data = ctx->unk44->data;
     if (set) {
-        data->unk190.unk0 |= mask;
+        data->props.flags |= mask;
     } else {
-        data->unk190.unk0 &= ~mask;
+        data->props.flags &= ~mask;
     }
     return 1;
 }

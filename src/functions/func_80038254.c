@@ -70,9 +70,9 @@ s32 func_80038254(ScriptCtx* ctx) {
             pitch = func_800228AC(d.vy >> 12, dist >> 12);
             yaw = func_800228AC(d.vx >> 12, d.vz >> 12);
             if (node >= 0) {
-                pitch -= data->unk190.unkBE[0].unk2;
+                pitch -= data->props.rot[0].angle;
                 back = yaw + 0x800;
-                yaw = back - data->unk190.unkBE[1].unk2;
+                yaw = back - data->props.rot[1].angle;
                 psc = D_8006FE08[pitch & 0xFFF];
                 ps = psc >> 16;
                 c = (s16)psc;
@@ -100,13 +100,13 @@ s32 func_80038254(ScriptCtx* ctx) {
                     mtx->m[2][2] = (mtx->m[2][2] * rc - t * rs) >> 12;
                 }
             } else {
-                data->unk190.unkBE[1].unk4 = yaw - 0x400;
-                data->unk190.unk0 &= ~0x600;
-                data->unk190.unk46 = 0;
-                data->unk190.unkB0 = 0;
-                data->unk190.unkBE[0].unk4 = pitch;
-                data->unk190.unkBE[0].unk0 &= ~1;
-                data->unk190.unkBE[1].unk0 &= ~1;
+                data->props.rot[1].target = yaw - 0x400;
+                data->props.flags &= ~0x600;
+                data->props.unk46 = 0;
+                data->props.unkB0 = 0;
+                data->props.rot[0].target = pitch;
+                data->props.rot[0].flags &= ~1;
+                data->props.rot[1].flags &= ~1;
             }
             break;
         case 1:
@@ -123,7 +123,7 @@ s32 func_80038254(ScriptCtx* ctx) {
             d.vy = target->unk18.t[1] - top;
             pitch = func_800228AC(d.vx >> 12, d.vy >> 12);
             if (node >= 0) {
-                pitch -= data->unk190.unkBE[0].unk2;
+                pitch -= data->props.rot[0].angle;
                 qsc = D_8006FE08[pitch & 0xFFF];
                 qs = qsc >> 16;
                 c = (s16)qsc;
@@ -137,8 +137,8 @@ s32 func_80038254(ScriptCtx* ctx) {
                 mtx->m[1][2] = -qs;
                 mtx->m[2][2] = c;
             } else {
-                data->unk190.unkBE[0].unk4 = 0xC00 - pitch;
-                data->unk190.unkBE[0].unk0 &= ~1;
+                data->props.rot[0].target = 0xC00 - pitch;
+                data->props.rot[0].flags &= ~1;
             }
             break;
         }

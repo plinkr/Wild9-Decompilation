@@ -6,9 +6,9 @@
 void func_8003CA88(void) {
     EntityData* data = D_800778E4->data;
 
-    data->unk190.unk32 = 999;
+    data->props.hitPoints = 999;
     data->unk4.half[0] |= 0x100;
-    data->unk190.unk0 &= ~0x80;
+    data->props.flags &= ~0x80;
     D_80077AEC = func_8001F820(0x10, 0x40);
     D_800779B8 = D_80077A44->unk48;
     D_80077870 = (func_8001F7B4() & 1) ? 0x200 : -0x200;
@@ -38,7 +38,7 @@ void func_8003CA88(void) {
     memset(&D_8007F618, 0, sizeof(D_8007F618));
     data->unk2CC.unk20 = D_80077C08[0] << 12;
     data->unk2CC.unk24 = D_80077C08[1] << 12;
-    D_800777B0 = data->unk190.unkEA[0];
+    D_800777B0 = data->props.axisScale[0];
     data->unk2CC.unk28 = D_80077C08[2] << 12;
     data->unk160[0] = 0;
     func_8003C13C(D_800778E4);
@@ -52,7 +52,7 @@ void func_8003CA88(void) {
     if (D_80077A44->unk4C == 1) {
         data = D_80077928->data;
         data->unk4.half[0] |= 0x100;
-        data->unk190.unk0 &= ~0xC0;
+        data->props.flags &= ~0xC0;
         data->unk2CC.unk20 = D_80077C08[0] << 12;
         data->unk2CC.unk24 = D_80077C08[1] << 12;
         data->unk2CC.unk28 = D_80077C08[2] << 12;

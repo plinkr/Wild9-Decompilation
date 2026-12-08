@@ -26,7 +26,7 @@ s32 func_8001938C(EntityData* data, func_8001938C_Out* out) {
     if (anim == NULL) {
         return 0;
     }
-    best = data->unk190.unk48;
+    best = data->props.unk48;
     index = state->unkE;
     frame = &anim->unk4[index];
     y = (state->unk24 >> 12) - state->unk3C;
@@ -54,7 +54,7 @@ s32 func_8001938C(EntityData* data, func_8001938C_Out* out) {
                 copy.unkE = index;
                 copy.unk10 = 0;
                 func_80017F00(
-                    &copy, data->unk190.unk48 << 11, data->unk190.unk48);
+                    &copy, data->props.unk48 << 11, data->props.unk48);
                 out->unk0 = copy.unkC;
                 out->unk2 = copy.unkE;
                 out->unk4 = copy.unk10;
@@ -92,7 +92,7 @@ s32 func_8001938C(EntityData* data, func_8001938C_Out* out) {
                 copy.unkE = index;
                 copy.unk10 = 0;
                 func_80017F00(
-                    &copy, -data->unk190.unk48 << 11, data->unk190.unk48);
+                    &copy, -data->props.unk48 << 11, data->props.unk48);
                 out->unk0 = copy.unkC;
                 out->unk2 = copy.unkE;
                 out->unk4 = copy.unk10;

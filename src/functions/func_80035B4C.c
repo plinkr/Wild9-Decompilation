@@ -7,6 +7,6 @@ s32 func_80035B4C(ScriptCtx* ctx) {
     s32 value = func_8003BF24_inline();
     EntityData* target = ctx->unk44->data;
 
-    target->unk190.unk18 = value << 12;
+    target->props.unk18 = value << 12;
     return 1;
 }

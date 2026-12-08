@@ -15,25 +15,25 @@ s32 func_80034F7C(ScriptCtx* ctx) {
     result = 0;
     switch (op) {
     case 0x12:
-        if (data->unk190.unk45 == -1) {
+        if (data->props.unk45 == -1) {
             result = 1;
         }
         break;
 
     case 0x13:
-        if (data->unk190.unk45 == 1) {
+        if (data->props.unk45 == 1) {
             result = 1;
         }
         break;
 
     case 0x14:
-        if (data->unk190.unk45 == data->unk3B4.unk18) {
+        if (data->props.unk45 == data->unk3B4.unk18) {
             result = 1;
         }
         break;
 
     case 0x15:
-        if (data->unk190.unk45 != data->unk3B4.unk18) {
+        if (data->props.unk45 != data->unk3B4.unk18) {
             result = 1;
         }
         break;
@@ -42,8 +42,8 @@ s32 func_80034F7C(ScriptCtx* ctx) {
         if (data->unk3B4.unk0 != NULL) {
             other = data->unk3B4.unk0->data;
             if (other->unk0 == data->unk3B4.unk8) {
-                if ((other->unk190.unk45 == -1 && data->unk3B4.unk18 == 1) ||
-                    (other->unk190.unk45 == 1 && data->unk3B4.unk18 == -1)) {
+                if ((other->props.unk45 == -1 && data->unk3B4.unk18 == 1) ||
+                    (other->props.unk45 == 1 && data->unk3B4.unk18 == -1)) {
                     result = 1;
                 }
             }

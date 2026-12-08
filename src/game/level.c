@@ -1,0 +1,814 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The level module (SpriteFrameDraw to LevelLogicFrame): the level table, the
+// loading screen, loading a level and its per-frame update.
+
+#include "types.h"
+#include "decomp.h"
+#include "functions.h"
+#include "globals.h"
+#include "prim.h"
+#include "frame.h"
+#include "main.h"
+#include "tiles.h"
+#include "level.h"
+#include "physics.h"
+
+static s32 s_FarColor[3] = {0, 0, 0};
+static LevelTableEntry s_LevelTable[LEVEL_COUNT] = {
+    {{32, 33, 0, 0, 0, 0}, {0, 0, 0, 0, 0}, 0, 0x1},                    // 0
+    {{35, 36, 37, -2, 38, 39}, {34, 34, 34, 34, 34}, 40, 0x4},          // 1
+    {{42, 43, 44, -2, 45, 46}, {41, 41, 41, 41, 41}, 47, 0x4},          // 2
+    {{94, 84, 96, -2, 85, 86}, {93, 93, 93, 93, 93}, 0, 0x4},           // 3
+    {{73, 74, 75, 76, 77, 0}, {72, 72, 72, 72, 72}, 0, 0x4},            // 4
+    {{55, 84, 57, -2, 85, 86}, {54, 54, 54, 54, 54}, 0, 0x4},           // 5
+    {{100, 84, 102, -2, 85, 86}, {99, 99, 99, 99, 99}, 0, 0x4},         // 6
+    {{79, 80, 81, -2, 82, 83}, {78, 78, 78, 78, 78}, 0, 0x24},          // 7
+    {{67, 68, 69, -2, 70, 71}, {66, 66, 66, 66, 66}, 0, 0x4},           // 8
+    {{106, 84, 108, -2, 85, 86}, {105, 105, 105, 105, 105}, 0, 0x4},    // 9
+    {{48, 50, 51, -2, 52, 53}, {49, 49, 49, 49, 49}, 0, 0x4},           // 10
+    {{61, 84, 63, -2, 85, 86}, {60, 60, 60, 60, 60}, 0, 0x4},           // 11
+    {{0, 0, 0, 0, 0, 0}, {34, 34, 34, 34, 34}, 0, 0x4},                 // 12
+    {{112, 84, 114, -2, 85, 86}, {111, 111, 111, 111, 111}, 0, 0x14},   // 13
+    {{88, 89, 90, 91, 92, 0}, {87, 87, 87, 87, 87}, 0, 0x4},            // 14
+    {{0, 0, 0, 0, 0, 0}, {21, 21, 21, 21, 21}, 0, 0xA},                 // 15
+    {{0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0}, 0, 0x0},                      // 16
+    {{0, 0, 0, 0, 0, 0}, {13, 13, 13, 13, 13}, 0, 0x2},                 // 17
+    {{0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0}, 0, 0x0},                      // 18
+    {{0, 0, 0, 0, 0, 0}, {93, 93, 93, 93, 93}, 0, 0x0},                 // 19
+    {{0, 0, 0, 0, 0, 0}, {54, 54, 54, 54, 54}, 0, 0x0},                 // 20
+    {{0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0}, 0, 0x0},                      // 21
+    {{0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0}, 0, 0x0},                      // 22
+    {{0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0}, 0, 0x0},                      // 23
+    {{118, 119, 120, -2, 121, 122}, {117, 117, 117, 117, 117}, 0, 0x4}, // 24
+    {{0, 0, 0, 0, 0, 0}, {1, 1, 1, 1, 1}, 0, 0x0},                      // 25
+    {{0, 0, 0, 0, 0, 0}, {6, 6, 6, 6, 6}, 0, 0x0},                      // 26
+    {{0, 0, 0, 0, 0, 0}, {5, 5, 5, 5, 5}, 0, 0x0},                      // 27
+    {{0, 0, 0, 0, 0, 0}, {7, 7, 7, 7, 7}, 0, 0x0},                      // 28
+    {{0, 0, 0, 0, 0, 0}, {2, 2, 2, 2, 2}, 0, 0x0},                      // 29
+    {{0, 0, 0, 0, 0, 0}, {4, 4, 4, 4, 4}, 0, 0x0},                      // 30
+    {{0, 0, 0, 0, 0, 0}, {3, 3, 3, 3, 3}, 0, 0x0},                      // 31
+    {{0, 0, 0, 0, 0, 0}, {8, 8, 8, 8, 8}, 0, 0x0},                      // 32
+    {{0, 0, 0, 0, 0, 0}, {12, 12, 12, 12, 12}, 0, 0x2},                 // 33
+    {{0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0}, 0, 0x0},                      // 34
+    {{0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0}, 0, 0x0},                      // 35
+    {{0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0}, 0, 0x0},                      // 36
+    {{0, 0, 0, 0, 0, 0}, {9, 9, 9, 9, 9}, 0, 0x2},                      // 37
+    {{0, 0, 0, 0, 0, 0}, {10, 10, 10, 10, 10}, 0, 0x2},                 // 38
+    {{0, 0, 0, 0, 0, 0}, {11, 11, 11, 11, 11}, 0, 0x2},                 // 39
+    {{0, 0, 0, 0, 0, 0}, {14, 14, 14, 14, 14}, 0, 0xA},                 // 40
+    {{23, 28, 29, 30, 31, 0}, {22, 22, 22, 22, 22}, 0, 0x0},            // 41
+    {{15, 16, 0, 0, 0, 0}, {0, 0, 0, 0, 0}, 0, 0x0},                    // 42
+    {{19, 20, 0, 0, 0, 0}, {0, 0, 0, 0, 0}, 0, 0x0},                    // 43
+    {{17, 18, 0, 0, 0, 0}, {0, 0, 0, 0, 0}, 0, 0x0},                    // 44
+};
+
+static s32 s_FogNear = 15000;
+static s32 s_FogFar = 24576;
+static s32 s_FogScreenDist = 261;
+
+// Tentative definition: a common in the ROM.
+Entity* g_CameraEntity;
+
+void SpriteFrameDraw(s32 x, s32 y, u32 sheet, s32 index) {
+    func_80026B20_Sheet* obj;
+    func_80026B20_Frame* frame;
+    SpritePrim* prim;
+    u32* ot;
+
+    if (sheet < 160) {
+        obj = D_8007C8C0[sheet].obj;
+        if (obj != NULL && index < obj->unk4) {
+            frame = &obj->frames[index];
+            prim = func_8001E7BC(sizeof(SpritePrim));
+            if (prim != NULL) {
+                func_8001EBF8(prim);
+                prim->sprt.x0 = x;
+                prim->sprt.y0 = y;
+                prim->sprt.w = frame->x1 - frame->x0;
+                prim->sprt.h = frame->y1 - frame->y0;
+                copyUV0Clut(&prim->sprt, frame);
+                if (frame->flags & 0x10) {
+                    setRGBC0(&prim->sprt, 0x66808080);
+                } else {
+                    setRGBC0(&prim->sprt, 0x64808080);
+                }
+                addPrimLen(g_CurOt, &prim->sprt, 4);
+                setDrawTPage(&prim->tpage, 1, 1, frame->tpage);
+                ot = g_CurOt;
+                prim->tpage.tag = *ot | (prim->tpage.tag & 0xFF000000);
+                *ot = (u32)&prim->tpage & 0xFFFFFF;
+            }
+        }
+    }
+}
+
+s32 LevelLoadingScreen(void) {
+    RECT rect;
+    LevelTableEntry* level;
+    s32* offsets;
+    s32 i;
+    s32 x;
+    s32 y;
+
+    func_8001D8DC(0, 0, 0);
+    func_8001D8DC(1, 0, 0);
+    if (D_8007B350.vars.nextLevel >= LEVEL_COUNT) {
+        return 0;
+    }
+    D_8007B350.vars.unkC8 = 0;
+    level = &s_LevelTable[D_8007B350.vars.nextLevel];
+    DrawSync(0);
+    BgColorReset();
+    func_8004EE24();
+    func_8001E5BC();
+    func_8001ED60();
+    func_80020A20();
+    func_80028840(10);
+    IrisOpenFromClosed();
+    func_8001F660();
+    func_8001FB68();
+    func_8002AA78();
+    func_80018984();
+    func_8004B250();
+    func_80026150();
+    func_80026338();
+    func_80027944(0x100);
+    SetDispMask(0);
+    FrameBeginSwapOt();
+    func_8001ED9C(320, 240, 16);
+    rect.x = 320;
+    rect.y = 0;
+    rect.w = 704;
+    rect.h = 512;
+    ClearImage(&rect, 0, 0, 255);
+    rect.x = 0;
+    rect.y = 240;
+    rect.w = 320;
+    rect.h = 16;
+    ClearImage(&rect, 0, 0, 255);
+    rect.y += 256;
+    ClearImage(&rect, 0, 0, 255);
+    rect.x = 0;
+    rect.y = 0;
+    rect.w = 320;
+    rect.h = 511;
+    ClearImage(&rect, 0, 0, 0);
+    PutDispEnv(&D_8007D2C0[0].disp);
+    // Always false, but GCC 2.8.1 keeps the test (`addiu; beqz` in the ROM).
+    if (level->screenBlocks == NULL) {
+        return 0;
+    }
+    offsets = func_8001CEE4("\\W9.IDX;1", NULL, 0);
+    do {
+        i = func_8001D1B4();
+    } while (i == 0);
+    if (i < 0) {
+        return 0;
+    }
+    if (func_8001FB98("\\W9.CDD;1", offsets,
+                      level->screenBlocks[D_8007B350.vars.language]) == 0) {
+        return 0;
+    }
+    func_80025728(500);
+    D_8007B350.vars.bgLayers[0].sheetIndex = 47;
+    D_8007B350.vars.bgLayers[0].flags = 0;
+    D_8007B350.vars.bgLayers[0].type = 1;
+    for (i = 0; i < 2; i++) {
+        FrameBeginSwapOt();
+        func_8001EB58();
+        func_80025DF4();
+        func_80050628();
+        TiledLayerDraw(&D_8007B350.vars.bgLayers[0]);
+        D_8007D2C0[0].draw.isbg = 1;
+        D_8007D2C0[1].draw.isbg = 1;
+        if (i == 1 && !(level->flags & 2)) {
+            switch (D_8007B350.vars.nextLevel) {
+            case 24:
+                x = 40;
+                y = 33;
+                break;
+            case 2:
+                x = 158;
+                y = 192;
+                break;
+            case 10:
+                x = 140;
+                y = 180;
+                break;
+            case 1:
+            case 6:
+                x = 150;
+                y = 190;
+                break;
+            case 9:
+                x = 155;
+                y = 185;
+                break;
+            default:
+                x = 28;
+                y = 180;
+                break;
+            }
+            SpriteFrameDraw(x, y, 89, D_8007B350.vars.language * 2);
+            SpriteFrameDraw(x - 6, y - 6, 89, D_8007B350.vars.language * 2 | 1);
+        }
+        func_80025CE8();
+        DrawSync(0);
+        g_FrameReadyToSubmit = 1;
+        g_SubmitDrawEnv = g_CurDrawEnv;
+        g_SubmitOt = &g_CurOt[OT_LENGTH - 1];
+        VSync(2);
+    }
+    SetDispMask(1);
+    //! @bug The loop only runs for the levels with flag 0x2, so its branches
+    //! for the others never do: no loading screen waits for button 0x400000
+    //! or blinks the prompt (sheet 88).
+    if (level->flags & 2) {
+        i = 1;
+        do {
+            if (level->flags & 8) {
+                if (i >= 300) {
+                    goto done;
+                }
+            } else if (level->flags & 2) {
+                if (i >= 300) {
+                    return 1;
+                }
+                if (i >= 150 && (D_8007C788[0].unk4 & 0x20000000)) {
+                    goto done;
+                }
+            } else if (D_8007C788[0].unk4 & 0x400000) {
+                return 1;
+            }
+            FrameBeginSwapOt();
+            func_8001EB58();
+            func_80025DF4();
+            func_80050628();
+            TiledLayerDraw(&D_8007B350.vars.bgLayers[0]);
+            D_8007D2C0[0].draw.isbg = 1;
+            D_8007D2C0[1].draw.isbg = 1;
+            if (!(level->flags & 2) && !(i & 8)) {
+                SpriteFrameDraw(33, 203, 88, 0);
+            }
+            func_80025CE8();
+            DrawSync(0);
+            g_FrameReadyToSubmit = 1;
+            g_SubmitDrawEnv = g_CurDrawEnv;
+            g_SubmitOt = &g_CurOt[OT_LENGTH - 1];
+            func_8001DF7C(0);
+            func_8001DF7C(1);
+            VSync(2);
+        } while (i++ < 900);
+    }
+done:
+    return 1;
+}
+
+s32 LevelLoad(void) {
+    RECT rect;
+    LevelTableEntry* level;
+    s32* offsets;
+    s32 i;
+    D_80077B84_Entry* buf;
+    Entity* ent;
+
+    D_8007B350.vars.prevLevel = D_8007B350.vars.nextLevel;
+    D_8007B350.vars.nextLevel = LEVEL_MAIN_MENU;
+    func_8001D8DC(0, 0, 0);
+    func_8001D8DC(1, 0, 0);
+    if (D_8007B350.vars.prevLevel >= LEVEL_COUNT) {
+        return 0;
+    }
+    level = &s_LevelTable[D_8007B350.vars.prevLevel];
+    if (level->flags & 4) {
+        D_8007B350.vars.unk48 = 2;
+    }
+    rect.x = 512;
+    rect.y = 0;
+    rect.w = 512;
+    rect.h = 512;
+    ClearImage(&rect, 0, 0, 255);
+    rect.x = 0;
+    rect.y = 240;
+    rect.w = 512;
+    rect.h = 16;
+    ClearImage(&rect, 0, 0, 255);
+    rect.y += 256;
+    ClearImage(&rect, 0, 0, 255);
+    func_8001ED9C((level->flags & 1) ? 512 : 320, 240, 16);
+    if (level->blocks[0] == 0) {
+        return 0;
+    }
+    DrawSync(0);
+    BgColorReset();
+    func_8004EE24();
+    func_8001E5BC();
+    func_8001ED60();
+    func_80020A20();
+    func_80028840((level->flags & 0x20) ? 60 : 50);
+    IrisOpenFromClosed();
+    func_8001F660();
+    func_8001FB68();
+    func_8002AA78();
+    func_80018984();
+    func_8004B250();
+    func_80026150();
+    func_80026338();
+    func_80027944(0x100);
+    offsets = func_8001CEE4("\\W9.IDX;1", NULL, 0);
+    while ((i = func_8001D1B4()) == 0) {
+    }
+    if (i < 0) {
+        goto fail;
+    }
+    for (i = 0; i < 6; i++) {
+        if (level->blocks[i] == 0) {
+            continue;
+        }
+        if (level->blocks[i] == 23) {
+            switch (D_8007B350.vars.language) {
+            case 2:
+                func_8001FB98("\\W9.CDD;1", offsets, 23);
+                break;
+            case 4:
+                func_8001FB98("\\W9.CDD;1", offsets, 24);
+                break;
+            case 3:
+                func_8001FB98("\\W9.CDD;1", offsets, 25);
+                break;
+            case 0:
+                func_8001FB98("\\W9.CDD;1", offsets, 26);
+                break;
+            case 1:
+                func_8001FB98("\\W9.CDD;1", offsets, 27);
+                break;
+            }
+        } else if (level->blocks[i] == -2) {
+            switch (D_8007B350.vars.language) {
+            case 2:
+                func_8001FB98("\\W9.CDD;1", offsets, 123);
+                break;
+            case 4:
+                func_8001FB98("\\W9.CDD;1", offsets, 124);
+                break;
+            case 3:
+                func_8001FB98("\\W9.CDD;1", offsets, 125);
+                break;
+            case 0:
+                func_8001FB98("\\W9.CDD;1", offsets, 126);
+                break;
+            case 1:
+                func_8001FB98("\\W9.CDD;1", offsets, 127);
+                break;
+            }
+        } else if (
+            func_8001FB98("\\W9.CDD;1", offsets, level->blocks[i]) == 0) {
+            return 0;
+        }
+    }
+    buf = NULL;
+    if (D_8007754C == 2) {
+        buf = func_8001D04C("\\W9.CDD;1", offsets, level->unk16);
+        if (buf == NULL) {
+            goto clear;
+        }
+        while ((i = func_8001D1B4()) == 0) {
+        }
+        if (i < 0) {
+        clear:
+            D_8007754C = 0;
+        fail:
+            func_8001EA44(offsets);
+            return 0;
+        }
+    }
+    func_8001D878(buf);
+    func_80025728(500);
+    ent = func_80028B98(1, 0);
+    if (ent != NULL) {
+        func_8004B070(ent->data);
+    }
+    if (D_80077938 == NULL) {
+        D_80077938 = func_80028B98(2, 0);
+        if (D_80077938 != NULL) {
+            D_800777E0 = D_80077938->data;
+            func_800188E8(&D_800777E0->unk2CC, 0, 0, 0);
+        }
+    }
+    if (D_800777E0 != NULL) {
+        for (i = 11; i >= 0; i--) {
+            D_800777E0->unk160[i] = 0;
+        }
+    }
+    if (D_8007B350.vars.unkC8 & 1) {
+        func_80051EC0();
+    }
+    if (D_8007B350.vars.unkC8 & 4) {
+        func_80028B98(0x65, 0);
+    }
+    if (D_800777E0 != NULL) {
+        u8 unkC;
+        s16 unkE;
+        s16 unk10;
+
+        func_80019718(D_800777E0, &D_8007F6B0, 1);
+        unkC = D_800777E0->unk2CC.unkC;
+        unkE = D_800777E0->unk2CC.unkE;
+        unk10 = D_800777E0->unk2CC.unk10;
+        D_8007789C[0] = unkC;
+        D_80077B10[0] = unkE;
+        D_80077918[0] = unk10;
+    }
+    func_800521DC();
+    g_CameraEntity = func_8002142C();
+    D_8007F6B0.unk0 = D_8007B350.vars.unk328;
+    s_FogScreenDist = D_80081258.unk1C;
+    D_8007F6B0.unk24 = 0;
+    D_8007F6B0.unk28 = 0;
+    D_8007F6B0.unk2C = 0;
+    D_8007F6B0.unk30 = 0;
+    D_8007F6B0.unk34 = 0;
+    D_8007F6B0.unk38 = 0;
+    SetFarColor(s_FarColor[0], s_FarColor[1], s_FarColor[2]);
+    SetFogNearFar(s_FogNear, s_FogFar, s_FogScreenDist);
+    rect.x = 0;
+    rect.y = 0;
+    rect.w = D_80081258.unk0;
+    rect.h = 511;
+    ClearImage(&rect, 0, 0, 0);
+    rect.x = 0;
+    rect.y = 511;
+    rect.w = D_80081258.unk0;
+    rect.h = 1;
+    ClearImage(&rect, 0, 0, 0);
+    PutDispEnv(&D_8007D2C0[0].disp);
+    func_80055058();
+    return 1;
+}
+
+// Covers the screen with the two flash colours of D_8007B350.vars: unk3E4 to
+// unk3EC subtracted (texture page 0x640, semi-transparency mode 2) and unk3D8
+// to unk3E0 added (0x620, mode 1).
+void ScreenFlashDraw(void) {
+    D_8007B350_Type* state;
+
+    state = &D_8007B350.vars;
+    if (state->unk3E4 | state->unk3E8 | state->unk3EC) {
+        ScreenFlashPrim* prim = func_8001E920(sizeof(ScreenFlashPrim));
+        DR_TPAGE* tpage;
+        u32* ot;
+        u32* ot2;
+        u8 r;
+        u8 g;
+        u8 b;
+
+        if (prim != NULL) {
+            tpage = &prim->tpage;
+            func_8001EBF8(prim);
+            prim->poly.x0 = 0;
+            prim->poly.y0 = 0;
+            prim->poly.x1 = D_80081258.unk0;
+            prim->poly.y1 = 0;
+            prim->poly.x2 = 0;
+            prim->poly.y2 = D_80081258.unk2;
+            prim->poly.x3 = D_80081258.unk0;
+            prim->poly.y3 = D_80081258.unk2;
+            if (state->unk3E4 < 256) {
+                r = state->unk3E4;
+            } else {
+                r = 255;
+            }
+            prim->poly.r0 = r;
+            if (state->unk3E8 < 256) {
+                g = state->unk3E8;
+            } else {
+                g = 255;
+            }
+            prim->poly.g0 = g;
+            if (state->unk3EC < 256) {
+                b = state->unk3EC;
+            } else {
+                b = 255;
+            }
+            prim->poly.b0 = b;
+            prim->poly.code = 0x2A;
+            ot = g_CurOt;
+            prim->poly.tag = ot[3] | 0x05000000;
+            ot[3] = (u32)&prim->poly & 0xFFFFFF;
+            setlen(tpage, 1);
+            tpage->code[0] = 0xE1000640;
+            ot2 = g_CurOt;
+            tpage->tag = ot2[3] | (tpage->tag & 0xFF000000);
+            ot2[3] = (u32)tpage & 0xFFFFFF;
+        }
+    }
+    // The ROM recomputes the block address for the second flash.
+    state = &D_8007B350.vars;
+    if (state->unk3D8 | state->unk3DC | state->unk3E0) {
+        ScreenFlashPrim* prim = func_8001E920(sizeof(ScreenFlashPrim));
+        DR_TPAGE* tpage;
+        u32* ot;
+        u32* ot2;
+        u8 r;
+        u8 g;
+        u8 b;
+
+        if (prim != NULL) {
+            tpage = &prim->tpage;
+            func_8001EBF8(prim);
+            prim->poly.x0 = 0;
+            prim->poly.y0 = 0;
+            prim->poly.x1 = D_80081258.unk0;
+            prim->poly.y1 = 0;
+            prim->poly.x2 = 0;
+            prim->poly.y2 = D_80081258.unk2;
+            prim->poly.x3 = D_80081258.unk0;
+            prim->poly.y3 = D_80081258.unk2;
+            if (state->unk3D8 < 256) {
+                r = state->unk3D8;
+            } else {
+                r = 255;
+            }
+            prim->poly.r0 = r;
+            if (state->unk3DC < 256) {
+                g = state->unk3DC;
+            } else {
+                g = 255;
+            }
+            prim->poly.g0 = g;
+            if (state->unk3E0 < 256) {
+                b = state->unk3E0;
+            } else {
+                b = 255;
+            }
+            prim->poly.b0 = b;
+            prim->poly.code = 0x2A;
+            ot = g_CurOt;
+            prim->poly.tag = ot[3] | 0x05000000;
+            ot[3] = (u32)&prim->poly & 0xFFFFFF;
+            setlen(tpage, 1);
+            tpage->code[0] = 0xE1000620;
+            ot2 = g_CurOt;
+            tpage->tag = ot2[3] | (tpage->tag & 0xFF000000);
+            ot2[3] = (u32)tpage & 0xFFFFFF;
+        }
+    }
+}
+
+// Runs, while the game is paused (LevelLogicFrame), each entity's unk400 hook
+// unless its flags 0x211 are set: the hooks the last logic frame set, which
+// func_80024CFC clears when the next one starts (the Rig beam trail's draw,
+// func_8004C8C0, is one).
+void func_8001608C(void) {
+    s32 i = 0;
+    Entity** p = D_80081218;
+
+    for (; i < 15; i++, p++) {
+        Entity* node = *p;
+
+        if (node == NULL) {
+            continue;
+        }
+
+        do {
+            EntityData* data = node->data;
+
+            if ((data->unk4.half[0] & 0x211) == 0) {
+                void (*fn)(Entity*) = data->unk400;
+
+                if (fn != NULL) {
+                    fn(node);
+                }
+            }
+            node = node->next;
+        } while (node != NULL);
+    }
+}
+
+s32 LevelLogicFrame(void) {
+    Entity* obj;
+    EntityData* objData;
+    D_8007768C_Node* spawn;
+    Entity* actor;
+    EntityData* actorData;
+    EntityData* player;
+    Entity* found;
+    func_80019718_Out* cam;
+    CameraEntityData* state;
+    s32 flags;
+    s32 value;
+
+    if (D_8007B350.vars.unk308 == 0) {
+        if (D_8006A444[0] == 0) {
+            D_8006A444[0] = 1;
+            if (D_8007B350.vars.unk104 != 0) {
+                D_8007B350.vars.unk104 = 0;
+            } else {
+                D_8007B350.vars.unk104 = 1;
+            }
+        }
+        if (D_8006A468[0] == 0) {
+            D_8006A468[0] = 1;
+            obj = func_80028F50(D_80077938, 0x25, 1);
+            if (obj != NULL) {
+                D_8007B350.vars.unkF4 += 10;
+                objData = obj->data;
+                objData->unk2CC.unk24 -= 0x320000;
+            }
+        }
+        if (D_8006A48C[0] == 0) {
+            D_8006A48C[0] = 1;
+            obj = func_80028F50(D_80077938, 0x25, 2);
+            if (obj != NULL) {
+                D_8007B350.vars.unkF8 += 10;
+                objData = obj->data;
+                objData->unk2CC.unk24 -= 0x320000;
+            }
+        }
+        if (D_8006A4B0[0] == 0 && D_800777E0 != 0) {
+            D_8006A4B0[0] = 1;
+            D_800777E0->props.hitPoints += 999;
+        }
+        if (D_8006A4D4[0] == 0) {
+            D_8006A4D4[0] = 1;
+            func_800522A4(10000);
+        }
+        if (D_8006A4F8[0] == 0) {
+            D_8006A4F8[0] = 1;
+            if (D_800777E0 != NULL) {
+                actor = func_8002AA08(5, 100, 0);
+                if (actor == NULL) {
+                    spawn = func_8004C414(100);
+                    if (spawn != NULL) {
+                        actor = func_80028B98(spawn->unkC, spawn->unkE);
+                        if (actor != NULL) {
+                            spawn->unk8 = actor;
+                            actorData = actor->data;
+                            actorData->unk3E0 = spawn;
+                            actorData->unk4.half[0] |= 0x80;
+                            actorData->unk3E8 = spawn->unk18;
+                            actorData->unk3EA = spawn->unk1A;
+                            actorData->unk3EC = spawn->unk1C;
+                            actorData->unk3EE = spawn->unk1E;
+                            if ((spawn->unk10 & 1) && spawn->unk12 >= 0) {
+                                actorData->props.flags |= 0x80;
+                                func_800188E8(&actorData->unk2CC, spawn->unk12,
+                                              spawn->unk14, spawn->unk16);
+                                actor->unk18.t[0] = actorData->unk2CC.unk20;
+                                actor->unk18.t[2] = actorData->unk2CC.unk28;
+                            } else {
+                                actorData->props.flags &= ~0x80;
+                                value = spawn->unk20 << 12;
+                                actor->unk18.t[0] = value;
+                                actorData->unk2CC.unk20 = value;
+                                value = spawn->unk28 << 12;
+                                actor->unk18.t[2] = value;
+                                actorData->unk2CC.unk28 = value;
+                            }
+                        }
+                    }
+                }
+                if (actor != NULL) {
+                    func_8001BD14(D_80077938, actor, 0);
+                }
+            }
+        }
+        if (D_8006A51C[0] == 0) {
+            D_8006A51C[0] = 1;
+            D_8007B350.vars.unk18 = 0xFF;
+        }
+        if (D_8007B350.vars.unkC8 & 2) {
+            func_8002211C();
+        }
+        if (D_8007B350.vars.unkC8 & 0x4000) {
+            func_80022210();
+        }
+        player = NULL;
+        D_8007795C = func_80055194();
+        found = func_80039B08();
+        if (found != NULL) {
+            player = found->data;
+            if (player != NULL) {
+                D_8007748C = &player->unk2CC;
+                if (D_8007B350.vars.unk308 == 0) {
+                    func_80019718(player, &D_8007F6B0, D_800778A8 | 2);
+                }
+                state = g_CameraEntity->data;
+                flags = D_8007F6B0.unk0;
+                state->unk0 = flags;
+                if (player->unk4.half[0] & 0x20) {
+                    state->unk0 = flags | 1;
+                }
+                state->unkC = D_8007F6B0.unk4 << 12;
+                state->unk10 = D_8007F6B0.unk8 << 12;
+                state->unk14 = D_8007F6B0.unkC << 12;
+                if (state->unk0 & 4) {
+                    state->unk18 = 0;
+                    state->unk1C = 0;
+                    state->unk20 = 0;
+                } else {
+                    state->unk18 = D_8007F6B0.unk10 << 12;
+                    state->unk1C = D_8007F6B0.unk14 << 12;
+                    state->unk20 = D_8007F6B0.unk18 << 12;
+                }
+                cam = &D_8007F6B0;
+                state->unk4 = cam->unk1C;
+                state->unk6 = cam->unk1E;
+                state->unkA = cam->unk3C;
+            }
+        }
+        func_80021520(g_CameraEntity);
+        D_8007795C = func_800551B8(D_8007795C);
+        D_800777E4 = func_80055194();
+        func_8004BB54(D_8007768C);
+        D_800777E4 = func_800551B8(D_800777E4);
+        D_8007B350.vars.unkE8 = D_80077864;
+        D_80077878 = func_80055194();
+        func_80024CFC();
+        D_80077878 = func_800551B8(D_80077878);
+        D_80077A30 = func_80055194();
+        func_80018CB4();
+        D_80077A30 = func_800551B8(D_80077A30);
+        D_80077A10 = func_80055194();
+        func_8004B0F4();
+        D_80077A10 = func_800551B8(D_80077A10);
+        D_80077AB8 = func_80055194();
+        EntityListsPropsTick();
+        D_80077AB8 = func_800551B8(D_80077AB8);
+        D_80077778 = func_80055194();
+        EntityListsUpdateVelocity();
+        D_80077778 = func_800551B8(D_80077778);
+        D_80077780 = func_80055194();
+        func_80018554();
+        D_80077780 = func_800551B8(D_80077780);
+        D_80077A4C = func_80055194();
+        func_80024C8C();
+        D_80077A4C = func_800551B8(D_80077A4C);
+        D_80077988 = func_80055194();
+        func_80024FD0();
+        D_80077988 = func_800551B8(D_80077988);
+        D_80077BE4 = func_80055194();
+        func_8004E9A8();
+        D_80077BE4 = func_800551B8(D_80077BE4);
+        D_8007781C = func_80055194();
+        func_800291EC();
+        D_8007781C = func_800551B8(D_8007781C);
+        D_80077874 = func_80055194();
+        if (!(D_8007B350.vars.unkC8 & 0x20)) {
+            func_80053C40();
+            func_80053B28();
+        }
+        D_80077874 = func_800551B8(D_80077874);
+    } else {
+        player = NULL;
+        found = func_80039B08();
+        if (found != NULL) {
+            player = found->data;
+        }
+        func_8004B1BC();
+        func_8001608C();
+    }
+    if (D_8007754C == 6 && (g_LogicFrameCount & 0x10)) {
+        SpriteFrameDraw(200, 40, 91, D_8007B350.vars.language);
+    }
+    ScreenFlashDraw();
+    if (!(D_8007B350.vars.unkC8 & 0x20)) {
+        func_80052604();
+        func_80052C68();
+    }
+    if (D_8007B350.vars.unkC8 & 0x200) {
+        func_8003BFE8();
+        func_80053B28();
+        func_80052C68();
+    }
+    D_800778B4 = func_80055194();
+    BgLayersDraw();
+    if (D_8007B350.vars.unk308 == 0 && g_ScreenFeedbackBlend != -2) {
+        ScreenFeedbackPulseDraw();
+    }
+    D_800778B4 = func_800551B8(D_800778B4);
+    D_800778B0 = func_80055194();
+    if (player != NULL) {
+        D_80077800 = 0;
+        func_8001A120(&player->unk2CC);
+        D_80077B64 = D_80077800;
+    }
+    D_800778B0 = func_800551B8(D_800778B0);
+    D_800779D8 = func_80055194();
+    D_80077800 = 0;
+    func_8001B59C();
+    func_8002639C();
+    D_80077B30 = D_80077800;
+    D_800779D8 = func_800551B8(D_800779D8);
+    if (D_8007B350.vars.unk308 == 0) {
+        D_80077BD4 = func_80055194();
+        if (D_8007B350.vars.unkC8 & 1) {
+            func_80052000();
+        }
+        if (D_8007B350.vars.unkC8 & 0x40) {
+            func_80052108();
+        }
+        D_80077BD4 = func_800551B8(D_80077BD4);
+    }
+    return 1;
+}

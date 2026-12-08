@@ -126,13 +126,13 @@ void func_8004BB54(D_8007768C_List* arg0) {
                         obj->unk3EC = node->unk1C;
                         obj->unk3EE = node->unk1E;
                         if ((node->unk10 & 1) && node->unk12 >= 0) {
-                            obj->unk190.unk0 |= 0x80;
+                            obj->props.flags |= 0x80;
                             func_800188E8(&obj->unk2CC, node->unk12,
                                           node->unk14, node->unk16);
                             spawn->unk18.t[0] = obj->unk2CC.unk20;
                             spawn->unk18.t[2] = obj->unk2CC.unk28;
                         } else {
-                            obj->unk190.unk0 &= ~0x80;
+                            obj->props.flags &= ~0x80;
                             obj->unk2CC.unk20 = spawn->unk18.t[0] =
                                 node->unk20 << 12;
                             obj->unk2CC.unk28 = spawn->unk18.t[2] =
@@ -140,9 +140,9 @@ void func_8004BB54(D_8007768C_List* arg0) {
                         }
                         obj->unk2CC.unk24 = spawn->unk18.t[1] =
                             node->unk24 << 12;
-                        obj->unk190.unkBE[0].unk4 = obj->unk190.unkBE[0].unk2 =
+                        obj->props.rot[0].target = obj->props.rot[0].angle =
                             node->unk2C;
-                        obj->unk190.unkBE[1].unk4 = obj->unk190.unkBE[1].unk2 =
+                        obj->props.rot[1].target = obj->props.rot[1].angle =
                             node->unk2E;
                     }
                 }
@@ -150,7 +150,7 @@ void func_8004BB54(D_8007768C_List* arg0) {
                 if (!(obj->unk4.half[0] & 0x140) &&
                     (D_8007B350.vars.unk2FC == 0 ||
                      !(obj->unk4.half[0] & 0x400)) &&
-                    !(obj->unk190.unk0 & 0x01000000)) {
+                    !(obj->props.flags & 0x01000000)) {
                     func_8004BB54_PROJECT(
                         spawn->unk18.t[0] >> 12, spawn->unk18.t[1] >> 12,
                         spawn->unk18.t[2] >> 12);

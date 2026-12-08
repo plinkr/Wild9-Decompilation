@@ -115,7 +115,7 @@ void func_800317A0(ScriptCtx* ctx) {
         origin[2] = ent->unk18.t[2];
         func_800306DC(
             (func_800306DC_Desc*)(ctx->unk4C + func_8003BEA8()), ent, origin,
-            data->unk190.unkBE[1].unk2 + data->unk2CC.unk34 + 0x400);
+            data->props.rot[1].angle + data->unk2CC.unk34 + 0x400);
         break;
     case 6:
         offset = func_8003BEA8();

@@ -10,8 +10,8 @@ void func_8004DADC(Entity* ent, EntityData* data, func_80043764_Spot* spot) {
     vel[0] = func_8001F820(-500, 500);
     vel[1] = func_8001F820(-500, 500);
     vel[2] = 700;
-    func_80022708(vel, data->unk190.unkBE[0].unk2);
-    func_80022780(vel, data->unk190.unk46 + data->unk2CC.unk34);
+    func_80022708(vel, data->props.rot[0].angle);
+    func_80022780(vel, data->props.unk46 + data->unk2CC.unk34);
     vel[0] <<= 9;
     vel[1] <<= 9;
     vel[2] <<= 9;

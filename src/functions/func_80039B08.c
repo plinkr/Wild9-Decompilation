@@ -10,7 +10,7 @@ Entity* func_80039B08(void) {
     if (D_80077664 != NULL) {
         ent = D_80077664;
     } else if (D_80077864 != NULL &&
-               (data = D_80077864->data, data->unk190.unk3A & 0x10)) {
+               (data = D_80077864->data, data->props.unk3A & 0x10)) {
         D_800778A8 |= 4;
         ent = D_80077938;
     } else {

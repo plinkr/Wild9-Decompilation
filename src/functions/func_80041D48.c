@@ -34,7 +34,7 @@ void func_80041D48(ScriptCtx* ctx) {
         dist = ABS(dx);
         if (state == 0x10) {
             if (D_80077A44->unk40 == flag) {
-                if (target->unk190.unkB8 == 0xF) {
+                if (target->props.unkB8 == 0xF) {
                     D_80077964 = 0x1E;
                     ENTITY_SET_UNKB8(obj, 0x15);
                     func_8004F5F4(0x79, 0x3FFF, 0x40, 1);
@@ -47,7 +47,7 @@ void func_80041D48(ScriptCtx* ctx) {
                         D_800779F8 = 3;
                     }
                     func_8002A0A8(obj, -0x96);
-                    if (obj->unk190.unk32 == 0) {
+                    if (obj->props.hitPoints == 0) {
                         ENTITY_SET_UNKB8(obj, 0x11);
                         func_8004F5F4(0x86, 0x3FFF, 0x40, 1);
                     }
@@ -55,9 +55,9 @@ void func_80041D48(ScriptCtx* ctx) {
                     func_8004F5F4(0x7B, 0x3FFF, 0x40, 1);
                     func_8004F5F4(0x81, 0x3FFF, 0x40, 1);
                     obj->unk1C &= 0x7F;
-                    obj->unk190.unkB8 = state;
-                    obj->unk190.unkBA = state;
-                    obj->unk190.unkBC = state;
+                    obj->props.unkB8 = state;
+                    obj->props.unkBA = state;
+                    obj->props.unkBC = state;
                     obj->unk24 = 0;
                     D_80077788 = 0x50;
                     D_800779B8--;
@@ -117,9 +117,9 @@ void func_80041D48(ScriptCtx* ctx) {
                 D_80077964 = 0x3C;
                 obj->unk24 = 0;
                 obj->unk1C &= 0x7F;
-                obj->unk190.unkB8 = 0x11;
-                obj->unk190.unkBA = 0x11;
-                obj->unk190.unkBC = 0x11;
+                obj->props.unkB8 = 0x11;
+                obj->props.unkBA = 0x11;
+                obj->props.unkBC = 0x11;
                 if (D_800779FC < 0xC9) {
                     D_800779FC = 0xC8;
                     D_800779F4 = 3;
@@ -178,7 +178,7 @@ void func_80041D48(ScriptCtx* ctx) {
                             obj->unk160[1] = -1;
                             obj->unk160[2] = 2;
                             obj->unk4.half[0] |= 0x100;
-                            obj->unk190.unk0 &= ~0x80;
+                            obj->props.flags &= ~0x80;
                             obj->unk2CC.unk20 =
                                 D_8007792C[target->unk160[0]].vx << 12;
                             obj->unk2CC.unk24 =

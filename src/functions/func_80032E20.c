@@ -22,13 +22,13 @@ s32 func_80032E20(ScriptCtx* ctx) {
     data = ctx->unk44->data;
     mode = flags & 0x80;
     if (kind == 0x18) {
-        if (data->unk190.unk45 == -1) {
+        if (data->props.unk45 == -1) {
             result = func_80018FC4(&data->unk2CC, mode | 1);
         } else {
             result = func_80018FC4(&data->unk2CC, mode | 2);
         }
     } else if (kind == 0x19) {
-        if (data->unk190.unk45 == -1) {
+        if (data->props.unk45 == -1) {
             result = func_80018FC4(&data->unk2CC, mode | 2);
         } else {
             result = func_80018FC4(&data->unk2CC, mode | 1);

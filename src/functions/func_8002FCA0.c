@@ -26,11 +26,11 @@ void func_8002FCA0(ScriptCtx* ctx) {
         }
         angle = func_800228AC(
                     data->unk2CC.unk24 - targetData->unk2CC.unk24, value) -
-                targetData->unk190.unkBE[0].unk2;
+                targetData->props.rot[0].angle;
         ctx->unk8[4] = angle;
         break;
     case 2:
-        angle = ctx->unk8[5] + targetData->unk190.unkBE[0].unk2;
+        angle = ctx->unk8[5] + targetData->props.rot[0].angle;
         value = (s16)D_8006FE08[angle & 0xFFF] * radius;
         func_80018A28(&targetData->unk2CC, &data->unk2CC);
         func_80017F00(&data->unk2CC, value, 0);

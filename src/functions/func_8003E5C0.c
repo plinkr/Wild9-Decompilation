@@ -7,15 +7,15 @@ void func_8003E5C0(void) {
     EntityData* data = D_80077BF8->data;
     D_80077BD8_Atx* first;
 
-    data->unk190.unkBE[1].unk2 = 0x800;
-    data->unk190.unk32 = 999;
-    data->unk190.unk45 = 0;
-    data->unk190.unkB8 = 0;
-    data->unk190.unkBA = 0;
-    data->unk190.unkBC = 0;
+    data->props.rot[1].angle = 0x800;
+    data->props.hitPoints = 999;
+    data->props.unk45 = 0;
+    data->props.unkB8 = 0;
+    data->props.unkBA = 0;
+    data->props.unkBC = 0;
     data->unk24 = 0;
     data->unk4.half[0] |= 0x100;
-    data->unk190.unk0 &= ~0x80;
+    data->props.flags &= ~0x80;
     data->unk1C &= 0x7F;
     first = data->unk3F0;
     D_80077924 = 0;
@@ -95,7 +95,7 @@ void func_8003E5C0(void) {
     }
     if (D_80077A44->unk3C == 1) {
         data = D_80077758->data;
-        data->unk190.unk0 &= ~0xC0;
+        data->props.flags &= ~0xC0;
     }
     func_8003C13C(D_80077BF8);
     if (D_80077A44->unk40 == 0) {
