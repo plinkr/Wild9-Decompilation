@@ -13,7 +13,7 @@ void func_800290EC(Entity* ent) {
         D_80081278[data->unk8]->next = ent;
     }
     D_80081278[data->unk8] = ent;
-    if (D_80081218[data->unk8] == NULL) {
-        D_80081218[data->unk8] = ent;
+    if (g_EntityLists[data->unk8] == NULL) {
+        g_EntityLists[data->unk8] = ent;
     }
 }

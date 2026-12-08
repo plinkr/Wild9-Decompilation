@@ -452,13 +452,13 @@ void func_800498C0(ScriptCtx* ctx) {
     D_8007791C = dir;
 
     if (D_800779D4 == 1 && D_80077A98 == 0) {
-        obj->unk2CC.unk20 =
+        obj->pathState.x =
             ((D_80077C08[0] + D_8007BF40[0] + D_8007C828.unk0) << 12) +
             (D_8006FE08[D_80077BEC] >> 12);
-        obj->unk2CC.unk24 =
+        obj->pathState.y =
             ((D_80077C08[1] + D_8007BF40[1] + D_8007C828.unk4) << 12) +
             (D_8006FE08[(D_80077BEC * 2) & 0xFFE] >> 11);
-        obj->unk2CC.unk28 = (D_80077C08[2] + D_8007C828.unk8) << 12;
+        obj->pathState.z = (D_80077C08[2] + D_8007C828.unk8) << 12;
         obj->props.rot[0].angle = D_8007C828.unk54 + 0x400;
         obj->props.rot[2].angle = D_8007C828.unk5C;
         func_8003C104(ent);
@@ -468,13 +468,13 @@ void func_800498C0(ScriptCtx* ctx) {
             func_8003C174(D_8007776C, 3, -1);
         }
     } else {
-        obj->unk2CC.unk20 =
+        obj->pathState.x =
             ((D_80077C08[0] + D_8007BF40[0] + D_8007F630.unk0) << 12) -
             (D_8006FE08[D_80077BEC] >> 11);
-        obj->unk2CC.unk24 =
+        obj->pathState.y =
             ((D_80077C08[1] + D_8007BF40[1] + D_8007F630.unk4) << 12) -
             (D_8006FE08[(D_80077BEC * 2) & 0xFFE] >> 12);
-        obj->unk2CC.unk28 = (D_80077C08[2] + D_8007F630.unk8) << 12;
+        obj->pathState.z = (D_80077C08[2] + D_8007F630.unk8) << 12;
         obj->props.rot[0].angle = D_8007F630.unk54 + 0x400;
         obj->props.rot[2].angle = D_8007F630.unk5C;
     }

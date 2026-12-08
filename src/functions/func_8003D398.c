@@ -28,7 +28,7 @@ void func_8003D398(void) {
         data->unk4.half[0] |= 0x100;
         data->props.flags &= ~0x80;
     }
-    if (D_80077A60->unk14 != NULL && (D_80077A60->unk14->sprite->unkC & 4)) {
+    if (D_80077A60->sprite != NULL && (D_80077A60->sprite->sprite->unkC & 4)) {
         D_80077A60 = NULL;
         D_800778BC = -1;
         return;
@@ -44,9 +44,9 @@ void func_8003D398(void) {
     gte_ldv0(&rel);
     gte_rtv0tr();
     gte_stlvl(&pos);
-    data->unk2CC.unk20 = pos.vx << 12;
-    data->unk2CC.unk24 = pos.vy << 12;
-    data->unk2CC.unk28 = pos.vz << 12;
+    data->pathState.x = pos.vx << 12;
+    data->pathState.y = pos.vy << 12;
+    data->pathState.z = pos.vz << 12;
     z = pos.vz + 900;
     pos.vz = z - D_80077C08[2];
     pos.vx = pos.vx - D_80077C08[0];

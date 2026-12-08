@@ -1,0 +1,1137 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The path module (PathTakeLink to EntitySetPathPosition): entities that
+// follow the level's paths, the camera keys of each path point and the world
+// models they show, and an entity's distance to its target.
+
+#include "types.h"
+#include "decomp.h"
+#include "functions.h"
+#include "globals.h"
+#include "gte.h"
+#include "lines.h"
+#include "physics.h"
+#include "path.h"
+#include "world.h"
+
+s32 g_PathCount;
+u8* g_InstanceColors;
+PathHeader* g_Paths;
+
+s32 PathTakeLink(
+    PathState* state, PathHeader* path, PathPoint* point, s32 dir) {
+    PathLink* link;
+    PathHeader* target;
+    PathPoint* dest;
+
+    if (point->link < 0xFF) {
+        link = &path->links[point->link];
+        if (!(link->flags & 0x80) && ((link->flags & 1) ? dir > 0 : dir < 0)) {
+            target = &state->paths[link->path];
+            dest = &target->points[link->point];
+            if ((dest->y + (state->height >> 2)) << 12 >= state->y) {
+                state->pathIndex = link->path;
+                state->path = target;
+                state->point = link->point;
+                state->step = 0;
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+
+s32 PathStep(PathState* state, PathHeader* path, s32 count, s32* moved) {
+    PathPoint* point;
+    s32 step;
+    s32 used;
+
+    point = &path->points[state->point];
+    step = state->step + count;
+
+    if (step < 0) {
+        used = -state->step;
+        if (PathTakeLink(state, path, point, count)) {
+            *moved = 1;
+        } else if (state->point == 0) {
+            state->step = 0;
+            state->flags.half[0] |= 2;
+            *moved = 0;
+        } else {
+            state->point--;
+            if (point[-1].steps != 0) {
+                used--;
+                state->step = point[-1].steps - 1;
+            } else {
+                state->step = 0;
+            }
+            *moved = 1;
+        }
+    } else if (step >= point->steps) {
+        used = point->steps - state->step;
+        point = &path->points[++state->point];
+        state->step = 0;
+        *moved = 1;
+        if (!PathTakeLink(state, path, point, count) &&
+            state->point >= path->pointCount - 1) {
+            state->flags.half[0] |= 1;
+            state->point = path->pointCount - 2;
+            point = &path->points[state->point];
+            state->step = point->steps;
+            *moved = 0;
+        }
+    } else {
+        used = count;
+        state->step = step;
+        *moved = 0;
+    }
+    return used;
+}
+
+// The same step as PathStep: PathMove picks it while the entity is off the
+// path's ground.
+s32 PathStepInAir(PathState* state, PathHeader* path, s32 count, s32* moved) {
+    return PathStep(state, path, count, moved);
+}
+
+void PathMove(PathState* state, s32 dist, s32 margin) {
+    PathState copy;
+    s32 (*step)(PathState*, PathHeader*, s32, s32*);
+    s32 moved;
+    s32 done;
+    s32 rest;
+
+    if (state != NULL) {
+        if (IS_BAD_PTR(state)) {
+            D_80077558 += 1;
+            return;
+        }
+        rest = dist >> 12;
+        if (state->path != NULL) {
+            // Reusing the parameter for the speed in steps keeps it in $s3
+            // from the entry, as the ROM does.
+            dist = rest;
+            if (state->y == state->groundY) {
+                step = PathStep;
+            } else {
+                step = PathStepInAir;
+            }
+            do {
+                do {
+                    done = step(state, state->path, rest, &moved);
+                    rest -= done;
+                } while (done != 0);
+            } while (moved);
+            // A copy moved half the margin toward the nearer end (the start
+            // while within the margin of it) tells how far short of it the
+            // path stops; the state backs off by that, |speed| + 30 at most.
+            if (margin != 0) {
+                copy = *state;
+                rest = margin >> 1;
+                if ((margin << 12) >= state->distance) {
+                    rest = -rest;
+                }
+                do {
+                    do {
+                        done = step(&copy, copy.path, rest, &moved);
+                        rest -= done;
+                    } while (done != 0);
+                } while (moved);
+                if ((margin << 12) >= state->distance) {
+                    rest = -rest;
+                }
+                if (rest > 0) {
+                    if (dist < 0) {
+                        dist = -dist;
+                    }
+                    if ((margin << 12) >= state->distance) {
+                        if (dist + 30 < rest) {
+                            rest = dist + 30;
+                        }
+                    } else if (dist + 30 < rest) {
+                        rest = -dist - 30;
+                    } else {
+                        rest = -rest;
+                    }
+                    state->flags.half[0] |= copy.flags.half[0];
+                    do {
+                        do {
+                            done = step(state, state->path, rest, &moved);
+                            rest -= done;
+                        } while (done != 0);
+                    } while (moved);
+                }
+            }
+            PathPointEval(state);
+        }
+    }
+}
+
+void EntityMoveOnPath(Entity* ent, EntityData* data) {
+    s32 dx;
+    s32 dy;
+    s32 dz;
+    s32 sinCos;
+    s32 sine;
+    s32 cosine;
+    s32 flags;
+    s32 gravity;
+    s32 diff;
+    s32 minY;
+
+    dx = data->props.velocity[0].unk14;
+    dy = data->props.velocity[1].unk14;
+    dz = data->props.velocity[2].unk14;
+    data->pathState.y += dy;
+    PathMove(&data->pathState, dx, data->props.unk48);
+    data->props.velocity[2].oscOffset += dz;
+    sinCos = D_8006FE08[(data->pathState.angle + 0x400) & 0xFFF];
+    data->props.velocity[1].unk1C = data->props.velocity[1].oscOffset;
+    sine = sinCos >> 16;
+    cosine = (s16)sinCos;
+    if (data->props.velocity[0].oscOffset != 0 ||
+        data->props.velocity[2].oscOffset != 0) {
+        data->props.velocity[0].unk1C =
+            cosine * (data->props.velocity[0].oscOffset >> 12) +
+            sine * (data->props.velocity[2].oscOffset >> 12);
+        data->props.velocity[2].unk1C =
+            -sine * (data->props.velocity[0].oscOffset >> 12) +
+            cosine * (data->props.velocity[2].oscOffset >> 12);
+    } else {
+        data->props.velocity[0].unk1C = data->props.velocity[0].oscOffset;
+        data->props.velocity[2].unk1C = data->props.velocity[2].oscOffset;
+    }
+    if (dy > 0) {
+        data->props.unkAC += dy;
+    } else {
+        data->props.unkAC = 0;
+    }
+    if (data->props.flags & 0x80000) {
+        data->props.unkAC = 0;
+    }
+    flags = data->props.flags;
+    data->props.flags = flags & ~0x280000;
+    diff = data->pathState.groundY - data->pathState.y;
+    gravity = (data->props.gravityScale * g_Gravity) >> 8;
+    if (data->pathState.surface == SURFACE_DEATH_FALL) {
+        if (diff > 0x100000) {
+            data->props.flags &= ~0x140000;
+        } else if (!(data->props.flags & 0x40000)) {
+            data->props.flags |= 0x140000;
+        } else {
+            data->props.flags = (data->props.flags | 0x40000) & ~0x100000;
+        }
+    } else if (!(flags & 0x100) || diff > 0x100000) {
+        data->props.flags &= ~0x140000;
+    } else if (diff > 0) {
+        if (data->props.flags & 0x40000) {
+            data->props.flags &= ~0x100000;
+            data->props.unkAC = 0;
+        }
+    } else {
+        if (!(data->props.flags & 0x40000)) {
+            data->props.flags |= 0x140000;
+        } else {
+            data->props.flags &= ~0x100000;
+            data->props.unkAC = 0;
+        }
+        data->pathState.y = data->pathState.groundY;
+        if (dy > 0 && ent != D_80077864) {
+            if ((data->props.flags & 0x100000) && data->props.unk30 != 0) {
+                dy = func_80024300(dy, data->props.unk30, 8);
+                if (-gravity * 2 < dy) {
+                    dy = 0;
+                }
+                data->props.velocity[1].speed = dy;
+            } else {
+                data->props.velocity[1].speed = gravity;
+            }
+        }
+    }
+    if (data->pathState.flags.half[0] & 3) {
+        data->props.velocity[0].speed = 0;
+    }
+    minY = data->pathState.ceilingY + (data->props.height << 12) -
+           data->props.velocity[1].unk1C;
+    if (data->pathState.y < minY && !(data->pathState.flags.half[0] & 0x20)) {
+        data->pathState.y = minY;
+        data->props.flags |= 0x200000;
+        if (data->props.velocity[1].speed < 0) {
+            data->props.velocity[1].speed = 0;
+        }
+    }
+}
+
+inline void EntitySetPathPosition(Entity* ent, EntityData* data) {
+    ent->matrix.t[0] = data->pathState.x + data->props.velocity[0].unk1C;
+    ent->matrix.t[1] = data->pathState.y + data->props.velocity[1].unk1C;
+    ent->matrix.t[2] = data->pathState.z + data->props.velocity[2].unk1C;
+}
+
+void EntityApplyMotion(Entity* ent) {
+    EntityData* data = ent->data;
+    Entity* target;
+
+    if (data->props.flags & 0x80) {
+        if ((data->props.flags & 0x4000) &&
+            (target = ScriptSelectEntity(ent, 1)) != NULL) {
+            EntityCopyTransform(target, ent, 0);
+        } else {
+            EntityMoveOnPath(ent, data);
+        }
+    }
+    EntitySetPathPosition(ent, data);
+    data->props.velocity[0].unkC = 0;
+    data->props.velocity[1].unkC = 0;
+    data->props.velocity[2].unkC = 0;
+    data->props.velocity[0].unk10 = 0;
+    data->props.velocity[1].unk10 = 0;
+    data->props.velocity[2].unk10 = 0;
+    data->props.flags &= 0x383FFFEF;
+}
+
+void EntityListsApplyMotion(void) {
+    s32 i = 0;
+    Entity** p = g_EntityLists;
+
+    do {
+        Entity* node = *p;
+
+        if (node != NULL) {
+            do {
+                EntityApplyMotion(node);
+                node = node->next;
+            } while (node != NULL);
+        }
+
+        i++;
+        p++;
+    } while (i < 15);
+}
+
+// Sets the state's position, distance, angles and ceiling from its point and
+// the next one, interpolated at its step (out of the point's `steps`).
+void PathPointEval(PathState* state) {
+    PathPoint* point = &state->path->points[state->point];
+    PathPoint* next;
+    VECTOR v;
+    s32 i;
+
+    if (point->steps == 0) {
+        state->distance = point->distance << 12;
+        state->pathX = point->x;
+        state->groundY = point->y;
+        state->pathZ = point->z;
+        state->angle = point->angle;
+        if (!(state->flags.half[0] & 0x10)) {
+            state->slope = point->slope;
+        }
+        state->ceilingY = (state->groundY - point->ceilingHeight) << 12;
+    } else {
+        next = point + 1;
+        state->distance =
+            ((next->distance - point->distance) * state->step / point->steps +
+             point->distance)
+            << 12;
+        gte_lddp((state->step << 12) / point->steps);
+        v.vx = next->x - point->x;
+        v.vy = next->y - point->y;
+        v.vz = next->z - point->z;
+        gte_ldlvl(&v);
+        gte_gpf12();
+        gte_stlvnl(&v);
+        state->pathX = point->x + v.vx;
+        state->groundY = point->y + v.vy;
+        state->pathZ = point->z + v.vz;
+        v.vx = (next->angle - point->angle) & 0xFFF;
+        if (v.vx > 0x800) {
+            v.vx -= 0x1000;
+        }
+        v.vy = (next->slope - point->slope) & 0xFFF;
+        if (v.vy > 0x800) {
+            v.vy -= 0x1000;
+        }
+        v.vz = next->ceilingHeight - point->ceilingHeight;
+        gte_ldlvl(&v);
+        gte_gpf12();
+        gte_stlvnl(&v);
+        state->angle = point->angle + v.vx;
+        if (!(state->flags.half[0] & 0x10)) {
+            state->slope = point->slope + v.vy;
+        }
+        state->ceilingY =
+            (state->groundY - (point->ceilingHeight + v.vz)) << 12;
+    }
+    state->surface = point->surface;
+    for (i = 0; i < 2; i++) {
+        state->pathFlags[i] = point->flags[i];
+    }
+    state->pathX <<= 12;
+    state->groundY <<= 12;
+    state->pathZ <<= 12;
+    state->x = state->pathX;
+    state->z = state->pathZ;
+}
+
+void PathPlace(PathState* state, s16 pathIndex, s16 point, s16 step) {
+    PathHeader* path;
+    PathPoint* last;
+
+    if (state->paths != NULL) {
+        state->pathIndex = pathIndex;
+        path = &state->paths[pathIndex];
+        state->path = path;
+        if (point > path->pointCount - 1) {
+            point = path->pointCount - 1;
+            //! @bug The step comes from the point index the state had before
+            //! (possibly on another path), not from `point`.
+            last = &path->points[state->point];
+            step = last->steps - 1;
+        }
+        state->point = point;
+        state->step = step;
+        PathPointEval(state);
+        state->y = state->groundY;
+    }
+}
+
+void PathsClear(void) { g_Paths = NULL; }
+
+void PathStateInit(PathState* state, PathHeader* paths) {
+    PathPoint* point;
+
+    if (paths != NULL) {
+        state->pathIndex = 0;
+        state->flags.half[0] = 0;
+        state->paths = paths;
+        state->path = &paths[state->pathIndex];
+        state->point = 0;
+        state->step = 0;
+        state->unk3E = 500;
+        state->height = 500;
+        state->angle = 0;
+        point = &state->path->points[state->point];
+        state->pathX = state->x = point->x << 12;
+        state->groundY = state->y = point->y << 12;
+        state->pathZ = state->z = point->z << 12;
+    } else {
+        state->paths = NULL;
+        state->path = NULL;
+    }
+}
+
+void PathStateCopy(PathState* src, PathState* dst) {
+    if (IS_BAD_PTR(src)) {
+        D_80077558 += 1;
+        return;
+    }
+    if (IS_BAD_PTR(dst)) {
+        D_80077558 += 1;
+        return;
+    }
+    dst->paths = src->paths;
+    dst->path = src->path;
+    dst->flags.half[0] = 0;
+    dst->flags.half[1] = 0;
+    dst->pathIndex = src->pathIndex;
+    dst->point = src->point;
+    dst->step = src->step;
+    dst->pathX = src->pathX;
+    dst->groundY = src->groundY;
+    dst->pathZ = src->pathZ;
+    dst->x = src->x;
+    dst->y = src->y;
+    dst->z = src->z;
+    dst->ceilingY = src->ceilingY;
+    dst->distance = src->distance;
+    dst->angle = src->angle;
+    dst->slope = src->slope;
+    dst->surface = src->surface;
+    dst->pathFlags[0] = src->pathFlags[0];
+    dst->pathFlags[1] = src->pathFlags[1];
+}
+
+s32 PathStateMeasure(PathState* from, PathState* to, EntityTarget* out) {
+    PathPoint* point;
+    s32 dx;
+    s32 dz;
+    s32 sinCos;
+
+    if (from->pathIndex == to->pathIndex) {
+        dx = to->distance - from->distance;
+        if (dx < 0) {
+            out->distance = -dx;
+            out->side = -1;
+        } else {
+            out->distance = dx;
+            out->side = 1;
+        }
+        out->heightDiff = to->y - from->y;
+    } else {
+        dx = to->x - from->x;
+        dz = to->z - from->z;
+        out->distance = func_80022870(dx, dz);
+        point = &from->path->points[from->point];
+        sinCos = D_8006FE08[point->angle & 0xFFF];
+        if (-(sinCos >> 16) * (dx >> 12) + -(s16)sinCos * (dz >> 12) < 0) {
+            out->side = -1;
+        } else {
+            out->side = 1;
+        }
+        out->heightDiff = to->y - from->y;
+    }
+    return out->distance;
+}
+
+void EntityListsTargetTick(void) {
+    s32 i = 0;
+    Entity** p = g_EntityLists;
+
+    do {
+        Entity* node = *p;
+
+        if (node != NULL) {
+            do {
+                EntityData* data = node->data;
+
+                if (!(data->unk4.half[0] & 0x200) &&
+                    data->target.entity != NULL) {
+                    EntityTarget* target = &data->target;
+                    EntityData* other = target->entity->data;
+
+                    if (other->unk0 != target->generation) {
+                        target->entity = NULL;
+                    } else if (--data->props.targetTimer <= 0) {
+                        data->props.targetTimer = data->props.targetPeriod;
+                        PathStateMeasure(
+                            &data->pathState, &other->pathState, target);
+                    }
+                }
+                node = node->next;
+            } while (node != NULL);
+        }
+
+        i++;
+        p++;
+    } while (i < 15);
+}
+
+void EntityTargetUpdateNow(EntityData* data) {
+    if (IS_BAD_PTR(data)) {
+        D_80077558 += 1;
+        return;
+    }
+    data->props.targetTimer = 0;
+    EntityTargetUpdate(data);
+}
+
+void EntityTargetUpdate(EntityData* data) {
+    EntityData* other;
+
+    if (IS_BAD_PTR(data)) {
+        D_80077558 += 1;
+        return;
+    }
+    if (data->target.entity == NULL) {
+        return;
+    }
+    if (data->props.targetTimer == data->props.targetPeriod) {
+        return;
+    }
+    data->props.targetTimer = data->props.targetPeriod;
+    other = data->target.entity->data;
+    if (other == NULL) {
+        return;
+    }
+    if (other->unk0 != data->target.generation) {
+        data->target.entity = NULL;
+        return;
+    }
+    if (IS_BAD_PTR(other)) {
+        D_80077558 += 1;
+        return;
+    }
+    PathStateMeasure(&data->pathState, &other->pathState, &data->target);
+}
+
+s32 func_80018F0C(PathState* state, s32* pos) {
+    s32 vec[2][3];
+    s32 dot;
+    s32 dist;
+
+    vec[0][0] = pos[0] - (state->x >> 12);
+    vec[0][2] = pos[2] - (state->z >> 12);
+    vec[1][0] = -(D_8006FE08[state->angle & 0xFFF] >> 16);
+    vec[1][2] = -(s16)D_8006FE08[state->angle & 0xFFF];
+    dot = vec[0][0] * vec[1][0] + vec[0][2] * vec[1][2];
+    dist = func_80022870(vec[0][0], vec[0][2]);
+    if (dot < 0) {
+        dist = -dist;
+    }
+    return dist;
+}
+
+s32 func_80018FC4(PathState* state, u8 flags) {
+    PathHeader* path = state->path;
+    PathPoint* point;
+    s32 best;
+    s32 dist;
+    s32 i;
+
+    if (path == NULL) {
+        return 0x7FFFFFFF;
+    }
+    best = 0x7FFFFFFF;
+    if (flags & 1) {
+        i = state->point;
+        point = &path->points[i];
+        for (; i >= 0; point--, i--) {
+            if (point->link < 0xFF) {
+                PathLink* link = &path->links[point->link];
+
+                if (link->flags & 2) {
+                    PathPoint* other =
+                        &state->paths[link->path].points[link->point];
+
+                    dist = other->y - point->y;
+                    dist = ABS(dist);
+                    if ((state->height >> 3) < dist) {
+                        break;
+                    }
+                }
+            }
+        }
+        if ((flags & 0x80) && i == -1) {
+            point++;
+            i = 0;
+        }
+        if (i >= 0) {
+            best = state->distance - (point->distance << 12);
+            if (best < 0) {
+                best = -best;
+            }
+        }
+    }
+    if (flags & 2) {
+        i = state->point + 1;
+        point = &path->points[i];
+        for (; i < path->pointCount; point++, i++) {
+            if (point->link < 0xFF) {
+                PathLink* link = &path->links[point->link];
+
+                if (link->flags & 2) {
+                    PathPoint* other =
+                        &state->paths[link->path].points[link->point];
+
+                    dist = other->y - point->y;
+                    dist = ABS(dist);
+                    if ((state->height >> 3) < dist) {
+                        break;
+                    }
+                }
+            }
+        }
+        if ((flags & 0x80) && i == path->pointCount) {
+            point--;
+            i--;
+        }
+        if (i < path->pointCount) {
+            dist = state->distance - (point->distance << 12);
+            if (dist < 0) {
+                dist = -dist;
+            }
+            if (dist < best) {
+                best = dist;
+            }
+        }
+    }
+    return best;
+}
+
+s32 func_80019228(PathState* state, s32 index) {
+    PathHeader* path = state->path;
+    PathPoint* point = &path->points[index];
+    s32 diff;
+
+    if (point->link < 0xFF && (path->links[point->link].flags & 2)) {
+        return 0x7FFFFFFF;
+    }
+    diff = state->distance - (point->distance << 12);
+    if (diff < 0) {
+        diff = -diff;
+    }
+    return diff;
+}
+
+s32 func_800192A0(PathState* state, s8 mode) {
+    PathHeader* path = state->path;
+    s32 result;
+    s32 last;
+
+    if (path == NULL) {
+        return 0x7FFFFFFF;
+    }
+    result = 0x7FFFFFF;
+    switch (mode) {
+    case 0:
+        result = func_80019228(state, 0);
+        break;
+    case 1:
+        result = func_80019228(state, path->pointCount - 1);
+        break;
+    case 2:
+        result = func_80019228(state, 0);
+        last = func_80019228(state, path->pointCount - 1);
+        if (last < result) {
+            result = last;
+        }
+        break;
+    }
+    return result;
+}
+
+s32 func_8001938C(EntityData* data, func_8001938C_Out* out) {
+    PathState copy;
+    PathState* state;
+    PathHeader* path;
+    PathPoint* point;
+    PathHeader* target;
+    PathPoint* dest;
+    PathLink* link;
+    s32 index;
+    s32 dist;
+    s32 best;
+    s32 result;
+    s32 y;
+    s32 low;
+    s32 high;
+    s32 diff;
+
+    state = &data->pathState;
+    path = state->path;
+    if (path == NULL) {
+        return 0;
+    }
+    best = data->props.unk48;
+    index = state->point;
+    point = &path->points[index];
+    y = (state->y >> 12) - state->height;
+    dist = (state->distance >> 12) - point->distance;
+    low = y - (state->height >> 1);
+    high = y + (state->height >> 1);
+    result = 0;
+    while (dist <= best) {
+        if (point->link < 0xFF) {
+            link = &path->links[point->link];
+            target = &state->paths[link->path];
+            dest = &target->points[link->point];
+            diff = dest->y - point->y;
+            if (diff < 0) {
+                diff = -diff;
+            }
+            // The parentheses keep GCC from folding the two flag tests into
+            // one mask test, which the ROM does not have.
+            if (state->height < diff && !(link->flags & 0x81) &&
+                (!(link->flags & 2) && dest->y >= low && dest->y <= high)) {
+                result = 1;
+                best = dist;
+                PathStateCopy(state, &copy);
+                copy.point = index;
+                copy.step = 0;
+                PathMove(&copy, data->props.unk48 << 11, data->props.unk48);
+                out->unk0 = copy.pathIndex;
+                out->unk2 = copy.point;
+                out->unk4 = copy.step;
+                out->unk8 = dest->y << 12;
+                out->unk6 = -1;
+                break;
+            }
+        }
+        if (--index < 0) {
+            break;
+        }
+        point--;
+        dist += point->steps;
+    }
+    if (state->point >= path->pointCount - 1) {
+        return result;
+    }
+    index = state->point + 1;
+    point = &path->points[index];
+    dist = point->distance - (state->distance >> 12);
+    while (dist <= best) {
+        if (point->link < 0xFF) {
+            link = &path->links[point->link];
+            target = &state->paths[link->path];
+            dest = &target->points[link->point];
+            diff = dest->y - point->y;
+            if (diff < 0) {
+                diff = -diff;
+            }
+            if (state->height < diff && !(link->flags & 0x80) &&
+                (link->flags & 1) && !(link->flags & 2) && dest->y >= low &&
+                dest->y <= high) {
+                result = 1;
+                PathStateCopy(state, &copy);
+                copy.point = index;
+                copy.step = 0;
+                PathMove(&copy, -data->props.unk48 << 11, data->props.unk48);
+                out->unk0 = copy.pathIndex;
+                out->unk2 = copy.point;
+                out->unk4 = copy.step;
+                out->unk8 = dest->y << 12;
+                out->unk6 = 1;
+                break;
+            }
+        }
+        if (++index >= path->pointCount) {
+            break;
+        }
+        dist += point->steps;
+        point++;
+    }
+    return result;
+}
+
+void CameraPathUpdate(EntityData* data, CameraPose* pose, s32 mode) {
+    PathState* state;
+    PathHeader* path;
+    CameraKey* key;
+    CameraKey* next;
+    PathPoint* point;
+    PathPoint* nextPoint;
+    s32 i;
+    s32 groundY;
+    s32 steps;
+    s32 x0, y0, px, py, z0, pz;
+    s32 rx, ry;
+    s32 d;
+    s32 dist;
+
+    if (data != NULL) {
+        state = &data->pathState;
+        path = state->path;
+        if (path != NULL) {
+            // A point flagged 1 (NO_X_TRACK) sets bit 0 and clears it again
+            // at once; any other point leaves the bit as it was.
+            for (i = 0; i < 2; i++) {
+                if (state->pathFlags[i] == 1) {
+                    pose->flags |= 1;
+                    break;
+                }
+            }
+            if (i < 2) {
+                pose->flags &= ~1;
+            }
+            pose->pathAngle = state->angle;
+            key = &path->cameraKeys[state->point];
+            point = &path->points[state->point];
+            groundY = state->groundY;
+            if (point->steps == 0) {
+                nextPoint = point;
+                next = key;
+                steps = 1;
+            } else {
+                nextPoint = point + 1;
+                next = key + 1;
+                steps = point->steps;
+            }
+            d = next->unk0 - key->unk0;
+            x0 = d * state->step / steps + key->unk0;
+            d = next->unk6 + nextPoint->x - key->unk6 - point->x;
+            px = d * state->step / steps + key->unk6 + point->x;
+            d = next->unk2 - key->unk2;
+            y0 = d * state->step / steps + key->unk2;
+            d = next->unk8 + nextPoint->y - key->unk8 - point->y;
+            py = d * state->step / steps + key->unk8 + point->y;
+            if (mode & 4) {
+                d = (groundY - data->props.unk130) >> 12;
+                py -= d;
+            } else {
+                dist = groundY - data->props.unk130;
+                d = dist >> 12;
+                if (d >= 2500) {
+                    if (d >= 5000) {
+                        if (mode & 2) {
+                            py -= d;
+                        } else {
+                            py -= dist >> 13;
+                        }
+                    } else {
+                        // `dist` is reused: one value dying twice, in $v1.
+                        dist = d - 2500;
+                        d = dist * 2;
+                        py -= d;
+                    }
+                }
+            }
+            d = next->unk4 - key->unk4;
+            z0 = d * state->step / steps + key->unk4;
+            d = next->unkA + nextPoint->z - key->unkA - point->z;
+            pz = d * state->step / steps + key->unkA + point->z;
+            d = (next->rotX - key->rotX) & 0xFFF;
+            if (d > 0x800) {
+                d -= 0x1000;
+            }
+            rx = d * state->step / steps + key->rotX;
+            d = (next->rotY - key->rotY) & 0xFFF;
+            if (d > 0x800) {
+                d -= 0x1000;
+            }
+            ry = d * state->step / steps + key->rotY;
+            if (mode & 1) {
+                pose->unk4 = x0;
+                pose->unk8 = y0;
+                pose->unkC = z0;
+                pose->unk10 = px;
+                pose->unk14 = py;
+                pose->unk18 = pz;
+                pose->rotX = rx;
+                pose->rotY = ry;
+                pose->unk20 = key->unk12;
+            } else {
+                pose->unk4 += (x0 - pose->unk4) >> 2;
+                pose->unk8 += (y0 - pose->unk8) >> 2;
+                pose->unkC += (z0 - pose->unkC) >> 2;
+                pose->unk10 += (px - pose->unk10) >> 2;
+                pose->unk14 += (py - pose->unk14) >> 2;
+                pose->unk18 += (pz - pose->unk18) >> 2;
+                d = (rx - pose->rotX) & 0xFFF;
+                if (d > 0x800) {
+                    d -= 0x1000;
+                }
+                pose->rotX += d >> 2;
+                d = (ry - pose->rotY) & 0xFFF;
+                if (d > 0x800) {
+                    d -= 0x1000;
+                }
+                pose->rotY += d >> 2;
+                pose->unk20 = key->unk12;
+            }
+        }
+    }
+}
+
+void* PathLinkDraw(
+    PathHeader* path, PathPoint* point, VECTOR* origin, void* prim) {
+    PathLink* link;
+    PathHeader* target;
+    PathPoint* dest;
+    // Two points are used; the ROM's point holds four (0x20 bytes).
+    SVECTOR line[4];
+    s32 color;
+
+    if (point->link < 0xFF) {
+        link = &path->links[point->link];
+        target = &g_Paths[link->path];
+        dest = &target->points[link->point];
+        line[0].vx = point->x - origin->vx;
+        line[0].vy = point->y - origin->vy;
+        line[0].vz = point->z - origin->vz;
+        line[1].vx = dest->x - origin->vx;
+        line[1].vy = dest->y - origin->vy;
+        line[1].vz = dest->z - origin->vz;
+        if (link->flags & 1) {
+            color = (link->flags & 2) ? 0x40 : 0x80;
+        } else {
+            color = (link->flags & 2) ? 0x4000 : 0x8000;
+        }
+        if (link->flags & 0x80) {
+            color |= 0x800000;
+        }
+        return AddLine3D(line, color, prim);
+    }
+    return prim;
+}
+
+#define SWAP(a, b)                                                             \
+    {                                                                          \
+        (a) = (a) ^ (b);                                                       \
+        (b) = (a) ^ (b);                                                       \
+        (a) = (a) ^ (b);                                                       \
+    }
+
+void PathsDraw(s32 all) {
+    VECTOR pos;
+    SVECTOR line[4];
+    u32 colors[2];
+    VECTOR out;
+    PathHeader* path;
+    PathPoint* point;
+    u8* buf;
+    LINE_F2* prim;
+    s32 count;
+    s32 i;
+    u32 color;
+    u32 other;
+
+    if (g_Paths == NULL || D_800777E0 == NULL) {
+        return;
+    }
+    count = D_800777E0->pathState.pathIndex;
+    if (all || count < 0) {
+        count = 0;
+    }
+    color = 0x8080;
+    other = 0x4040;
+    colors[0] = 0x808000;
+    colors[1] = 0x404000;
+    path = &g_Paths[count];
+    gte_SetRotMatrix(g_CameraMatrix);
+    count = 1;
+    if (all) {
+        count = g_PathCount;
+    }
+    for (; count > 0; count--) {
+        point = path->points;
+        buf = func_8001E920(path->pointCount * 32 + 0xFF0);
+        if (buf == NULL) {
+            return;
+        }
+        prim = (LINE_F2*)(buf + path->pointCount * 32 + 0xFE0);
+        for (i = 0; i < path->pointCount; i++) {
+            pos.vx = point->x;
+            pos.vy = point->y;
+            pos.vz = point->z;
+            func_80024240(&pos, &out);
+            out.vx += g_CameraMatrix->t[0];
+            out.vy += g_CameraMatrix->t[1];
+            out.vz += g_CameraMatrix->t[2];
+            gte_SetTransVector(&out);
+            prim = PathLinkDraw(path, point, &pos, prim);
+            if (i < path->pointCount - 1) {
+                line[0].vx = point[0].x - pos.vx;
+                line[0].vy = point[0].y - pos.vy;
+                line[0].vz = point[0].z - pos.vz;
+                line[1].vx = point[1].x - pos.vx;
+                line[1].vy = point[1].y - pos.vy;
+                line[1].vz = point[1].z - pos.vz;
+                prim = AddLine3D(line, color, prim);
+                line[0].vx = point[0].x - pos.vx;
+                line[0].vy = point[0].y - pos.vy - point[0].ceilingHeight;
+                line[0].vz = point[0].z - pos.vz;
+                line[1].vx = point[1].x - pos.vx;
+                line[1].vy = point[1].y - pos.vy - point[1].ceilingHeight;
+                line[1].vz = point[1].z - pos.vz;
+                prim = AddLine3D(line, colors[0], prim);
+                point++;
+                SWAP(color, other);
+                SWAP(colors[0], colors[1]);
+            }
+        }
+        prim++;
+        if ((u8*)prim == buf + path->pointCount * 32 + 0xFF0) {
+            func_8001EA44(buf);
+        } else {
+            func_8001EBF8(func_8001E628(buf, prim));
+        }
+        path++;
+    }
+}
+
+// The buffer fills from its end: frees it whole when nothing was written,
+// else only its unused start (func_8001E628).
+static inline void PrimBufferRelease(u8* buf, u8* end, s32 size) {
+    if (buf != NULL) {
+        if (end == buf + size) {
+            func_8001EA44(buf);
+        } else {
+            func_8001EBF8(func_8001E628(buf, end));
+        }
+    }
+}
+
+// Draws the world instances listed by the camera key of the state's point,
+// each with its own matrix, into a primitive buffer grown on demand.
+void WorldRenderPathModels(PathState* state) {
+    MATRIX mat;
+    MATRIX camera;
+    SVECTOR col;
+    VECTOR low;
+    PathHeader* path;
+    CameraKey* key;
+    CameraModelList* list;
+    func_8001FD54_Inst* inst;
+    u16* index;
+    u8* buf;
+    u8* end;
+    s32 size;
+    s32 need;
+    s16 count;
+
+    buf = NULL;
+    path = state->path;
+    if (path == NULL) {
+        return;
+    }
+    camera = *g_CameraMatrix;
+    end = buf;
+    size = 0;
+    key = &path->cameraKeys[state->point];
+    list = key->models;
+    count = list->count;
+    index = list->index;
+    for (; count != 0; count--) {
+        inst = &D_80077960[*index++];
+        need = D_8007ADA0[inst->mesh]->faceCount;
+        if (need == 0) {
+            continue;
+        }
+        need *= 0x34;
+        if (end - buf < need) {
+            PrimBufferRelease(buf, end, size);
+            size = need;
+            if (size < 20000) {
+                size = 20000;
+            }
+            buf = func_8001E920(size);
+            if (buf == NULL) {
+                return;
+            }
+            end = buf + size;
+        }
+        mat.t[0] = inst->unk14[0] >> 15;
+        mat.t[1] = inst->unk14[1] >> 15;
+        mat.t[2] = inst->unk14[2] >> 15;
+        gte_ldlvl(mat.t);
+        gte_llir_sf0();
+        low.vx = inst->unk14[0] & 0x7FFF;
+        low.vy = inst->unk14[1] & 0x7FFF;
+        low.vz = inst->unk14[2] & 0x7FFF;
+        gte_stlvnl(mat.t);
+        gte_ldlvl(&low);
+        gte_llir();
+        mat.t[0] <<= 3;
+        mat.t[1] <<= 3;
+        mat.t[2] <<= 3;
+        gte_stlvnl(&low);
+        mat.t[0] += low.vx;
+        mat.t[1] += low.vy;
+        mat.t[2] += low.vz;
+        col.vx = inst->unk0[0][0];
+        col.vy = inst->unk0[1][0];
+        col.vz = inst->unk0[2][0];
+        gte_ldv0(&col);
+        gte_llv0();
+        col.vx = inst->unk0[0][1];
+        col.vy = inst->unk0[1][1];
+        col.vz = inst->unk0[2][1];
+        mat.t[0] += camera.t[0];
+        gte_stclmv(&mat.m[0][0]);
+        gte_ldv0(&col);
+        gte_llv0();
+        col.vx = inst->unk0[0][2];
+        col.vy = inst->unk0[1][2];
+        col.vz = inst->unk0[2][2];
+        mat.t[1] += camera.t[1];
+        gte_stclmv(&mat.m[0][1]);
+        gte_ldv0(&col);
+        gte_llv0();
+        mat.t[2] += camera.t[2];
+        gte_stclmv(&mat.m[0][2]);
+        gte_SetRotMatrix(&mat);
+        gte_SetTransMatrix(&mat);
+        end = WorldRenderModel(
+            end, D_8007ADA0[inst->mesh], g_InstanceColors + inst->unk20);
+    }
+    PrimBufferRelease(buf, end, size);
+}

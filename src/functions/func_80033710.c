@@ -13,18 +13,18 @@ s32 func_80033710(ScriptCtx* ctx) {
     op = *g_ScriptPc;
     g_ScriptPc += 4;
     result = 0;
-    if (data->unk3B4.unk0 != NULL) {
-        other = data->unk3B4.unk0->data;
-        if (other->unk0 == data->unk3B4.unk8) {
+    if (data->target.entity != NULL) {
+        other = data->target.entity->data;
+        if (other->unk0 == data->target.generation) {
             switch (op) {
             case 0x10:
-                if (data->unk2CC.unkC == other->unk2CC.unkC) {
+                if (data->pathState.pathIndex == other->pathState.pathIndex) {
                     result = 1;
                 }
                 break;
 
             case 0x11:
-                if (data->unk2CC.unkC != other->unk2CC.unkC) {
+                if (data->pathState.pathIndex != other->pathState.pathIndex) {
                     result = 1;
                 }
                 break;

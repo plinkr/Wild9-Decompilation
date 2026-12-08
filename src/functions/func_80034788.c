@@ -5,7 +5,7 @@
 #include "script.h"
 
 s32 func_80034788(ScriptCtx* ctx) {
-    Entity* node = ctx->unk44->unk8;
+    Entity* node = ctx->unk44->parts;
     u8 count;
     u8 mode;
 

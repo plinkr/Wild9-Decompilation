@@ -17,12 +17,12 @@ void func_8003E218(Entity* ent, s32* offset) {
     pos[0] <<= 12;
     pos[1] <<= 12;
     pos[2] <<= 12;
-    pos[0] += ent->unk18.t[0];
-    pos[1] += ent->unk18.t[1];
-    pos[2] += ent->unk18.t[2];
-    vel[0] = (data->unk2CC.unk20 - D_8007D3D0[0]) * 2;
-    vel[1] = (data->unk2CC.unk24 - D_8007D3D0[1]) * 2;
-    vel[2] = (data->unk2CC.unk28 - D_8007D3D0[2]) * 2;
+    pos[0] += ent->matrix.t[0];
+    pos[1] += ent->matrix.t[1];
+    pos[2] += ent->matrix.t[2];
+    vel[0] = (data->pathState.x - D_8007D3D0[0]) * 2;
+    vel[1] = (data->pathState.y - D_8007D3D0[1]) * 2;
+    vel[2] = (data->pathState.z - D_8007D3D0[2]) * 2;
     node = func_80027B64(7, pos, vel, 0xE0);
     if (node != NULL) {
         node->sprite->unk4 = 0x64;
@@ -33,7 +33,7 @@ void func_8003E218(Entity* ent, s32* offset) {
         node->unk3A = -D_80077898;
     }
     if (D_80077A44->unk4C == 1) {
-        pos[1] = 0x1A8000 - ent->unk18.t[1];
+        pos[1] = 0x1A8000 - ent->matrix.t[1];
         node = func_80027B64(7, pos, vel, 0xE0);
         if (node != NULL) {
             node->sprite->unk4 = 0x64;

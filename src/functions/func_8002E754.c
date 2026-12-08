@@ -4,12 +4,12 @@
 
 void func_8002E754(ScriptCtx* ctx) {
     EntityData* data = ctx->unk44->data;
-    func_80027E24_Box* box = data->unk3DC;
-    Entity* other = data->unk3D8;
+    CollisionBox* box = data->unk3DC;
+    Entity* other = data->contact;
     EntityData* otherData = other->data;
-    s32 height = box->unk8.max[1] - box->unk8.min[1];
+    s32 height = box->bounds.max[1] - box->bounds.min[1];
     s32 top = height >> 12;
-    s32 y = (other->unk18.t[1] - box->unk8.min[1]) >> 12;
+    s32 y = (other->matrix.t[1] - box->bounds.min[1]) >> 12;
     s32 half = height >> 13;
     s32 speed;
 

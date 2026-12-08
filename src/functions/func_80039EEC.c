@@ -25,9 +25,9 @@ s32 func_80039EEC(ScriptCtx* ctx) {
     g_ScriptPc += 2;
     count = func_8003BE8C_inline();
     type = func_8003BE8C_inline();
-    pos[0] = ent->unk18.t[0] + off[0] + (func_8001F7EC(range[0]) << 12);
-    pos[1] = ent->unk18.t[1] + off[1] + (func_8001F7EC(range[1]) << 12);
-    pos[2] = ent->unk18.t[2] + off[2] + (func_8001F7EC(range[2]) << 12);
+    pos[0] = ent->matrix.t[0] + off[0] + (func_8001F7EC(range[0]) << 12);
+    pos[1] = ent->matrix.t[1] + off[1] + (func_8001F7EC(range[1]) << 12);
+    pos[2] = ent->matrix.t[2] + off[2] + (func_8001F7EC(range[2]) << 12);
     vel[0] = 0;
     vel[1] = 0;
     vel[2] = 0;

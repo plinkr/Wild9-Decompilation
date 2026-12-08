@@ -20,8 +20,8 @@ Entity* func_80028A38(void) {
         data->unk3E4 = NULL;
         data->unk15C = NULL;
         data->unk400 = NULL;
-        ent->unk14 = NULL;
-        ent->unk8 = NULL;
+        ent->sprite = NULL;
+        ent->parts = NULL;
     }
     return ent;
 }

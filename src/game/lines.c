@@ -87,14 +87,14 @@ void DrawWorldBox(s32* min, s32* max, u32 color, s32 value) {
         return;
     }
     func_8001EBF8(line);
-    gte_SetRotMatrix(D_80077BA4);
+    gte_SetRotMatrix(g_CameraMatrix);
     mid.vx = ((min[0] >> 1) + (max[0] >> 1)) >> 12;
     mid.vy = ((min[1] >> 1) + (max[1] >> 1)) >> 12;
     mid.vz = ((min[2] >> 1) + (max[2] >> 1)) >> 12;
     func_80024240(&mid, &mid);
-    mid.vx += D_80077BA4->t[0];
-    mid.vy += D_80077BA4->t[1];
-    mid.vz += D_80077BA4->t[2];
+    mid.vx += g_CameraMatrix->t[0];
+    mid.vy += g_CameraMatrix->t[1];
+    mid.vz += g_CameraMatrix->t[2];
     gte_SetTransVector(&mid);
     half.vx = (max[0] - min[0]) >> 13;
     half.vy = (max[1] - min[1]) >> 13;

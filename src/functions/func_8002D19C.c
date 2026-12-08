@@ -15,10 +15,10 @@ void func_8002D19C(ScriptCtx* ctx) {
         return;
     }
     if (data->props.flags & 0x40000) {
-        if (data->unk2CC.unk36 > 0x800) {
-            angle = data->unk2CC.unk36 - 0x1000;
+        if (data->pathState.slope > 0x800) {
+            angle = data->pathState.slope - 0x1000;
         } else {
-            angle = data->unk2CC.unk36;
+            angle = data->pathState.slope;
         }
     } else {
         angle = 0;

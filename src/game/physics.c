@@ -89,8 +89,8 @@ void EntityPropsInit(EntityProps* props) {
 }
 
 void EntityInitFromVcib(EntityProps* props, VcibRecord* rec) {
-    props->unk28 = rec->unk38;
-    props->unk2A = 1;
+    props->targetPeriod = rec->unk38;
+    props->targetTimer = 1;
     props->unk8 = rec->unk14 << 12;
     props->unk24 = rec->unk1A << 12;
     props->unk20 = rec->unk1C << 12;
@@ -201,8 +201,8 @@ void EntityPropsTick(Entity* ent) {
     EntityData* data = ent->data;
     s32 i;
 
-    data->unk2CC.unk8.half[1] = data->unk2CC.unk8.half[0];
-    data->unk2CC.unk8.half[0] &= ~3;
+    data->pathState.flags.half[1] = data->pathState.flags.half[0];
+    data->pathState.flags.half[0] &= ~3;
     data->props.unk4 = data->props.flags;
     data->props.unk11C &= ~0xF2;
     for (i = 0; i < 3; i++) {
@@ -233,15 +233,15 @@ void EntityPropsTick(Entity* ent) {
             }
         }
     }
-    data->props.unk12C = ent->unk18.t[0];
-    data->props.unk130 = ent->unk18.t[1] - (data->props.height << 10) -
+    data->props.unk12C = ent->matrix.t[0];
+    data->props.unk130 = ent->matrix.t[1] - (data->props.height << 10) -
                          (data->props.height << 11);
-    data->props.unk134 = ent->unk18.t[2];
+    data->props.unk134 = ent->matrix.t[2];
 }
 
 void EntityListsPropsTick(void) {
     s32 i = 0;
-    Entity** p = D_80081218;
+    Entity** p = g_EntityLists;
 
     do {
         Entity* node = *p;
@@ -284,7 +284,7 @@ void func_800171E8(EntityData* data) {
     register s32 delta asm("v0");
     register s32 angle asm("a1");
 
-    angle = data->unk2CC.unk36;
+    angle = data->pathState.slope;
     if (angle >= 0x801) {
         delta = angle - 0x1000;
     } else {
@@ -300,7 +300,7 @@ void func_80017224(EntityData* data) {
     register s32 result asm("a0");
 
     if ((data->props.flags & 0x40000) && (data->props.unk44 != 0x1B)) {
-        angle = data->unk2CC.unk36;
+        angle = data->pathState.slope;
         if (angle > 0x800) {
             angle -= 0x1000;
         }
@@ -395,9 +395,9 @@ void PhysicsVelocityFree(EntityData* data) {
     data->props.velocity[0].unk14 = x;
     data->props.velocity[1].unk14 = y;
     data->props.velocity[2].unk14 = z;
-    data->unk2CC.unk20 += x;
-    data->unk2CC.unk24 += y;
-    data->unk2CC.unk28 += z;
+    data->pathState.x += x;
+    data->pathState.y += y;
+    data->pathState.z += z;
     data->props.velocity[0].unk1C = data->props.velocity[0].oscOffset;
     data->props.velocity[1].unk1C = data->props.velocity[1].oscOffset;
     data->props.velocity[2].unk1C = data->props.velocity[2].oscOffset;
@@ -420,7 +420,7 @@ void PhysicsVelocityPath(EntityData* data) {
     s32 gravity;
 
     if (!(data->props.flags & 0x80000)) {
-        data->props.unk10E = data->unk2CC.unk36;
+        data->props.slope = data->pathState.slope;
     }
     if ((data->props.flags & 3) == 3) {
         data->props.unkB4 = delta = data->props.unkB0 - data->props.unk46;
@@ -443,36 +443,36 @@ void PhysicsVelocityPath(EntityData* data) {
 
     if (data->props.flags & 0xC0000) {
         if ((data->props.flags & 0x80000) ||
-            data->unk2CC.unk39 >= SURFACE_COUNT) {
+            data->pathState.surface >= SURFACE_COUNT) {
             entry = s_SurfacePhysics;
         } else {
-            entry = &s_SurfacePhysics[data->unk2CC.unk39];
+            entry = &s_SurfacePhysics[data->pathState.surface];
         }
         if (data->props.unk45 == -1) {
-            angle = -data->props.unk10E & 0xFFF;
+            angle = -data->props.slope & 0xFFF;
         } else {
-            angle = data->props.unk10E & 0xFFF;
+            angle = data->props.slope & 0xFFF;
         }
         speed = 0x100;
         if (angle <= 0x400) {
             diff = data->props.unkE - 0x100;
             speed += (diff * angle) >> 9;
-            diff = entry->unk4 - entry->unk0;
-            accel = ((diff * angle) >> 9) + entry->unk0;
-            diff = entry->unkC - entry->unk8;
-            friction = ((diff * angle) >> 9) + entry->unk8;
+            diff = entry->accelSlope - entry->accel;
+            accel = ((diff * angle) >> 9) + entry->accel;
+            diff = entry->frictionSlope - entry->friction;
+            friction = ((diff * angle) >> 9) + entry->friction;
         } else if (angle >= 0xC00) {
             angle = -angle & 0xFFF;
             diff = data->props.unkC - 0x100;
             speed = ((diff * angle) >> 9) + 0x100;
-            diff = entry->unk4 - entry->unk0;
-            accel = ((diff * angle) >> 9) + entry->unk0;
-            diff = entry->unkC - entry->unk8;
-            friction = ((diff * angle) >> 9) + entry->unk8;
+            diff = entry->accelSlope - entry->accel;
+            accel = ((diff * angle) >> 9) + entry->accel;
+            diff = entry->frictionSlope - entry->friction;
+            friction = ((diff * angle) >> 9) + entry->friction;
         } else {
             entry = &s_SurfacePhysics[SURFACE_AIR];
-            accel = entry->unk0;
-            friction = entry->unk8;
+            accel = entry->accel;
+            friction = entry->friction;
         }
         speed = func_80024300(data->props.velocity[0].targetSpeed, speed, 8);
         if ((data->props.flags & 0x800) && entry->hook != NULL) {
@@ -481,8 +481,8 @@ void PhysicsVelocityPath(EntityData* data) {
     } else {
         entry = &s_SurfacePhysics[SURFACE_AIR];
         speed = data->props.velocity[0].targetSpeed;
-        accel = entry->unk0;
-        friction = entry->unk8;
+        accel = entry->accel;
+        friction = entry->friction;
     }
     if (data->props.flags & 0x800) {
         step = func_80024300(data->props.unk10, accel, 16);
@@ -526,8 +526,8 @@ void PhysicsVelocityPath(EntityData* data) {
     }
     y = ClampAbs(y, data->props.velocity[1].maxSpeed);
     gravity = (data->props.gravityScale * g_Gravity) >> 8;
-    if ((data->unk2CC.unk18 - data->unk2CC.unk24 > 0 ||
-         data->unk2CC.unk39 == SURFACE_DEATH_FALL) &&
+    if ((data->pathState.groundY - data->pathState.y > 0 ||
+         data->pathState.surface == SURFACE_DEATH_FALL) &&
         !(data->props.flags & 0x80000)) {
         y += gravity;
     }
@@ -560,7 +560,7 @@ void EntityUpdateVelocity(Entity* ent) {
 
 void EntityListsUpdateVelocity(void) {
     s32 i = 0;
-    Entity** p = D_80081218;
+    Entity** p = g_EntityLists;
 
     do {
         Entity* node = *p;

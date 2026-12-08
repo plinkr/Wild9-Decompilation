@@ -560,13 +560,13 @@ void func_80046ABC(ScriptCtx* ctx) {
         D_80077A70 = 0;
     }
 
-    obj->unk2CC.unk20 =
+    obj->pathState.x =
         ((D_80077C08[0] + D_8007BF40[0] + D_8007C828.unk0) << 12) +
         (D_8006FE08[D_80077BEC] >> 12);
-    obj->unk2CC.unk24 =
+    obj->pathState.y =
         ((D_80077C08[1] + D_8007BF40[1] + D_8007C828.unk4) << 12) +
         (D_8006FE08[(D_80077BEC * 2) & 0xFFE] >> 11);
-    obj->unk2CC.unk28 = (D_80077C08[2] + D_8007C828.unk8) << 12;
+    obj->pathState.z = (D_80077C08[2] + D_8007C828.unk8) << 12;
     obj->props.rot[0].angle = D_8007C828.unk54 + 0x400;
     obj->props.rot[2].angle = D_8007C828.unk5C;
     D_8007D2A0[0] = (D_80077AE0 - D_8007BF40[0]) << 12;

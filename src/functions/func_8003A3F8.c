@@ -15,9 +15,9 @@ s32 func_8003A3F8(ScriptCtx* ctx) {
     s32 i;
     D_80077B14_Node* node;
 
-    base[0] = (func_8003BF24_inline() << 12) + ent->unk18.t[0];
-    base[1] = (func_8003BF24_inline() << 12) + ent->unk18.t[1];
-    base[2] = (func_8003BF24_inline() << 12) + ent->unk18.t[2];
+    base[0] = (func_8003BF24_inline() << 12) + ent->matrix.t[0];
+    base[1] = (func_8003BF24_inline() << 12) + ent->matrix.t[1];
+    base[2] = (func_8003BF24_inline() << 12) + ent->matrix.t[2];
     range[0] = func_8003BF24_inline();
     range[1] = func_8003BF24_inline();
     // The sixth 16 bit operand is unused.

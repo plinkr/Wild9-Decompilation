@@ -3,13 +3,14 @@
 #include "types.h"
 #include "functions.h"
 #include "script.h"
+#include "world.h"
 
 s32 func_8003611C(ScriptCtx* ctx) {
     Entity* ent = ctx->unk44;
     u8 which = func_8003BE8C_inline();
     s16 result = 0;
 
-    ent = func_8001BC64(ent, which & 0x7F);
+    ent = ScriptSelectEntity(ent, which & 0x7F);
     if (ent != NULL) {
         result = ent->unkC.half[1] == 4;
     }

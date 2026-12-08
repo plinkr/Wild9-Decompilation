@@ -11,7 +11,7 @@ void func_8002FAC4(ScriptCtx* ctx) {
     s32 freq = ctx->unk8[5];
     s32 phase = ctx->unk8[6];
     s32 flags = ctx->unk8[7];
-    func_80019718_State* state = &data->unk2CC;
+    PathState* state = &data->pathState;
 
     if (amp == 0) {
         return;
@@ -56,16 +56,16 @@ void func_8002FAC4(ScriptCtx* ctx) {
         }
     } else {
         if (flags & 1) {
-            value = (data->unk3E0->unk20 << 12) + value - state->unk20;
+            value = (data->unk3E0->unk20 << 12) + value - state->x;
             data->props.velocity[0].speed = value;
         }
         if (flags & 2) {
             data->props.velocity[1].speed =
-                (data->unk3E0->unk24 << 12) + value - state->unk24;
+                (data->unk3E0->unk24 << 12) + value - state->y;
         }
         if (flags & 4) {
             data->props.velocity[2].speed =
-                (data->unk3E0->unk28 << 12) + value - state->unk28;
+                (data->unk3E0->unk28 << 12) + value - state->z;
         }
     }
 }

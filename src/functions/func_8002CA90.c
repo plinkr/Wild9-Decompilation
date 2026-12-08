@@ -6,9 +6,9 @@
 
 void func_8002CA90(ScriptCtx* ctx) {
     EntityData* data = ctx->unk44->data;
-    u8 unkC = data->unk2CC.unkC;
-    s16 unkE = data->unk2CC.unkE;
-    s16 unk10 = data->unk2CC.unk10;
+    u8 unkC = data->pathState.pathIndex;
+    s16 unkE = data->pathState.point;
+    s16 unk10 = data->pathState.step;
 
     D_8007789C[0] = unkC;
     D_80077B10[0] = unkE;

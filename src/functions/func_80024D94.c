@@ -6,8 +6,7 @@
 // Sets `box` around `arg`'s offset rotated by the GTE rotation matrix (in two
 // parts, the sign then the low 15 bits, with no fraction shift) plus `ent`'s
 // translation, with `arg`'s half size scaled by `props.axisScale`.
-void func_80024D94(
-    Entity* ent, func_80025304_Arg* arg, func_80027E24_Box* box) {
+void func_80024D94(Entity* ent, func_80025304_Arg* arg, CollisionBox* box) {
     VECTOR pos;
     VECTOR extent;
     VECTOR hi;
@@ -15,7 +14,7 @@ void func_80024D94(
     MATRIX* m;
     EntityData* data;
 
-    m = &ent->unk18;
+    m = &ent->matrix;
     hi.vx = -(arg->unk4.byte[1] >> 7);
     hi.vy = -(arg->unk6.byte[1] >> 7);
     hi.vz = -(arg->unk8.byte[1] >> 7);
@@ -42,13 +41,13 @@ void func_80024D94(
     extent.vx = (arg->unkA * data->props.axisScale[0]) << 4;
     extent.vy = (arg->unkC * data->props.axisScale[1]) << 4;
     extent.vz = (arg->unkE * data->props.axisScale[2]) << 4;
-    box->unk8.min[0] = pos.vx - extent.vx;
-    box->unk8.min[1] = pos.vy - extent.vy;
-    box->unk8.min[2] = pos.vz - extent.vz;
-    box->unk8.max[0] = pos.vx + extent.vx;
-    box->unk8.max[1] = pos.vy + extent.vy;
-    box->unk8.max[2] = pos.vz + extent.vz;
-    box->unk4 = arg->unk0;
+    box->bounds.min[0] = pos.vx - extent.vx;
+    box->bounds.min[1] = pos.vy - extent.vy;
+    box->bounds.min[2] = pos.vz - extent.vz;
+    box->bounds.max[0] = pos.vx + extent.vx;
+    box->bounds.max[1] = pos.vy + extent.vy;
+    box->bounds.max[2] = pos.vz + extent.vz;
+    box->type = arg->unk0;
     box->unk5 = arg->unk1;
     box->unk6 = arg->unk2;
     box->unk7 = arg->unk3;

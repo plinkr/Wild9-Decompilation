@@ -3,6 +3,7 @@
 #include "types.h"
 #include "functions.h"
 #include "script.h"
+#include "path.h"
 
 s32 func_800351D4(ScriptCtx* ctx) {
     EntityData* data = ctx->unk44->data;

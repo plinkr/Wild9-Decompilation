@@ -3,6 +3,7 @@
 #include "types.h"
 #include "functions.h"
 #include "script.h"
+#include "world.h"
 
 s32 func_80038254(ScriptCtx* ctx) {
     Entity* ent = ctx->unk44;
@@ -35,10 +36,10 @@ s32 func_80038254(ScriptCtx* ctx) {
     s32 rs;
     s32 rc;
 
-    target = func_8001BC64(ent, which);
+    target = ScriptSelectEntity(ent, which);
     if (target != NULL) {
         if (node >= 0) {
-            child = ent->unk8;
+            child = ent->parts;
             i = node;
             while (i--) {
                 if (child == NULL) {
@@ -50,22 +51,22 @@ s32 func_80038254(ScriptCtx* ctx) {
                 D_80077558++;
                 return 1;
             }
-            mtx = &child->unk18;
+            mtx = &child->matrix;
             data->unk20 |= 1 << node;
-            pos.vx = ent->unk18.t[0] + (mtx->t[0] << 12);
-            pos.vy = ent->unk18.t[1] + (mtx->t[1] << 12);
-            pos.vz = ent->unk18.t[2] + (mtx->t[2] << 12);
+            pos.vx = ent->matrix.t[0] + (mtx->t[0] << 12);
+            pos.vy = ent->matrix.t[1] + (mtx->t[1] << 12);
+            pos.vz = ent->matrix.t[2] + (mtx->t[2] << 12);
         } else {
-            pos.vx = ent->unk18.t[0];
-            pos.vy = ent->unk18.t[1];
-            pos.vz = ent->unk18.t[2];
-            mtx = &ent->unk18;
+            pos.vx = ent->matrix.t[0];
+            pos.vy = ent->matrix.t[1];
+            pos.vz = ent->matrix.t[2];
+            mtx = &ent->matrix;
         }
         switch (mode) {
         case 0:
-            d.vx = target->unk18.t[0] - pos.vx;
-            d.vy = target->unk18.t[1] - pos.vy;
-            d.vz = target->unk18.t[2] - pos.vz;
+            d.vx = target->matrix.t[0] - pos.vx;
+            d.vy = target->matrix.t[1] - pos.vy;
+            d.vz = target->matrix.t[2] - pos.vz;
             dist = func_80022870(d.vx, d.vz);
             pitch = func_800228AC(d.vy >> 12, dist >> 12);
             yaw = func_800228AC(d.vx >> 12, d.vz >> 12);
@@ -111,16 +112,16 @@ s32 func_80038254(ScriptCtx* ctx) {
             break;
         case 1:
             d.vx = func_80022870(
-                target->unk18.t[0] - pos.vx, target->unk18.t[2] - pos.vz);
-            dx = target->unk18.t[0] - pos.vx;
-            sc = D_8006FE08[data->unk2CC.unk34 & 0xFFF];
+                target->matrix.t[0] - pos.vx, target->matrix.t[2] - pos.vz);
+            dx = target->matrix.t[0] - pos.vx;
+            sc = D_8006FE08[data->pathState.angle & 0xFFF];
             if ((dx >> 12) * -(sc >> 16) +
-                    ((target->unk18.t[2] - pos.vz) >> 12) * -(s16)sc <
+                    ((target->matrix.t[2] - pos.vz) >> 12) * -(s16)sc <
                 0) {
                 d.vx = -d.vx;
             }
             top = pos.vy + 0x380000;
-            d.vy = target->unk18.t[1] - top;
+            d.vy = target->matrix.t[1] - top;
             pitch = func_800228AC(d.vx >> 12, d.vy >> 12);
             if (node >= 0) {
                 pitch -= data->props.rot[0].angle;

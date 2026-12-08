@@ -21,8 +21,8 @@ void func_80052C68(void) {
     if (node == NULL) {
         return;
     }
-    saved = D_80077BA4;
-    D_80077BA4 = &cam;
+    saved = g_CameraMatrix;
+    g_CameraMatrix = &cam;
     cam = *saved;
     obj.unk4 = 0x100;
     obj.unkC = 4;
@@ -63,7 +63,7 @@ void func_80052C68(void) {
         obj.unk18 = D_8007C8C0[102].obj;
         p -= func_80026B20(&obj, &m, (POLY_FT4*)p);
     }
-    D_80077BA4 = saved;
+    g_CameraMatrix = saved;
     if (p == node + size - sizeof(POLY_FT4)) {
         func_8001EA44(node);
         return;

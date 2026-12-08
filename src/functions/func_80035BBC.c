@@ -11,7 +11,7 @@ s32 func_80035BBC(ScriptCtx* ctx) {
     s32 i;
 
     for (i = 0; i < 2; i++) {
-        if (value == data->unk2CC.unk3A[i]) {
+        if (value == data->pathState.pathFlags[i]) {
             found = 1;
             break;
         }

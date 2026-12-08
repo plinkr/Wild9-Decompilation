@@ -5,9 +5,9 @@
 #include "rotate.h"
 
 // Draws sprite sheet D_8007C8C0[29] (grey 0x30) for every object with flag
-// 0x40 in unk2CC.unk8, scaled by props.unk138/unk13A less an eighth of the
-// height between unk2CC.unk18 and unk2CC.unk24, turned by two angles, into a
-// POLY_FT4 buffer filled from its end.
+// 0x40 in pathState.flags, scaled by props.unk138/unk13A less an eighth of the
+// height between pathState.groundY and pathState.y, turned by two angles, into
+// a POLY_FT4 buffer filled from its end.
 void func_8002639C(void) {
     MATRIX m;
     D_800278E0_Sprite obj;
@@ -25,8 +25,8 @@ void func_8002639C(void) {
     s16 x;
     s16 y;
 
-    saved = D_80077BA4;
-    D_80077BA4 = &cam;
+    saved = g_CameraMatrix;
+    g_CameraMatrix = &cam;
     cam = *saved;
     buf = func_8001E920(D_800778AC * sizeof(POLY_FT4));
     if (buf == NULL) {
@@ -34,18 +34,18 @@ void func_8002639C(void) {
     }
     p = buf + (D_800778AC - 1) * sizeof(POLY_FT4);
     for (list = 0; list < 15; list++) {
-        for (ent = D_80081218[list]; ent != NULL; ent = ent->next) {
+        for (ent = g_EntityLists[list]; ent != NULL; ent = ent->next) {
             data = ent->data;
-            if (!(data->unk2CC.unk8.half[0] & 0x40) ||
-                data->unk2CC.unk39 == 9) {
+            if (!(data->pathState.flags.half[0] & 0x40) ||
+                data->pathState.surface == 9) {
                 continue;
             }
             if (data->props.flags & 0x80000) {
-                top = data->unk2CC.unk24 >> 12;
+                top = data->pathState.y >> 12;
             } else {
-                top = data->unk2CC.unk18 >> 12;
+                top = data->pathState.groundY >> 12;
             }
-            d = (top - (data->unk2CC.unk24 >> 12)) >> 3;
+            d = (top - (data->pathState.y >> 12)) >> 3;
             sx = (data->props.unk138 - d) << 4;
             sy = (data->props.unk13A - d) << 4;
             if (sx <= 0 || sy <= 0) {
@@ -71,21 +71,21 @@ void func_8002639C(void) {
 
             x = 0x400;
             if (data->props.unk45 == 1) {
-                x += data->props.unk10E;
+                x += data->props.slope;
             } else {
-                x -= data->props.unk10E;
+                x -= data->props.slope;
             }
             ROT_X(m, x);
 
             y = data->props.rot[1].angle + data->props.unk46;
             if (data->props.flags & 0x400) {
-                y += data->unk2CC.unk34;
+                y += data->pathState.angle;
             }
             ROT_Y(m, y);
 
-            m.t[0] = ent->unk18.t[0] >> 12;
+            m.t[0] = ent->matrix.t[0] >> 12;
             m.t[1] = top - 0x10;
-            m.t[2] = ent->unk18.t[2] >> 12;
+            m.t[2] = ent->matrix.t[2] >> 12;
             p -= func_80026B20(&obj, &m, (POLY_FT4*)p);
         }
     }
@@ -94,5 +94,5 @@ void func_8002639C(void) {
     } else {
         func_8001EBF8(func_8001E628(buf, p));
     }
-    D_80077BA4 = saved;
+    g_CameraMatrix = saved;
 }

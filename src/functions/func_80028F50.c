@@ -3,9 +3,10 @@
 #include "types.h"
 #include "functions.h"
 #include "decomp.h"
+#include "path.h"
 
 // Spawns an object of `type` and `subtype` (func_80028B98) at the position
-// of `parent`, with its unk45, flag 0x80 and animation state (unk2CC).
+// of `parent`, with its unk45, flag 0x80 and path state (pathState).
 Entity* func_80028F50(Entity* parent, s32 type, s32 subtype) {
     EntityData* parentData = parent->data;
     Entity* ent = func_80028B98(type, subtype);
@@ -23,11 +24,11 @@ Entity* func_80028F50(Entity* parent, s32 type, s32 subtype) {
         }
         data->props.flags &= ~0x80;
         data->props.flags |= parentData->props.flags & 0x80;
-        func_80018A28(&parentData->unk2CC, &data->unk2CC);
-        ent->unk18.t[0] = parent->unk18.t[0];
-        ent->unk18.t[1] = parent->unk18.t[1];
-        ent->unk18.t[2] = parent->unk18.t[2];
-        data->unk3D0 = parent;
+        PathStateCopy(&parentData->pathState, &data->pathState);
+        ent->matrix.t[0] = parent->matrix.t[0];
+        ent->matrix.t[1] = parent->matrix.t[1];
+        ent->matrix.t[2] = parent->matrix.t[2];
+        data->parent = parent;
     }
     return ent;
 }

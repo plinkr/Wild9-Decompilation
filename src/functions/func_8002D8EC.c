@@ -2,15 +2,17 @@
 
 #include "types.h"
 #include "functions.h"
+#include "path.h"
+#include "world.h"
 
 void func_8002D8EC(ScriptCtx* ctx) {
     Entity* ent = ctx->unk44;
-    Entity* first = func_8001BC64(ent, ctx->unk8[4]);
+    Entity* first = ScriptSelectEntity(ent, ctx->unk8[4]);
     EntityData* data = first->data;
-    Entity* second = func_8001BC64(ent, ctx->unk8[5]);
+    Entity* second = ScriptSelectEntity(ent, ctx->unk8[5]);
     EntityData* secondData = second->data;
     func_80043764_Spot* spot;
-    func_80019718_State* state;
+    PathState* state;
     s32 kind;
     s32 dx;
     s32 dz;
@@ -23,35 +25,35 @@ void func_8002D8EC(ScriptCtx* ctx) {
         return;
     }
     if (!(secondData->props.flags & 0x80)) {
-        second->unk18.t[0] = secondData->unk2CC.unk20 = data->unk2CC.unk20;
-        second->unk18.t[1] = secondData->unk2CC.unk24 = data->unk2CC.unk24;
-        second->unk18.t[2] = secondData->unk2CC.unk28 = data->unk2CC.unk28;
+        second->matrix.t[0] = secondData->pathState.x = data->pathState.x;
+        second->matrix.t[1] = secondData->pathState.y = data->pathState.y;
+        second->matrix.t[2] = secondData->pathState.z = data->pathState.z;
     } else {
-        func_8001BD14(first, second, 0);
+        EntityCopyTransform(first, second, 0);
     }
     spot = data->unk334;
     kind = ctx->unk8[6];
     for (i = 0; i < data->unk30C[5]; i++, spot++) {
         if (spot->unk0 == kind) {
             if (!(secondData->props.flags & 0x80)) {
-                second->unk18.t[0] = secondData->unk2CC.unk20 = spot->unk4[0];
-                second->unk18.t[1] = secondData->unk2CC.unk24 = spot->unk4[1];
-                second->unk18.t[2] = secondData->unk2CC.unk28 = spot->unk4[2];
+                second->matrix.t[0] = secondData->pathState.x = spot->unk4[0];
+                second->matrix.t[1] = secondData->pathState.y = spot->unk4[1];
+                second->matrix.t[2] = secondData->pathState.z = spot->unk4[2];
                 return;
             }
-            state = &secondData->unk2CC;
-            value = data->unk2CC.unk34;
-            dx = spot->unk4[0] - state->unk20;
-            dz = spot->unk4[2] - state->unk28;
+            state = &secondData->pathState;
+            value = data->pathState.angle;
+            dx = spot->unk4[0] - state->x;
+            dz = spot->unk4[2] - state->z;
             dist = func_80022870(dx, dz);
             angle = func_800228AC(dx, dz) - value;
             angle = ABS(angle);
             if (angle < 0x400) {
                 dist = -dist;
             }
-            func_80017F00(state, dist, 0);
-            state->unk24 = spot->unk4[1];
-            ent->unk18.t[1] = spot->unk4[1];
+            PathMove(state, dist, 0);
+            state->y = spot->unk4[1];
+            ent->matrix.t[1] = spot->unk4[1];
             return;
         }
     }

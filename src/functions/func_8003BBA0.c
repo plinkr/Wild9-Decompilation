@@ -33,17 +33,17 @@ s32 func_8003BBA0(ScriptCtx* ctx) {
     arg.unkE = width;
     arg.unkC = height;
     arg.unk4.half =
-        (ent->unk18.m[0][0] * offset.vx + ent->unk18.m[0][1] * offset.vy +
-         ent->unk18.m[0][2] * offset.vz) >>
+        (ent->matrix.m[0][0] * offset.vx + ent->matrix.m[0][1] * offset.vy +
+         ent->matrix.m[0][2] * offset.vz) >>
         12;
     arg.unk6.half =
-        (ent->unk18.m[1][0] * offset.vx + ent->unk18.m[1][1] * offset.vy +
-         ent->unk18.m[1][2] * offset.vz) >>
+        (ent->matrix.m[1][0] * offset.vx + ent->matrix.m[1][1] * offset.vy +
+         ent->matrix.m[1][2] * offset.vz) >>
         12;
     arg.unk8.half =
-        (ent->unk18.m[2][0] * offset.vx + ent->unk18.m[2][1] * offset.vy +
-         ent->unk18.m[2][2] * offset.vz) >>
+        (ent->matrix.m[2][0] * offset.vx + ent->matrix.m[2][1] * offset.vy +
+         ent->matrix.m[2][2] * offset.vz) >>
         12;
-    func_80025304(ent->data, ent->unk18.t, &arg);
+    func_80025304(ent->data, ent->matrix.t, &arg);
     return 1;
 }

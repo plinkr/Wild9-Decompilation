@@ -17,7 +17,7 @@ s32 func_80032C38(ScriptCtx* ctx) {
     if (data->props.flags & 0x80000) {
         dist = 0;
     } else {
-        dist = data->unk2CC.unk18 - data->unk2CC.unk24;
+        dist = data->pathState.groundY - data->pathState.y;
     }
     result = 0;
     switch (op) {

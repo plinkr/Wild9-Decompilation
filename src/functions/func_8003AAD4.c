@@ -3,6 +3,7 @@
 #include "types.h"
 #include "functions.h"
 #include "script.h"
+#include "world.h"
 
 s32 func_8003AAD4(ScriptCtx* ctx) {
     s32 flags;
@@ -11,7 +12,7 @@ s32 func_8003AAD4(ScriptCtx* ctx) {
     s32 set;
 
     flags = func_8003BE8C_inline();
-    ent = func_8001BC64(ctx->unk44, flags & 0x7F);
+    ent = ScriptSelectEntity(ctx->unk44, flags & 0x7F);
     if (ent != NULL) {
         data = ent->data;
         set = 0;

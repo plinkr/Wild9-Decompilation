@@ -4,17 +4,17 @@
 
 void func_8002C65C(ScriptCtx* ctx) {
     EntityData* data = ctx->unk44->data;
-    EntityData* first = data->unk3D0->data;
+    EntityData* first = data->parent->data;
     EntityData* second;
 
-    if (data->unk3D4 == NULL) {
+    if (data->held == NULL) {
         return;
     }
     D_80077864 = NULL;
-    second = data->unk3D4->data;
+    second = data->held->data;
     second->props.flags &= ~4;
     second->unk4.half[0] &= ~0x40;
-    data->unk3D4 = NULL;
+    data->held = NULL;
     if (!(second->props.unk3A & 0x10)) {
         second->props.velocity[0].targetSpeed >>= 2;
         second->props.velocity[0].speed >>= 2;

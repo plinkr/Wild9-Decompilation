@@ -13,50 +13,7 @@
 #include "psyq/libgte.h" // IWYU pragma: export
 #include "psyq/libspu.h" // IWYU pragma: export
 
-s32 func_80017C84(func_80019718_State* state, func_80019718_Anim* anim,
-                  func_80019718_Frame* frame, s32 dir);
-s32 func_80017D50(
-    func_80019718_State* arg0, func_80019718_Anim* arg1, s32 arg2, s32* arg3);
-s32 func_80017EE0(
-    func_80019718_State* arg0, func_80019718_Anim* arg1, s32 arg2, s32* arg3);
-void func_80017F00(func_80019718_State* arg0, s32 arg1, s32 arg2);
-void func_80018138(Entity* ent, EntityData* data);
-void func_80018474(Entity* ent);
-void func_80018554(void);
-void func_800185C4(func_80019718_State* state);
-void func_800188E8(func_80019718_State*, s16, s16, s16);
-void func_80018984(void);
-void func_80018990(func_80019718_State* state, func_80019718_Anim* anim);
-void func_80018A28(func_80019718_State* src, func_80019718_State* dst);
-s32 func_80018B7C(func_80019718_State* arg0, func_80019718_State* arg1,
-                  func_80018B7C_Out* arg2);
-void func_80018CB4(void);
-void func_80018D98(EntityData* data);
-void func_80018E14(EntityData* data);
-s32 func_80018F0C(func_80018F0C_Obj* obj, s32* pos);
-s32 func_80018FC4(func_80019718_State* state, u8 flags);
-s32 func_80019228(func_80019718_State* state, s32 index);
-s32 func_800192A0(func_80019718_State* state, s8 mode);
-s32 func_8001938C(EntityData* data, func_8001938C_Out* out);
-void func_80019718(EntityData*, func_80019718_Out*, s32);
-void* func_80019C80(func_80019718_Anim* anim, func_80019718_Frame* frame,
-                    VECTOR* pos, void* prim);
-void func_80019DAC(s32);
-void func_8001A120(func_80019718_State*);
-void func_8001A5D4(Entity* ent, EntityData* data);
-void* func_8001A614(void* prim, D_80077968_Node* model, u8* mrg);
-void* func_8001AB20(void* prim, D_80077968_Node* model, u8* mrg);
-void func_8001AC14(MATRIX* m0, MATRIX* m1, MATRIX* out);
-void func_8001AE48(MATRIX* m0, MATRIX* m1, MATRIX* out);
-void func_8001B0AC(Entity* list, MATRIX* view);
-void func_8001B25C(Entity* list, MATRIX* m);
-void func_8001B59C(void);
-void func_8001B694(Entity* ent);
-void func_8001BBC8(void);
-void func_8001BBE0(Entity* ent);
-void* func_8001BC28(void);
-Entity* func_8001BC64(Entity* ent, s32 which);
-void func_8001BD14(Entity*, Entity*, s32);
+void* func_8001A614(void* prim, MeshNode* model, u8* mrg);
 void func_8001C57C(u8 intr, u8* result);
 s32 func_8001C694(void);
 s32 func_8001C714(void);
@@ -120,13 +77,13 @@ s32 func_8001F7B4(void);
 s32 func_8001F7EC(s32 arg0);
 s32 func_8001F820(s32 arg0, s32 arg1);
 void func_8001F888(SVECTOR* v, s32 count, SVECTOR* out);
-void func_8001F9D0(D_80077968_Node* node);
-D_80077968_Node* func_8001FA00(s32 index);
+void func_8001F9D0(MeshNode* node);
+MeshNode* func_8001FA00(s32 index);
 void func_8001FA28(void* dst, void* src, s32 size);
 void func_8001FB68(void);
 s32 func_8001FB98(u8* name, s32* offsets, s32 index);
 void func_8001FD54(func_8001FD54_Chunk* chunk, void* data);
-void func_80020894(D_80077968_Node* mesh, u16* colors);
+void func_80020894(MeshNode* mesh, u16* colors);
 void func_8002096C(void);
 u8* func_800209FC(u32 index);
 void func_80020A20(void);
@@ -151,8 +108,8 @@ void func_80022780(s32* vec, s16 angle);
 void func_800227F8(s32* vec, s16 angle);
 s32 func_80022870(s32 arg0, s32 arg1);
 s32 func_800228AC(s32 arg0, s32 arg1);
-void* func_800239E0(void* prim, D_80077968_Node* model, u8* mrg);
-void* func_80023E3C(void* prim, D_80077968_Node* model, u8* mrg);
+void* func_800239E0(void* prim, MeshNode* model, u8* mrg);
+void* func_80023E3C(void* prim, MeshNode* model, u8* mrg);
 void* func_80024240(void* in, void* out);
 void func_800242D8(s32 arg0, s32 arg1);
 s32 func_80024300(s32 arg0, s32 arg1, s32 arg2);
@@ -168,10 +125,9 @@ void func_800245C4(func_8002461C_Key* a, func_8002461C_Key* b, MATRIX* m);
 void func_8002461C(Entity* ent);
 void func_80024C8C(void);
 void func_80024CFC(void);
-void func_80024D94(Entity* ent, func_80025304_Arg* arg, func_80027E24_Box* box);
+void func_80024D94(Entity* ent, func_80025304_Arg* arg, CollisionBox* box);
 void func_80024FD0(void);
-func_80027E24_Box* func_80025304(
-    EntityData* data, s32* pos, func_80025304_Arg* arg);
+CollisionBox* func_80025304(EntityData* data, s32* pos, func_80025304_Arg* arg);
 void func_800254C0(Entity* ent);
 void func_80025728(s32 arg0);
 u8 func_800257B0(u8 c);
@@ -230,7 +186,7 @@ Entity* func_8002A6EC(s32 list, s32 type, s32 subtype, Entity* ent);
 Entity* func_8002A854(s32 list, s32 type, s32 subtype);
 Entity* func_8002AA08(s32, s32, s32);
 void func_8002AA78(void);
-s32 func_8002AA9C(func_80019718_State* arg0, s32* arg1);
+s32 func_8002AA9C(PathState* arg0, s32* arg1);
 void func_8002B76C(ScriptCtx* ctx);
 void func_8002B8CC(ScriptCtx* ctx);
 void func_8002C1A8(ScriptCtx* ctx, Entity* a, Entity* b);

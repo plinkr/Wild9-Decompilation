@@ -25,7 +25,7 @@ extern s8 D_80077474[];
 // Set once a frame is built: VSyncSubmitFrame then puts g_SubmitDrawEnv and
 // draws g_SubmitOt, and clears it.
 extern volatile s32 g_FrameReadyToSubmit;
-extern func_80019718_State* D_8007748C;
+extern PathState* D_8007748C;
 extern D_8007D2C0_Env* g_SubmitDrawEnv;
 extern u32* g_SubmitOt;
 extern s16 D_80077B18;
@@ -36,12 +36,12 @@ void DrawSyncGpuTime(void);
 void OtSkipEmptyEntries(s32* base, s32 count);
 void DrawScreenBorder(void);
 void func_80010334(void);
-s32 CamKeysClose(func_80019718_Key* key, func_80019718_Frame* frame);
-s32 func_80010C8C(func_80019718_Key* key, func_80019718_Frame* frame);
+s32 CamKeysClose(CameraKey* key, PathPoint* frame);
+s32 func_80010C8C(CameraKey* key, PathPoint* frame);
 void CamTweakSave(void);
-void func_800110F8(func_80019718_Key* key, func_80019718_Frame* frame);
-void func_80011170(func_80019718_Key* key, func_80019718_Frame* frame);
-void func_800111FC(func_80019718_Key* key, func_80019718_Frame* frame);
+void func_800110F8(CameraKey* key, PathPoint* frame);
+void func_80011170(CameraKey* key, PathPoint* frame);
+void func_800111FC(CameraKey* key, PathPoint* frame);
 void func_80011678(void);
 void func_80011880(void);
 void func_80011A50(void);

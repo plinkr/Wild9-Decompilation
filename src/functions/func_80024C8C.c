@@ -7,7 +7,7 @@
 
 void func_80024C8C(void) {
     s32 i = 0;
-    Entity** p = D_80081218;
+    Entity** p = g_EntityLists;
 
     do {
         Entity* node = *p;

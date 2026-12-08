@@ -36,7 +36,7 @@ void func_8004B2FC(void) {
         link = &node->next;
     }
     for (i = 0; i < 15; i++) {
-        for (ent = D_80081218[i]; ent != NULL; ent = next) {
+        for (ent = g_EntityLists[i]; ent != NULL; ent = next) {
             data = ent->data;
             next = ent->next;
             // Separate tests: GCC folds `!= 2 && != 1` into one range check.

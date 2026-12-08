@@ -13,9 +13,9 @@ void func_8002E2A8(ScriptCtx* ctx) {
     u32 value2 = (func_8003BE8C() << 8) / 100U;
 
     ent = ctx->unk44;
-    pos[0] = ent->unk18.t[0];
-    pos[1] = ent->unk18.t[1];
-    pos[2] = ent->unk18.t[2];
+    pos[0] = ent->matrix.t[0];
+    pos[1] = ent->matrix.t[1];
+    pos[2] = ent->matrix.t[2];
     vel[0] = 0;
     vel[1] = 0;
     vel[2] = 0;

@@ -3,6 +3,7 @@
 #include "types.h"
 #include "functions.h"
 #include "script.h"
+#include "path.h"
 
 s32 func_80032840(ScriptCtx* ctx) {
     s32 kind;
@@ -19,13 +20,14 @@ s32 func_80032840(ScriptCtx* ctx) {
         return 0;
     }
     other = func_8002AA08(type, subtype, kind);
-    data->unk3B4.unk0 = other;
+    data->target.entity = other;
     if (other != NULL) {
         EntityData* otherData = other->data;
 
-        data->unk3B4.unk8 = otherData->unk0;
-        data->props.unk2A = data->props.unk28;
-        func_80018B7C(&data->unk2CC, &otherData->unk2CC, &data->unk3B4);
+        data->target.generation = otherData->unk0;
+        data->props.targetTimer = data->props.targetPeriod;
+        PathStateMeasure(
+            &data->pathState, &otherData->pathState, &data->target);
     }
     return 1;
 }

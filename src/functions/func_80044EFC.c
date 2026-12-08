@@ -17,9 +17,9 @@ void func_80044EFC(ScriptCtx* ctx) {
 
     ent = ctx->unk44;
     data = ent->data;
-    other = data->unk3D8->data;
+    other = data->contact->data;
     index = data->unk160[0];
-    if (data->unk3DC->unk4 != 1 || other->unk3DC->unk4 != 3) {
+    if (data->unk3DC->type != 1 || other->unk3DC->type != 3) {
         return;
     }
     state = D_80077A0C[other->unk160[0]];
@@ -29,9 +29,9 @@ void func_80044EFC(ScriptCtx* ctx) {
     if (state == 3) {
         return;
     }
-    dx = other->unk2CC.unk20 - data->unk2CC.unk20;
+    dx = other->pathState.x - data->pathState.x;
     delta[0] = ABS(dx);
-    dz = other->unk2CC.unk28 - data->unk2CC.unk28;
+    dz = other->pathState.z - data->pathState.z;
     delta[2] = ABS(dz);
     if (D_80077A44 == &D_8006F8B4 && D_800779B8 <= 0) {
         if (delta[2] <= 0x63FFF) {
@@ -41,7 +41,7 @@ void func_80044EFC(ScriptCtx* ctx) {
     }
     if (D_80077A44->unk40 == 0) {
         if (delta[2] <= 0x63FFF && delta[0] <= 0x63FFF) {
-            if (other->unk2CC.unk20 > data->unk2CC.unk20) {
+            if (other->pathState.x > data->pathState.x) {
                 D_80077870 += 0x200;
             } else {
                 D_80077870 -= 0x200;
@@ -73,7 +73,7 @@ void func_80044EFC(ScriptCtx* ctx) {
         }
         D_80077994 = 1;
         D_80077B50 = -200;
-        D_80077B98 = data->unk2CC.unk20 > other->unk2CC.unk20;
+        D_80077B98 = data->pathState.x > other->pathState.x;
         return;
     }
     if (delta[0] <= 0x18FFFF && D_80077A0C[other->unk160[0]] < 2) {

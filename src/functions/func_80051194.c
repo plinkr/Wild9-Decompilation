@@ -112,11 +112,11 @@ void func_80051194(func_80051194_Obj* obj, s32* from, s32* to) {
     pos.vx = obj->pos[0];
     pos.vy = obj->pos[1];
     pos.vz = obj->pos[2];
-    gte_SetRotMatrix(D_80077BA4);
+    gte_SetRotMatrix(g_CameraMatrix);
     func_80024240(&pos, &pos);
-    pos.vx += D_80077BA4->t[0];
-    pos.vy += D_80077BA4->t[1];
-    pos.vz += D_80077BA4->t[2];
+    pos.vx += g_CameraMatrix->t[0];
+    pos.vy += g_CameraMatrix->t[1];
+    pos.vz += g_CameraMatrix->t[2];
     gte_SetTransVector(&pos);
     col.vx = 0;
     col.vy = 0x80;

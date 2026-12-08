@@ -3,6 +3,7 @@
 #include "functions.h"
 #include "globals.h"
 #include "frame.h"
+#include "path.h"
 
 void func_8002AC5C(ScriptCtx* ctx) {
     s32 vec[9];
@@ -36,11 +37,11 @@ void func_8002AC5C(ScriptCtx* ctx) {
     D_8007B350.vars.unk4E0 = 0xF;
     ent = ctx->unk44;
     if (ent == NULL || (trail = (obj = ent->data)->unk3E4) == NULL ||
-        obj->unk3D0 == NULL) {
+        obj->parent == NULL) {
         D_80077558++;
         return;
     }
-    holder = obj->unk3D0->data;
+    holder = obj->parent->data;
     for (i = 0; i < 8; i++) {
         if (holder->unk334[i].unk0 == 9) {
             trail->unk4[0] = holder->unk334[i].unk4[0];
@@ -54,17 +55,17 @@ void func_8002AC5C(ScriptCtx* ctx) {
     } else {
         trail->unk2 = 0x1E;
     }
-    otherEnt = obj->unk3D4;
+    otherEnt = obj->held;
     other = NULL;
     if (otherEnt != NULL) {
         other = otherEnt->data;
         vec[0] =
-            otherEnt->unk18.t[0] - func_8001F7EC(other->props.unk48 << 12) +
+            otherEnt->matrix.t[0] - func_8001F7EC(other->props.unk48 << 12) +
             (other->props.unk48 << 11);
         vec[1] =
-            otherEnt->unk18.t[1] - func_8001F7EC(other->props.height << 12);
+            otherEnt->matrix.t[1] - func_8001F7EC(other->props.height << 12);
         vec[2] =
-            otherEnt->unk18.t[2] - func_8001F7EC(other->props.unk48 << 12) +
+            otherEnt->matrix.t[2] - func_8001F7EC(other->props.unk48 << 12) +
             (other->props.unk48 << 11);
         if (D_8007B350.vars.unk2E8 && !(other->props.unk3A & 0x30)) {
             func_8004CEF8(trail, 1, 0x80, vec);
@@ -78,7 +79,7 @@ void func_8002AC5C(ScriptCtx* ctx) {
             level = func_80052258(-1);
             trail->unk2 = 0x3A;
         } else {
-            func_80018A28(&holder->unk2CC, &obj->unk2CC);
+            PathStateCopy(&holder->pathState, &obj->pathState);
             level = func_80052258(-2);
         }
         if ((other->unk4.half[0] & 0x11) || (other->props.unk3A & 4) ||
@@ -89,7 +90,7 @@ void func_8002AC5C(ScriptCtx* ctx) {
         }
     } else {
         holder->unk160[8] = 1;
-        func_80018A28(&holder->unk2CC, &obj->unk2CC);
+        PathStateCopy(&holder->pathState, &obj->pathState);
         level = func_80052258(-2);
     }
     if ((level <= 0 || ctx->unk8[4] >= 3) && !(func_8001F7B4() & 3)) {
@@ -206,10 +207,10 @@ void func_8002AC5C(ScriptCtx* ctx) {
             pt->unk0 |= 2;
             a[0] = 0;
             a[2] = pt->unk1C[2];
-            func_80022780(a, pt->unk40.unk34 + 0x400);
+            func_80022780(a, pt->unk40.angle + 0x400);
             b[0] = pt->unk1C[0];
             b[2] = 0;
-            func_80022780(b, pt->unk40.unk34);
+            func_80022780(b, pt->unk40.angle);
             pt->unk1C[0] = b[0] + a[0];
             pt->unk1C[2] = b[2] + a[2];
         }

@@ -16,16 +16,15 @@
 #define SURFACE_AIR 10
 #define SURFACE_COUNT 11
 
-// One surface of s_SurfacePhysics. PhysicsVelocityPath interpolates by the
-// path angle EntityData.unk2CC.unk36 between `unk0` (at 0) and `unk4` (at
-// 0x200) for the acceleration factor, and between `unk8` and `unkC` for the
-// friction factor (16.16); `hook` runs every frame while props flag 0x800 is
-// set.
+// One surface of s_SurfacePhysics. PhysicsVelocityPath interpolates the
+// acceleration and friction factors (16.16) by the path's slope in the
+// entity's facing (props.slope), from level ground to a slope of 0x200;
+// `hook` runs every frame while props flag 0x800 is set.
 typedef struct {
-    s32 unk0;                       /* 0x00 */
-    s32 unk4;                       /* 0x04 */
-    s32 unk8;                       /* 0x08 */
-    s32 unkC;                       /* 0x0C */
+    s32 accel;                      /* 0x00 */
+    s32 accelSlope;                 /* 0x04 */
+    s32 friction;                   /* 0x08 */
+    s32 frictionSlope;              /* 0x0C */
     void (*hook)(EntityData* data); /* 0x10 */
 } SurfacePhysics;
 

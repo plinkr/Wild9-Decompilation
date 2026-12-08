@@ -3,6 +3,7 @@
 #include "functions.h"
 #include "globals.h"
 #include "gte.h"
+#include "path.h"
 
 // MAC3 to a word, without the move to $t4.
 #define func_8004BB54_stlvnl2(r0)                                              \
@@ -64,7 +65,7 @@ void func_8004BB54(D_8007768C_List* arg0) {
         if (spawn != NULL) {
             camera = spawn->data;
         }
-        m = *D_80077BA4;
+        m = *g_CameraMatrix;
         sv.vx = 0;
         sv.vy = 0;
         sv.vz = 0;
@@ -127,18 +128,18 @@ void func_8004BB54(D_8007768C_List* arg0) {
                         obj->unk3EE = node->unk1E;
                         if ((node->unk10 & 1) && node->unk12 >= 0) {
                             obj->props.flags |= 0x80;
-                            func_800188E8(&obj->unk2CC, node->unk12,
-                                          node->unk14, node->unk16);
-                            spawn->unk18.t[0] = obj->unk2CC.unk20;
-                            spawn->unk18.t[2] = obj->unk2CC.unk28;
+                            PathPlace(&obj->pathState, node->unk12, node->unk14,
+                                      node->unk16);
+                            spawn->matrix.t[0] = obj->pathState.x;
+                            spawn->matrix.t[2] = obj->pathState.z;
                         } else {
                             obj->props.flags &= ~0x80;
-                            obj->unk2CC.unk20 = spawn->unk18.t[0] =
+                            obj->pathState.x = spawn->matrix.t[0] =
                                 node->unk20 << 12;
-                            obj->unk2CC.unk28 = spawn->unk18.t[2] =
+                            obj->pathState.z = spawn->matrix.t[2] =
                                 node->unk28 << 12;
                         }
-                        obj->unk2CC.unk24 = spawn->unk18.t[1] =
+                        obj->pathState.y = spawn->matrix.t[1] =
                             node->unk24 << 12;
                         obj->props.rot[0].target = obj->props.rot[0].angle =
                             node->unk2C;
@@ -152,8 +153,8 @@ void func_8004BB54(D_8007768C_List* arg0) {
                      !(obj->unk4.half[0] & 0x400)) &&
                     !(obj->props.flags & 0x01000000)) {
                     func_8004BB54_PROJECT(
-                        spawn->unk18.t[0] >> 12, spawn->unk18.t[1] >> 12,
-                        spawn->unk18.t[2] >> 12);
+                        spawn->matrix.t[0] >> 12, spawn->matrix.t[1] >> 12,
+                        spawn->matrix.t[2] >> 12);
                     sx = scr.x + obj->unk3E8;
                     sy = scr.y - obj->unk3EA;
                     z = scr.z - 0x40;

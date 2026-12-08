@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "world.h"
 
 // Creates the camera object and clears its data block and the camera globals.
 Entity* func_8002142C(void) {
@@ -9,7 +10,7 @@ Entity* func_8002142C(void) {
     CameraEntityData* data;
     s32 i;
 
-    ent = func_8001BC28();
+    ent = EntityAlloc();
     ent->unkC.half[1] = 1;
     ent->data = data = func_8001E7BC(sizeof(CameraEntityData));
     data->unkC = 0;

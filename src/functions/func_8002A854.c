@@ -24,7 +24,7 @@ Entity* func_8002A854(s32 list, s32 type, s32 subtype) {
     }
     count = 0;
     for (; i < end; i++) {
-        for (other = D_80081218[i]; other != NULL; other = other->next) {
+        for (other = g_EntityLists[i]; other != NULL; other = other->next) {
             data = other->data;
             if (type >= 0 && data->unkA != type) {
                 continue;
@@ -52,7 +52,7 @@ Entity* func_8002A854(s32 list, s32 type, s32 subtype) {
         count--;
     }
     for (; i < end; i++) {
-        for (other = D_80081218[i]; other != NULL; other = other->next) {
+        for (other = g_EntityLists[i]; other != NULL; other = other->next) {
             data = other->data;
             if (type >= 0 && data->unkA != type) {
                 continue;

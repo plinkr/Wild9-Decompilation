@@ -125,7 +125,7 @@
     } while (0)
 
 // The memory clobber makes GCC reload locals stored before it, as the ROM does
-// in func_8001A120 (its other users match either way).
+// in WorldRenderPathModels (its other users match either way).
 #define gte_ldv0(r0)                                                           \
     __asm__ volatile(                                                          \
         "move $12,%0\n\t"                                                      \

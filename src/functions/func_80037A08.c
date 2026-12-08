@@ -22,17 +22,17 @@ s32 func_80037A08(ScriptCtx* ctx) {
         return 1;
     }
     box.unk4.half =
-        (ent->unk18.m[0][0] * offset.vx + ent->unk18.m[0][1] * offset.vy +
-         ent->unk18.m[0][2] * offset.vz) >>
+        (ent->matrix.m[0][0] * offset.vx + ent->matrix.m[0][1] * offset.vy +
+         ent->matrix.m[0][2] * offset.vz) >>
         12;
     box.unk6.half =
-        (ent->unk18.m[1][0] * offset.vx + ent->unk18.m[1][1] * offset.vy +
-         ent->unk18.m[1][2] * offset.vz) >>
+        (ent->matrix.m[1][0] * offset.vx + ent->matrix.m[1][1] * offset.vy +
+         ent->matrix.m[1][2] * offset.vz) >>
         12;
     box.unk8.half =
-        (ent->unk18.m[2][0] * offset.vx + ent->unk18.m[2][1] * offset.vy +
-         ent->unk18.m[2][2] * offset.vz) >>
+        (ent->matrix.m[2][0] * offset.vx + ent->matrix.m[2][1] * offset.vy +
+         ent->matrix.m[2][2] * offset.vz) >>
         12;
-    func_80025304(ent->data, ent->unk18.t, &box);
+    func_80025304(ent->data, ent->matrix.t, &box);
     return 1;
 }

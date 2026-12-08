@@ -9,8 +9,8 @@ void func_8004E4FC(Entity* ent, EntityData* data, func_80043764_Spot* spot) {
     D_80077B14_Node* node;
 
     if (!(g_LogicFrameCount & 1)) {
-        vel[0] = (spot->unk4[0] - data->unk2CC.unk20) >> 5;
-        vel[2] = (spot->unk4[2] - data->unk2CC.unk28) >> 5;
+        vel[0] = (spot->unk4[0] - data->pathState.x) >> 5;
+        vel[2] = (spot->unk4[2] - data->pathState.z) >> 5;
         vel[1] = ((func_8001F7B4() & 0xF) + 0x10) << 12;
         node = func_80027B64(7, spot->unk4, vel, 0x24);
         if (node != NULL) {

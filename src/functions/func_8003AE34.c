@@ -3,6 +3,7 @@
 #include "types.h"
 #include "functions.h"
 #include "script.h"
+#include "world.h"
 
 s32 func_8003AE34(ScriptCtx* ctx) {
     u8 which;
@@ -17,15 +18,15 @@ s32 func_8003AE34(ScriptCtx* ctx) {
     SCRIPT_READ8(which);
     data = ent->data;
     dst = func_8003BE8C_inline();
-    target = func_8001BC64(ent, which);
+    target = ScriptSelectEntity(ent, which);
     if (target == NULL) {
         D_80077558++;
         return 1;
     }
     other = target->data;
-    d.vx = (other->unk2CC.unk20 - data->unk2CC.unk20) >> 12;
-    d.vy = (other->unk2CC.unk24 - data->unk2CC.unk24) >> 12;
-    d.vz = (other->unk2CC.unk28 - data->unk2CC.unk28) >> 12;
+    d.vx = (other->pathState.x - data->pathState.x) >> 12;
+    d.vy = (other->pathState.y - data->pathState.y) >> 12;
+    d.vz = (other->pathState.z - data->pathState.z) >> 12;
     ctx->unk8[dst] = func_80027CA8(&d);
     return 1;
 }

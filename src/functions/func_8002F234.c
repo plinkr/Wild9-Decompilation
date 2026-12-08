@@ -21,7 +21,7 @@ void func_8002F234(Entity* ent, EntityData* data, func_8002EF38_Point* points) {
     size = func_80022870(points[6].v.vx - x, points[6].v.vz - z);
     arg.unkC = 0x400;
     arg.unkA = arg.unkE = size;
-    func_80025304(data, ent->unk18.t, &arg);
+    func_80025304(data, ent->matrix.t, &arg);
     arg.unk4.half = ((points[6].v.vx + points[9].v.vx) +
                      (points[0].v.vx + points[3].v.vx)) >>
                     2;
@@ -31,5 +31,5 @@ void func_8002F234(Entity* ent, EntityData* data, func_8002EF38_Point* points) {
     arg.unk6.half = (points[6].v.vy + points[0].v.vy) >> 1;
     arg.unkC = 0x200;
     arg.unkA = arg.unkE = size - (size >> 1);
-    func_80025304(data, ent->unk18.t, &arg);
+    func_80025304(data, ent->matrix.t, &arg);
 }

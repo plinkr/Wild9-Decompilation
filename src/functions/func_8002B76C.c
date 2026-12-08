@@ -37,7 +37,7 @@ void func_8002B76C(ScriptCtx* ctx) {
     index += count & 1;
     for (n = count & ~1; n > 0; n -= 2, index += 2) {
         func_8004C8F0_Point* point;
-        func_80027E24_Box* box;
+        CollisionBox* box;
 
         slot = index & 0x1F;
         point = &trail->unk1C[slot];

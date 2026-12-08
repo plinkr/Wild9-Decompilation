@@ -3,6 +3,7 @@
 #include "types.h"
 #include "functions.h"
 #include "script.h"
+#include "world.h"
 
 s32 func_80039AB4(ScriptCtx* ctx) {
     s32 value = func_8003BF24_inline();
@@ -10,6 +11,6 @@ s32 func_80039AB4(ScriptCtx* ctx) {
 
     D_80077668 = value;
     SCRIPT_READ8(which);
-    D_80077664 = func_8001BC64(ctx->unk44, which);
+    D_80077664 = ScriptSelectEntity(ctx->unk44, which);
     return 1;
 }

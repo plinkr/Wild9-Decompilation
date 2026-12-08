@@ -3,11 +3,12 @@
 #include "types.h"
 #include "functions.h"
 #include "globals.h"
+#include "world.h"
 
 s32 func_8003A6F0(ScriptCtx* ctx) {
     Entity* ent = ctx->unk44;
     EntityData* data = ent->data;
-    Entity* other = data->unk3D8;
+    Entity* other = data->contact;
     EntityData* otherData;
     VECTOR v;
     s32 n;
@@ -16,13 +17,13 @@ s32 func_8003A6F0(ScriptCtx* ctx) {
         return 1;
     }
     otherData = other->data;
-    if (otherData->unk2CC.unk8.half[0] & 0x200) {
+    if (otherData->pathState.flags.half[0] & 0x200) {
         return 1;
     }
     if (ent != D_80077864) {
         return 1;
     }
-    if (other == D_80077938) {
+    if (other == g_PlayerEntity) {
         return 1;
     }
     if (!(otherData->props.flags & 0x40000000) &&

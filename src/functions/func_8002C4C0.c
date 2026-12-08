@@ -8,12 +8,12 @@ void func_8002C4C0(ScriptCtx* ctx) {
     s32 base[3];
     EntityData* data = ctx->unk44->data;
     func_8004C8F0_Obj* trail = data->unk3E4;
-    Entity* target = data->unk3D8;
+    Entity* target = data->contact;
     EntityData* other = target->data;
     EntityData* holder;
     func_8004C8F0_Point* point;
 
-    if (data->unk3D4 != NULL) {
+    if (data->held != NULL) {
         return;
     }
     if (other->props.unk3A & 8) {
@@ -26,14 +26,14 @@ void func_8002C4C0(ScriptCtx* ctx) {
     }
     if (ctx->unk8[4] < 2 && !(other->props.unk3A & 4) &&
         other->props.flags >= 0 && !(other->unk4.half[0] & 0x11)) {
-        data->unk3D4 = target;
+        data->held = target;
         other->props.flags |= 4;
         other->unk4.half[0] |= 0x40;
         data->unk160[0] = 0;
-        holder = data->unk3D0->data;
+        holder = data->parent->data;
         D_80077864 = target;
-        base[0] = func_8002AA9C(&holder->unk2CC, &other->unk2CC.unk20);
-        base[1] = other->unk2CC.unk24 - trail->unk4[1];
+        base[0] = func_8002AA9C(&holder->pathState, &other->pathState.x);
+        base[1] = other->pathState.y - trail->unk4[1];
         D_8007B350.vars.unkEC = func_80022870(base[0], base[1]);
         holder->unk160[8] = 0;
         data->props.rot[0].accel = 0x11;

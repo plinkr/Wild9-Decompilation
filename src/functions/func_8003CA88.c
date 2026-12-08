@@ -36,10 +36,10 @@ void func_8003CA88(void) {
     memset(D_8007AFA8, 0, 0xC);
     memset(D_8007D3C0, 0, 0xC);
     memset(&D_8007F618, 0, sizeof(D_8007F618));
-    data->unk2CC.unk20 = D_80077C08[0] << 12;
-    data->unk2CC.unk24 = D_80077C08[1] << 12;
+    data->pathState.x = D_80077C08[0] << 12;
+    data->pathState.y = D_80077C08[1] << 12;
     D_800777B0 = data->props.axisScale[0];
-    data->unk2CC.unk28 = D_80077C08[2] << 12;
+    data->pathState.z = D_80077C08[2] << 12;
     data->unk160[0] = 0;
     func_8003C13C(D_800778E4);
     if (D_80077A44 == &D_8006F8B4) {
@@ -53,9 +53,9 @@ void func_8003CA88(void) {
         data = D_80077928->data;
         data->unk4.half[0] |= 0x100;
         data->props.flags &= ~0xC0;
-        data->unk2CC.unk20 = D_80077C08[0] << 12;
-        data->unk2CC.unk24 = D_80077C08[1] << 12;
-        data->unk2CC.unk28 = D_80077C08[2] << 12;
+        data->pathState.x = D_80077C08[0] << 12;
+        data->pathState.y = D_80077C08[1] << 12;
+        data->pathState.z = D_80077C08[2] << 12;
         data->unk160[0] = 1;
         func_8003C104(D_80077928);
         if (D_80077A44 == &D_8006F9A4) {

@@ -12,7 +12,7 @@ void func_8004E294(Entity* ent, EntityData* data, func_80043764_Spot* spot) {
         vel[0] = ((func_8001F7B4() & 0xF) - 8) << 12;
         vel[1] = ((func_8001F7B4() & 0xF) + 0x10) << 12;
         vel[2] = (((func_8001F7B4() & 0xF) - 8) << 12) + 0x18000;
-        func_80022780(vel, data->unk2CC.unk34);
+        func_80022780(vel, data->pathState.angle);
         node = func_80027B64(7, spot->unk4, vel, 0x24);
         if (node != NULL) {
             node->unkC.c.unk6 = 0x40;

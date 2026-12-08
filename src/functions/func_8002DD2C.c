@@ -18,7 +18,7 @@ void func_8002DD2C(ScriptCtx* ctx) {
     offset[0] = 0;
     offset[2] = 0;
     step = 0x1000 / count;
-    node = func_80027B64(type, ent->unk18.t, offset, 0);
+    node = func_80027B64(type, ent->matrix.t, offset, 0);
     if (node != NULL) {
         node->unkC.c.r = func_8001F820(0x5A, 0x80);
         node->unkC.c.g = func_8001F820(0x5A, 0x80);
@@ -30,7 +30,7 @@ void func_8002DD2C(ScriptCtx* ctx) {
         offset[0] = (D_8006FE08[angle & 0xFFF] >> 16) * 100;
         offset[1] = -0xC8000 - (func_8001F820(0x50, 0x78) << 12);
         offset[2] = (s16)D_8006FE08[angle & 0xFFF] * 100;
-        node = func_80027B64(type, ent->unk18.t, offset, 0);
+        node = func_80027B64(type, ent->matrix.t, offset, 0);
         if (node != NULL) {
             node->unkC.c.r = func_8001F820(0x40, 0x80);
             node->unkC.c.g = func_8001F820(0x40, 0x80);
@@ -41,7 +41,7 @@ void func_8002DD2C(ScriptCtx* ctx) {
         offset[0] = (D_8006FE08[angle & 0xFFF] >> 16) * 25;
         offset[1] = (func_8001F7B4() & 0x7FFF) - 0x64000;
         offset[2] = (s16)D_8006FE08[angle & 0xFFF] * 25;
-        node = func_80027B64(type, ent->unk18.t, offset, 0);
+        node = func_80027B64(type, ent->matrix.t, offset, 0);
         if (node != NULL) {
             node->unkC.c.r = func_8001F820(0x40, 0x80);
             node->unkC.c.g = func_8001F820(0x40, 0x80);
@@ -51,7 +51,7 @@ void func_8002DD2C(ScriptCtx* ctx) {
         offset[0] = (D_8006FE08[angle & 0xFFF] >> 16) * 50;
         offset[1] = -0x19000;
         offset[2] = (s16)D_8006FE08[angle & 0xFFF] * 50;
-        node = func_80027B64(type, ent->unk18.t, offset, 0);
+        node = func_80027B64(type, ent->matrix.t, offset, 0);
         if (node != NULL) {
             node->unkC.c.r = func_8001F820(0x40, 0x80);
             node->unkC.c.g = func_8001F820(0x40, 0x80);

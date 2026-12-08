@@ -2,18 +2,20 @@
 
 #include "types.h"
 #include "functions.h"
+#include "path.h"
+#include "world.h"
 
 void func_8002DAD4(ScriptCtx* ctx) {
     s32 mid[3];
     Entity* ent = ctx->unk44;
-    Entity* first = func_8001BC64(ent, ctx->unk8[4]);
-    Entity* second = func_8001BC64(ent, ctx->unk8[5]);
+    Entity* first = ScriptSelectEntity(ent, ctx->unk8[4]);
+    Entity* second = ScriptSelectEntity(ent, ctx->unk8[5]);
     s32 list = ctx->unk8[6];
     s32 kind = ctx->unk8[7];
     EntityData* data;
     EntityData* secondData;
-    func_80019718_State* state;
-    func_80027E24_Box* box;
+    PathState* state;
+    CollisionBox* box;
     s32 dx;
     s32 dz;
     s32 dist;
@@ -24,28 +26,28 @@ void func_8002DAD4(ScriptCtx* ctx) {
     if (list >= 8 || first == NULL || second == NULL) {
         return;
     }
-    func_8001BD14(first, second, 0);
+    EntityCopyTransform(first, second, 0);
     data = first->data;
     box = data->unk314[list];
     for (i = 0; i < data->unk30C[list]; i++, box = box->next) {
         if (box->unk5 == kind) {
-            mid[0] = (box->unk8.min[0] + box->unk8.max[0]) >> 1;
-            mid[1] = (box->unk8.min[1] + box->unk8.max[1]) >> 1;
-            mid[2] = (box->unk8.min[2] + box->unk8.max[2]) >> 1;
+            mid[0] = (box->bounds.min[0] + box->bounds.max[0]) >> 1;
+            mid[1] = (box->bounds.min[1] + box->bounds.max[1]) >> 1;
+            mid[2] = (box->bounds.min[2] + box->bounds.max[2]) >> 1;
             secondData = second->data;
-            state = &secondData->unk2CC;
-            value = data->unk2CC.unk34;
-            dx = mid[0] - state->unk20;
-            dz = mid[2] - state->unk28;
+            state = &secondData->pathState;
+            value = data->pathState.angle;
+            dx = mid[0] - state->x;
+            dz = mid[2] - state->z;
             dist = func_80022870(dx, dz);
             angle = func_800228AC(dx, dz) - value;
             angle = ABS(angle);
             if (angle < 0x400) {
                 dist = -dist;
             }
-            func_80017F00(state, dist, 0);
-            state->unk24 = mid[1];
-            ent->unk18.t[1] = mid[1];
+            PathMove(state, dist, 0);
+            state->y = mid[1];
+            ent->matrix.t[1] = mid[1];
             return;
         }
     }

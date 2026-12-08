@@ -3,6 +3,7 @@
 #include "functions.h"
 #include "globals.h"
 #include "physics.h"
+#include "path.h"
 
 Entity* func_80028B98(s32 type, u32 subtype) {
     D_8007CDD8_Ent* desc;
@@ -38,7 +39,7 @@ Entity* func_80028B98(s32 type, u32 subtype) {
     obj = &data->props;
     ent->unkC.half[1] = 5;
     ent->unkC.half[0] = 0;
-    ent->unk8 = nodes;
+    ent->parts = nodes;
     data->unk4.half[0] = 0x200;
     data->unk8 = rec->unk12;
     data->unk9 = subtype;
@@ -81,30 +82,30 @@ Entity* func_80028B98(s32 type, u32 subtype) {
     data->unk3F0 = desc->unk9C;
     data->unk3F4 = desc->unkA0;
     EntityInitFromVcib(obj, rec);
-    data->unk3B4.unk0 = NULL;
-    data->unk3B4.unk4 = 0;
-    data->unk3D0 = NULL;
-    data->unk3D4 = NULL;
-    data->unk3D8 = NULL;
+    data->target.entity = NULL;
+    data->target.unk4 = 0;
+    data->parent = NULL;
+    data->held = NULL;
+    data->contact = NULL;
     data->unk3E0 = NULL;
     data->unkE = 0xFFFF;
     data->props.flags |= 0x80;
-    func_80018990(&data->unk2CC, D_80077B1C);
-    data->unk2CC.unk3E = obj->unk48;
-    data->unk2CC.unk3C = obj->height;
-    ent->unk18.m[0][0] = 0x1000;
-    ent->unk18.m[1][0] = 0;
-    ent->unk18.m[2][0] = 0;
-    ent->unk18.m[0][1] = 0;
-    ent->unk18.m[1][1] = 0x1000;
-    ent->unk18.m[2][1] = 0;
-    ent->unk18.m[0][2] = 0;
-    ent->unk18.m[1][2] = 0;
-    ent->unk18.m[2][2] = 0x1000;
-    ent->unk18.t[0] = data->unk2CC.unk20;
-    ent->unk18.t[1] = data->unk2CC.unk24;
-    ent->unk18.t[2] = data->unk2CC.unk28;
-    ent->unk14 = NULL;
+    PathStateInit(&data->pathState, g_Paths);
+    data->pathState.unk3E = obj->unk48;
+    data->pathState.height = obj->height;
+    ent->matrix.m[0][0] = 0x1000;
+    ent->matrix.m[1][0] = 0;
+    ent->matrix.m[2][0] = 0;
+    ent->matrix.m[0][1] = 0;
+    ent->matrix.m[1][1] = 0x1000;
+    ent->matrix.m[2][1] = 0;
+    ent->matrix.m[0][2] = 0;
+    ent->matrix.m[1][2] = 0;
+    ent->matrix.m[2][2] = 0x1000;
+    ent->matrix.t[0] = data->pathState.x;
+    ent->matrix.t[1] = data->pathState.y;
+    ent->matrix.t[2] = data->pathState.z;
+    ent->sprite = NULL;
     data->unk3E4 = NULL;
     if (desc->unk4 >= 2) {
         prev = NULL;
@@ -112,11 +113,11 @@ Entity* func_80028B98(s32 type, u32 subtype) {
             nodes->prev = prev;
             prev = nodes;
             nodes->next = nodes + 1;
-            nodes->unk8 = NULL;
+            nodes->parts = NULL;
             nodes->unkC.half[0] = 0;
             nodes->unkC.half[1] = 3;
             nodes->data = desc->meshes[i];
-            nodes->unk14 = NULL;
+            nodes->sprite = NULL;
             nodes->unk38.half[0] = 0x1000;
             nodes->unk38.half[1] = 0x1000;
             nodes->unk3C = 0x1000;

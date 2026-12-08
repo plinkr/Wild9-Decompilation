@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "path.h"
 
 void func_80031E68(ScriptCtx* ctx) {
     D_8007768C_Node* node;
@@ -17,8 +18,8 @@ void func_80031E68(ScriptCtx* ctx) {
         if (node->unkC == 0x19 && (node->unkE == 3 || node->unkE == 4) &&
             node->unk4 == id) {
             data = ctx->unk44->data;
-            func_800188E8(&data->unk2CC, node->unk12, node->unk14, node->unk16);
-            func_80019718(data, &D_8007F6B0, 1);
+            PathPlace(&data->pathState, node->unk12, node->unk14, node->unk16);
+            CameraPathUpdate(data, &D_8007F6B0, 1);
             D_8007B350.vars.unk4F4 = node->unkE - 3;
             return;
         }

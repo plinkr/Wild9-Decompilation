@@ -4,6 +4,7 @@
 #include "functions.h"
 #include "script.h"
 #include "globals.h"
+#include "path.h"
 
 s32 func_8003B4B0(ScriptCtx* ctx) {
     Entity* ent;
@@ -21,12 +22,12 @@ s32 func_8003B4B0(ScriptCtx* ctx) {
     if (node == NULL) {
         return 1;
     }
-    data->unk2CC.unk4 = data->unk2CC.unk0 + node->unk12;
-    data->unk2CC.unkE = node->unk14;
-    data->unk2CC.unk10 = node->unk16;
-    func_800185C4(&data->unk2CC);
-    func_80017F00(&data->unk2CC, ctx->unk8[frame], 0);
-    ent->unk18.t[1] = data->unk2CC.unk24 =
+    data->pathState.path = data->pathState.paths + node->unk12;
+    data->pathState.point = node->unk14;
+    data->pathState.step = node->unk16;
+    PathPointEval(&data->pathState);
+    PathMove(&data->pathState, ctx->unk8[frame], 0);
+    ent->matrix.t[1] = data->pathState.y =
         (node->unk24 << 12) + ctx->unk8[offset];
     return 1;
 }

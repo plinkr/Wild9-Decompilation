@@ -11,20 +11,20 @@ s32 func_80037784(ScriptCtx* ctx) {
     switch (func_8003BE8C_inline()) {
     case 0:
         ent->unkC.half[1] = 5;
-        if (ent->unk14 != NULL) {
-            func_80027C48(ent->unk14);
-            ent->unk14 = NULL;
+        if (ent->sprite != NULL) {
+            func_80027C48(ent->sprite);
+            ent->sprite = NULL;
         }
         break;
     case 1:
-        if (ent->unk14 != NULL) {
+        if (ent->sprite != NULL) {
             ent->unkC.half[1] = 4;
         } else {
             node = func_80027AD8(0x80);
             if (node != NULL) {
                 node->unkA |= 1;
                 ent->unkC.half[1] = 4;
-                ent->unk14 = node;
+                ent->sprite = node;
             }
         }
         break;

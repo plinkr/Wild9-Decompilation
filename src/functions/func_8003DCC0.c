@@ -8,9 +8,9 @@ void func_8003DCC0(Entity* ent) {
     D_80077B14_Node* node;
     s32 i;
 
-    pos[0] = ent->unk18.t[0];
-    pos[1] = ent->unk18.t[1];
-    pos[2] = ent->unk18.t[2];
+    pos[0] = ent->matrix.t[0];
+    pos[1] = ent->matrix.t[1];
+    pos[2] = ent->matrix.t[2];
     vel[0] = 0;
     vel[1] = 0;
     vel[2] = 0;

@@ -7,7 +7,7 @@
 
 void func_80024CFC(void) {
     s32 i = 0;
-    Entity** p = D_80081218;
+    Entity** p = g_EntityLists;
 
     D_8007B350.vars.unk3D8 = 0;
     D_8007B350.vars.unk3DC = 0;

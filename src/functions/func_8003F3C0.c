@@ -13,9 +13,9 @@ void func_8003F3C0(Entity* ent, s32 arg1) {
         return;
     }
     if (arg1 >= 31) {
-        pos[0] = ent->unk18.t[0];
-        pos[1] = ent->unk18.t[1];
-        pos[2] = ent->unk18.t[2];
+        pos[0] = ent->matrix.t[0];
+        pos[1] = ent->matrix.t[1];
+        pos[2] = ent->matrix.t[2];
         vel[0] = func_8001F820(-1, 1) << 12;
         vel[1] = func_8001F820(-1, 1) << 12;
         vel[2] = func_8001F820(-20, -50) << 12;
@@ -32,9 +32,9 @@ void func_8003F3C0(Entity* ent, s32 arg1) {
         node->unkC.c.step[2] = -3;
         node->sprite->unk4 = func_8001F820(0x1E, 0x3C);
     } else {
-        pos[0] = ent->unk18.t[0];
-        pos[1] = ent->unk18.t[1];
-        pos[2] = ent->unk18.t[2];
+        pos[0] = ent->matrix.t[0];
+        pos[1] = ent->matrix.t[1];
+        pos[2] = ent->matrix.t[2];
         vel[0] = func_8001F820(-1, 1) << 12;
         vel[1] = func_8001F820(-1, 1) << 12;
         vel[2] = func_8001F820(-20, -50) << 12;

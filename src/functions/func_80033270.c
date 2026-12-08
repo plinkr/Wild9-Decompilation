@@ -55,7 +55,7 @@ s32 func_80033270(ScriptCtx* ctx) {
         if (indirect != 0) {
             index = ctx->unk8[slot];
         }
-        node = ent->unk14;
+        node = ent->sprite;
         if (node != NULL) {
             func_800278E0(node->sprite, index);
             node->unkA |= 4;

@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "path.h"
 
 void func_80032658(ScriptCtx* ctx) {
     D_8007768C_Node* node;
@@ -11,17 +12,17 @@ void func_80032658(ScriptCtx* ctx) {
     s32 subtype = ctx->unk8[5];
     s32 id = ctx->unk8[6];
 
-    data->unk3B4.unk0 = NULL;
+    data->target.entity = NULL;
     if (D_8007768C != NULL) {
         for (node = D_8007768C->unk10; node != NULL; node = node->next) {
             if (node->unkC == type && node->unkE == subtype &&
                 node->unk4 == id && node->unk8 != NULL) {
                 targetData = node->unk8->data;
-                data->unk3B4.unk0 = node->unk8;
-                data->unk3B4.unk8 = targetData->unk0;
-                data->props.unk2A = data->props.unk28;
-                func_80018B7C(
-                    &data->unk2CC, &targetData->unk2CC, &data->unk3B4);
+                data->target.entity = node->unk8;
+                data->target.generation = targetData->unk0;
+                data->props.targetTimer = data->props.targetPeriod;
+                PathStateMeasure(
+                    &data->pathState, &targetData->pathState, &data->target);
                 return;
             }
         }

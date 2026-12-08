@@ -1,0 +1,460 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The world module (WorldRenderModel to EntityCopyTransform): drawing the
+// world's and the entities' meshes, placing and drawing the entity lists, the
+// collision box pool, the entity allocator and the script's entity selector.
+
+#include "types.h"
+#include "decomp.h"
+#include "functions.h"
+#include "globals.h"
+#include "gte.h"
+#include "rotate.h"
+#include "lines.h"
+#include "path.h"
+#include "world.h"
+
+s16 g_DbgPolyCounter;
+s16 g_DbgModelsOnScreen;
+s16 g_DbgModelsProcessed;
+CollisionBox* g_CollisionBoxNext;
+Entity* g_PlayerEntity;
+u32 g_CollisionBoxCount;
+CollisionBox g_CollisionBoxPool[0xF0];
+
+// Counts the mesh for the debug overlay and builds its polygons after `prim`
+// with one of the handwritten builders (debug flags 0x18 choose the variant).
+void* WorldRenderModel(void* prim, MeshNode* model, u8* mrg) {
+    g_DbgModelsProcessed++;
+    if (D_8007B350.vars.unk32C & 2) {
+        DrawBox(&model->boxMin, &model->boxMax, 7);
+    }
+    g_DbgPolyCounter += model->faceCount;
+    //! @bug Counted before the builders cull the mesh off screen, as
+    //! g_DbgModelsProcessed above: MODELS ON SCREEN always equals MODELS
+    //! PROCESSED in the debug overlay.
+    g_DbgModelsOnScreen++;
+    if (model->flags & 0x2000) {
+        if (!(D_8007B350.vars.unk32C & 0x18)) {
+            return func_8001A614(prim, model, mrg);
+        } else if (D_8007B350.vars.unk32C & 8) {
+            return func_800239E0(prim, model, mrg);
+        } else {
+            return func_80023E3C(prim, model, mrg);
+        }
+    }
+    return prim;
+}
+
+// MatrixCompose with the GTE light matrix, which the caller loaded, in place
+// of m0's rotation: out = L * m1, translation L * m1->t + m0->t.
+void MatrixComposeLight(MATRIX* m0, MATRIX* m1, MATRIX* out) {
+    VECTOR hi;
+    VECTOR lo;
+    SVECTOR col;
+
+    col.vx = m1->m[0][0];
+    col.vy = m1->m[1][0];
+    col.vz = m1->m[2][0];
+    gte_ldv0(&col);
+    gte_llv0();
+    col.vx = m1->m[0][1];
+    col.vy = m1->m[1][1];
+    col.vz = m1->m[2][1];
+    gte_stclmv(&out->m[0][0]);
+    gte_ldv0(&col);
+    gte_llv0();
+    col.vx = m1->m[0][2];
+    col.vy = m1->m[1][2];
+    col.vz = m1->m[2][2];
+    gte_stclmv(&out->m[0][1]);
+    gte_ldv0(&col);
+    gte_llv0();
+    hi.vx = m1->t[0] >> 15;
+    hi.vy = m1->t[1] >> 15;
+    hi.vz = m1->t[2] >> 15;
+    gte_stclmv(&out->m[0][2]);
+    gte_ldlvl(&hi);
+    gte_llir_sf0();
+    lo.vx = m1->t[0] & 0x7FFF;
+    lo.vy = m1->t[1] & 0x7FFF;
+    lo.vz = m1->t[2] & 0x7FFF;
+    gte_stlvnl(&hi);
+    gte_ldlvl(&lo);
+    gte_llir();
+    hi.vx <<= 3;
+    hi.vy <<= 3;
+    hi.vz <<= 3;
+    gte_stlvnl(&lo);
+    out->t[0] = hi.vx + lo.vx + m0->t[0];
+    out->t[1] = hi.vy + lo.vy + m0->t[1];
+    out->t[2] = hi.vz + lo.vz + m0->t[2];
+}
+
+// out = m0 * m1, with the translation m0 * m1->t + m0->t. The translation is
+// rotated in two 15 bit halves so that the products do not overflow.
+void MatrixCompose(MATRIX* m0, MATRIX* m1, MATRIX* out) {
+    VECTOR hi;
+    VECTOR lo;
+    SVECTOR col;
+
+    gte_SetRotMatrix(m0);
+    col.vx = m1->m[0][0];
+    col.vy = m1->m[1][0];
+    col.vz = m1->m[2][0];
+    gte_ldv0(&col);
+    gte_rtv0();
+    col.vx = m1->m[0][1];
+    col.vy = m1->m[1][1];
+    col.vz = m1->m[2][1];
+    gte_stclmv(&out->m[0][0]);
+    gte_ldv0(&col);
+    gte_rtv0();
+    col.vx = m1->m[0][2];
+    col.vy = m1->m[1][2];
+    col.vz = m1->m[2][2];
+    gte_stclmv(&out->m[0][1]);
+    gte_ldv0(&col);
+    gte_rtv0();
+    hi.vx = m1->t[0] >> 15;
+    hi.vy = m1->t[1] >> 15;
+    hi.vz = m1->t[2] >> 15;
+    gte_stclmv(&out->m[0][2]);
+    gte_ldlvl(&hi);
+    gte_rtir_sf0();
+    lo.vx = m1->t[0] & 0x7FFF;
+    lo.vy = m1->t[1] & 0x7FFF;
+    lo.vz = m1->t[2] & 0x7FFF;
+    gte_stlvnl(&hi);
+    gte_ldlvl(&lo);
+    gte_rtir();
+    hi.vx <<= 3;
+    hi.vy <<= 3;
+    hi.vz <<= 3;
+    gte_stlvnl(&lo);
+    out->t[0] = hi.vx + lo.vx + m0->t[0];
+    out->t[1] = hi.vy + lo.vy + m0->t[1];
+    out->t[2] = hi.vz + lo.vz + m0->t[2];
+}
+
+// A part (kind 3) without flag 2 has a mesh as data. The u8 return's
+// truncation keeps the drawing loop long enough that the mask stays in it.
+static inline u8 PartDrawsMesh(Entity* ent) {
+    return ent->unkC.half[1] == 3 && !(ent->unkC.half[0] & 2);
+}
+
+// Draws the meshes of a part list, each with `view` times the part's matrix,
+// into one primitive buffer of 0x34 bytes per face; with no buffer the
+// entity is not drawn.
+void EntityPartsDraw(Entity* list, MATRIX* view) {
+    MATRIX m;
+    Entity* ent;
+    MeshNode* mesh;
+    s32 size;
+    u8* buf;
+    void* prim;
+
+    size = 0;
+    for (ent = list; ent != NULL; ent = ent->next) {
+        if (PartDrawsMesh(ent)) {
+            mesh = ent->data;
+            if (mesh != NULL) {
+                size += mesh->faceCount;
+            }
+        }
+    }
+    size *= 0x34;
+    buf = func_8001E920(size);
+    if (buf != NULL) {
+        prim = buf + size;
+        ent = list;
+        while (ent != NULL) {
+            if (!PartDrawsMesh(ent)) {
+                ent = ent->next;
+                continue;
+            }
+            mesh = ent->data;
+            if (mesh == NULL) {
+                ent = ent->next;
+                continue;
+            }
+            MatrixCompose(view, &ent->matrix, &m);
+            gte_SetRotMatrix(&m);
+            gte_SetTransMatrix(&m);
+            prim = WorldRenderModel(prim, mesh, mesh->mrg);
+            ent = ent->next;
+        }
+        if (prim == buf + size) {
+            func_8001EA44(buf);
+        } else {
+            prim = func_8001E628(buf, prim);
+            func_8001EBF8(prim);
+        }
+    }
+}
+
+// Draws the entities of a list until one of another kind: a sprite (kind 4)
+// gets its entity's position and angles, an actor (kind 5) composes its matrix
+// with the camera's `m`, projects its origin to `unk3F8` (screen xy) and
+// `unk3FC` (depth), and draws its parts with that matrix.
+void EntityListDraw(Entity* ent, MATRIX* m) {
+    VECTOR pos;
+    MATRIX mat;
+    SVECTOR origin;
+    EntityData* obj;
+    D_800278E0_Sprite* sprite;
+    u8 flags;
+
+    for (; ent != NULL; ent = ent->next) {
+        D_8007B350_Type* base = &D_8007B350.vars;
+        EntityData* data = ent->data;
+
+        switch (ent->unkC.half[1]) {
+        case 4:
+            if (ent->sprite != NULL) {
+                if (!(ent->sprite->sprite->unkC & 4)) {
+                    ent->sprite->unk14 = ent->matrix.t[0];
+                    ent->sprite->unk18 = ent->matrix.t[1];
+                    ent->sprite->unk1C = ent->matrix.t[2];
+                }
+                if (ent->sprite->sprite->unkC & 0x10) {
+                    ent->sprite->unk38 = data->props.rot[0].angle;
+                    ent->sprite->unk3A = data->props.rot[1].angle +
+                                         data->pathState.angle + 0x400;
+                    ent->sprite->unk3C = data->props.rot[2].angle;
+                }
+                if (ent->sprite->sprite->unkC & 0x20) {
+                    ent->sprite->sprite->unk4 = data->props.scale;
+                }
+                if (data->props.unk45 == 1) {
+                    sprite = ent->sprite->sprite;
+                    flags = sprite->unkC & ~1;
+                } else {
+                    sprite = ent->sprite->sprite;
+                    flags = sprite->unkC | 1;
+                }
+                sprite->unkC = flags;
+            }
+            break;
+        case 5:
+            pos.vx = ent->matrix.t[0];
+            pos.vy = ent->matrix.t[1];
+            pos.vz = ent->matrix.t[2];
+            g_DbgActorsProcessed++;
+            ent->matrix.t[0] >>= 12;
+            ent->matrix.t[1] >>= 12;
+            ent->matrix.t[2] >>= 12;
+            MatrixComposeLight(m, &ent->matrix, &mat);
+            ent->matrix.t[0] = pos.vx;
+            ent->matrix.t[1] = pos.vy;
+            ent->matrix.t[2] = pos.vz;
+            obj = ent->data;
+            gte_SetRotMatrix(&mat);
+            gte_SetTransVector(mat.t);
+            origin.vx = 0;
+            origin.vy = 0;
+            origin.vz = 0;
+            gte_ldv0(&origin);
+            gte_rtps();
+            gte_stsxy(&obj->unk3F8);
+            gte_stlvnl2(&obj->unk3FC);
+            if (ent->unkC.half[0] & 4) {
+                mat.t[0] = 0;
+                mat.t[1] = 0;
+                mat.t[2] = 0;
+            }
+            break;
+        default:
+            return;
+        }
+        if (base->unk32C & 1) {
+            func_800254C0(ent);
+        }
+        if (ent->parts != NULL && ent->unkC.half[1] == 5 &&
+            !(data->unk4.half[0] & 4)) {
+            EntityPartsDraw(ent->parts, &mat);
+        }
+    }
+}
+
+// Frees the entities flagged for removal, places the others and draws each
+// list with the camera matrix.
+void EntityListsDraw(void) {
+    MATRIX m = *g_CameraMatrix;
+    s32 i;
+
+    for (i = 0; i < 15; i++) {
+        Entity* node = g_EntityLists[i];
+
+        if (node != NULL) {
+            do {
+                EntityData* data = node->data;
+                Entity* next = node->next;
+
+                if ((data->unk4.word & 0x90) == 0x10) {
+                    func_80029030(node);
+                } else {
+                    EntityUpdateTransform(node);
+                }
+                node = next;
+            } while (node != NULL);
+            EntityListDraw(g_EntityLists[i], &m);
+        }
+    }
+}
+
+// Places the entity: position from its path state plus the motion offsets
+// (EntitySetPathPosition's three stores; that inline function is path.c's)
+// and, when flag 0x20 is set, its matrix: the scale `axisScale` rotated about
+// z, y and x by the angles `rot`, then about y again by the path angle (flag
+// 0x400).
+void EntityUpdateTransform(Entity* ent) {
+    MATRIX m;
+    EntityData* data = ent->data;
+    s32 flags = data->props.flags;
+    s16 x;
+    s16 y;
+    s16 z;
+    s16 y2 = 0;
+
+    if (flags & 0x80) {
+        x = data->props.rot[0].angle;
+        y = data->props.rot[1].angle + data->props.unk46;
+        z = data->props.rot[2].angle;
+        if (flags & 0x400) {
+            y2 = data->pathState.angle;
+        }
+        if (flags & 0x200) {
+            x += data->props.slope;
+        }
+    } else {
+        x = data->props.rot[0].angle;
+        y = data->props.rot[1].angle;
+        z = data->props.rot[2].angle;
+    }
+    ent->matrix.t[0] = data->pathState.x + data->props.velocity[0].unk1C;
+    ent->matrix.t[1] = data->pathState.y + data->props.velocity[1].unk1C;
+    ent->matrix.t[2] = data->pathState.z + data->props.velocity[2].unk1C;
+    if (data->props.flags & 0x20) {
+        m.m[0][0] = data->props.axisScale[0] << 4;
+        m.m[0][1] = 0;
+        m.m[0][2] = 0;
+        m.m[1][0] = 0;
+        m.m[1][1] = data->props.axisScale[1] << 4;
+        m.m[1][2] = 0;
+        m.m[2][0] = 0;
+        m.m[2][1] = 0;
+        m.m[2][2] = data->props.axisScale[2] << 4;
+        ROT_Z(m, z);
+        ROT_Y(m, y);
+        ROT_X(m, x);
+        ROT_Y(m, y2);
+        ent->matrix.m[0][0] = m.m[0][0];
+        ent->matrix.m[0][1] = m.m[0][1];
+        ent->matrix.m[0][2] = m.m[0][2];
+        ent->matrix.m[1][0] = m.m[1][0];
+        ent->matrix.m[1][1] = m.m[1][1];
+        ent->matrix.m[1][2] = m.m[1][2];
+        ent->matrix.m[2][0] = m.m[2][0];
+        ent->matrix.m[2][1] = m.m[2][1];
+        ent->matrix.m[2][2] = m.m[2][2];
+    }
+}
+
+void CollisionPoolReset(void) {
+    g_CollisionBoxCount = 0;
+    g_CollisionBoxNext = g_CollisionBoxPool;
+}
+
+void EntityInit(Entity* ent) {
+    ent->prev = NULL;
+    ent->next = NULL;
+    ent->parts = NULL;
+    ent->unkC.half[0] = 0;
+    ent->unkC.half[1] = 0;
+    ent->data = NULL;
+    ent->sprite = NULL;
+    ent->unk38.half[0] = 0x1000;
+    ent->unk38.half[1] = 0x1000;
+    ent->unk3C = 0x1000;
+    ent->unk3E = 0;
+    ent->unk40 = 0;
+    ent->unk42 = 0;
+    ent->unk44 = 0;
+    ent->unk48 = 0;
+    ent->unk4C = 0;
+}
+
+Entity* EntityAlloc(void) {
+    Entity* node = func_8001E7BC(sizeof(Entity));
+
+    if (node != NULL) {
+        EntityInit(node);
+    }
+
+    return node;
+}
+
+// The entity a script's selector byte names, relative to `ent`; NULL for a
+// target whose data no longer carries the generation the target recorded.
+Entity* ScriptSelectEntity(Entity* ent, s32 which) {
+    EntityData* data = ent->data;
+    EntityData* targetData;
+
+    switch (which) {
+    case 0:
+        break;
+    case 1:
+        ent = data->target.entity;
+        if (ent != NULL) {
+            targetData = ent->data;
+            if (targetData->unk0 != data->target.generation) {
+                ent = NULL;
+            }
+        }
+        break;
+    case 2:
+        ent = data->contact;
+        break;
+    case 3:
+        ent = data->parent;
+        break;
+    case 4:
+        ent = data->held;
+        break;
+    case 5:
+        ent = D_80077760;
+        break;
+    case 6:
+        ent = g_PlayerEntity;
+        break;
+    default:
+        ent = NULL;
+        break;
+    }
+    return ent;
+}
+
+// Puts `dst` where `src` is on its path (flag 1 keeps `dst`'s height).
+void EntityCopyTransform(Entity* src, Entity* dst, s32 flags) {
+    EntityData* srcData = src->data;
+    EntityData* dstData = dst->data;
+    PathState* srcState = &srcData->pathState;
+    PathState* dstState = &dstData->pathState;
+    s32 saved;
+
+    if ((srcData->props.flags & 0x80) && (dstData->props.flags & 0x80)) {
+        if (flags & 1) {
+            saved = dstState->y;
+            PathStateCopy(srcState, dstState);
+            dstState->y = saved;
+        } else {
+            PathStateCopy(srcState, dstState);
+            dst->matrix.t[1] = src->matrix.t[1];
+        }
+        dst->matrix.t[0] = src->matrix.t[0];
+        dst->matrix.t[2] = src->matrix.t[2];
+        dstData->props.unk45 = srcData->props.unk45;
+        dstData->props.unk46 = srcData->props.unk46;
+        dstData->props.unkB0 = srcData->props.unkB0;
+    }
+}

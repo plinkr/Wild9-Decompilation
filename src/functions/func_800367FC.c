@@ -10,7 +10,7 @@ s32 func_800367FC(ScriptCtx* ctx) {
 
     SCRIPT_READ8(expect);
     SCRIPT_READ8(value);
-    if ((value == data->unk2CC.unk39) != expect) {
+    if ((value == data->pathState.surface) != expect) {
         func_8003BF84_inline();
     }
     return 1;

@@ -27,15 +27,15 @@ s32 func_8003947C(ScriptCtx* ctx) {
     if (node != NULL) {
         switch (mode) {
         case 0:
-            node->unk12 = data->unk2CC.unkC;
-            node->unk14 = data->unk2CC.unkE;
-            node->unk16 = data->unk2CC.unk10;
+            node->unk12 = data->pathState.pathIndex;
+            node->unk14 = data->pathState.point;
+            node->unk16 = data->pathState.step;
             node->unk20 =
-                (ent->unk18.t[0] - data->props.velocity[0].unk1C) >> 12;
+                (ent->matrix.t[0] - data->props.velocity[0].unk1C) >> 12;
             node->unk24 =
-                (ent->unk18.t[1] - data->props.velocity[1].unk1C) >> 12;
+                (ent->matrix.t[1] - data->props.velocity[1].unk1C) >> 12;
             node->unk28 =
-                (ent->unk18.t[2] - data->props.velocity[2].unk1C) >> 12;
+                (ent->matrix.t[2] - data->props.velocity[2].unk1C) >> 12;
             break;
         case 1:
             node->unkE = value;

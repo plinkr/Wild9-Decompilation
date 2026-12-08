@@ -17,7 +17,7 @@ Entity* func_8002A418(Entity* ent) {
     s32 i;
 
     for (i = 0; D_8006E4D8[i] != -1; i++) {
-        for (other = D_80081218[D_8006E4D8[i]]; other != NULL;
+        for (other = g_EntityLists[D_8006E4D8[i]]; other != NULL;
              other = other->next) {
             EntityData* data;
             s32 dy;
@@ -25,7 +25,7 @@ Entity* func_8002A418(Entity* ent) {
             if (ent == other) {
                 continue;
             }
-            dy = ent->unk18.t[1] - other->unk18.t[1];
+            dy = ent->matrix.t[1] - other->matrix.t[1];
             if (ABS(dy) > 0xFA0000) {
                 continue;
             }
@@ -36,11 +36,11 @@ Entity* func_8002A418(Entity* ent) {
             if (!(data->props.flags & 0x40) || data->props.flags < 0) {
                 continue;
             }
-            if (data->unk2CC.unk8.half[0] & 0x80) {
+            if (data->pathState.flags.half[0] & 0x80) {
                 continue;
             }
-            delta.vx = other->unk18.t[0] - ent->unk18.t[0];
-            delta.vz = other->unk18.t[2] - ent->unk18.t[2];
+            delta.vx = other->matrix.t[0] - ent->matrix.t[0];
+            delta.vz = other->matrix.t[2] - ent->matrix.t[2];
             dist = func_80022870(delta.vx, delta.vz);
             if (dist < best) {
                 best = dist;

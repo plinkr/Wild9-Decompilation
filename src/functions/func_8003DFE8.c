@@ -16,9 +16,9 @@ void func_8003DFE8(Entity* ent, s32* offset) {
     pos[0] <<= 12;
     pos[1] <<= 12;
     pos[2] <<= 12;
-    pos[0] += ent->unk18.t[0];
-    pos[1] += ent->unk18.t[1];
-    pos[2] += ent->unk18.t[2];
+    pos[0] += ent->matrix.t[0];
+    pos[1] += ent->matrix.t[1];
+    pos[2] += ent->matrix.t[2];
     vel[0] = pos[0] >> 4;
     vel[1] = 0;
     vel[2] = -D_80077824 << 8;
@@ -35,7 +35,7 @@ void func_8003DFE8(Entity* ent, s32* offset) {
         node->unk3A = -D_80077BC8;
     }
     if (D_80077A44->unk40 == 0 && D_80077A44->unk3C == 1) {
-        pos[1] = 0xE0000 - ent->unk18.t[1];
+        pos[1] = 0xE0000 - ent->matrix.t[1];
         node = func_80027B64(7, pos, vel, 0x20);
         if (node != NULL) {
             node->sprite->unk4 = 0x26;

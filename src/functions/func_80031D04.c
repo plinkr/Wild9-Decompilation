@@ -14,7 +14,7 @@ void func_80031D04(ScriptCtx* ctx) {
         vel[0] = func_8001F820(-50, 50) << 12;
         vel[1] = -(func_8001F7B4() & 0x7F000);
         vel[2] = func_8001F820(-50, 50) << 12;
-        node = func_80027B64(id, ent->unk18.t, vel, 0x24);
+        node = func_80027B64(id, ent->matrix.t, vel, 0x24);
         if (node != NULL) {
             node->unkB = func_8001F7B4() & 3;
             node->unkC.c.unk6 = 0x78;

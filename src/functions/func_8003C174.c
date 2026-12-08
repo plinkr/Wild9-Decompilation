@@ -5,7 +5,8 @@
 void func_8003C174(Entity* ent, s32 clearIndex, s32 setIndex) {
     Entity* child;
 
-    for (child = ent->unk8; (clearIndex >= 0 || setIndex >= 0) && child != NULL;
+    for (child = ent->parts;
+         (clearIndex >= 0 || setIndex >= 0) && child != NULL;
          child = child->next) {
         if (--setIndex == -1) {
             child->unkC.half[0] |= 0x1002;

@@ -66,8 +66,8 @@ BlendKeyRotThreeQuarters  # $at argument swap and trapping add
 func_8002455C        # first half of func_80024578: same $t0-$t2 loads, no frame
 func_80024578        # trapping add, fixed $t registers
 func_800245B8        # $at argument swap; func_8002461C enters at +0xC
-# Hand-written mesh primitive builders, siblings of func_8001AB20 (same
-# arguments: prim, D_80077968_Node*, mrg): fixed $s/$t registers, absolute
+# Hand-written mesh primitive builders, siblings of WorldRenderModel (same
+# arguments: prim, MeshNode*, mrg): fixed $s/$t registers, absolute
 # addresses through $at, trapping addi/sub, a 0x1C byte frame without $ra.
 func_8001A614        # $at addresses, 13 trapping addi/sub
 func_800239E0        # $at addresses, 13 trapping addi/sub

@@ -10,7 +10,7 @@
 Entity* func_8002AA08(s32 list, s32 type, s32 subtype) {
     Entity* ent;
 
-    for (ent = D_80081218[list]; ent != NULL; ent = ent->next) {
+    for (ent = g_EntityLists[list]; ent != NULL; ent = ent->next) {
         EntityData* data = ent->data;
 
         if (data->unkA == type && (subtype < 0 || subtype == data->unk9)) {

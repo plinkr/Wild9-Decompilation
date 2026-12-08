@@ -133,9 +133,9 @@ void func_800451E8(ScriptCtx* ctx) {
         gte_ldv0(sv);
         gte_rtv0tr();
         gte_stlvl(out);
-        data->unk2CC.unk20 = out[0] << 12;
-        data->unk2CC.unk24 = out[1] << 12;
-        data->unk2CC.unk28 = out[2] << 12;
+        data->pathState.x = out[0] << 12;
+        data->pathState.y = out[1] << 12;
+        data->pathState.z = out[2] << 12;
         if (out[2] < -6000 || out[2] > 8192) {
             D_80077A08 = 1;
             data->unk4.half[0] |= 0x10;

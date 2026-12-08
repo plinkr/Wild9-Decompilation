@@ -30,7 +30,7 @@ void func_80028840(s32 count) {
     ent[-1].next = NULL;
     D_80077B8C->prev = NULL;
     for (i = 0; i < 15; i++) {
-        D_80081218[i] = NULL;
+        g_EntityLists[i] = NULL;
         D_80081278[i] = NULL;
     }
     for (i = 0xEF; i >= 0; i--) {

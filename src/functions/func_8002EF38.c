@@ -20,24 +20,24 @@ void func_8002EF38(ScriptCtx* ctx, Entity* ent, EntityData* data,
     height = ctx->unk8[4];
     radius = ctx->unk8[5];
     radius2 = ctx->unk8[6];
-    pos.vx = ent->unk18.t[0] >> 12;
-    pos.vy = ent->unk18.t[1] >> 12;
-    pos.vz = ent->unk18.t[2] >> 12;
-    gte_SetRotMatrix(D_80077BA4);
+    pos.vx = ent->matrix.t[0] >> 12;
+    pos.vy = ent->matrix.t[1] >> 12;
+    pos.vz = ent->matrix.t[2] >> 12;
+    gte_SetRotMatrix(g_CameraMatrix);
     func_80024240(&pos, &pos);
-    pos.vx += D_80077BA4->t[0];
-    pos.vy += D_80077BA4->t[1];
-    pos.vz += D_80077BA4->t[2];
+    pos.vx += g_CameraMatrix->t[0];
+    pos.vy += g_CameraMatrix->t[1];
+    pos.vz += g_CameraMatrix->t[2];
     gte_SetTransVector(&pos);
     angle = 0;
     step = -0x1000 / 6;
-    limit = (data->unk2CC.unk18 - data->unk2CC.unk24) >> 12;
+    limit = (data->pathState.groundY - data->pathState.y) >> 12;
     for (i = 0; i < 6; i++) {
         v.vx = ((D_8006FE08[angle & 0xFFF] >> 16) * radius) >> 12;
         v.vy = height;
         v.vz = ((s16)D_8006FE08[angle & 0xFFF] * radius) >> 12;
         func_80022708(&v.vx, data->props.rot[0].angle);
-        func_80022780(&v.vx, data->unk2CC.unk34);
+        func_80022780(&v.vx, data->pathState.angle);
         angle += step;
         points->v.vx = v.vx;
         points->v.vy = v.vy;
@@ -51,7 +51,7 @@ void func_8002EF38(ScriptCtx* ctx, Entity* ent, EntityData* data,
         v.vy = 0x2000;
         v.vz = ((s16)D_8006FE08[angle & 0xFFF] * radius2) >> 12;
         func_80022708(&v.vx, data->props.rot[0].angle);
-        func_80022780(&v.vx, data->unk2CC.unk34);
+        func_80022780(&v.vx, data->pathState.angle);
         over = v.vy - limit;
         if (over > 0) {
             points->v.vx = ((0x2000 - over) * v.vx) >> 13;

@@ -3,7 +3,7 @@
 #include "types.h"
 #include "script.h"
 
-// Tests the object's target (EntityData.unk3B4) against the operand and
+// Tests the object's target (EntityData.target) against the operand and
 // skips the next instruction when the test fails; op 0 holds when there is no
 // valid target.
 s32 func_80035648(ScriptCtx* ctx) {
@@ -13,46 +13,46 @@ s32 func_80035648(ScriptCtx* ctx) {
     EntityData* other;
     s32 result = 0;
 
-    if (data->unk3B4.unk0 != NULL &&
-        (other = data->unk3B4.unk0->data)->unk0 == data->unk3B4.unk8) {
+    if (data->target.entity != NULL &&
+        (other = data->target.entity->data)->unk0 == data->target.generation) {
         switch (op) {
         case 0:
-            if (data->unk3B4.unk0 == NULL) {
+            if (data->target.entity == NULL) {
                 result = 1;
             }
             break;
         case 1:
-            if (data->unk3B4.unk0 != NULL) {
+            if (data->target.entity != NULL) {
                 result = 1;
             }
             break;
         case 10:
-            if (data->unk3B4.unk18 == -1) {
+            if (data->target.side == -1) {
                 result = 1;
             }
             break;
         case 11:
-            if (data->unk3B4.unk18 == 1) {
+            if (data->target.side == 1) {
                 result = 1;
             }
             break;
         case 24:
-            if (data->props.unk45 == data->unk3B4.unk18) {
+            if (data->props.unk45 == data->target.side) {
                 result = 1;
             }
             break;
         case 25:
-            if (data->props.unk45 != data->unk3B4.unk18) {
+            if (data->props.unk45 != data->target.side) {
                 result = 1;
             }
             break;
         case 12:
-            if ((data->unk3B4.unk14 >> 12) < value) {
+            if ((data->target.heightDiff >> 12) < value) {
                 result = 1;
             }
             break;
         case 13:
-            if ((data->unk3B4.unk14 >> 12) > value) {
+            if ((data->target.heightDiff >> 12) > value) {
                 result = 1;
             }
             break;

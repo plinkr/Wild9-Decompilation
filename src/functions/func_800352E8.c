@@ -3,6 +3,7 @@
 #include "types.h"
 #include "functions.h"
 #include "script.h"
+#include "path.h"
 
 s32 func_800352E8(ScriptCtx* ctx) {
     s32 mode;
@@ -14,20 +15,20 @@ s32 func_800352E8(ScriptCtx* ctx) {
     value = func_8003BE8C_inline();
     value = ctx->unk8[value];
     data = ctx->unk44->data;
-    if (data->unk2CC.unk0 == 0 || data->props.unk110.unk0 == 0xFFFF) {
+    if (data->pathState.paths == 0 || data->props.unk110.unk0 == 0xFFFF) {
         return 1;
     }
-    func_800188E8(&data->unk2CC, data->props.unk110.unk0,
-                  data->props.unk110.unk2, data->props.unk110.unk4);
+    PathPlace(&data->pathState, data->props.unk110.unk0,
+              data->props.unk110.unk2, data->props.unk110.unk4);
     if (mode == 1) {
         value = 10 - value;
     }
     if (value < 0) {
-        data->unk2CC.unk24 =
-            data->props.unk110.unk8 + (data->unk2CC.unk3C << 12);
+        data->pathState.y =
+            data->props.unk110.unk8 + (data->pathState.height << 12);
     } else {
-        data->unk2CC.unk24 =
-            data->props.unk110.unk8 + ((data->unk2CC.unk3C * value / 10) << 12);
+        data->pathState.y = data->props.unk110.unk8 +
+                            ((data->pathState.height * value / 10) << 12);
     }
     delta = 0;
     if (data->props.unk110.unk6 == -1) {
@@ -38,7 +39,7 @@ s32 func_800352E8(ScriptCtx* ctx) {
         delta = ((data->props.unk48 << 12) * (5 - value)) / 5;
     }
     if (delta != 0) {
-        func_80017F00(&data->unk2CC, delta, data->props.unk48);
+        PathMove(&data->pathState, delta, data->props.unk48);
     }
     data->props.velocity[0].speed = 0;
     data->props.velocity[1].speed = 0;

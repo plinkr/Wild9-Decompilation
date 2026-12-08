@@ -26,9 +26,9 @@ void func_80042AF8(ScriptCtx* ctx) {
         }
         if (slot >= 0) {
             D_80077848[slot] = 2;
-            data->unk2CC.unk20 = D_8007792C[slot].vx << 12;
-            data->unk2CC.unk24 = D_8007792C[slot].vy << 12;
-            data->unk2CC.unk28 = D_8007792C[slot].vz << 12;
+            data->pathState.x = D_8007792C[slot].vx << 12;
+            data->pathState.y = D_8007792C[slot].vy << 12;
+            data->pathState.z = D_8007792C[slot].vz << 12;
             data->props.rot[0].angle = 0;
             angle = -D_80077808;
             data->props.rot[1].angle = D_80077AC0[slot] + angle;
@@ -46,7 +46,7 @@ void func_80042AF8(ScriptCtx* ctx) {
                     if (slot == D_80077910 && D_80077A94 >= 6) {
                         anim = 0;
                         data->props.rot[1].angle = 0;
-                    } else if (data->unk2CC.unk28 > 0xFA0000) {
+                    } else if (data->pathState.z > 0xFA0000) {
                         anim = D_80077A0C[slot] * 3 + 1;
                     } else {
                         anim = D_80077A0C[slot] * 3 + 2;
@@ -67,7 +67,7 @@ void func_80042AF8(ScriptCtx* ctx) {
                 }
             } else if (D_80077A44 == &D_8006F8B4) {
                 func_8003C13C(self);
-                if (data->unk2CC.unk28 > 0x1838000) {
+                if (data->pathState.z > 0x1838000) {
                     func_8003C174(self, -1, 2);
                 }
                 if (D_80077A0C[slot] >= 2) {
@@ -88,9 +88,9 @@ void func_80042AF8(ScriptCtx* ctx) {
                     spawnData->unk160[0] = slot;
                     spawnData->unk160[3] = 0x1E;
                     spawnData->props.flags &= ~0x80;
-                    spawnData->unk2CC.unk20 = D_8007792C[slot].vx << 12;
-                    spawnData->unk2CC.unk24 = D_8007792C[slot].vy << 12;
-                    spawnData->unk2CC.unk28 = D_8007792C[slot].vz << 12;
+                    spawnData->pathState.x = D_8007792C[slot].vx << 12;
+                    spawnData->pathState.y = D_8007792C[slot].vy << 12;
+                    spawnData->pathState.z = D_8007792C[slot].vz << 12;
                     spawnData->props.rot[1].angle =
                         D_80077AC0[slot] - D_80077808;
                     spawnData->props.rot[2].angle = D_80077B5C[slot];
@@ -101,7 +101,7 @@ void func_80042AF8(ScriptCtx* ctx) {
                 func_8003C104(self);
                 if (slot == D_80077910 && D_80077A94 >= 6) {
                     func_8003C174(self, 6, -1);
-                } else if (data->unk2CC.unk28 > 0x1838000) {
+                } else if (data->pathState.z > 0x1838000) {
                     if (D_80077A0C[slot] < 2) {
                         func_8003C174(self, 2, -1);
                         func_8003C174(self, 3, -1);
@@ -119,19 +119,19 @@ void func_80042AF8(ScriptCtx* ctx) {
                 v = D_80077A0C[slot];
                 if (v == 2 || v == 3) {
                     if (v & 1) {
-                        if (data->unk2CC.unk28 < 0x1838000) {
+                        if (data->pathState.z < 0x1838000) {
                             func_8003C174(self, 5, -1);
                         }
                         func_8003C174(self, 6, -1);
                     } else {
                         D_80077AFC[slot].vx -= 0x3C;
-                        data->unk2CC.unk24 -= 0xC8000;
+                        data->pathState.y -= 0xC8000;
                         D_80077B5C[slot] -= 0xC0;
                         func_8003C174(self, 7, -1);
                     }
                 } else {
                     if (v < 2) {
-                        y = data->unk2CC.unk28;
+                        y = data->pathState.z;
                         if (y > 0x1838000) {
                             func_8003C174(self, 0, -1);
                             func_8003C174(self, 1, -1);
@@ -154,9 +154,9 @@ void func_80042AF8(ScriptCtx* ctx) {
                         spawnData->unk4.half[0] |= 0x100;
                         spawnData->unk160[2] = n;
                         spawnData->props.flags &= ~0x80;
-                        spawnData->unk2CC.unk20 = D_8007792C[slot].vx << 12;
-                        spawnData->unk2CC.unk24 = D_8007792C[slot].vy << 12;
-                        spawnData->unk2CC.unk28 = D_8007792C[slot].vz << 12;
+                        spawnData->pathState.x = D_8007792C[slot].vx << 12;
+                        spawnData->pathState.y = D_8007792C[slot].vy << 12;
+                        spawnData->pathState.z = D_8007792C[slot].vz << 12;
                         spawnData->props.rot[1].angle =
                             D_80077AC0[slot] - D_80077808;
                         spawnData->props.rot[2].angle = D_80077B5C[slot];
@@ -170,17 +170,17 @@ void func_80042AF8(ScriptCtx* ctx) {
                                 0xFFF;
                         }
                         func_8003C104(spawn);
-                        if (spawnData->unk2CC.unk28 > 0x1838000) {
+                        if (spawnData->pathState.z > 0x1838000) {
                             func_8003C174(spawn, 0, -1);
                             func_8003C174(spawn, 1, -1);
-                        } else if (spawnData->unk2CC.unk28 <= -0x3E8000) {
+                        } else if (spawnData->pathState.z <= -0x3E8000) {
                             func_8003C174(spawn, 3, -1);
                         } else {
                             func_8003C174(spawn, 2, -1);
                         }
                         D_80077A0C[slot] = 0x100;
                     }
-                    if (data->unk2CC.unk28 < 0xBB8000) {
+                    if (data->pathState.z < 0xBB8000) {
                         func_8003C174(self, 4, -1);
                         func_8003C174(self, 5, -1);
                     }
@@ -199,14 +199,14 @@ void func_80042AF8(ScriptCtx* ctx) {
     func_8003C104(self);
     angle = -D_80077808;
     data->props.rot[1].angle = D_80077AC0[slot] + angle;
-    data->unk2CC.unk20 = D_8007792C[slot].vx << 12;
-    data->unk2CC.unk24 = D_8007792C[slot].vy << 12;
-    data->unk2CC.unk28 = D_8007792C[slot].vz << 12;
+    data->pathState.x = D_8007792C[slot].vx << 12;
+    data->pathState.y = D_8007792C[slot].vy << 12;
+    data->pathState.z = D_8007792C[slot].vz << 12;
     data->props.rot[1].angle = (D_80077AC0[slot] + angle) & 0xFFF;
     if (D_80077A44 == &D_8006F8B4) {
         func_8003C174(self, 0, -1);
         if (data->unk160[3] == 0) {
-            data->unk2CC.unk24 = D_80077B5C[slot] << 12;
+            data->pathState.y = D_80077B5C[slot] << 12;
             if ((D_80077B5C[slot] -= 100) < -3000) {
                 data->unk4.half[0] |= 0x10;
             }
@@ -225,10 +225,10 @@ void func_80042AF8(ScriptCtx* ctx) {
         if (D_80077848[slot] == 0 || D_80077A0C[slot] != 0x100) {
             data->unk4.half[0] |= 0x10;
         }
-        if (data->unk2CC.unk28 > 0x1838000) {
+        if (data->pathState.z > 0x1838000) {
             func_8003C174(self, 0, -1);
             func_8003C174(self, 1, -1);
-        } else if (data->unk2CC.unk28 <= -0x3E8000) {
+        } else if (data->pathState.z <= -0x3E8000) {
             func_8003C174(self, 3, -1);
         } else {
             func_8003C174(self, 2, -1);
@@ -240,7 +240,7 @@ void func_80042AF8(ScriptCtx* ctx) {
                 D_80077B5C[slot] += 0x40;
             }
         } else if (D_80077B5C[slot] == 0x400) {
-            y = data->unk2CC.unk28;
+            y = data->pathState.z;
             if (y < 800) {
                 t = (((-y + 800) >> 12) * 0x1FFF) >> 12;
             } else {

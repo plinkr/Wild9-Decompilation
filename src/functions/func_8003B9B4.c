@@ -9,8 +9,8 @@ s32 func_8003B9B4(ScriptCtx* ctx) {
     u8 value = *g_ScriptPc;
 
     g_ScriptPc++;
-    if (target->unk2CC.unk39 == value) {
-        target->unk2CC.unk39 = 0;
+    if (target->pathState.surface == value) {
+        target->pathState.surface = 0;
     }
     return 1;
 }

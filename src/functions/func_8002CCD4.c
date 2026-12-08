@@ -6,5 +6,5 @@ void func_8002CCD4(ScriptCtx* ctx) {
     Entity* ent = ctx->unk44;
     EntityData* data = ent->data;
 
-    func_80028754(ent, data->unk3D8);
+    func_80028754(ent, data->contact);
 }

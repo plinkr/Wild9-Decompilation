@@ -21,8 +21,8 @@ void func_80046004(void) {
         data->unk160[0] = i;
         data->unk4.half[0] |= 0x100;
         data->props.flags &= ~0xC0;
-        data->unk2CC.unk20 = D_80077C08[0] << 12;
-        data->unk2CC.unk24 = (D_80077C08[1] - 400) << 12;
+        data->pathState.x = D_80077C08[0] << 12;
+        data->pathState.y = (D_80077C08[1] - 400) << 12;
         D_80077750[i] = NULL;
         D_80077AF0[i] = -1;
         func_8003C104(ent);

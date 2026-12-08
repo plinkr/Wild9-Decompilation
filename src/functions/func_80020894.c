@@ -2,15 +2,15 @@
 
 #include "functions.h"
 
-void func_80020894(D_80077968_Node* mesh, u16* colors) {
+void func_80020894(MeshNode* mesh, u16* colors) {
     func_8001FD54_Face* face;
     s32 i;
     s32 j;
     s32 count;
 
     face = mesh->faces;
-    mesh->unk8 |= 0x2000;
-    for (i = 0; i < mesh->unkA; i++) {
+    mesh->flags |= 0x2000;
+    for (i = 0; i < mesh->faceCount; i++) {
         count = (face->flags & 1) ? 4 : 3;
         if (face->flags & 4) {
             for (j = 0; j < count; j++) {

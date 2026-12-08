@@ -11,11 +11,11 @@ void func_8002E638(ScriptCtx* ctx) {
     s32 id = ctx->unk8[5];
     s32 value = ctx->unk8[6];
     EntityData* data = ctx->unk44->data;
-    Entity* other = data->unk3D8;
+    Entity* other = data->contact;
 
-    pos[0] = other->unk18.t[0];
-    pos[1] = other->unk18.t[1];
-    pos[2] = other->unk18.t[2];
+    pos[0] = other->matrix.t[0];
+    pos[1] = other->matrix.t[1];
+    pos[2] = other->matrix.t[2];
     for (i = 0; i < count; i++) {
         vel[0] = func_8001F820(-value, value) << 12;
         vel[1] = -func_8001F7EC(value) << 12;

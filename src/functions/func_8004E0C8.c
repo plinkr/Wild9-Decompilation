@@ -3,11 +3,12 @@
 #include "types.h"
 #include "functions.h"
 #include "globals.h"
+#include "path.h"
 
 void func_8004E0C8(Entity* ent, EntityData* data, func_80043764_Spot* spot) {
     s32 vel[3];
     s32 pos[3];
-    func_80019718_State state;
+    PathState state;
     D_80077B14_Node* node;
 
     vel[0] = 0;
@@ -23,13 +24,12 @@ void func_8004E0C8(Entity* ent, EntityData* data, func_80043764_Spot* spot) {
         node->unkC.c.step[1] = -0x20;
         node->unkC.c.step[2] = -0x20;
     }
-    func_80018A28(&data->unk2CC, &state);
-    func_80017F00(
-        &state, (s16)D_8006FE08[data->props.unk46 & 0xFFF] * data->unk160[0],
-        0);
-    pos[0] = state.unk14;
-    pos[1] = state.unk18;
-    pos[2] = state.unk1C;
+    PathStateCopy(&data->pathState, &state);
+    PathMove(&state,
+             (s16)D_8006FE08[data->props.unk46 & 0xFFF] * data->unk160[0], 0);
+    pos[0] = state.pathX;
+    pos[1] = state.groundY;
+    pos[2] = state.pathZ;
     func_800510C8(&D_80073E30, spot->unk4, pos);
     func_80051194(&D_80073E30, spot->unk4, pos);
     func_800518B4(&D_80073E30, data);
@@ -44,7 +44,7 @@ void func_8004E0C8(Entity* ent, EntityData* data, func_80043764_Spot* spot) {
             node->unkC.c.step[0] = -8;
             node->unkC.c.step[1] = -8;
             node->unkC.c.step[2] = -8;
-            node->unk3A = state.unk34 + 0x400;
+            node->unk3A = state.angle + 0x400;
             node->sprite->unkC |= 8;
             node->sprite->unk4 = func_8001F820(0x40, 0x200);
         }

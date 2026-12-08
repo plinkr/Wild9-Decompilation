@@ -7,7 +7,7 @@
 void func_8002CB48(ScriptCtx* ctx) {
     Entity* ent = ctx->unk44;
     EntityData* data = ent->data;
-    EntityData* other = data->unk3D8->data;
+    EntityData* other = data->contact->data;
     s32 value;
     s32 high;
     s32 low;
@@ -15,12 +15,12 @@ void func_8002CB48(ScriptCtx* ctx) {
     switch (ctx->unk8[8]) {
     case 0:
     case 1:
-        func_800286C4(ent, data->unk3D8);
+        func_800286C4(ent, data->contact);
         break;
 
     case 2:
         if (data->props.flags & 0x200) {
-            value = D_8006FE08[data->unk2CC.unk36 & 0xFFF];
+            value = D_8006FE08[data->pathState.slope & 0xFFF];
             high = value >> 16;
             low = (s16)value;
             data->props.velocity[0].speed += high * 150;

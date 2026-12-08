@@ -2,7 +2,7 @@
 
 #include "globals.h"
 
-void func_8001F9D0(D_80077968_Node* node) {
+void func_8001F9D0(MeshNode* node) {
     if (D_80077968 == NULL) {
         D_80077968 = node;
         D_8007798C = node;

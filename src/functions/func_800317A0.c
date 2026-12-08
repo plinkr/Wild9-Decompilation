@@ -25,9 +25,9 @@ void func_800317A0(ScriptCtx* ctx) {
     data = ent->data;
     switch ((u8)ctx->unk8[4]) {
     case 0:
-        pos[0] = ent->unk18.t[0];
-        pos[1] = ent->unk18.t[1];
-        pos[2] = ent->unk18.t[2];
+        pos[0] = ent->matrix.t[0];
+        pos[1] = ent->matrix.t[1];
+        pos[2] = ent->matrix.t[2];
         {
             s32 radius;
             s32 angle1;
@@ -78,7 +78,7 @@ void func_800317A0(ScriptCtx* ctx) {
     case 3:
         if (D_80077710 != NULL) {
             n = ctx->unk8[5];
-            link = ent->unk8;
+            link = ent->parts;
             while (n-- != 0) {
                 if (link->next == NULL) {
                     break;
@@ -87,11 +87,11 @@ void func_800317A0(ScriptCtx* ctx) {
             }
             if (link != NULL) {
                 D_80077710->unk14 =
-                    (link->unk18.t[0] << 12) + data->unk2CC.unk20;
+                    (link->matrix.t[0] << 12) + data->pathState.x;
                 D_80077710->unk18 =
-                    (link->unk18.t[1] << 12) + data->unk2CC.unk24;
+                    (link->matrix.t[1] << 12) + data->pathState.y;
                 D_80077710->unk1C =
-                    (link->unk18.t[2] << 12) + data->unk2CC.unk28;
+                    (link->matrix.t[2] << 12) + data->pathState.z;
             }
         }
         break;
@@ -110,12 +110,12 @@ void func_800317A0(ScriptCtx* ctx) {
         }
         break;
     case 5:
-        origin[0] = ent->unk18.t[0];
-        origin[1] = ent->unk18.t[1];
-        origin[2] = ent->unk18.t[2];
+        origin[0] = ent->matrix.t[0];
+        origin[1] = ent->matrix.t[1];
+        origin[2] = ent->matrix.t[2];
         func_800306DC(
             (func_800306DC_Desc*)(ctx->unk4C + func_8003BEA8()), ent, origin,
-            data->props.rot[1].angle + data->unk2CC.unk34 + 0x400);
+            data->props.rot[1].angle + data->pathState.angle + 0x400);
         break;
     case 6:
         offset = func_8003BEA8();

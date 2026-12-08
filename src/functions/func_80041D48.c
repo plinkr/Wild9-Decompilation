@@ -24,13 +24,13 @@ void func_80041D48(ScriptCtx* ctx) {
 
     ent = ctx->unk44;
     obj = ent->data;
-    other = obj->unk3D8;
-    flag = obj->unk3DC->unk4;
+    other = obj->contact;
+    flag = obj->unk3DC->type;
     target = other->data;
     if (flag == 1 && D_80077A94 == 0 && D_80077888 == 0) {
         state = target->unkA;
         D_80077888 = flag;
-        dx = (obj->unk2CC.unk20 - target->unk2CC.unk20) >> 12;
+        dx = (obj->pathState.x - target->pathState.x) >> 12;
         dist = ABS(dx);
         if (state == 0x10) {
             if (D_80077A44->unk40 == flag) {
@@ -179,11 +179,11 @@ void func_80041D48(ScriptCtx* ctx) {
                             obj->unk160[2] = 2;
                             obj->unk4.half[0] |= 0x100;
                             obj->props.flags &= ~0x80;
-                            obj->unk2CC.unk20 =
+                            obj->pathState.x =
                                 D_8007792C[target->unk160[0]].vx << 12;
-                            obj->unk2CC.unk24 =
+                            obj->pathState.y =
                                 D_8007792C[target->unk160[0]].vy << 12;
-                            obj->unk2CC.unk28 =
+                            obj->pathState.z =
                                 D_8007792C[target->unk160[0]].vz << 12;
                             func_8003C104(ent);
                             func_8003C174(ent, 7, -1);
@@ -271,10 +271,10 @@ void func_80041D48(ScriptCtx* ctx) {
                         func_8001F7B4() & 1 ? 0x89 : 0x8A, 0x3FFF, 0x40, 1);
                     D_80077A0C[target->unk160[0]] = 0;
                     target->unk4.half[0] |= 0x10;
-                    pos[0] = other->unk18.t[0];
-                    pos[1] = other->unk18.t[1];
+                    pos[0] = other->matrix.t[0];
+                    pos[1] = other->matrix.t[1];
                     D_800777C4--;
-                    pos[2] = other->unk18.t[2];
+                    pos[2] = other->matrix.t[2];
                     for (i = 0; i < 0xC; i++) {
                         vel[0] = func_8001F820(-0x32, 0x32) << 12;
                         vel[1] = func_8001F820(-0x20, 0x20) << 12;

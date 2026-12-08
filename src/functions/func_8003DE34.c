@@ -12,9 +12,9 @@ void func_8003DE34(Entity* ent, s32* offset, s32 arg2, s32 arg3) {
     if (arg3 < 0) {
         offset[0] -= offset[0] >> 2;
     }
-    pos[0] = ent->unk18.t[0] + (offset[0] << 12);
-    pos[1] = ent->unk18.t[1] + (offset[1] << 12);
-    pos[2] = ent->unk18.t[2] + (offset[2] << 12);
+    pos[0] = ent->matrix.t[0] + (offset[0] << 12);
+    pos[1] = ent->matrix.t[1] + (offset[1] << 12);
+    pos[2] = ent->matrix.t[2] + (offset[2] << 12);
     for (i = 0; i < 20; i++) {
         if (arg2 == 0) {
             vel[0] = func_8001F820(-5, 25) << 12;

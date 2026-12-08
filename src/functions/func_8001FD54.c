@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "path.h"
 
 // Loads one chunk of a level file; `data` points to the records after the
 // chunk header.
@@ -189,7 +190,7 @@ void func_8001FD54(func_8001FD54_Chunk* chunk, void* data) {
         D_8007777C = D_800778C0;
         break;
     case 0x494E5354: { // INST
-        D_80077968_Node* mesh;
+        MeshNode* mesh;
 
         j = D_800778C0 - D_8007777C;
         D_80077960 = data;
@@ -204,19 +205,19 @@ void func_8001FD54(func_8001FD54_Chunk* chunk, void* data) {
         D_800777EC = 0;
         for (i = 0; i < D_8007794C; i++) {
             mesh = D_8007ADA0[D_80077960[i].mesh];
-            D_80077830 += mesh->unkA;
-            D_800777EC += mesh->unkA - mesh->unkE;
-            D_80077BF4 += mesh->unkE;
+            D_80077830 += mesh->faceCount;
+            D_800777EC += mesh->faceCount - mesh->triCount;
+            D_80077BF4 += mesh->triCount;
         }
         break;
     }
     case 0x49524742: // IRGB
-        D_80077A24 = data;
+        g_InstanceColors = data;
         D_80077844 = chunk->count;
         func_8002096C();
         break;
     case 0x49524732: // IRG2
-        D_80077A24 = data;
+        g_InstanceColors = data;
         D_80077844 = chunk->count;
         break;
     case 0x43504E54: // CPNT
@@ -234,22 +235,22 @@ void func_8001FD54(func_8001FD54_Chunk* chunk, void* data) {
         break;
     case 0x43484452: // CHDR
         // Turns the CPNT, CLNK, CCAM and CCMV indices into pointers.
-        D_80077B1C = data;
-        D_8007786C = chunk->count;
+        g_Paths = data;
+        g_PathCount = chunk->count;
         for (i = 0; i < chunk->count; i++) {
-            func_80019718_Anim* anim = D_80077B1C;
+            PathHeader* anim = g_Paths;
 
-            anim->unk4 = &D_80077BC4[(s32)anim->unk4];
-            anim->unk8 = &D_80077A40[(s32)anim->unk8];
-            anim->unkC = &D_80077770[(s32)anim->unkC];
-            for (j = 0; j < anim->unk0; j++) {
-                anim->unkC[j].unk14 =
-                    (func_80019718_KeyList*)(D_8007775C +
-                                             (s32)anim->unkC[j].unk14);
+            anim->points = &D_80077BC4[(s32)anim->points];
+            anim->links = &D_80077A40[(s32)anim->links];
+            anim->cameraKeys = &D_80077770[(s32)anim->cameraKeys];
+            for (j = 0; j < anim->pointCount; j++) {
+                anim->cameraKeys[j].models =
+                    (CameraModelList*)(D_8007775C +
+                                       (s32)anim->cameraKeys[j].models);
             }
-            D_80077B1C++;
+            g_Paths++;
         }
-        D_80077B1C = data;
+        g_Paths = data;
         break;
     case 0x54524947: { // TRIG
         D_8007768C_List* list = data;

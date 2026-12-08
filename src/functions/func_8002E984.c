@@ -16,9 +16,9 @@ void func_8002E984(ScriptCtx* ctx) {
     Entity* ent = ctx->unk44;
     EntityData* data = ent->data;
 
-    pos[0] = ent->unk18.t[0];
-    pos[1] = ent->unk18.t[1];
-    pos[2] = ent->unk18.t[2];
+    pos[0] = ent->matrix.t[0];
+    pos[1] = ent->matrix.t[1];
+    pos[2] = ent->matrix.t[2];
     value = func_8001F7B4();
     pitch = data->props.rot[0].angle;
     speed = ctx->unk8[4] - 0x20;

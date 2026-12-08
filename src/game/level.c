@@ -12,6 +12,8 @@
 #include "tiles.h"
 #include "level.h"
 #include "physics.h"
+#include "path.h"
+#include "world.h"
 
 static s32 s_FarColor[3] = {0, 0, 0};
 static LevelTableEntry s_LevelTable[LEVEL_COUNT] = {
@@ -128,7 +130,7 @@ s32 LevelLoadingScreen(void) {
     func_8001F660();
     func_8001FB68();
     func_8002AA78();
-    func_80018984();
+    PathsClear();
     func_8004B250();
     func_80026150();
     func_80026338();
@@ -310,7 +312,7 @@ s32 LevelLoad(void) {
     func_8001F660();
     func_8001FB68();
     func_8002AA78();
-    func_80018984();
+    PathsClear();
     func_8004B250();
     func_80026150();
     func_80026338();
@@ -388,11 +390,11 @@ s32 LevelLoad(void) {
     if (ent != NULL) {
         func_8004B070(ent->data);
     }
-    if (D_80077938 == NULL) {
-        D_80077938 = func_80028B98(2, 0);
-        if (D_80077938 != NULL) {
-            D_800777E0 = D_80077938->data;
-            func_800188E8(&D_800777E0->unk2CC, 0, 0, 0);
+    if (g_PlayerEntity == NULL) {
+        g_PlayerEntity = func_80028B98(2, 0);
+        if (g_PlayerEntity != NULL) {
+            D_800777E0 = g_PlayerEntity->data;
+            PathPlace(&D_800777E0->pathState, 0, 0, 0);
         }
     }
     if (D_800777E0 != NULL) {
@@ -411,17 +413,17 @@ s32 LevelLoad(void) {
         s16 unkE;
         s16 unk10;
 
-        func_80019718(D_800777E0, &D_8007F6B0, 1);
-        unkC = D_800777E0->unk2CC.unkC;
-        unkE = D_800777E0->unk2CC.unkE;
-        unk10 = D_800777E0->unk2CC.unk10;
+        CameraPathUpdate(D_800777E0, &D_8007F6B0, 1);
+        unkC = D_800777E0->pathState.pathIndex;
+        unkE = D_800777E0->pathState.point;
+        unk10 = D_800777E0->pathState.step;
         D_8007789C[0] = unkC;
         D_80077B10[0] = unkE;
         D_80077918[0] = unk10;
     }
     func_800521DC();
     g_CameraEntity = func_8002142C();
-    D_8007F6B0.unk0 = D_8007B350.vars.unk328;
+    D_8007F6B0.flags = D_8007B350.vars.unk328;
     s_FogScreenDist = D_80081258.unk1C;
     D_8007F6B0.unk24 = 0;
     D_8007F6B0.unk28 = 0;
@@ -561,7 +563,7 @@ void ScreenFlashDraw(void) {
 // func_8004C8C0, is one).
 void func_8001608C(void) {
     s32 i = 0;
-    Entity** p = D_80081218;
+    Entity** p = g_EntityLists;
 
     for (; i < 15; i++, p++) {
         Entity* node = *p;
@@ -593,7 +595,7 @@ s32 LevelLogicFrame(void) {
     EntityData* actorData;
     EntityData* player;
     Entity* found;
-    func_80019718_Out* cam;
+    CameraPose* cam;
     CameraEntityData* state;
     s32 flags;
     s32 value;
@@ -609,20 +611,20 @@ s32 LevelLogicFrame(void) {
         }
         if (D_8006A468[0] == 0) {
             D_8006A468[0] = 1;
-            obj = func_80028F50(D_80077938, 0x25, 1);
+            obj = func_80028F50(g_PlayerEntity, 0x25, 1);
             if (obj != NULL) {
                 D_8007B350.vars.unkF4 += 10;
                 objData = obj->data;
-                objData->unk2CC.unk24 -= 0x320000;
+                objData->pathState.y -= 0x320000;
             }
         }
         if (D_8006A48C[0] == 0) {
             D_8006A48C[0] = 1;
-            obj = func_80028F50(D_80077938, 0x25, 2);
+            obj = func_80028F50(g_PlayerEntity, 0x25, 2);
             if (obj != NULL) {
                 D_8007B350.vars.unkF8 += 10;
                 objData = obj->data;
-                objData->unk2CC.unk24 -= 0x320000;
+                objData->pathState.y -= 0x320000;
             }
         }
         if (D_8006A4B0[0] == 0 && D_800777E0 != 0) {
@@ -652,24 +654,24 @@ s32 LevelLogicFrame(void) {
                             actorData->unk3EE = spawn->unk1E;
                             if ((spawn->unk10 & 1) && spawn->unk12 >= 0) {
                                 actorData->props.flags |= 0x80;
-                                func_800188E8(&actorData->unk2CC, spawn->unk12,
-                                              spawn->unk14, spawn->unk16);
-                                actor->unk18.t[0] = actorData->unk2CC.unk20;
-                                actor->unk18.t[2] = actorData->unk2CC.unk28;
+                                PathPlace(&actorData->pathState, spawn->unk12,
+                                          spawn->unk14, spawn->unk16);
+                                actor->matrix.t[0] = actorData->pathState.x;
+                                actor->matrix.t[2] = actorData->pathState.z;
                             } else {
                                 actorData->props.flags &= ~0x80;
                                 value = spawn->unk20 << 12;
-                                actor->unk18.t[0] = value;
-                                actorData->unk2CC.unk20 = value;
+                                actor->matrix.t[0] = value;
+                                actorData->pathState.x = value;
                                 value = spawn->unk28 << 12;
-                                actor->unk18.t[2] = value;
-                                actorData->unk2CC.unk28 = value;
+                                actor->matrix.t[2] = value;
+                                actorData->pathState.z = value;
                             }
                         }
                     }
                 }
                 if (actor != NULL) {
-                    func_8001BD14(D_80077938, actor, 0);
+                    EntityCopyTransform(g_PlayerEntity, actor, 0);
                 }
             }
         }
@@ -689,12 +691,12 @@ s32 LevelLogicFrame(void) {
         if (found != NULL) {
             player = found->data;
             if (player != NULL) {
-                D_8007748C = &player->unk2CC;
+                D_8007748C = &player->pathState;
                 if (D_8007B350.vars.unk308 == 0) {
-                    func_80019718(player, &D_8007F6B0, D_800778A8 | 2);
+                    CameraPathUpdate(player, &D_8007F6B0, D_800778A8 | 2);
                 }
                 state = g_CameraEntity->data;
-                flags = D_8007F6B0.unk0;
+                flags = D_8007F6B0.flags;
                 state->unk0 = flags;
                 if (player->unk4.half[0] & 0x20) {
                     state->unk0 = flags | 1;
@@ -712,9 +714,9 @@ s32 LevelLogicFrame(void) {
                     state->unk20 = D_8007F6B0.unk18 << 12;
                 }
                 cam = &D_8007F6B0;
-                state->unk4 = cam->unk1C;
-                state->unk6 = cam->unk1E;
-                state->unkA = cam->unk3C;
+                state->unk4 = cam->rotX;
+                state->unk6 = cam->rotY;
+                state->unkA = cam->pathAngle;
             }
         }
         func_80021520(g_CameraEntity);
@@ -727,7 +729,7 @@ s32 LevelLogicFrame(void) {
         func_80024CFC();
         D_80077878 = func_800551B8(D_80077878);
         D_80077A30 = func_80055194();
-        func_80018CB4();
+        EntityListsTargetTick();
         D_80077A30 = func_800551B8(D_80077A30);
         D_80077A10 = func_80055194();
         func_8004B0F4();
@@ -739,7 +741,7 @@ s32 LevelLogicFrame(void) {
         EntityListsUpdateVelocity();
         D_80077778 = func_800551B8(D_80077778);
         D_80077780 = func_80055194();
-        func_80018554();
+        EntityListsApplyMotion();
         D_80077780 = func_800551B8(D_80077780);
         D_80077A4C = func_80055194();
         func_80024C8C();
@@ -789,16 +791,16 @@ s32 LevelLogicFrame(void) {
     D_800778B4 = func_800551B8(D_800778B4);
     D_800778B0 = func_80055194();
     if (player != NULL) {
-        D_80077800 = 0;
-        func_8001A120(&player->unk2CC);
-        D_80077B64 = D_80077800;
+        g_DbgPolyCounter = 0;
+        WorldRenderPathModels(&player->pathState);
+        D_80077B64 = g_DbgPolyCounter;
     }
     D_800778B0 = func_800551B8(D_800778B0);
     D_800779D8 = func_80055194();
-    D_80077800 = 0;
-    func_8001B59C();
+    g_DbgPolyCounter = 0;
+    EntityListsDraw();
     func_8002639C();
-    D_80077B30 = D_80077800;
+    D_80077B30 = g_DbgPolyCounter;
     D_800779D8 = func_800551B8(D_800779D8);
     if (D_8007B350.vars.unk308 == 0) {
         D_80077BD4 = func_80055194();

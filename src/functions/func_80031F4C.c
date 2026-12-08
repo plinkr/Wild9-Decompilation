@@ -8,9 +8,9 @@ void func_80031F4C(ScriptCtx* ctx) {
     Entity* ent = ctx->unk44;
     D_80077B14_Node* node;
 
-    pos[0] = ent->unk18.t[0] + ((func_8001F7EC(400) - 200) << 12);
-    pos[1] = ent->unk18.t[1];
-    pos[2] = ent->unk18.t[2] + ((func_8001F7EC(400) - 200) << 12);
+    pos[0] = ent->matrix.t[0] + ((func_8001F7EC(400) - 200) << 12);
+    pos[1] = ent->matrix.t[1];
+    pos[2] = ent->matrix.t[2] + ((func_8001F7EC(400) - 200) << 12);
     node = func_80027B64(0x45, pos, D_80077E90, 4);
     D_80077710 = node;
     if (node != NULL) {

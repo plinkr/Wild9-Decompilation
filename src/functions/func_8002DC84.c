@@ -3,9 +3,10 @@
 #include "types.h"
 #include "functions.h"
 #include "globals.h"
+#include "world.h"
 
 void func_8002DC84(ScriptCtx* ctx) {
-    Entity* ent = func_8001BC64(ctx->unk44, ctx->unk8[4]);
+    Entity* ent = ScriptSelectEntity(ctx->unk44, ctx->unk8[4]);
     EntityData* data;
     func_80043764_Spot* spot;
     s32 kind;

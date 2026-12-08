@@ -15,7 +15,7 @@ void func_8004DC48(Entity* ent, EntityData* data, func_80043764_Spot* spot) {
         vel[0] = func_8001F820(-0x64, 0x64) << 12;
         vel[1] = (func_8001F7B4() & 0x7F000) - 0x40000;
         vel[2] = func_8001F820(-0x64, 0x64) << 12;
-        node = func_80027B64(type, ent->unk18.t, vel, 0);
+        node = func_80027B64(type, ent->matrix.t, vel, 0);
         if (node != NULL) {
             node->unkC.c.r = func_8001F820(0x40, 0x80);
             node->unkC.c.g = func_8001F820(0x40, 0x80);

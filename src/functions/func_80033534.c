@@ -10,9 +10,9 @@ s32 func_80033534(ScriptCtx* ctx) {
 
     if (data->props.flags & 0x40000) {
         if (data->props.unk45 == -1) {
-            value = -data->unk2CC.unk36 & 0xFFF;
+            value = -data->pathState.slope & 0xFFF;
         } else {
-            value = data->unk2CC.unk36 & 0xFFF;
+            value = data->pathState.slope & 0xFFF;
         }
     } else {
         value = 0;

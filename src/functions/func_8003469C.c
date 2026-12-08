@@ -19,7 +19,7 @@ s32 func_8003469C(ScriptCtx* ctx) {
         value = ctx->unk8[value];
         flags &= 0x7F;
     }
-    node = ent->unk8;
+    node = ent->parts;
     while (count-- != 0) {
         if (node == NULL) {
             break;

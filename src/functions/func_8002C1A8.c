@@ -2,12 +2,13 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "path.h"
 
 void func_8002C1A8(ScriptCtx* ctx, Entity* a, Entity* b) {
     s32 base[3];
     EntityData* data = a->data;
     EntityData* other = b->data;
-    EntityData* holder = data->unk3D0->data;
+    EntityData* holder = data->parent->data;
     s32 value;
     s32 delta;
 
@@ -29,12 +30,12 @@ void func_8002C1A8(ScriptCtx* ctx, Entity* a, Entity* b) {
     base[1] =
         func_80024300(D_8007B350.vars.unkEC,
                       (s16)D_8006FE08[data->props.rot[0].angle & 0xFFF], 12);
-    base[0] -= func_8002AA9C(&other->unk2CC, &data->unk2CC.unk20);
-    base[1] = other->unk2CC.unk24 + base[1] - data->unk2CC.unk24;
-    func_80017F00(&data->unk2CC, base[0], data->props.unk48);
-    data->unk2CC.unk24 += base[1];
-    if (data->unk2CC.unk24 >= data->unk2CC.unk18) {
-        data->unk2CC.unk24 = data->unk2CC.unk18;
+    base[0] -= func_8002AA9C(&other->pathState, &data->pathState.x);
+    base[1] = other->pathState.y + base[1] - data->pathState.y;
+    PathMove(&data->pathState, base[0], data->props.unk48);
+    data->pathState.y += base[1];
+    if (data->pathState.y >= data->pathState.groundY) {
+        data->pathState.y = data->pathState.groundY;
     }
     if (D_8007C788[0].unk0 & 8) {
         data->props.rot[0].speed -= 8;
@@ -52,10 +53,10 @@ void func_8002C1A8(ScriptCtx* ctx, Entity* a, Entity* b) {
         holder->props.unk44 = 0x1F;
         func_8004F5F4(2, 0x3FFF, func_80034920(&holder->unkF8), 1);
     }
-    value = func_8002AA9C(&holder->unk2CC, &data->unk2CC.unk20);
+    value = func_8002AA9C(&holder->pathState, &data->pathState.x);
     holder->props.velocity[0].speed = value;
     holder->props.velocity[0].targetSpeed = value;
-    delta = data->unk2CC.unk24 - holder->unk2CC.unk24;
+    delta = data->pathState.y - holder->pathState.y;
     holder->props.velocity[2].speed = 0;
     holder->props.velocity[2].targetSpeed = 0;
     holder->props.velocity[0].unkC = 0;

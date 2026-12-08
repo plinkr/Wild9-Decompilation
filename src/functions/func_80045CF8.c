@@ -8,9 +8,9 @@ void func_80045CF8(Entity* ent, s16 r, s16 g, s16 b) {
     D_80077B14_Node* node;
     s32 i;
 
-    pos[0] = ent->unk18.t[0];
-    pos[1] = ent->unk18.t[1];
-    pos[2] = ent->unk18.t[2];
+    pos[0] = ent->matrix.t[0];
+    pos[1] = ent->matrix.t[1];
+    pos[2] = ent->matrix.t[2];
     for (i = 0; i < 6; i++) {
         offset[0] = func_8001F820(-50, 50) << 12;
         offset[1] = func_8001F820(-32, 32) << 12;

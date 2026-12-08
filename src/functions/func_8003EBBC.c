@@ -128,10 +128,10 @@ void func_8003EBBC(void) {
                     data->unk4.half[0] |= 0x100;
                     data->unk160[0] = i;
                     data->props.flags &= ~0x80;
-                    data->unk2CC.unk20 = D_8007792C[i].vx << 12;
+                    data->pathState.x = D_8007792C[i].vx << 12;
                     D_800777C4++;
-                    data->unk2CC.unk24 = D_8007792C[i].vy << 12;
-                    data->unk2CC.unk28 = D_8007792C[i].vz << 12;
+                    data->pathState.y = D_8007792C[i].vy << 12;
+                    data->pathState.z = D_8007792C[i].vz << 12;
                     data->props.rot[1].angle = D_80077AC0[i] - D_80077808;
                     D_80077A0C[i] = 0x200;
                     D_80077AC0[i] = 0;

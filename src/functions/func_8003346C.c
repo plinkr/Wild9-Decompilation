@@ -21,7 +21,7 @@ s32 func_8003346C(ScriptCtx* ctx) {
         break;
 
     case 4:
-        node = ent->unk14;
+        node = ent->sprite;
         if (node != NULL) {
             if (arg & 0x80) {
                 ctx->unk8[arg & 0x7F] = node->sprite->unk0 >> 8;

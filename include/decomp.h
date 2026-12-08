@@ -177,27 +177,27 @@ typedef struct {
 
 // Mesh of a MES2 chunk. func_8001F9D0 links it into the list D_80077968,
 // D_8007ADA0 indexes the meshes of the world, and func_8001FD54 attaches the
-// FAC2 and MRG2 chunks that follow it. func_8001AB20 draws it (from
-// func_8001A120, and as Entity.data from func_8001B0AC): `unkA` primitives of
-// 0x34 bytes, and the two corners DrawBox draws as a box.
-typedef struct D_80077968_Node {
-    struct D_80077968_Node* next; /* 0x00 */
-    u8* unk4;                     /* 0x04 */
-    u16 unk8;                     /* 0x08 */
-    u16 unkA;                     /* 0x0A */
-    u8 padC[0x2];                 /* 0x0C */
-    u16 unkE;                     /* 0x0E */
-    func_8001FD54_Face* faces;    /* 0x10 */
-    u8 pad14[0x4];                /* 0x14 */
-    u8* mrg;                      /* 0x18 */
-    SVECTOR unk1C;                /* 0x1C */
-    SVECTOR unk24;                /* 0x24 */
-} D_80077968_Node;
+// FAC2 and MRG2 chunks that follow it. WorldRenderModel draws it (from
+// WorldRenderPathModels, and as Entity.data from EntityPartsDraw): one
+// primitive of 0x34 bytes per face, and in debug mode its bounding box.
+typedef struct MeshNode {
+    struct MeshNode* next;     /* 0x00 */
+    u8* unk4;                  /* 0x04 */
+    u16 flags;                 /* 0x08 */
+    u16 faceCount;             /* 0x0A */
+    u8 padC[0x2];              /* 0x0C */
+    u16 triCount;              /* 0x0E */
+    func_8001FD54_Face* faces; /* 0x10 */
+    u8 pad14[0x4];             /* 0x14 */
+    u8* mrg;                   /* 0x18 */
+    SVECTOR boxMin;            /* 0x1C */
+    SVECTOR boxMax;            /* 0x24 */
+} MeshNode;
 
 // INST chunk record, 0x24 bytes: an instance of the world mesh
-// D_8007ADA0[mesh] (func_8001FD54, func_8002096C, func_8001A120). Laid out
-// as a MATRIX with `mesh` in its padding: func_8001A120 rotates the columns
-// of `unk0` and adds `unk14` to the translation.
+// D_8007ADA0[mesh] (func_8001FD54, func_8002096C, WorldRenderPathModels). Laid
+// out as a MATRIX with `mesh` in its padding: WorldRenderPathModels rotates the
+// columns of `unk0` and adds `unk14` to the translation.
 typedef struct {
     s16 unk0[3][3]; /* 0x00 */
     s16 mesh;       /* 0x12 */
@@ -277,14 +277,14 @@ typedef struct {
 } func_8001FD54_Kxps;
 
 // CLNK chunk record, 8 bytes: flags, then the animation (`unk2`) and the
-// frame (`unk4`) func_80017C84 links to.
+// frame (`unk4`) PathTakeLink links to.
 typedef struct {
-    u8 unk0;      /* 0x00 */
+    u8 flags;     /* 0x00 */
     u8 pad1;      /* 0x01 */
-    u16 unk2;     /* 0x02 */
-    u16 unk4;     /* 0x04 */
+    u16 path;     /* 0x02 */
+    u16 point;    /* 0x04 */
     u8 pad6[0x2]; /* 0x06 */
-} func_8001FD54_Clnk;
+} PathLink;
 
 // VCIB chunk record, 0x48 bytes (D_8007CDD8_Ent.vcib), one per subtype of an
 // object type. func_80028B98 copies its first members into the EntityData it
@@ -342,16 +342,16 @@ typedef struct {
 // D_8007CDD8 at the index in `unk0`. func_8001FD54 attaches the chunks that
 // follow it; func_80028B28 returns its `vcib` records (0x48 bytes each).
 typedef struct {
-    s32 unk0;                      /* 0x00 */
-    s32 unk4;                      /* 0x04 */
-    D_80077968_Node* meshes[0x20]; /* 0x08 */
-    func_8001FD54_Kxps** kxps;     /* 0x88 */
-    s32 kxpsCount;                 /* 0x8C */
-    u8* vca;                       /* 0x90 */
-    s32 vcibCount;                 /* 0x94 */
-    VcibRecord* vcib;              /* 0x98 */
-    struct D_80077BD8_Atx* unk9C;  /* 0x9C */
-    s32 unkA0;                     /* 0xA0 */
+    s32 unk0;                     /* 0x00 */
+    s32 unk4;                     /* 0x04 */
+    MeshNode* meshes[0x20];       /* 0x08 */
+    func_8001FD54_Kxps** kxps;    /* 0x88 */
+    s32 kxpsCount;                /* 0x8C */
+    u8* vca;                      /* 0x90 */
+    s32 vcibCount;                /* 0x94 */
+    VcibRecord* vcib;             /* 0x98 */
+    struct D_80077BD8_Atx* unk9C; /* 0x9C */
+    s32 unkA0;                    /* 0xA0 */
 } D_8007CDD8_Ent;
 
 // 12-byte entry of D_8007C2D8, a VRAM area: bit 1 of `flags` marks it used
@@ -563,33 +563,34 @@ typedef struct {
 
 // A word the game reads both whole (`lw`, one mask over both halves) and as
 // two halfwords (`lhu`): Entity + 0xC, EntityData + 0x4 and
-// func_80019718_State + 0x8 (func_8002B8CC).
+// PathState + 0x8 (func_8002B8CC).
 typedef union {
     u32 word;    /* 0x0 */
     u16 half[2]; /* 0x0 */
 } HalfwordPair;
 
-// Game object, 0x50 bytes (func_8001BC28 allocates it, func_8001BBE0 clears
-// it). Objects sit in the 15 lists of D_80081218, linked through `next`.
+// Game object, 0x50 bytes (EntityAlloc allocates it, EntityInit clears
+// it). Objects sit in the 15 lists of g_EntityLists, linked through `next`.
 // `data` points to a block whose layout depends on the kind of object:
 // EntityData for those built by func_80028B98, CameraEntityData for the
-// camera. func_80021520 builds the camera's matrix at `unk18`.
+// camera, a MeshNode for a part (kind 3) of an actor (kind 5). func_80021520
+// builds the camera's matrix at `matrix`.
 typedef struct Entity {
-    struct Entity* prev;           /* 0x00 */
-    struct Entity* next;           /* 0x04 */
-    struct Entity* unk8;           /* 0x08 */
-    HalfwordPair unkC;             /* 0x0C */
-    void* data;                    /* 0x10 */
-    struct D_80077B14_Node* unk14; /* 0x14 */
-    MATRIX unk18;                  /* 0x18 */
-    HalfwordPair unk38;            /* 0x38 */
-    s16 unk3C;                     /* 0x3C */
-    s16 unk3E;                     /* 0x3E */
-    s16 unk40;                     /* 0x40 */
-    s16 unk42;                     /* 0x42 */
-    s32 unk44;                     /* 0x44 */
-    s32 unk48;                     /* 0x48 */
-    s32 unk4C;                     /* 0x4C */
+    struct Entity* prev;            /* 0x00 */
+    struct Entity* next;            /* 0x04 */
+    struct Entity* parts;           /* 0x08 */
+    HalfwordPair unkC;              /* 0x0C */
+    void* data;                     /* 0x10 */
+    struct D_80077B14_Node* sprite; /* 0x14 */
+    MATRIX matrix;                  /* 0x18 */
+    HalfwordPair unk38;             /* 0x38 */
+    s16 unk3C;                      /* 0x3C */
+    s16 unk3E;                      /* 0x3E */
+    s16 unk40;                      /* 0x40 */
+    s16 unk42;                      /* 0x42 */
+    s32 unk44;                      /* 0x44 */
+    s32 unk48;                      /* 0x48 */
+    s32 unk4C;                      /* 0x4C */
 } Entity;
 
 // Data block of the camera object g_CameraEntity (0x6C bytes, func_8002142C).
@@ -686,8 +687,9 @@ typedef struct {
 // One axis (x, y, z) of EntityProps.velocity. PhysicsVelocityFree and
 // PhysicsVelocityPath step `speed` toward `targetSpeed`, clamp it to
 // +-`maxSpeed`, add `unkC` and leave `speed + unk10` in `unk14`;
-// EntityPropsTick writes the oscillation into `oscOffset`, and func_80018474
-// adds last frame's (`unk1C`) to the position it gives the object.
+// EntityPropsTick writes the oscillation into `oscOffset`, and
+// EntityApplyMotion adds last frame's (`unk1C`) to the position it gives the
+// object.
 typedef struct {
     s32 speed;       /* 0x00 */
     s32 targetSpeed; /* 0x04 */
@@ -723,12 +725,13 @@ typedef struct {
     s16 damping;  /* 0x0C */
 } RotAxis;
 
-// The props block at EntityData + 0x190, 0x13C bytes (up to EntityData.unk2CC):
-// func_80028B98 passes its address to EntityInitFromVcib, which copies the
-// VCIB record into it and has EntityPropsInit initialize the rest. `flags`
-// 0x80 puts the entity on a path (EntityUpdateVelocity). `scale` is the
-// record's (0x100 is 1.0); EntityPropsTick eases each `axisScale` toward its
-// `axisScaleTarget` by `axisScaleStep` and drives each axis' oscillation
+// The props block at EntityData + 0x190, 0x13C bytes (up to
+// EntityData.pathState): func_80028B98 passes its address to
+// EntityInitFromVcib, which copies the VCIB record into it and has
+// EntityPropsInit initialize the rest. `flags` 0x80 puts the entity on a path
+// (EntityUpdateVelocity). `scale` is the record's (0x100 is 1.0);
+// EntityPropsTick eases each `axisScale` toward its `axisScaleTarget` by
+// `axisScaleStep` and drives each axis' oscillation
 // (`oscPhase` advances by `oscStep`, `oscAmplitude` its size).
 typedef struct {
     s32 flags;                /* 0x000 */
@@ -742,8 +745,8 @@ typedef struct {
     s32 unk1C;                /* 0x01C */
     s32 unk20;                /* 0x020 */
     s32 unk24;                /* 0x024 */
-    s16 unk28;                /* 0x028 */
-    s16 unk2A;                /* 0x02A */
+    s16 targetPeriod;         /* 0x028 */
+    s16 targetTimer;          /* 0x02A */
     s16 unk2C;                /* 0x02C */
     s16 gravityScale;         /* 0x02E */
     s16 unk30;                /* 0x030 */
@@ -778,7 +781,7 @@ typedef struct {
     s16 oscAmplitude[3];      /* 0x0FC */
     s16 oscStep[3];           /* 0x102 */
     s16 oscPhase[3];          /* 0x108 */
-    s16 unk10E;               /* 0x10E */
+    s16 slope;                /* 0x10E */
     func_8001938C_Out unk110; /* 0x110 */
     s32 unk11C;               /* 0x11C */
     struct Entity* unk120;    /* 0x120 */
@@ -791,92 +794,92 @@ typedef struct {
     u16 unk13A;               /* 0x13A */
 } EntityProps;
 
-// Variable length list at func_80019718_Key.unk14 (func_8001FD54 relocates
+// Variable length list at CameraKey.unk14 (func_8001FD54 relocates
 // it from D_8007775C): `count`, then that many indexes into D_80077960, the
-// world instances func_8001A120 draws for that key.
+// world instances WorldRenderPathModels draws for that key.
 typedef struct {
     s16 count;    /* 0x00 */
     u16 index[1]; /* 0x02 */
-} func_80019718_KeyList;
+} CameraModelList;
 
-// Animation tables read by func_80019718.
+// Animation tables read by CameraPathUpdate.
 typedef struct {
-    s16 unk0;                     /* 0x00 */
-    s16 unk2;                     /* 0x02 */
-    s16 unk4;                     /* 0x04 */
-    s16 unk6;                     /* 0x06 */
-    s16 unk8;                     /* 0x08 */
-    s16 unkA;                     /* 0x0A */
-    s16 unkC;                     /* 0x0C */
-    s16 unkE;                     /* 0x0E */
-    s16 unk10;                    /* 0x10 */
-    s16 unk12;                    /* 0x12 */
-    func_80019718_KeyList* unk14; /* 0x14 */
-} func_80019718_Key;
-
-typedef struct {
-    u8 unk0;    /* 0x00 */
-    u8 unk1;    /* 0x01 */
-    u8 unk2[2]; /* 0x02 */
-    u16 unk4;   /* 0x04 */
-    u16 unk6;   /* 0x06 */
-    s16 unk8;   /* 0x08 */
-    s16 unkA;   /* 0x0A */
-    s16 unkC;   /* 0x0C */
-    u8 unkE;    /* 0x0E */
-    u8 unkF;    /* 0x0F */
-    s32 unk10;  /* 0x10 */
-    s32 unk14;  /* 0x14 */
-    s32 unk18;  /* 0x18 */
-    s32 unk1C;  /* 0x1C */
-} func_80019718_Frame;
+    s16 unk0;                /* 0x00 */
+    s16 unk2;                /* 0x02 */
+    s16 unk4;                /* 0x04 */
+    s16 unk6;                /* 0x06 */
+    s16 unk8;                /* 0x08 */
+    s16 unkA;                /* 0x0A */
+    s16 unkC;                /* 0x0C */
+    s16 rotX;                /* 0x0E */
+    s16 rotY;                /* 0x10 */
+    s16 unk12;               /* 0x12 */
+    CameraModelList* models; /* 0x14 */
+} CameraKey;
 
 typedef struct {
-    u16 unk0;                  /* 0x00 */
-    u16 unk2;                  /* 0x02 */
-    func_80019718_Frame* unk4; /* 0x04 */
-    func_8001FD54_Clnk* unk8;  /* 0x08 */
-    func_80019718_Key* unkC;   /* 0x0C */
-} func_80019718_Anim;
+    u8 unk0;           /* 0x00 */
+    u8 surface;        /* 0x01 */
+    u8 flags[2];       /* 0x02 */
+    u16 steps;         /* 0x04 */
+    u16 unk6;          /* 0x06 */
+    s16 angle;         /* 0x08 */
+    s16 slope;         /* 0x0A */
+    s16 ceilingHeight; /* 0x0C */
+    u8 link;           /* 0x0E */
+    u8 unkF;           /* 0x0F */
+    s32 x;             /* 0x10 */
+    s32 y;             /* 0x14 */
+    s32 z;             /* 0x18 */
+    s32 distance;      /* 0x1C */
+} PathPoint;
 
-// Block at EntityData + 0x2CC, 0x40 bytes: func_80018A28 copies it,
-// func_80017F00 works on a copy, D_8007748C points to the player's.
 typedef struct {
-    func_80019718_Anim* unk0; /* 0x00 */
-    func_80019718_Anim* unk4; /* 0x04 */
-    HalfwordPair unk8;        /* 0x08 */
-    s16 unkC;                 /* 0x0C */
-    s16 unkE;                 /* 0x0E */
-    s16 unk10;                /* 0x10 */
-    u8 pad12[0x2];            /* 0x12 */
-    s32 unk14;                /* 0x14 */
-    s32 unk18;                /* 0x18 */
-    s32 unk1C;                /* 0x1C */
-    s32 unk20;                /* 0x20 */
-    s32 unk24;                /* 0x24 */
-    s32 unk28;                /* 0x28 */
-    s32 unk2C;                /* 0x2C */
-    s32 unk30;                /* 0x30 */
-    s16 unk34;                /* 0x34 */
-    s16 unk36;                /* 0x36 */
-    u8 pad38[0x1];            /* 0x38 */
-    u8 unk39;                 /* 0x39 */
-    u8 unk3A[2];              /* 0x3A */
-    s16 unk3C;                /* 0x3C */
-    s16 unk3E;                /* 0x3E */
-} func_80019718_State;
+    u16 pointCount;        /* 0x00 */
+    u16 id;                /* 0x02 */
+    PathPoint* points;     /* 0x04 */
+    PathLink* links;       /* 0x08 */
+    CameraKey* cameraKeys; /* 0x0C */
+} PathHeader;
 
-// Pose func_80019718 writes, 0x40 bytes (D_8007F6B0).
+// Block at EntityData + 0x2CC, 0x40 bytes: PathStateCopy copies it,
+// PathMove works on a copy, D_8007748C points to the player's.
 typedef struct {
-    s32 unk0;      /* 0x00 */
+    PathHeader* paths;  /* 0x00 */
+    PathHeader* path;   /* 0x04 */
+    HalfwordPair flags; /* 0x08 */
+    s16 pathIndex;      /* 0x0C */
+    s16 point;          /* 0x0E */
+    s16 step;           /* 0x10 */
+    u8 pad12[0x2];      /* 0x12 */
+    s32 pathX;          /* 0x14 */
+    s32 groundY;        /* 0x18 */
+    s32 pathZ;          /* 0x1C */
+    s32 x;              /* 0x20 */
+    s32 y;              /* 0x24 */
+    s32 z;              /* 0x28 */
+    s32 ceilingY;       /* 0x2C */
+    s32 distance;       /* 0x30 */
+    s16 angle;          /* 0x34 */
+    s16 slope;          /* 0x36 */
+    u8 pad38[0x1];      /* 0x38 */
+    u8 surface;         /* 0x39 */
+    u8 pathFlags[2];    /* 0x3A */
+    s16 height;         /* 0x3C */
+    s16 unk3E;          /* 0x3E */
+} PathState;
+
+// Pose CameraPathUpdate writes, 0x40 bytes (D_8007F6B0).
+typedef struct {
+    s32 flags;     /* 0x00 */
     s32 unk4;      /* 0x04 */
     s32 unk8;      /* 0x08 */
     s32 unkC;      /* 0x0C */
     s32 unk10;     /* 0x10 */
     s32 unk14;     /* 0x14 */
     s32 unk18;     /* 0x18 */
-    s16 unk1C;     /* 0x1C */
-    s16 unk1E;     /* 0x1E */
+    s16 rotX;      /* 0x1C */
+    s16 rotY;      /* 0x1E */
     u16 unk20;     /* 0x20 */
     u8 pad22[0x2]; /* 0x22 */
     s32 unk24;     /* 0x24 */
@@ -885,26 +888,28 @@ typedef struct {
     s32 unk30;     /* 0x30 */
     s32 unk34;     /* 0x34 */
     s32 unk38;     /* 0x38 */
-    s32 unk3C;     /* 0x3C */
-} func_80019718_Out;
+    s32 pathAngle; /* 0x3C */
+} CameraPose;
 
 // Axis aligned box: func_80029E54 tests two for overlap, and the users of
-// func_80027E24_Box take (min + max) / 2 as its centre.
+// CollisionBox take (min + max) / 2 as its centre.
 typedef struct {
     s32 min[3]; /* 0x00 */
     s32 max[3]; /* 0x0C */
 } func_80029E54_Aabb;
 
-// Collision box. EntityData.unk3DC points to one (func_80027E24) and the
+// Collision box of g_CollisionBoxPool. `type` 1 is an attack, 2 a touch zone,
+// 3 a hurtbox (the recomp's collision box plugin; func_80027E24 and
+// func_8004AC80 test 1 and 3). EntityData.unk3DC points to one and the
 // boxes of EntityData.unk314[i] are linked through `next` (func_8002DAD4).
-typedef struct func_80027E24_Box {
-    struct func_80027E24_Box* next; /* 0x00 */
-    u8 unk4;                        /* 0x04 */
-    u8 unk5;                        /* 0x05 */
-    u8 unk6;                        /* 0x06 */
-    u8 unk7;                        /* 0x07 */
-    func_80029E54_Aabb unk8;        /* 0x08 */
-} func_80027E24_Box;
+typedef struct CollisionBox {
+    struct CollisionBox* next; /* 0x00 */
+    u8 type;                   /* 0x04 */
+    u8 unk5;                   /* 0x05 */
+    u8 unk6;                   /* 0x06 */
+    u8 unk7;                   /* 0x07 */
+    func_80029E54_Aabb bounds; /* 0x08 */
+} CollisionBox;
 
 // 0x10 byte entry of EntityData + 0x334, counted by EntityData.unk30C[5]
 // (func_80043764).
@@ -915,18 +920,18 @@ typedef struct {
 } func_80043764_Spot;
 
 // 0x80 byte point of func_8004C8F0_Obj. func_8004C4DC copies the player's
-// animation state into `unk40` (func_80018A28) and steps it (func_80017F00).
+// animation state into `unk40` (PathStateCopy) and steps it (PathMove).
 typedef struct {
-    s32 unk0;                  /* 0x00 */
-    s32 unk4[3];               /* 0x04 */
-    s32 unk10[3];              /* 0x10 */
-    s32 unk1C[3];              /* 0x1C */
-    u8 pad28[0x8];             /* 0x28 */
-    s32 unk30;                 /* 0x30 */
-    s32 unk34;                 /* 0x34 */
-    u8 pad38[0x4];             /* 0x38 */
-    s32 unk3C;                 /* 0x3C */
-    func_80019718_State unk40; /* 0x40 */
+    s32 unk0;        /* 0x00 */
+    s32 unk4[3];     /* 0x04 */
+    s32 unk10[3];    /* 0x10 */
+    s32 unk1C[3];    /* 0x1C */
+    u8 pad28[0x8];   /* 0x28 */
+    s32 unk30;       /* 0x30 */
+    s32 unk34;       /* 0x34 */
+    u8 pad38[0x4];   /* 0x38 */
+    s32 unk3C;       /* 0x3C */
+    PathState unk40; /* 0x40 */
 } func_8004C8F0_Point;
 
 // Trail drawn by func_8004C8F0, 0x101C bytes (func_8004C464 allocates it at
@@ -987,17 +992,17 @@ typedef struct D_80075F0C_Block {
     s32 unk10;                     /* 0x10 */
 } D_80075F0C_Block;
 
-// Block at EntityData + 0x3B4, 0x1C bytes: func_80018B7C compares two
+// Block at EntityData + 0x3B4, 0x1C bytes: PathStateMeasure compares two
 // animation states and writes `unk10`..`unk18`, returning `unk10`.
 typedef struct {
-    struct Entity* unk0; /* 0x00 */
-    struct Entity* unk4; /* 0x04 */
-    s32 unk8;            /* 0x08 */
-    s32 unkC;            /* 0x0C */
-    s32 unk10;           /* 0x10 */
-    s32 unk14;           /* 0x14 */
-    s32 unk18;           /* 0x18 */
-} func_80018B7C_Out;
+    struct Entity* entity; /* 0x00 */
+    struct Entity* unk4;   /* 0x04 */
+    s32 generation;        /* 0x08 */
+    s32 unkC;              /* 0x0C */
+    s32 distance;          /* 0x10 */
+    s32 heightDiff;        /* 0x14 */
+    s32 side;              /* 0x18 */
+} EntityTarget;
 
 // One parameter of a func_800306DC emitter. When its bit is set in the
 // descriptor's random mask the value is base + func_8001F7EC(range + 1) *
@@ -1038,17 +1043,6 @@ typedef struct {
     DR_TPAGE mode; /* 0x18 */
 } func_80032120_Shade;
 
-// First argument of func_80018F0C (no caller in the ROM): a position in
-// 20.12 fixed point at `unk20`/`unk28` and an angle at `unk34`.
-typedef struct {
-    u8 pad0[0x20]; /* 0x00 */
-    s32 unk20;     /* 0x20 */
-    u8 pad24[0x4]; /* 0x24 */
-    s32 unk28;     /* 0x28 */
-    u8 pad2C[0x8]; /* 0x2C */
-    u16 unk34;     /* 0x34 */
-} func_80018F0C_Obj;
-
 // Data block of the objects func_80028B98 builds, 0x404 bytes or more.
 // func_8004B070 runs its three scripts and then the list at `unk15C`
 // (func_8004AF38 adds to it, func_8004AFA8 removes). The use of `unk160`
@@ -1079,15 +1073,15 @@ typedef struct {
     ScriptCtx* unk15C;              /* 0x15C */
     s32 unk160[12];                 /* 0x160 */
     EntityProps props;              /* 0x190 */
-    func_80019718_State unk2CC;     /* 0x2CC */
+    PathState pathState;            /* 0x2CC */
     s8 unk30C[8];                   /* 0x30C */
-    func_80027E24_Box* unk314[8];   /* 0x314 */
+    CollisionBox* unk314[8];        /* 0x314 */
     func_80043764_Spot unk334[8];   /* 0x334 */
-    func_80018B7C_Out unk3B4;       /* 0x3B4 */
-    struct Entity* unk3D0;          /* 0x3D0 */
-    struct Entity* unk3D4;          /* 0x3D4 */
-    struct Entity* unk3D8;          /* 0x3D8 */
-    func_80027E24_Box* unk3DC;      /* 0x3DC */
+    EntityTarget target;            /* 0x3B4 */
+    struct Entity* parent;          /* 0x3D0 */
+    struct Entity* held;            /* 0x3D4 */
+    struct Entity* contact;         /* 0x3D8 */
+    CollisionBox* unk3DC;           /* 0x3DC */
     D_8007768C_Node* unk3E0;        /* 0x3E0 */
     func_8004C8F0_Obj* unk3E4;      /* 0x3E4 */
     s16 unk3E8;                     /* 0x3E8 */

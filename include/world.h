@@ -1,0 +1,34 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// The world module (src/game/world.c): drawing the meshes of the world and of
+// the entities, placing and drawing the entity lists, the collision box pool,
+// the entity allocator and the script's entity selector.
+
+#ifndef WILD9_WORLD_H
+#define WILD9_WORLD_H
+
+#include "types.h"
+#include "decomp.h"
+#include "psyq/libgte.h"
+
+extern s16 g_DbgPolyCounter;
+extern s16 g_DbgModelsOnScreen;
+extern s16 g_DbgModelsProcessed;
+extern CollisionBox* g_CollisionBoxNext;
+extern Entity* g_PlayerEntity;
+extern u32 g_CollisionBoxCount;
+
+void* WorldRenderModel(void* prim, MeshNode* model, u8* mrg);
+void MatrixComposeLight(MATRIX* m0, MATRIX* m1, MATRIX* out);
+void MatrixCompose(MATRIX* m0, MATRIX* m1, MATRIX* out);
+void EntityPartsDraw(Entity* list, MATRIX* view);
+void EntityListDraw(Entity* list, MATRIX* m);
+void EntityListsDraw(void);
+void EntityUpdateTransform(Entity* ent);
+void CollisionPoolReset(void);
+void EntityInit(Entity* ent);
+Entity* EntityAlloc(void);
+Entity* ScriptSelectEntity(Entity* ent, s32 which);
+void EntityCopyTransform(Entity* src, Entity* dst, s32 flags);
+
+#endif

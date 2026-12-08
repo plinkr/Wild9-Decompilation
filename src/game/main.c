@@ -11,6 +11,8 @@
 #include "frame.h"
 #include "main.h"
 #include "level.h"
+#include "path.h"
+#include "world.h"
 
 s32 g_ScreenFeedbackColor[3] = {64, 64, 64};
 
@@ -25,7 +27,7 @@ static s32 D_8007747C = 0;
 static s32 D_80077480 = 2;
 volatile s32 g_FrameReadyToSubmit = 0;
 static s32 s_GpuDrawStart = 0;
-func_80019718_State* D_8007748C = 0;
+PathState* D_8007748C = 0;
 
 static char* s_SurfaceNames[12] = {
     "",       "1  ICY",      "2  STICKY", "3  SNOW",  "4  DEATH FLOOR",
@@ -356,10 +358,10 @@ void func_80010334(void) {
 
                 FrameBeginSwapOt();
                 D_8007797C = 0;
-                D_80077800 = 0;
-                D_80077818 = 0;
-                D_8007783C = 0;
-                D_8007784C = 0;
+                g_DbgPolyCounter = 0;
+                g_DbgModelsOnScreen = 0;
+                g_DbgModelsProcessed = 0;
+                g_DbgActorsProcessed = 0;
                 D_80077B18 = 0;
 
                 D_80077958 = func_80055194();
@@ -372,7 +374,7 @@ void func_80010334(void) {
                 func_80026340();
                 D_800779B4 = func_800551B8(D_800779B4);
                 D_8007788C = func_80055194();
-                func_8001BBC8();
+                CollisionPoolReset();
                 D_8007788C = func_800551B8(D_8007788C);
                 D_8007785C = func_80055194();
                 func_8001F69C();
@@ -401,7 +403,7 @@ void func_80010334(void) {
 
                 PauseMenuUpdate();
                 if (object->unk32C & 4) {
-                    func_80019DAC(D_8007747C);
+                    PathsDraw(D_8007747C);
                 }
 
                 if (object->unk308 == 0) {
@@ -520,8 +522,8 @@ void func_80010334(void) {
     }
 }
 
-s32 CamKeysClose(func_80019718_Key* key, func_80019718_Frame* frame) {
-    if (frame->unk4 != 0) {
+s32 CamKeysClose(CameraKey* key, PathPoint* frame) {
+    if (frame->steps != 0) {
         if (ABS(key[0].unk0 - key[1].unk0) >= 2) {
             goto fail;
         }
@@ -540,11 +542,11 @@ s32 CamKeysClose(func_80019718_Key* key, func_80019718_Frame* frame) {
         if (ABS(key[0].unkA - key[1].unkA) >= 2) {
             goto fail;
         }
-        if (((key[0].unkE - key[1].unkE) & 0xFFF) >= 2) {
+        if (((key[0].rotX - key[1].rotX) & 0xFFF) >= 2) {
             goto fail;
         }
-        if (ABS(((key[0].unk10 - frame[0].unk8) & 0xFFF) -
-                ((key[1].unk10 - frame[1].unk8) & 0xFFF)) >= 2) {
+        if (ABS(((key[0].rotY - frame[0].angle) & 0xFFF) -
+                ((key[1].rotY - frame[1].angle) & 0xFFF)) >= 2) {
             goto fail;
         }
         if (((key[0].unk12 - key[1].unk12) & 0xFFF) >= 2) {
@@ -558,8 +560,8 @@ fail:
 }
 
 // A copy of CamKeysClose that nothing calls.
-s32 func_80010C8C(func_80019718_Key* key, func_80019718_Frame* frame) {
-    if (frame->unk4 != 0) {
+s32 func_80010C8C(CameraKey* key, PathPoint* frame) {
+    if (frame->steps != 0) {
         if (ABS(key[0].unk0 - key[1].unk0) >= 2) {
             goto fail;
         }
@@ -578,11 +580,11 @@ s32 func_80010C8C(func_80019718_Key* key, func_80019718_Frame* frame) {
         if (ABS(key[0].unkA - key[1].unkA) >= 2) {
             goto fail;
         }
-        if (((key[0].unkE - key[1].unkE) & 0xFFF) >= 2) {
+        if (((key[0].rotX - key[1].rotX) & 0xFFF) >= 2) {
             goto fail;
         }
-        if (ABS(((key[0].unk10 - frame[0].unk8) & 0xFFF) -
-                ((key[1].unk10 - frame[1].unk8) & 0xFFF)) >= 2) {
+        if (ABS(((key[0].rotY - frame[0].angle) & 0xFFF) -
+                ((key[1].rotY - frame[1].angle) & 0xFFF)) >= 2) {
             goto fail;
         }
         if (((key[0].unk12 - key[1].unk12) & 0xFFF) >= 2) {
@@ -613,28 +615,28 @@ void CamTweakSave(void) {
     s32 i;
     s32 fd;
     s32 j;
-    func_80019718_Anim* anim;
-    func_80019718_Frame* frame;
-    func_80019718_Key* key;
+    PathHeader* anim;
+    PathPoint* frame;
+    CameraKey* key;
 
-    if (D_80077B1C != NULL) {
+    if (g_Paths != NULL) {
         fd = PCcreat("C:\\CAMTWEAK.PTH", 0);
         if (fd != -1) {
             sprintf(D_8007C7A8, "; format: path position Y Z Rx Ry\r\n\r\n");
             CamTweakWrite(fd);
-            anim = D_80077B1C;
-            for (i = 0; i < D_8007786C; i++, anim++) {
-                frame = anim->unk4;
-                key = anim->unkC;
-                for (j = 0; j < anim->unk0; j++, frame++, key++) {
-                    if (j == 0 || j == anim->unk0 - 1 ||
+            anim = g_Paths;
+            for (i = 0; i < g_PathCount; i++, anim++) {
+                frame = anim->points;
+                key = anim->cameraKeys;
+                for (j = 0; j < anim->pointCount; j++, frame++, key++) {
+                    if (j == 0 || j == anim->pointCount - 1 ||
                         (CamKeysClose(key - 1, frame - 1) == 0 &&
                          !(frame->unkF & 1))) {
                         sprintf(
                             D_8007C7A8,
                             "@PATH%d: CAM_MOD % 6ld % 6d % 6d % 5d % 5d\r\n",
-                            anim->unk2, frame->unk1C, key->unk2, key->unk4,
-                            key->unkE, (key->unk10 - frame->unk8) & 0xFFF);
+                            anim->id, frame->distance, key->unk2, key->unk4,
+                            key->rotX, (key->rotY - frame->angle) & 0xFFF);
                         CamTweakWrite(fd);
                     }
                 }
@@ -647,22 +649,22 @@ void CamTweakSave(void) {
     }
 }
 
-void func_800110F8(func_80019718_Key* key, func_80019718_Frame* frame) {
-    if (frame->unk4 != 0) {
+void func_800110F8(CameraKey* key, PathPoint* frame) {
+    if (frame->steps != 0) {
         key[1].unk0 = key[0].unk0;
         key[1].unk2 = key[0].unk2;
         key[1].unk4 = key[0].unk4;
         key[1].unk6 = key[0].unk6;
         key[1].unk8 = key[0].unk8;
         key[1].unkA = key[0].unkA;
-        key[1].unkE = key[0].unkE;
-        key[1].unk10 = (frame[1].unk8 + key[0].unk10 - frame[0].unk8) & 0xFFF;
+        key[1].rotX = key[0].rotX;
+        key[1].rotY = (frame[1].angle + key[0].rotY - frame[0].angle) & 0xFFF;
         key[1].unk12 = key[0].unk12;
     }
 }
 
-void func_80011170(func_80019718_Key* key, func_80019718_Frame* frame) {
-    if (frame->unk4 != 0) {
+void func_80011170(CameraKey* key, PathPoint* frame) {
+    if (frame->steps != 0) {
         do {
             if (frame[1].unkF & 1) {
                 func_800110F8(key, frame);
@@ -671,23 +673,23 @@ void func_80011170(func_80019718_Key* key, func_80019718_Frame* frame) {
             }
             key++;
             frame++;
-        } while (frame->unk4 != 0);
+        } while (frame->steps != 0);
     }
 }
 
 // Interpolates the keys between the previous key (the last one whose frame
 // has flag 0x1 at unkF clear) and this one, using the frame times at unk1C.
-void func_800111FC(func_80019718_Key* key, func_80019718_Frame* frame) {
-    func_80019718_Key* prev;
-    func_80019718_Frame* prevFrame;
-    func_80019718_Key* k;
-    func_80019718_Frame* f;
+void func_800111FC(CameraKey* key, PathPoint* frame) {
+    CameraKey* prev;
+    PathPoint* prevFrame;
+    CameraKey* k;
+    PathPoint* f;
     s32 duration;
     s32 t;
     s32 d0, d2, d4, d6, d8, dA, dE, d10, d12;
     s32 base;
 
-    if (frame->unk1C == 0) {
+    if (frame->distance == 0) {
         return;
     }
     prevFrame = frame - 1;
@@ -695,53 +697,53 @@ void func_800111FC(func_80019718_Key* key, func_80019718_Frame* frame) {
         return;
     }
     prev = key - 1;
-    while (prevFrame->unk1C != 0 && (prevFrame->unkF & 1)) {
+    while (prevFrame->distance != 0 && (prevFrame->unkF & 1)) {
         prev--;
         prevFrame--;
     }
-    duration = frame->unk1C - prevFrame->unk1C;
+    duration = frame->distance - prevFrame->distance;
     d0 = key->unk0 - prev->unk0;
     d2 = key->unk2 - prev->unk2;
     d4 = key->unk4 - prev->unk4;
     d6 = key->unk6 - prev->unk6;
     d8 = key->unk8 - prev->unk8;
     dA = key->unkA - prev->unkA;
-    dE = key->unkE - prev->unkE;
-    base = (prev->unk10 - prevFrame->unk8) & 0xFFF;
+    dE = key->rotX - prev->rotX;
+    base = (prev->rotY - prevFrame->angle) & 0xFFF;
     d10 =
-        ((((key->unk10 - frame->unk8) & 0xFFF) - base + 0x800) & 0xFFF) - 0x800;
+        ((((key->rotY - frame->angle) & 0xFFF) - base + 0x800) & 0xFFF) - 0x800;
     d12 = key->unk12 - prev->unk12;
 
     for (k = prev + 1, f = prevFrame + 1; k < key; k++, f++) {
-        t = f->unk1C - prevFrame->unk1C;
+        t = f->distance - prevFrame->distance;
         k->unk0 = prev->unk0 + d0 * t / duration;
         k->unk2 = prev->unk2 + d2 * t / duration;
         k->unk4 = prev->unk4 + d4 * t / duration;
         k->unk6 = prev->unk6 + d6 * t / duration;
         k->unk8 = prev->unk8 + d8 * t / duration;
         k->unkA = prev->unkA + dA * t / duration;
-        k->unkE = prev->unkE + dE * t / duration;
-        k->unk10 = (f->unk8 + (d10 * t / duration + base)) & 0xFFF;
+        k->rotX = prev->rotX + dE * t / duration;
+        k->rotY = (f->angle + (d10 * t / duration + base)) & 0xFFF;
         k->unk12 = prev->unk12 + d12 * t / duration;
     }
 }
 
 void func_80011678(void) {
     EntityData* data;
-    func_80019718_Anim* anim;
-    func_80019718_Frame* frame;
-    func_80019718_Key* key;
+    PathHeader* anim;
+    PathPoint* frame;
+    CameraKey* key;
     s32 index;
     s32 i;
     s32 ok;
 
-    if (D_80077938 != NULL) {
-        data = D_80077938->data;
-        anim = data->unk2CC.unk4;
+    if (g_PlayerEntity != NULL) {
+        data = g_PlayerEntity->data;
+        anim = data->pathState.path;
         if (anim != NULL) {
-            index = data->unk2CC.unkE;
-            frame = &anim->unk4[index];
-            key = &anim->unkC[index];
+            index = data->pathState.point;
+            frame = &anim->points[index];
+            key = &anim->cameraKeys[index];
             while ((frame->unkF & 1) && index != 0) {
                 index--;
                 frame--;
@@ -751,25 +753,26 @@ void func_80011678(void) {
             func_80011170(key, frame);
 
             ok = 1;
-            for (i = index; i < data->unk2CC.unk4->unk0; i++, frame++, key++) {
+            for (i = index; i < data->pathState.path->pointCount; i++, frame++,
+                key++) {
                 if (CamKeysClose(key, frame) == 0) {
                     ok = 0;
                 }
                 key->unk2 += D_8006C394[1];
                 key->unk4 += D_8006C394[2];
-                key->unkE += D_8006C3A0[0];
-                key->unk10 += D_8006C3A0[1];
+                key->rotX += D_8006C3A0[0];
+                key->rotY += D_8006C3A0[1];
                 if (ok == 0) {
                     break;
                 }
             }
 
-            if (frame->unk4 != 0) {
+            if (frame->steps != 0) {
                 func_800111FC(key + 1, frame + 1);
             }
 
-            func_800111FC(&data->unk2CC.unk4->unkC[index],
-                          &data->unk2CC.unk4->unk4[index]);
+            func_800111FC(&data->pathState.path->cameraKeys[index],
+                          &data->pathState.path->points[index]);
 
             D_8006C394[0] = 0;
             D_8006C394[1] = 0;
@@ -783,9 +786,9 @@ void func_80011678(void) {
 
 void func_80011880(void) {
     EntityData* data;
-    func_80019718_Anim* anim;
-    func_80019718_Frame* frame;
-    func_80019718_Key* key;
+    PathHeader* anim;
+    PathPoint* frame;
+    CameraKey* key;
     s32 x0;
     s32 x2;
     s32 x4;
@@ -798,12 +801,12 @@ void func_80011880(void) {
     s32 i;
     s32 ok;
 
-    if (D_80077938 != NULL) {
-        data = D_80077938->data;
-        anim = data->unk2CC.unk4;
+    if (g_PlayerEntity != NULL) {
+        data = g_PlayerEntity->data;
+        anim = data->pathState.path;
         if (anim != NULL) {
-            frame = &anim->unk4[data->unk2CC.unkE];
-            key = &anim->unkC[data->unk2CC.unkE];
+            frame = &anim->points[data->pathState.point];
+            key = &anim->cameraKeys[data->pathState.point];
             if (CamKeysClose(key, frame) == 0) {
                 ok = 1;
                 x0 = key->unk0;
@@ -812,12 +815,13 @@ void func_80011880(void) {
                 x6 = key->unk6;
                 x8 = key->unk8;
                 xA = key->unkA;
-                xE = key->unkE;
-                x10 = key->unk10 - frame->unk8;
+                xE = key->rotX;
+                x10 = key->rotY - frame->angle;
                 x12 = key->unk12;
                 frame++;
                 key++;
-                for (i = data->unk2CC.unkE + 1; i < data->unk2CC.unk4->unk0;
+                for (i = data->pathState.point + 1;
+                     i < data->pathState.path->pointCount;
                      i++, frame++, key++) {
                     if (CamKeysClose(key, frame) == 0) {
                         ok = 0;
@@ -828,8 +832,8 @@ void func_80011880(void) {
                     key->unk6 = x6;
                     key->unk8 = x8;
                     key->unkA = xA;
-                    key->unkE = xE;
-                    key->unk10 = (frame->unk8 + x10) & 0xFFF;
+                    key->rotX = xE;
+                    key->rotY = (frame->angle + x10) & 0xFFF;
                     key->unk12 = x12;
                     if (ok == 0) {
                         break;
@@ -842,26 +846,27 @@ void func_80011880(void) {
 
 void func_80011A50(void) {
     EntityData* data;
-    func_80019718_Anim* anim;
-    func_80019718_Frame* frame;
-    func_80019718_Key* key;
+    PathHeader* anim;
+    PathPoint* frame;
+    CameraKey* key;
     s32 i;
 
-    if (D_80077938 != NULL) {
-        data = D_80077938->data;
-        anim = data->unk2CC.unk4;
+    if (g_PlayerEntity != NULL) {
+        data = g_PlayerEntity->data;
+        anim = data->pathState.path;
         if (anim != NULL) {
-            frame = anim->unk4;
-            key = anim->unkC;
-            for (i = 0; i < data->unk2CC.unk4->unk0; i++, frame++, key++) {
+            frame = anim->points;
+            key = anim->cameraKeys;
+            for (i = 0; i < data->pathState.path->pointCount; i++, frame++,
+                key++) {
                 key->unk0 = 0;
                 key->unk2 = 0;
                 key->unk4 = -0x1900;
                 key->unk6 = 0;
                 key->unk8 = -0x640;
                 key->unkA = 0;
-                key->unkE = -0xE9;
-                key->unk10 = (frame->unk8 + 0x400) & 0xFFF;
+                key->rotX = -0xE9;
+                key->rotY = (frame->angle + 0x400) & 0xFFF;
                 key->unk12 = 0;
             }
 
@@ -1317,8 +1322,8 @@ void DebugOverlayDraw(void) {
     s32 row = 0xA;
     s32 y;
     EntityData* data;
-    func_80019718_Frame* frame;
-    func_80019718_Anim* anim;
+    PathPoint* frame;
+    PathHeader* anim;
 
     stat0 = func_8001EC9C();
     stat1 = (u32)func_8001ED3C() >> 10;
@@ -1331,11 +1336,12 @@ void DebugOverlayDraw(void) {
     sprintf(D_8007C7A8, "GPU USAGE : %3ld%% (%5ld) WAIT %ld",
             g_GpuDrawTime / 320, g_GpuDrawTime, g_DrawSyncWait);
     func_80025F44(D_8007C7A8, row, 0x23, 2);
-    sprintf(D_8007C7A8, "MODELS PROCESSED: %d", D_8007783C);
+    sprintf(D_8007C7A8, "MODELS PROCESSED: %d", g_DbgModelsProcessed);
     func_80025F44(D_8007C7A8, row, 0x32, 2);
-    sprintf(D_8007C7A8, "MODELS ON SCREEN: %d", D_80077818);
+    sprintf(D_8007C7A8, "MODELS ON SCREEN: %d", g_DbgModelsOnScreen);
     func_80025F44(D_8007C7A8, row, 0x3C, 2);
-    sprintf(D_8007C7A8, "ACTORS PROCESSED: %d/%ld", D_8007784C, D_800778AC);
+    sprintf(D_8007C7A8, "ACTORS PROCESSED: %d/%ld", g_DbgActorsProcessed,
+            D_800778AC);
     func_80025F44(D_8007C7A8, row, 0x50, 2);
     sprintf(D_8007C7A8, "ACTOR POLYS ON SCREEN: %d", D_80077B30);
     func_80025F44(D_8007C7A8, row, 0x64, 2);
@@ -1350,42 +1356,42 @@ void DebugOverlayDraw(void) {
     sprintf(D_8007C7A8, "TOTAL PATH POINTS: %ld", D_80077814);
     func_80025F44(D_8007C7A8, row, 0x91, 2);
 
-    if (D_80077938 != NULL) {
-        data = D_80077938->data;
-        anim = data->unk2CC.unk4;
+    if (g_PlayerEntity != NULL) {
+        data = g_PlayerEntity->data;
+        anim = data->pathState.path;
         if (anim != NULL) {
             y = 0xA0;
-            frame = &anim->unk4[data->unk2CC.unkE];
+            frame = &anim->points[data->pathState.point];
 
             sprintf(D_8007C7A8, "%s",
-                    frame->unk1 < 12 ? s_SurfaceNames[frame->unk1]
-                                     : s_SurfaceNames[11]);
+                    frame->surface < 12 ? s_SurfaceNames[frame->surface]
+                                        : s_SurfaceNames[11]);
             func_80025F44(D_8007C7A8, row, y, 0);
             y += 0xA;
 
             //! @bug Flags above 3 print "3 WOOD": both fallbacks are [3], not
             //! "**UNKNOWN**" at [4].
             sprintf(D_8007C7A8, "%s",
-                    frame->unk2[0] < 3 ? s_PathFlagNames[frame->unk2[0]]
-                                       : s_PathFlagNames[3]);
+                    frame->flags[0] < 3 ? s_PathFlagNames[frame->flags[0]]
+                                        : s_PathFlagNames[3]);
             func_80025F44(D_8007C7A8, row, y, 0);
             y += 0xA;
 
             sprintf(D_8007C7A8, "%s",
-                    frame->unk2[1] < 3 ? s_PathFlagNames[frame->unk2[1]]
-                                       : s_PathFlagNames[3]);
+                    frame->flags[1] < 3 ? s_PathFlagNames[frame->flags[1]]
+                                        : s_PathFlagNames[3]);
             func_80025F44(D_8007C7A8, row, y, 0);
             y += 0xF;
 
             func_80025F44("WEX: PATH  COARSE FINE POS", row, y, 2);
             y += 0xA;
-            sprintf(D_8007C7A8, "%d", D_8007748C->unk4->unk2);
+            sprintf(D_8007C7A8, "%d", D_8007748C->path->id);
             func_80025F44(D_8007C7A8, row + 0x28, y, 0);
-            sprintf(D_8007C7A8, "%d", data->unk2CC.unkE);
+            sprintf(D_8007C7A8, "%d", data->pathState.point);
             func_80025F44(D_8007C7A8, row + 0x58, y, 0);
-            sprintf(D_8007C7A8, "%d", data->unk2CC.unk10);
+            sprintf(D_8007C7A8, "%d", data->pathState.step);
             func_80025F44(D_8007C7A8, row | 0x90, y, 0);
-            sprintf(D_8007C7A8, "%ld", data->unk2CC.unk30 >> 12);
+            sprintf(D_8007C7A8, "%ld", data->pathState.distance >> 12);
             func_80025F44(D_8007C7A8, row + 0xB8, y, 0);
         }
     }

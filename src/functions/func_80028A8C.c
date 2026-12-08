@@ -13,8 +13,8 @@ void func_80028A8C(Entity* ent) {
         func_8001EA44(data->unk3E4);
     }
     func_8004B024(data);
-    if (ent->unk14 != NULL) {
-        func_80027C48(ent->unk14);
+    if (ent->sprite != NULL) {
+        func_80027C48(ent->sprite);
     }
     if (D_80077A20 != NULL) {
         D_80077A20->prev = ent;
@@ -22,7 +22,7 @@ void func_80028A8C(Entity* ent) {
     ent->prev = NULL;
     ent->next = D_80077A20;
     D_80077A20 = ent;
-    if (ent->unk8 != NULL) {
-        func_8001EA44(ent->unk8);
+    if (ent->parts != NULL) {
+        func_8001EA44(ent->parts);
     }
 }

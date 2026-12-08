@@ -3,6 +3,7 @@
 #include "types.h"
 #include "functions.h"
 #include "script.h"
+#include "world.h"
 
 s32 func_800370E4(ScriptCtx* ctx) {
     Entity* ent = ctx->unk44;
@@ -10,7 +11,7 @@ s32 func_800370E4(ScriptCtx* ctx) {
     u8 field = func_8003BE8C_inline();
     s32 value = ctx->unk8[func_8003BE8C_inline()];
 
-    ent = func_8001BC64(ent, which);
+    ent = ScriptSelectEntity(ent, which);
     if (ent != NULL) {
         func_80036CC4(ent->data, field, value);
     }

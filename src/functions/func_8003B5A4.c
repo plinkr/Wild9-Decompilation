@@ -18,7 +18,7 @@ s32 func_8003B5A4(ScriptCtx* ctx) {
     if (node != NULL) {
         pos[0] = node->unk20 << 12;
         pos[2] = node->unk28 << 12;
-        value = func_8002AA9C(&data->unk2CC, pos);
+        value = func_8002AA9C(&data->pathState, pos);
     }
     ctx->unk8[dst] = value >> 12;
     return 1;

@@ -3,6 +3,7 @@
 #include "types.h"
 #include "functions.h"
 #include "script.h"
+#include "world.h"
 
 s32 func_800372D0(ScriptCtx* ctx) {
     s32 result = 0;
@@ -13,7 +14,7 @@ s32 func_800372D0(ScriptCtx* ctx) {
     s32 value = func_8003BF48_inline();
     s32 var;
 
-    ent = func_8001BC64(ent, which);
+    ent = ScriptSelectEntity(ent, which);
     if (ent != NULL) {
         var = func_80036C18(ent->data, field);
         switch (op) {

@@ -17,16 +17,16 @@ s32 func_80039718(ScriptCtx* ctx) {
     data = ent->data;
     switch (axis) {
     case 1:
-        ent->unk18.t[0] = value;
-        data->unk2CC.unk20 = value;
+        ent->matrix.t[0] = value;
+        data->pathState.x = value;
         break;
     case 2:
-        ent->unk18.t[1] = value;
-        data->unk2CC.unk24 = value;
+        ent->matrix.t[1] = value;
+        data->pathState.y = value;
         break;
     case 4:
-        ent->unk18.t[2] = value;
-        data->unk2CC.unk28 = value;
+        ent->matrix.t[2] = value;
+        data->pathState.z = value;
         break;
     }
     return 1;

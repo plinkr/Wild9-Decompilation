@@ -18,9 +18,9 @@ void func_8002E0F4(ScriptCtx* ctx) {
     count = ctx->unk8[4];
     id = ctx->unk8[5];
     for (i = 0; i < count; i++) {
-        pos[0] = ent->unk18.t[0] + (func_8001F820(-100, 100) << 12);
-        pos[1] = ent->unk18.t[1] + (func_8001F820(-100, 100) << 12);
-        pos[2] = ent->unk18.t[2] + (func_8001F820(-100, 100) << 12);
+        pos[0] = ent->matrix.t[0] + (func_8001F820(-100, 100) << 12);
+        pos[1] = ent->matrix.t[1] + (func_8001F820(-100, 100) << 12);
+        pos[2] = ent->matrix.t[2] + (func_8001F820(-100, 100) << 12);
         vel[0] = func_8001F820(100, 150) << 12;
         vel[1] = func_8001F820(80, 120) << 12;
         vel[2] = func_8001F820(-5, 5) << 12;

@@ -41,11 +41,11 @@ void func_8004C8F0(func_8004C8F0_Obj* arg0, s32 bright) {
     pos.vx = arg0->unk4[0] >> 12;
     pos.vy = arg0->unk4[1] >> 12;
     pos.vz = arg0->unk4[2] >> 12;
-    gte_SetRotMatrix(D_80077BA4);
+    gte_SetRotMatrix(g_CameraMatrix);
     func_80024240(&pos, &pos);
-    pos.vx += D_80077BA4->t[0];
-    pos.vy += D_80077BA4->t[1];
-    pos.vz += D_80077BA4->t[2];
+    pos.vx += g_CameraMatrix->t[0];
+    pos.vy += g_CameraMatrix->t[1];
+    pos.vz += g_CameraMatrix->t[2];
     gte_SetTransVector(&pos);
     col.vx = bright;
     col.vy = bright;

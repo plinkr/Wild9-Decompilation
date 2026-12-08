@@ -3,6 +3,7 @@
 #include "types.h"
 #include "functions.h"
 #include "script.h"
+#include "world.h"
 
 s32 func_800331D4(ScriptCtx* ctx) {
     Entity* ent = ctx->unk44;
@@ -12,7 +13,7 @@ s32 func_800331D4(ScriptCtx* ctx) {
     Entity* other;
 
     data = ent->data;
-    other = func_8001BC64(ent, which);
+    other = ScriptSelectEntity(ent, which);
     if (ent->unkC.half[1] != 5 || other == NULL ||
         other->unkC.half[1] != ent->unkC.half[1]) {
         return 1;

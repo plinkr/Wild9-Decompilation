@@ -20,9 +20,9 @@ void func_8002EC74(ScriptCtx* ctx) {
     Entity* ent = ctx->unk44;
     EntityData* data = ent->data;
 
-    pos[0] = ent->unk18.t[0];
-    pos[1] = ent->unk18.t[1];
-    pos[2] = ent->unk18.t[2];
+    pos[0] = ent->matrix.t[0];
+    pos[1] = ent->matrix.t[1];
+    pos[2] = ent->matrix.t[2];
     value = func_8001F7B4();
     pitch = data->props.rot[0].angle;
     speed = ctx->unk8[4] - 0x20;
@@ -70,7 +70,7 @@ void func_8002EC74(ScriptCtx* ctx) {
         rec.unk6.half = 0;
         rec.unk8.half = 0;
         for (i = 4; i != 0; i--) {
-            func_80025304(data, ent->unk18.t, &rec);
+            func_80025304(data, ent->matrix.t, &rec);
             rec.unk4.half += vel[0] >> 9;
             rec.unk6.half += vel[1] >> 9;
             rec.unk8.half += vel[2] >> 9;

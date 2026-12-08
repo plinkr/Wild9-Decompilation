@@ -30,8 +30,8 @@ void func_8002733C(void) {
         prim = prims + D_80077904 - 1;
     }
     node = D_800779A0;
-    saved = D_80077BA4;
-    D_80077BA4 = &cam;
+    saved = g_CameraMatrix;
+    g_CameraMatrix = &cam;
     cam = *saved;
     while (node != NULL) {
         next = node->next;
@@ -117,5 +117,5 @@ void func_8002733C(void) {
     if (prims != NULL) {
         func_8001EBF8(func_8001E628(prims, prim));
     }
-    D_80077BA4 = saved;
+    g_CameraMatrix = saved;
 }

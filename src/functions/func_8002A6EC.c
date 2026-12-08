@@ -25,7 +25,7 @@ Entity* func_8002A6EC(s32 list, s32 type, s32 subtype, Entity* ent) {
         end = list + 1;
     }
     for (; i < end; i++) {
-        for (other = D_80081218[i]; other != NULL; other = other->next) {
+        for (other = g_EntityLists[i]; other != NULL; other = other->next) {
             EntityData* data = other->data;
 
             if (type >= 0 && data->unkA != type) {
@@ -34,9 +34,9 @@ Entity* func_8002A6EC(s32 list, s32 type, s32 subtype, Entity* ent) {
             if (subtype >= 0 && subtype != data->unk9) {
                 continue;
             }
-            delta.vx = other->unk18.t[0] - ent->unk18.t[0];
-            delta.vy = other->unk18.t[1] - ent->unk18.t[1];
-            delta.vz = other->unk18.t[2] - ent->unk18.t[2];
+            delta.vx = other->matrix.t[0] - ent->matrix.t[0];
+            delta.vy = other->matrix.t[1] - ent->matrix.t[1];
+            delta.vz = other->matrix.t[2] - ent->matrix.t[2];
             dist = func_80027CA8(&delta);
             if (dist < best) {
                 best = dist;

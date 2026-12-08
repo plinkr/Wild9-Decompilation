@@ -6,5 +6,5 @@
 void func_8002E0C4(ScriptCtx* ctx) {
     Entity* target = ctx->unk44;
 
-    func_80022644(&target->unk18.t[0], ctx->unk8[4], 1);
+    func_80022644(&target->matrix.t[0], ctx->unk8[4], 1);
 }

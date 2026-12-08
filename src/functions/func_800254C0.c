@@ -7,7 +7,7 @@
 // lists 1 to 4, a 0xC000 cube around each spot, and the object's own bounds.
 void func_800254C0(Entity* ent) {
     EntityData* data;
-    func_80027E24_Box* box;
+    CollisionBox* box;
     func_80043764_Spot* spot;
     VECTOR min;
     VECTOR max;
@@ -16,22 +16,22 @@ void func_800254C0(Entity* ent) {
     data = ent->data;
     box = data->unk314[1];
     for (i = 0; i < data->unk30C[1]; i++) {
-        DrawWorldBox(box->unk8.min, box->unk8.max, 0, box->unk5);
+        DrawWorldBox(box->bounds.min, box->bounds.max, 0, box->unk5);
         box = box->next;
     }
     box = data->unk314[2];
     for (i = 0; i < data->unk30C[2]; i++) {
-        DrawWorldBox(box->unk8.min, box->unk8.max, 1, box->unk5);
+        DrawWorldBox(box->bounds.min, box->bounds.max, 1, box->unk5);
         box = box->next;
     }
     box = data->unk314[3];
     for (i = 0; i < data->unk30C[3]; i++) {
-        DrawWorldBox(box->unk8.min, box->unk8.max, 2, box->unk5);
+        DrawWorldBox(box->bounds.min, box->bounds.max, 2, box->unk5);
         box = box->next;
     }
     box = data->unk314[4];
     for (i = 0; i < data->unk30C[4]; i++) {
-        DrawWorldBox(box->unk8.min, box->unk8.max, 7, box->unk5);
+        DrawWorldBox(box->bounds.min, box->bounds.max, 7, box->unk5);
         box = box->next;
     }
 
@@ -47,11 +47,11 @@ void func_800254C0(Entity* ent) {
         spot++;
     }
 
-    min.vx = ent->unk18.t[0] - (data->props.unk48 << 11);
-    max.vx = ent->unk18.t[0] + (data->props.unk48 << 11);
-    max.vy = ent->unk18.t[1];
+    min.vx = ent->matrix.t[0] - (data->props.unk48 << 11);
+    max.vx = ent->matrix.t[0] + (data->props.unk48 << 11);
+    max.vy = ent->matrix.t[1];
     min.vy = max.vy - (data->props.height << 12);
-    min.vz = ent->unk18.t[2] - (data->props.unk48 << 11);
-    max.vz = ent->unk18.t[2] + (data->props.unk48 << 11);
+    min.vz = ent->matrix.t[2] - (data->props.unk48 << 11);
+    max.vz = ent->matrix.t[2] + (data->props.unk48 << 11);
     DrawWorldBox(&min.vx, &max.vx, 4, 0);
 }

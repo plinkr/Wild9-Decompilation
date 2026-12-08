@@ -65,11 +65,11 @@ void func_80050B18(s32* pos, s32* to, func_80050B18_Arg* arg) {
     origin.vx = pos[0] >> 12;
     origin.vy = pos[1] >> 12;
     origin.vz = pos[2] >> 12;
-    gte_SetRotMatrix(D_80077BA4);
+    gte_SetRotMatrix(g_CameraMatrix);
     func_80024240(&origin, &origin);
-    origin.vx += D_80077BA4->t[0];
-    origin.vy += D_80077BA4->t[1];
-    origin.vz += D_80077BA4->t[2];
+    origin.vx += g_CameraMatrix->t[0];
+    origin.vy += g_CameraMatrix->t[1];
+    origin.vz += g_CameraMatrix->t[2];
     gte_SetTransVector(&origin);
     for (i = 0; i < arg->unk0; i++) {
         p1 = p + 1;

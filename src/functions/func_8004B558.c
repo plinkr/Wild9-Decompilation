@@ -2,9 +2,11 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "path.h"
+#include "world.h"
 
 void func_8004B558(D_8007768C_List* list) {
-    func_80019718_State state;
+    PathState state;
     D_8007768C_Node** link;
     D_8007768C_Node* node;
     D_8007768C_Node* saved;
@@ -17,20 +19,20 @@ void func_8004B558(D_8007768C_List* list) {
     if (list == NULL) {
         return;
     }
-    func_80018990(&state, D_80077B1C);
+    PathStateInit(&state, g_Paths);
     count = 0;
     link = &list->unk10;
     for (i = list->unk0, node = list->unk4; i != 0; i--, node++) {
         node->unk16 <<= 4;
         if ((node->unk10 & 1) && node->unk20 == 0 && node->unk28 == 0) {
-            state.unk4 = state.unk0 + node->unk12;
-            state.unkE = node->unk14;
-            state.unk10 = node->unk16;
-            func_800185C4(&state);
-            node->unk20 = state.unk14 >> 12;
+            state.path = state.paths + node->unk12;
+            state.point = node->unk14;
+            state.step = node->unk16;
+            PathPointEval(&state);
+            node->unk20 = state.pathX >> 12;
             // Operand order picks the addu registers.
-            node->unk24 = (state.unk18 >> 12) + node->unk24;
-            node->unk28 = state.unk1C >> 12;
+            node->unk24 = (state.groundY >> 12) + node->unk24;
+            node->unk28 = state.pathZ >> 12;
         }
         if (node->unk10 & 2) {
             continue;
@@ -83,20 +85,20 @@ void func_8004B558(D_8007768C_List* list) {
         }
         if (node->unkC == 2) {
             node->next = NULL;
-            if (D_80077938 == NULL) {
+            if (g_PlayerEntity == NULL) {
                 node->unk8 = func_80028B98(node->unkC, 0);
                 if (node->unk8 != NULL) {
                     ent = node->unk8;
                     data = ent->data;
-                    D_80077938 = ent;
+                    g_PlayerEntity = ent;
                     data->props.flags |= 0xCE2;
                     D_800777E0 = data;
-                    func_800188E8(
-                        &data->unk2CC, node->unk12, node->unk14, node->unk16);
-                    data->unk2CC.unk24 = ent->unk18.t[1] = node->unk24 << 12;
-                    if (((data->unk2CC.unk20 - data->unk2CC.unk14) |
-                         (data->unk2CC.unk24 - data->unk2CC.unk18) |
-                         (data->unk2CC.unk28 - data->unk2CC.unk1C)) == 0) {
+                    PathPlace(&data->pathState, node->unk12, node->unk14,
+                              node->unk16);
+                    data->pathState.y = ent->matrix.t[1] = node->unk24 << 12;
+                    if (((data->pathState.x - data->pathState.pathX) |
+                         (data->pathState.y - data->pathState.groundY) |
+                         (data->pathState.z - data->pathState.pathZ)) == 0) {
                         data->props.flags |= 0x40000;
                     }
                 }

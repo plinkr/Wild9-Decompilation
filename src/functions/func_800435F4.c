@@ -16,15 +16,15 @@ void func_800435F4(ScriptCtx* ctx) {
         data->unk4.half[0] |= 0x10;
         D_800777C4--;
     }
-    if (data->unk2CC.unk28 > 0x1838000) {
+    if (data->pathState.z > 0x1838000) {
         func_8003C174(ent, -1, 2);
     } else {
         func_8003C174(ent, 2, -1);
     }
-    data->unk2CC.unk20 = (D_8007792C[index].vx << 12) +
-                         (D_8006FE08[D_80077AC0[index]] >> 16) * 400;
-    data->unk2CC.unk24 = D_8007792C[index].vy << 12;
-    data->unk2CC.unk28 =
+    data->pathState.x = (D_8007792C[index].vx << 12) +
+                        (D_8006FE08[D_80077AC0[index]] >> 16) * 400;
+    data->pathState.y = D_8007792C[index].vy << 12;
+    data->pathState.z =
         (D_8007792C[index].vz << 12) +
         (D_8006FE08[(D_80077AC0[index] + 0x400) & 0xFFF] >> 16) * 400;
     data->props.rot[1].angle = D_80077AC0[index] + 0x400;

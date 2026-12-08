@@ -3,6 +3,7 @@
 #include "types.h"
 #include "functions.h"
 #include "globals.h"
+#include "path.h"
 
 void func_8002AB50(ScriptCtx* ctx) {
     EntityData* data = ctx->unk44->data;
@@ -14,11 +15,11 @@ void func_8002AB50(ScriptCtx* ctx) {
     D_80077864 = NULL;
     data->unk160[0] = 0;
     data->props.rot[0].flags |= 0x4000;
-    holder = data->unk3D0->data;
+    holder = data->parent->data;
     holder->unk160[8] = 0;
-    data->unk3B4.unk0 = holder->unk3B4.unk0;
-    func_80018A28(&holder->unk2CC, &data->unk2CC);
-    data->unk3E4 = func_8004C464(&data->unk2CC.unk20);
+    data->target.entity = holder->target.entity;
+    PathStateCopy(&holder->pathState, &data->pathState);
+    data->unk3E4 = func_8004C464(&data->pathState.x);
     if (data->unk3E4 == NULL) {
         data->unk4.half[0] |= 0x10;
         return;

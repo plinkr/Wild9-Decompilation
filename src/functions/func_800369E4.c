@@ -11,9 +11,9 @@ s32 func_800369E4(ScriptCtx* ctx) {
     u8 value;
     u8 result;
 
-    if (data->unk3B4.unk0 != NULL) {
-        other = data->unk3B4.unk0->data;
-        if (other->unk0 != data->unk3B4.unk8) {
+    if (data->target.entity != NULL) {
+        other = data->target.entity->data;
+        if (other->unk0 != data->target.generation) {
             other = NULL;
         }
     } else {

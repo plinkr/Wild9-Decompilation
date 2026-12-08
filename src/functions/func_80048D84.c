@@ -97,29 +97,27 @@ void func_80048D84(ScriptCtx* ctx) {
         }
     }
     obj->props.rot[2].angle += D_80077834[idx]->unk8;
-    obj->unk2CC.unk20 = (D_80077C08[0] + D_8007BF40[0] + D_80077A6C) << 12;
-    obj->unk2CC.unk24 = (D_80077C08[1] + D_8007BF40[1] + D_80077A70) << 12;
-    obj->unk2CC.unk28 = (D_80077C08[2] + z) << 12;
-    if (obj->unk2CC.unk28 < (s32)0xFF000000) {
+    obj->pathState.x = (D_80077C08[0] + D_8007BF40[0] + D_80077A6C) << 12;
+    obj->pathState.y = (D_80077C08[1] + D_8007BF40[1] + D_80077A70) << 12;
+    obj->pathState.z = (D_80077C08[2] + z) << 12;
+    if (obj->pathState.z < (s32)0xFF000000) {
         D_80077764 = idx;
     }
     other = D_80077750[idx];
     if (other != NULL) {
-        node = other->unk14;
+        node = other->sprite;
         otherObj = other->data;
         if (node != NULL && (node->sprite->unkC & 4)) {
             otherObj->unk4.half[0] |= 0x10;
             D_80077750[idx] = NULL;
         } else {
-            otherObj->unk2CC.unk20 =
-                (D_80077C08[0] + D_8007BF40[0] + D_80077A04[idx * 4] +
-                 D_80077A6C)
-                << 12;
-            otherObj->unk2CC.unk24 =
-                (D_80077C08[1] + D_8007BF40[1] + D_80077A04[idx * 4 + 1] +
-                 D_80077A70)
-                << 12;
-            otherObj->unk2CC.unk28 = (D_80077C08[2] + z) << 12;
+            otherObj->pathState.x = (D_80077C08[0] + D_8007BF40[0] +
+                                     D_80077A04[idx * 4] + D_80077A6C)
+                                    << 12;
+            otherObj->pathState.y = (D_80077C08[1] + D_8007BF40[1] +
+                                     D_80077A04[idx * 4 + 1] + D_80077A70)
+                                    << 12;
+            otherObj->pathState.z = (D_80077C08[2] + z) << 12;
         }
     }
     if (z < D_8007C828.unk8 + 0x2A0 && D_8007C828.unk8 - 0x2A0 < z) {

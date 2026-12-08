@@ -15,8 +15,8 @@ void func_800458A8(ScriptCtx* ctx) {
     ent = ctx->unk44;
     data = ent->data;
     slot = &D_8007BD18[data->unk160[0]];
-    other = data->unk3D8->data;
-    if (data->unk3DC->unk4 != 1 || other->unk3DC->unk4 != 3) {
+    other = data->contact->data;
+    if (data->unk3DC->type != 1 || other->unk3DC->type != 3) {
         return;
     }
     if (other->unkA == 0x10) {

@@ -5,7 +5,7 @@
 void func_8003C104(Entity* ent) {
     Entity* child;
 
-    for (child = ent->unk8; child != NULL; child = child->next) {
+    for (child = ent->parts; child != NULL; child = child->next) {
         child->unkC.half[0] |= 0x1002;
     }
 }

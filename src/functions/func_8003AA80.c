@@ -9,7 +9,7 @@ s32 func_8003AA80(ScriptCtx* ctx) {
     if (ent->unkC.half[1] != 4) {
         return 1;
     }
-    node = ent->unk14;
+    node = ent->sprite;
     if (node == NULL) {
         return 1;
     }

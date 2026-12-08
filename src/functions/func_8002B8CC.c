@@ -30,19 +30,19 @@ void func_8002B8CC(ScriptCtx* ctx) {
     u16 f;
 
     state = ctx->unk44->data;
-    obj = state->unk3D4;
+    obj = state->held;
     objData = obj->data;
     out = state->unk3E4;
-    other = state->unk3D0->data;
+    other = state->parent->data;
     if (objData->props.flags & 0x1000) {
         func_8002C65C(ctx);
         return;
     }
     if (((objData->props.flags & 0xC0000) &&
          !(objData->props.unk4 & 0xC0000)) ||
-        ((objData->unk2CC.unk8.word & 0x20002) == 2) ||
-        ((objData->unk2CC.unk8.half[0] & 1) &&
-         !(objData->unk2CC.unk8.half[1] & 1)) ||
+        ((objData->pathState.flags.word & 0x20002) == 2) ||
+        ((objData->pathState.flags.half[0] & 1) &&
+         !(objData->pathState.flags.half[1] & 1)) ||
         ((objData->props.flags & 0x40000000) &&
          !(objData->props.unk4 & 0x40000000))) {
         v = state->unk160[0];
@@ -51,7 +51,7 @@ void func_8002B8CC(ScriptCtx* ctx) {
             if (n > 200) {
                 n = 200;
             }
-            func_80022644(&obj->unk18.t[0], -n * 2, 0);
+            func_80022644(&obj->matrix.t[0], -n * 2, 0);
             objData->props.flags |= 0x10;
             n = 200;
             if (D_8007B350.vars.unk12C > 8) {
@@ -75,7 +75,7 @@ void func_8002B8CC(ScriptCtx* ctx) {
             state->unk160[0] = 0;
         }
     }
-    base[0] = func_8002AA9C(&other->unk2CC, &objData->props.unk12C);
+    base[0] = func_8002AA9C(&other->pathState, &objData->props.unk12C);
     base[1] = objData->props.unk130 - out->unk4[1];
     D_8007B350.vars.unkEC = func_80022870(base[0], base[1]);
     pos[0] = base[0];
@@ -102,8 +102,8 @@ void func_8002B8CC(ScriptCtx* ctx) {
             sin = (s16)t;
             delta[0] = push * cos;
             delta[1] = push * sin;
-            if ((delta[0] < 0 && (objData->unk2CC.unk8.half[0] & 2)) ||
-                (delta[0] > 0 && (objData->unk2CC.unk8.half[0] & 1))) {
+            if ((delta[0] < 0 && (objData->pathState.flags.half[0] & 2)) ||
+                (delta[0] > 0 && (objData->pathState.flags.half[0] & 1))) {
                 delta[1] = 0;
             }
             if (delta[1] < 0 && (objData->props.flags & 0x200000)) {
@@ -246,5 +246,5 @@ void func_8002B8CC(ScriptCtx* ctx) {
     }
     out->unk10 = objData->props.velocity[0].speed;
     out->unk14 = objData->props.velocity[1].speed;
-    out->unk18 = objData->unk2CC.unk34 & 0xFFF;
+    out->unk18 = objData->pathState.angle & 0xFFF;
 }

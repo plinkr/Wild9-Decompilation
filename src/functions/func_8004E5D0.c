@@ -18,7 +18,7 @@ void func_8004E5D0(Entity* ent, EntityData* data, func_80043764_Spot* spot) {
         dir.vy = (D_8006FE08_HI(angle & 0xFFF) * 75) >> 11;
         dir.vz = (-((s16)D_8006FE08[angle & 0xFFF] * 150) >> 12) +
                  (func_8001F7B4() & 0x1F);
-        gte_SetRotMatrix(&ent->unk18);
+        gte_SetRotMatrix(&ent->matrix);
         gte_ldv0(&dir);
         gte_rtv0();
         gte_stlvnl(vel);

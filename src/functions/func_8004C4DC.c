@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "path.h"
 
 void func_8004C4DC(func_8004C8F0_Obj* trail, s32* src) {
     func_8004C8F0_Point* pt;
@@ -15,27 +16,27 @@ void func_8004C4DC(func_8004C8F0_Obj* trail, s32* src) {
             s32 sc;
             s32 sine;
 
-            func_80017F00(&pt->unk40, pt->unk1C[0], 0);
-            pt->unk40.unk24 += pt->unk1C[1];
-            if (pt->unk40.unk24 > pt->unk40.unk18) {
-                pt->unk40.unk24 = pt->unk40.unk18;
+            PathMove(&pt->unk40, pt->unk1C[0], 0);
+            pt->unk40.y += pt->unk1C[1];
+            if (pt->unk40.y > pt->unk40.groundY) {
+                pt->unk40.y = pt->unk40.groundY;
                 if (pt->unk1C[1] > 0) {
                     pt->unk1C[1] = 0;
                 }
             }
-            if (pt->unk40.unk24 < pt->unk40.unk2C) {
-                pt->unk40.unk24 = pt->unk40.unk2C;
+            if (pt->unk40.y < pt->unk40.ceilingY) {
+                pt->unk40.y = pt->unk40.ceilingY;
                 if (pt->unk1C[1] < 0) {
                     pt->unk1C[1] = 0;
                 }
             }
             pt->unk30 += pt->unk1C[2];
-            sc = D_8006FE08[pt->unk40.unk34 & 0xFFF];
+            sc = D_8006FE08[pt->unk40.angle & 0xFFF];
             sine = sc >> 16;
             cosine = (s16)sc;
-            pt->unk4[0] = pt->unk40.unk20 + ((cosine * (pt->unk30 >> 6)) >> 6);
-            pt->unk4[1] = pt->unk40.unk24;
-            pt->unk4[2] = pt->unk40.unk28 - ((sine * (pt->unk30 >> 6)) >> 6);
+            pt->unk4[0] = pt->unk40.x + ((cosine * (pt->unk30 >> 6)) >> 6);
+            pt->unk4[1] = pt->unk40.y;
+            pt->unk4[2] = pt->unk40.z - ((sine * (pt->unk30 >> 6)) >> 6);
             pt->unk10[0] =
                 (cosine * (pt->unk3C >> 6) + sine * (pt->unk34 >> 6)) >> 6;
             pt->unk10[2] =
@@ -72,11 +73,11 @@ void func_8004C4DC(func_8004C8F0_Obj* trail, s32* src) {
     }
     i = (trail->unk0 + trail->unk1) & 0x1F;
     pt = &trail->unk1C[i];
-    func_80018A28(&D_800777E0->unk2CC, &pt->unk40);
+    PathStateCopy(&D_800777E0->pathState, &pt->unk40);
     pt->unk4[0] = src[0];
     pt->unk4[1] = src[1];
-    pt->unk40.unk24 = src[1];
-    pt->unk40.unk3C = 1;
+    pt->unk40.y = src[1];
+    pt->unk40.height = 1;
     pt->unk40.unk3E = 0;
     pt->unk4[2] = src[2];
     pt->unk10[0] = src[3];

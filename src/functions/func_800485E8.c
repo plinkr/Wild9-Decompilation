@@ -17,14 +17,14 @@ void func_800485E8(ScriptCtx* ctx) {
     s32 sound;
 
     obj = ctx->unk44->data;
-    other = obj->unk3D8->data;
+    other = obj->contact->data;
     if (D_8007C828.unk6C > 0 || D_8007F630.unk6C > 0) {
         return;
     }
-    if (obj->unk3DC->unk4 != 1) {
+    if (obj->unk3DC->type != 1) {
         return;
     }
-    if (other->unk3DC->unk4 == 3) {
+    if (other->unk3DC->type == 3) {
         D_8007C828.unk3C |= 1 << (obj->unk3DC->unk5 - 1);
         D_8007C828.unk20 = other;
         if (D_80077A00 < 0x100) {
@@ -34,7 +34,7 @@ void func_800485E8(ScriptCtx* ctx) {
         D_80077AE8 = 0xFF;
         return;
     }
-    if (other->unk3DC->unk4 != 2 || D_80077B28 != 0 || D_8007C828.unk68 != 0 ||
+    if (other->unk3DC->type != 2 || D_80077B28 != 0 || D_8007C828.unk68 != 0 ||
         D_8007F630.unk68 != 0) {
         return;
     }

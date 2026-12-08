@@ -25,8 +25,8 @@ void func_80053440(
     if (node == NULL) {
         return;
     }
-    saved = D_80077BA4;
-    D_80077BA4 = &cam;
+    saved = g_CameraMatrix;
+    g_CameraMatrix = &cam;
     cam = *saved;
     p = node + size - sizeof(POLY_FT4);
     p -= 0xC;
@@ -139,5 +139,5 @@ void func_80053440(
     } else {
         func_8001EBF8(func_8001E628(node, p));
     }
-    D_80077BA4 = saved;
+    g_CameraMatrix = saved;
 }

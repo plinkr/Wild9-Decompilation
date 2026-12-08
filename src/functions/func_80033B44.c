@@ -3,6 +3,7 @@
 #include "types.h"
 #include "functions.h"
 #include "script.h"
+#include "path.h"
 
 s32 func_80033B44(ScriptCtx* ctx) {
     Entity* ent = ctx->unk44;
@@ -17,16 +18,16 @@ s32 func_80033B44(ScriptCtx* ctx) {
     }
     switch (op & 0xF) {
     case 1:
-        func_80017F00(&data->unk2CC, value, data->props.unk48);
+        PathMove(&data->pathState, value, data->props.unk48);
         break;
 
     case 2:
-        data->unk2CC.unk24 += value;
-        ent->unk18.t[1] += value;
+        data->pathState.y += value;
+        ent->matrix.t[1] += value;
         break;
 
     case 4:
-        data->unk2CC.unk28 += value;
+        data->pathState.z += value;
         break;
     }
     return 1;

@@ -3,6 +3,7 @@
 #include "types.h"
 #include "functions.h"
 #include "script.h"
+#include "world.h"
 
 s32 func_80039B80(ScriptCtx* ctx) {
     Entity* ent = ctx->unk44;
@@ -15,7 +16,7 @@ s32 func_80039B80(ScriptCtx* ctx) {
 
     flags = func_8003BE8C_inline();
     value = func_8003BF24_inline();
-    target = func_8001BC64(ent, flags & 0x7F);
+    target = ScriptSelectEntity(ent, flags & 0x7F);
     if (target == NULL) {
         return 1;
     }
@@ -24,7 +25,7 @@ s32 func_80039B80(ScriptCtx* ctx) {
         func_8002A0A8(data, -value);
         return 1;
     }
-    source = func_8001BC64(ent, value);
+    source = ScriptSelectEntity(ent, value);
     if (source == NULL) {
         return 1;
     }

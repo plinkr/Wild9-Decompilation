@@ -15,25 +15,25 @@ s32 func_80032AF4(ScriptCtx* ctx) {
     data = ctx->unk44->data;
     switch (op) {
     case 4:
-        if (data->unk3B4.unk10 < value) {
+        if (data->target.distance < value) {
             result = 1;
         }
         break;
 
     case 5:
-        if (data->unk3B4.unk10 <= value) {
+        if (data->target.distance <= value) {
             result = 1;
         }
         break;
 
     case 6:
-        if (data->unk3B4.unk10 > value) {
+        if (data->target.distance > value) {
             result = 1;
         }
         break;
 
     case 7:
-        if (data->unk3B4.unk10 >= value) {
+        if (data->target.distance >= value) {
             result = 1;
         }
         break;

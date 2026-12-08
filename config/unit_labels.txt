@@ -58,3 +58,4 @@ game/level D_800688AC
 game/level jtbl_800688B8
 game/level jtbl_80068918
 game/level jtbl_80068930
+game/world jtbl_80068944

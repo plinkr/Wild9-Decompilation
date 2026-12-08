@@ -9,7 +9,7 @@ void func_8004B1BC(void) {
     EntityData* data;
 
     for (i = 0; i < 15; i++) {
-        for (ent = D_80081218[i]; ent != NULL; ent = ent->next) {
+        for (ent = g_EntityLists[i]; ent != NULL; ent = ent->next) {
             data = ent->data;
             // Two tests: joined with && GCC merges both masks in one compare.
             if (!(data->unk4.half[0] & 0x211)) {

@@ -14,14 +14,14 @@ Entity* func_8002A5A4(Entity* ent, s32 list, s32 type, s32 subtype) {
     VECTOR delta;
     s32 dist;
 
-    for (other = D_80081218[list]; other != NULL; other = other->next) {
+    for (other = g_EntityLists[list]; other != NULL; other = other->next) {
         EntityData* data;
         s32 dy;
 
         if (ent == other) {
             continue;
         }
-        dy = ent->unk18.t[1] - other->unk18.t[1];
+        dy = ent->matrix.t[1] - other->matrix.t[1];
         if (ABS(dy) > 0xFA0000) {
             continue;
         }
@@ -32,8 +32,8 @@ Entity* func_8002A5A4(Entity* ent, s32 list, s32 type, s32 subtype) {
         if (subtype >= 0 && subtype != data->unk9) {
             continue;
         }
-        delta.vx = other->unk18.t[0] - ent->unk18.t[0];
-        delta.vz = other->unk18.t[2] - ent->unk18.t[2];
+        delta.vx = other->matrix.t[0] - ent->matrix.t[0];
+        delta.vz = other->matrix.t[2] - ent->matrix.t[2];
         dist = func_80022870(delta.vx, delta.vz);
         if (dist < best) {
             best = dist;

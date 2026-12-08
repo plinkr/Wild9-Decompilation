@@ -68,7 +68,7 @@ MAIN_O := $(SRC_BUILD)/main.o
 FUNCTION ?=
 FUNCTION_C := src/functions/$(FUNCTION).c
 FUNCTION_SRC_DIR := src/functions
-PROTOTYPE_HEADERS := include/functions.h include/frame.h include/lines.h include/main.h include/tiles.h include/level.h include/physics.h
+PROTOTYPE_HEADERS := include/functions.h include/frame.h include/lines.h include/main.h include/tiles.h include/level.h include/physics.h include/path.h include/world.h
 FUNCTION_BIN := $(FUNCTION_BUILD)/$(FUNCTION).bin
 
 # Below 2.70 maspsx only uses $gp for offset 0 of an external small symbol,
@@ -962,7 +962,9 @@ UNITS ?= \
 	game/main \
 	game/tiles \
 	game/level \
-	game/physics
+	game/physics \
+	game/path \
+	game/world
 UNIT_OBJS := $(patsubst %,$(UNIT_BUILD)/%.o,$(UNITS))
 UNIT_LABELS := config/unit_labels.txt
 UNIT_SCRIPT_FLAGS := \

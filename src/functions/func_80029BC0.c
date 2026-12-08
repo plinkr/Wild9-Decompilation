@@ -7,12 +7,12 @@
 // overlapping pair (func_80029E54) is recorded in both objects and reported to
 // func_80029EF4.
 void func_80029BC0(s32 arg0, Entity* a, s32 arg2, Entity* b) {
-    func_80027E24_Box boxA;
-    func_80027E24_Box boxB;
-    func_80027E24_Box* listA;
-    func_80027E24_Box* listB;
-    func_80027E24_Box* boxa;
-    func_80027E24_Box* boxb;
+    CollisionBox boxA;
+    CollisionBox boxB;
+    CollisionBox* listA;
+    CollisionBox* listB;
+    CollisionBox* boxa;
+    CollisionBox* boxb;
     s32 countA;
     s32 countB;
     s32 i;
@@ -29,16 +29,17 @@ void func_80029BC0(s32 arg0, Entity* a, s32 arg2, Entity* b) {
         break;
     case 6:
         listA = &boxA;
-        listA->unk4 = arg0;
+        listA->type = arg0;
         listA->unk5 = 0;
         listA->unk6 = 0;
         listA->unk7 = 0;
-        listA->unk8.min[0] = a->unk18.t[0] - (dataA->props.unk48 << 11);
-        listA->unk8.max[0] = a->unk18.t[0] + (dataA->props.unk48 << 11);
-        listA->unk8.max[1] = a->unk18.t[1];
-        listA->unk8.min[1] = listA->unk8.max[1] - (dataA->props.height << 12);
-        listA->unk8.min[2] = a->unk18.t[2] - (dataA->props.unk48 << 11);
-        listA->unk8.max[2] = a->unk18.t[2] + (dataA->props.unk48 << 11);
+        listA->bounds.min[0] = a->matrix.t[0] - (dataA->props.unk48 << 11);
+        listA->bounds.max[0] = a->matrix.t[0] + (dataA->props.unk48 << 11);
+        listA->bounds.max[1] = a->matrix.t[1];
+        listA->bounds.min[1] =
+            listA->bounds.max[1] - (dataA->props.height << 12);
+        listA->bounds.min[2] = a->matrix.t[2] - (dataA->props.unk48 << 11);
+        listA->bounds.max[2] = a->matrix.t[2] + (dataA->props.unk48 << 11);
         countA = 1;
         break;
     default:
@@ -53,16 +54,17 @@ void func_80029BC0(s32 arg0, Entity* a, s32 arg2, Entity* b) {
         break;
     case 6:
         listB = &boxB;
-        listB->unk4 = arg2;
+        listB->type = arg2;
         listB->unk5 = 0;
         listB->unk6 = 0;
         listB->unk7 = 0;
-        listB->unk8.min[0] = b->unk18.t[0] - (dataB->props.unk48 << 11);
-        listB->unk8.max[0] = b->unk18.t[0] + (dataB->props.unk48 << 11);
-        listB->unk8.max[1] = b->unk18.t[1];
-        listB->unk8.min[1] = listB->unk8.max[1] - (dataB->props.height << 12);
-        listB->unk8.min[2] = b->unk18.t[2] - (dataB->props.unk48 << 11);
-        listB->unk8.max[2] = b->unk18.t[2] + (dataB->props.unk48 << 11);
+        listB->bounds.min[0] = b->matrix.t[0] - (dataB->props.unk48 << 11);
+        listB->bounds.max[0] = b->matrix.t[0] + (dataB->props.unk48 << 11);
+        listB->bounds.max[1] = b->matrix.t[1];
+        listB->bounds.min[1] =
+            listB->bounds.max[1] - (dataB->props.height << 12);
+        listB->bounds.min[2] = b->matrix.t[2] - (dataB->props.unk48 << 11);
+        listB->bounds.max[2] = b->matrix.t[2] + (dataB->props.unk48 << 11);
         countB = 1;
         break;
     default:
@@ -70,11 +72,11 @@ void func_80029BC0(s32 arg0, Entity* a, s32 arg2, Entity* b) {
     }
     for (i = 0, boxa = listA; i < countA; i++, boxa = boxa->next) {
         for (j = 0, boxb = listB; j < countB; j++, boxb = boxb->next) {
-            if (func_80029E54(&boxa->unk8, &boxb->unk8)) {
+            if (func_80029E54(&boxa->bounds, &boxb->bounds)) {
                 dataA->unk3DC = boxa;
                 dataB->unk3DC = boxb;
-                dataA->unk3D8 = b;
-                dataB->unk3D8 = a;
+                dataA->contact = b;
+                dataB->contact = a;
                 func_80029EF4(dataA, arg0);
                 func_80029EF4(dataB, arg2);
             }

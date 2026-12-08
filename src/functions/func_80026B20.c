@@ -97,12 +97,12 @@ s32 func_80026B20(D_800278E0_Sprite* obj, MATRIX* m, POLY_FT4* prim) {
             v.vx = m->m[0][2];
             v.vy = m->m[1][2];
             v.vz = m->m[2][2];
-            a.vx += D_80077BA4->t[0];
+            a.vx += g_CameraMatrix->t[0];
             gte_stclmv(&tm.m[0][1]);
             gte_ldv0(&v);
             gte_llv0();
-            a.vy += D_80077BA4->t[1];
-            a.vz += D_80077BA4->t[2];
+            a.vy += g_CameraMatrix->t[1];
+            a.vz += g_CameraMatrix->t[2];
             gte_stclmv(&tm.m[0][2]);
             gte_SetTransVector(&a);
             if (obj->unk4 != 0x100) {
@@ -110,9 +110,9 @@ s32 func_80026B20(D_800278E0_Sprite* obj, MATRIX* m, POLY_FT4* prim) {
             }
             gte_SetRotMatrix(&tm);
         } else {
-            a.vx += D_80077BA4->t[0];
-            a.vy += D_80077BA4->t[1];
-            a.vz += D_80077BA4->t[2];
+            a.vx += g_CameraMatrix->t[0];
+            a.vy += g_CameraMatrix->t[1];
+            a.vz += g_CameraMatrix->t[2];
             gte_SetTransVector(&a);
             if (obj->unkC & 0x40) {
                 func_800268E0(m, 4, obj->unk4 << 4, obj->unk6 << 4);

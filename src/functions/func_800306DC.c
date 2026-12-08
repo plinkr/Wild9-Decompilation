@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "world.h"
 
 // Sets `dst` (op `=` or `+=`) from params[i], randomised when bit i of
 // `random` is set.
@@ -139,7 +140,7 @@ void func_800306DC(
             pos[2] = tmp2[2] * cos - tmp2[0] * sin;
         }
         if (desc->unk186 >= 0 && ent != NULL) {
-            child = ent->unk8;
+            child = ent->parts;
             n = desc->unk186;
             while (--n != 0xFF) {
                 if (child == NULL) {
@@ -148,26 +149,26 @@ void func_800306DC(
                 child = child->next;
             }
             if (child != NULL) {
-                mat.m[0][0] = child->unk18.m[0][0];
-                mat.m[1][0] = child->unk18.m[1][0];
-                mat.m[2][0] = child->unk18.m[2][0];
-                mat.m[0][1] = child->unk18.m[0][1];
-                mat.m[1][1] = child->unk18.m[1][1];
-                mat.m[2][1] = child->unk18.m[2][1];
-                mat.m[0][2] = child->unk18.m[0][2];
-                mat.m[1][2] = child->unk18.m[1][2];
-                mat.m[2][2] = child->unk18.m[2][2];
-                mat.t[0] = child->unk18.t[0] << 12;
-                mat.t[1] = child->unk18.t[1] << 12;
-                mat.t[2] = child->unk18.t[2] << 12;
-                func_8001AE48(&ent->unk18, &mat, &out);
+                mat.m[0][0] = child->matrix.m[0][0];
+                mat.m[1][0] = child->matrix.m[1][0];
+                mat.m[2][0] = child->matrix.m[2][0];
+                mat.m[0][1] = child->matrix.m[0][1];
+                mat.m[1][1] = child->matrix.m[1][1];
+                mat.m[2][1] = child->matrix.m[2][1];
+                mat.m[0][2] = child->matrix.m[0][2];
+                mat.m[1][2] = child->matrix.m[1][2];
+                mat.m[2][2] = child->matrix.m[2][2];
+                mat.t[0] = child->matrix.t[0] << 12;
+                mat.t[1] = child->matrix.t[1] << 12;
+                mat.t[2] = child->matrix.t[2] << 12;
+                MatrixCompose(&ent->matrix, &mat, &out);
                 pos[0] += out.t[0];
                 pos[1] += out.t[1];
                 pos[2] += out.t[2];
             } else {
-                pos[0] += ent->unk18.t[0];
-                pos[1] += ent->unk18.t[1];
-                pos[2] += ent->unk18.t[2];
+                pos[0] += ent->matrix.t[0];
+                pos[1] += ent->matrix.t[1];
+                pos[2] += ent->matrix.t[2];
             }
         } else if (desc->unk187 >= 0 && ent != NULL) {
             data = ent->data;
@@ -263,7 +264,7 @@ void func_800306DC(
             EntityData* owner = ent->data;
 
             D_80077710->unk50.val =
-                owner->props.rot[1].angle + owner->unk2CC.unk34 + 0x400;
+                owner->props.rot[1].angle + owner->pathState.angle + 0x400;
             break;
         }
         case 0x300:

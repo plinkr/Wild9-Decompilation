@@ -3,6 +3,7 @@
 #include "types.h"
 #include "functions.h"
 #include "script.h"
+#include "path.h"
 
 s32 func_8003B014(ScriptCtx* ctx) {
     s32 mode;
@@ -10,13 +11,13 @@ s32 func_8003B014(ScriptCtx* ctx) {
     EntityData* data;
     EntityData* other;
     s32 angle;
-    func_80018B7C_Out res;
+    EntityTarget res;
 
     mode = func_8003BE8C_inline();
     step = func_8003BE8C_inline();
     step = ctx->unk8[step];
     data = ctx->unk44->data;
-    if (data->unk2CC.unk0 == 0 || !(data->props.unk11C & 1)) {
+    if (data->pathState.paths == 0 || !(data->props.unk11C & 1)) {
         return 1;
     }
     other = data->props.unk120->data;
@@ -24,14 +25,16 @@ s32 func_8003B014(ScriptCtx* ctx) {
         step = 10 - step;
     }
     if (step < 0) {
-        data->unk2CC.unk24 = other->unk2CC.unk24 - (other->unk2CC.unk3C << 12) +
-                             (data->unk2CC.unk3C << 12);
+        data->pathState.y =
+            other->pathState.y - (other->pathState.height << 12) +
+            (data->pathState.height << 12);
     } else {
-        data->unk2CC.unk24 = other->unk2CC.unk24 - (other->unk2CC.unk3C << 12) +
-                             ((data->unk2CC.unk3C * step / 10) << 12);
+        data->pathState.y =
+            other->pathState.y - (other->pathState.height << 12) +
+            ((data->pathState.height * step / 10) << 12);
     }
-    angle = func_80018B7C(&data->unk2CC, &other->unk2CC, &res);
-    if (res.unk18 == -1) {
+    angle = PathStateMeasure(&data->pathState, &other->pathState, &res);
+    if (res.side == -1) {
         angle = -angle;
     }
     if (data->props.unk128 == -1) {
@@ -45,7 +48,7 @@ s32 func_8003B014(ScriptCtx* ctx) {
             angle += (data->props.unk48 << 12) * (5 - step) / 5;
         }
     }
-    func_80017F00(&data->unk2CC, angle, data->props.unk48);
+    PathMove(&data->pathState, angle, data->props.unk48);
     data->props.velocity[0].speed = other->props.velocity[0].speed;
     data->props.velocity[1].speed = other->props.velocity[1].speed;
     data->props.velocity[2].speed = other->props.velocity[2].speed;

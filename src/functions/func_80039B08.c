@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "globals.h"
+#include "world.h"
 
 Entity* func_80039B08(void) {
     Entity* ent;
@@ -12,9 +13,9 @@ Entity* func_80039B08(void) {
     } else if (D_80077864 != NULL &&
                (data = D_80077864->data, data->props.unk3A & 0x10)) {
         D_800778A8 |= 4;
-        ent = D_80077938;
+        ent = g_PlayerEntity;
     } else {
-        ent = D_80077938;
+        ent = g_PlayerEntity;
     }
     return ent;
 }

@@ -4,6 +4,7 @@
 #include "functions.h"
 #include "globals.h"
 #include "script.h"
+#include "path.h"
 
 s32 func_80032E20(ScriptCtx* ctx) {
     u8 kind;
@@ -23,18 +24,18 @@ s32 func_80032E20(ScriptCtx* ctx) {
     mode = flags & 0x80;
     if (kind == 0x18) {
         if (data->props.unk45 == -1) {
-            result = func_80018FC4(&data->unk2CC, mode | 1);
+            result = func_80018FC4(&data->pathState, mode | 1);
         } else {
-            result = func_80018FC4(&data->unk2CC, mode | 2);
+            result = func_80018FC4(&data->pathState, mode | 2);
         }
     } else if (kind == 0x19) {
         if (data->props.unk45 == -1) {
-            result = func_80018FC4(&data->unk2CC, mode | 2);
+            result = func_80018FC4(&data->pathState, mode | 2);
         } else {
-            result = func_80018FC4(&data->unk2CC, mode | 1);
+            result = func_80018FC4(&data->pathState, mode | 1);
         }
     } else {
-        result = func_80018FC4(&data->unk2CC, mode | 3);
+        result = func_80018FC4(&data->pathState, mode | 3);
     }
     found = 0;
     switch (op) {

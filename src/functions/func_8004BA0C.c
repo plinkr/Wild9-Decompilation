@@ -11,28 +11,28 @@ s32 func_8004BA0C(EntityData* ent, D_8007768C_Node* node, EntityData* obj) {
     s32 tmp;
 
     if (node != NULL) {
-        x = (ent->unk2CC.unk20 >> 12) - node->unk20;
+        x = (ent->pathState.x >> 12) - node->unk20;
         if (x < 0) {
             x = -x;
         }
-        y = (ent->unk2CC.unk24 >> 12) - node->unk24;
+        y = (ent->pathState.y >> 12) - node->unk24;
         if (y < 0) {
             y = -y;
         }
-        z = (ent->unk2CC.unk28 >> 12) - node->unk28;
+        z = (ent->pathState.z >> 12) - node->unk28;
         if (z < 0) {
             z = -z;
         }
     } else {
-        x = (ent->unk2CC.unk20 >> 12) - (obj->unk2CC.unk20 >> 12);
+        x = (ent->pathState.x >> 12) - (obj->pathState.x >> 12);
         if (x < 0) {
             x = -x;
         }
-        y = (ent->unk2CC.unk24 >> 12) - (obj->unk2CC.unk24 >> 12);
+        y = (ent->pathState.y >> 12) - (obj->pathState.y >> 12);
         if (y < 0) {
             y = -y;
         }
-        z = (ent->unk2CC.unk28 >> 12) - (obj->unk2CC.unk28 >> 12);
+        z = (ent->pathState.z >> 12) - (obj->pathState.z >> 12);
         if (z < 0) {
             z = -z;
         }

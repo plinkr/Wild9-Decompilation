@@ -33,11 +33,11 @@ void func_800495A8(ScriptCtx* ctx) {
         data->unk4.half[0] |= 0x10;
     } else {
         data->props.rot[2].angle += D_80077834[index]->unk14;
-        data->unk2CC.unk20 = (D_80077C08[0] + D_8007BF40[0] + D_80077A6C) << 12;
-        data->unk2CC.unk24 = (D_80077C08[1] + D_8007BF40[1] + D_80077A70) << 12;
-        data->unk2CC.unk28 = (D_80077C08[2] + z) << 12;
+        data->pathState.x = (D_80077C08[0] + D_8007BF40[0] + D_80077A6C) << 12;
+        data->pathState.y = (D_80077C08[1] + D_8007BF40[1] + D_80077A70) << 12;
+        data->pathState.z = (D_80077C08[2] + z) << 12;
     }
-    if (data->unk160[1] == 0 && data->unk2CC.unk28 < -0x1000000) {
+    if (data->unk160[1] == 0 && data->pathState.z < -0x1000000) {
         data->unk160[1] = 1;
         if (D_8007C828.unk68 != 1 || (D_80077834[index]->unkE != 0xC6 &&
                                       D_80077834[index]->unkE != 0xC7)) {

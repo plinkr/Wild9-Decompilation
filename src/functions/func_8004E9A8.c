@@ -3,7 +3,7 @@
 #include "functions.h"
 #include "globals.h"
 
-// Runs the D_8006FCD8 handler of each spot of the objects in D_80081218.
+// Runs the D_8006FCD8 handler of each spot of the objects in g_EntityLists.
 void func_8004E9A8(void) {
     Entity* ent;
     EntityData* data;
@@ -12,7 +12,7 @@ void func_8004E9A8(void) {
     s32 list;
 
     for (list = 0; list < 15; list++) {
-        for (ent = D_80081218[list]; ent != NULL; ent = ent->next) {
+        for (ent = g_EntityLists[list]; ent != NULL; ent = ent->next) {
             data = ent->data;
             if (data->unk4.half[0] & 0x200) {
                 continue;

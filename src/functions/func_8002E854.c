@@ -15,9 +15,9 @@ void func_8002E854(ScriptCtx* ctx) {
 
     if (!(g_LogicFrameCount & 0x1F) || value < slot5) {
         ent = ctx->unk44;
-        pos[0] = ent->unk18.t[0] + (func_8001F820(-slot4, slot4) << 12);
-        pos[1] = ent->unk18.t[1];
-        pos[2] = ent->unk18.t[2] + (func_8001F820(-slot4, slot4) << 12);
+        pos[0] = ent->matrix.t[0] + (func_8001F820(-slot4, slot4) << 12);
+        pos[1] = ent->matrix.t[1];
+        pos[2] = ent->matrix.t[2] + (func_8001F820(-slot4, slot4) << 12);
         vel[0] = 0;
         vel[1] = -0xC8000 - (func_8001F7EC(100) << 12);
         if (slot6 < 0) {

@@ -22,7 +22,7 @@ s32 func_80039944(ScriptCtx* ctx) {
     data->props.unkB0 = data->props.unk46;
     half = a >> 1;
     nb = -b;
-    for (child = ent->unk8; child != NULL; child = child->next) {
+    for (child = ent->parts; child != NULL; child = child->next) {
         child->unk38.half[0] = 0x1000;
         child->unk38.half[1] = 0x1000;
         child->unk3C = 0x1000;

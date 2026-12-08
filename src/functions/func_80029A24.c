@@ -4,30 +4,31 @@
 #include "functions.h"
 #include "globals.h"
 #include "decomp.h"
+#include "world.h"
 
 // Calls func_80029BC0 for every pair of objects of lists `list` and
 // `otherList` that both have flag 0x40 set and whose props.unk3E mask lets
-// the other list through. With `arg2` 1, the pair D_80077938/D_80077864 is
+// the other list through. With `arg2` 1, the pair g_PlayerEntity/D_80077864 is
 // skipped.
 void func_80029A24(s32 arg0, s32 list, s32 arg2, s32 otherList) {
     Entity* ent;
     Entity* other;
 
-    for (ent = D_80081218[list]; ent != NULL; ent = ent->next) {
+    for (ent = g_EntityLists[list]; ent != NULL; ent = ent->next) {
         EntityData* data = ent->data;
 
         if (!(data->props.flags & 0x40) || (data->unk4.half[0] & 0x200) ||
             ((data->props.unk3E >> otherList) & 1)) {
             continue;
         }
-        for (other = D_80081218[otherList]; other != NULL;
+        for (other = g_EntityLists[otherList]; other != NULL;
              other = other->next) {
             EntityData* otherData;
 
             if (ent == other) {
                 continue;
             }
-            if (ent == D_80077938 && other == D_80077864 && arg2 == 1) {
+            if (ent == g_PlayerEntity && other == D_80077864 && arg2 == 1) {
                 continue;
             }
             otherData = other->data;

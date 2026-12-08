@@ -93,9 +93,9 @@ void func_80043764(ScriptCtx* ctx) {
             }
             if (D_80077A44->unk40 == 0 && D_800779B8 <= D_80077A44->unk48 - 1 &&
                 !(D_80077838 & 1)) {
-                pos[0] = obj->unk18.t[0];
-                pos[1] = obj->unk18.t[1];
-                pos[2] = obj->unk18.t[2];
+                pos[0] = obj->matrix.t[0];
+                pos[1] = obj->matrix.t[1];
+                pos[2] = obj->matrix.t[2];
                 vel[0] = func_8001F820(-0x10, 0x10) << 12;
                 vel[1] = func_8001F820(-0x10, 0x10) << 12;
                 vel[2] = -0x10000;
@@ -123,12 +123,12 @@ void func_80043764(ScriptCtx* ctx) {
                 }
             }
             if (D_800779B8 <= D_80077A44->unk48 - 3 && !(D_80077838 & 7)) {
-                pos[0] = obj->unk18.t[0];
-                pos[1] = obj->unk18.t[1] + 0xC8000;
+                pos[0] = obj->matrix.t[0];
+                pos[1] = obj->matrix.t[1] + 0xC8000;
                 if (D_80077A44->unk40 == 1) {
                     pos[1] -= 0x96000;
                 }
-                pos[2] = obj->unk18.t[2];
+                pos[2] = obj->matrix.t[2];
                 vel[0] = func_8001F820(-4, 4);
                 vel[1] = func_8001F820(-4, 4);
                 vel[2] = 0;
@@ -176,8 +176,8 @@ void func_80043764(ScriptCtx* ctx) {
                     D_80077870 = 0;
                 }
             }
-            sv[0] = (data->unk2CC.unk20 >> 12) - D_80077C08[0];
-            sv[2] = (data->unk2CC.unk28 >> 12) - D_80077C08[2];
+            sv[0] = (data->pathState.x >> 12) - D_80077C08[0];
+            sv[2] = (data->pathState.z >> 12) - D_80077C08[2];
             dz = sv[2];
             if (dz >= 0x47D1 || (adx = ABS(sv[0])) >= 0x2711 ||
                 D_80077BBC > 0x80) {
@@ -304,9 +304,9 @@ void func_80043764(ScriptCtx* ctx) {
             } else {
                 if (D_80077788 == 0x50) {
                     ENTITY_SET_UNKB8(data, 0xE);
-                    pos[0] = obj->unk18.t[0];
-                    pos[1] = obj->unk18.t[1];
-                    pos[2] = obj->unk18.t[2];
+                    pos[0] = obj->matrix.t[0];
+                    pos[1] = obj->matrix.t[1];
+                    pos[2] = obj->matrix.t[2];
                     for (i = 0; i < 0xC; i++) {
                         vel[0] = func_8001F820(-0x32, 0x32) << 12;
                         vel[1] = func_8001F820(-0x40, 0) << 12;
@@ -336,7 +336,7 @@ void func_80043764(ScriptCtx* ctx) {
             }
             if (D_80077A44->unk50 != 0) {
                 if (D_80077838 >= 0x1F) {
-                    target = data->unk2CC.unk28;
+                    target = data->pathState.z;
                     if (target < 0x320) {
                         target = (((-target + 0x320) >> 12) * 0x1FFF) >> 12;
                     } else {
@@ -356,13 +356,13 @@ void func_80043764(ScriptCtx* ctx) {
                     D_800778D4 = func_8004F5F4(0x3B, D_800779CC, 0x40, 1);
                 } else {
                     // The pan goes into `i`, which crosses the calls in $s1.
-                    if ((data->unk2CC.unk20 < 0
-                             ? -data->unk2CC.unk20
-                             : data->unk2CC.unk20) <= 0x7FFFFF) {
-                        i = (data->unk2CC.unk20 >> 17) + 0x40;
+                    if ((data->pathState.x < 0
+                             ? -data->pathState.x
+                             : data->pathState.x) <= 0x7FFFFF) {
+                        i = (data->pathState.x >> 17) + 0x40;
                     } else {
                         i = 0x7F;
-                        if (data->unk2CC.unk20 < 0) {
+                        if (data->pathState.x < 0) {
                             i = 0;
                         }
                     }
@@ -371,7 +371,7 @@ void func_80043764(ScriptCtx* ctx) {
             }
             if (D_80077A44->unk40 == 1) {
                 if (D_80077838 >= 0x1F) {
-                    target = data->unk2CC.unk28;
+                    target = data->pathState.z;
                     if (target < 0x320) {
                         target = (((-target + 0x320) >> 12) * 0x1FFF) >> 12;
                     } else {
@@ -391,13 +391,13 @@ void func_80043764(ScriptCtx* ctx) {
                     D_800778D4 = func_8004F5F4(0x6D, D_800779CC, 0x40, 1);
                 } else {
                     // The pan goes into `i`, which crosses the calls in $s1.
-                    if ((data->unk2CC.unk20 < 0
-                             ? -data->unk2CC.unk20
-                             : data->unk2CC.unk20) <= 0x7FFFFF) {
-                        i = (data->unk2CC.unk20 >> 17) + 0x40;
+                    if ((data->pathState.x < 0
+                             ? -data->pathState.x
+                             : data->pathState.x) <= 0x7FFFFF) {
+                        i = (data->pathState.x >> 17) + 0x40;
                     } else {
                         i = 0x7F;
-                        if (data->unk2CC.unk20 < 0) {
+                        if (data->pathState.x < 0) {
                             i = 0;
                         }
                     }
@@ -510,7 +510,7 @@ void func_80043764(ScriptCtx* ctx) {
         if (data->unk1C & 0x80) {
             if (D_80077A44->unk40 == 1) {
                 if ((D_8007B350.vars.unk24 == 0 && D_800777B8 != 3) ||
-                    (data->unk2CC.unk28 >> 12) - D_80077C08[2] > 0x7D0 ||
+                    (data->pathState.z >> 12) - D_80077C08[2] > 0x7D0 ||
                     data->props.unkB8 == 0xF || D_800779B8 <= 0) {
                     D_800777B8++;
                     if (D_800777B8 >= 4) {
@@ -577,15 +577,15 @@ void func_80043764(ScriptCtx* ctx) {
     gte_rtv0tr();
     gte_stlvl(out);
     data->props.rot[1].angle = angle - D_80077808 - (s16)(D_80077898 - 0x800);
-    data->unk2CC.unk20 = out[0] << 12;
-    data->unk2CC.unk28 = out[2] << 12;
+    data->pathState.x = out[0] << 12;
+    data->pathState.z = out[2] << 12;
     if (data->unk160[0] == 1) {
-        data->unk2CC.unk24 = (out[1] << 12) + D_80077998;
+        data->pathState.y = (out[1] << 12) + D_80077998;
     } else {
-        data->unk2CC.unk24 = (out[1] << 12) - D_80077998;
-        D_8007D3D0[0] = data->unk2CC.unk20;
-        D_8007D3D0[1] = data->unk2CC.unk24;
-        D_8007D3D0[2] = data->unk2CC.unk28;
+        data->pathState.y = (out[1] << 12) - D_80077998;
+        D_8007D3D0[0] = data->pathState.x;
+        D_8007D3D0[1] = data->pathState.y;
+        D_8007D3D0[2] = data->pathState.z;
     }
     D_80077994 = 0;
 }

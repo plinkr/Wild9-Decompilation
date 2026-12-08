@@ -18,9 +18,9 @@ void func_8003E46C(Entity* ent, s32* offset, s32 shade) {
     pos[0] <<= 12;
     pos[1] <<= 12;
     pos[2] <<= 12;
-    pos[0] += ent->unk18.t[0];
+    pos[0] += ent->matrix.t[0];
     pos[1] += (D_80077C08[1] - 70) << 12;
-    pos[2] += ent->unk18.t[2];
+    pos[2] += ent->matrix.t[2];
     vel[0] = (func_8001F820(-4, 4) + (D_80077BC8 >> 5)) << 12;
     vel[1] = func_8001F820(-4, 4) << 12;
     vel[2] = -0x14000;

@@ -19,11 +19,11 @@ s32 func_80034BE8(ScriptCtx* ctx) {
     value = op;
     switch (op) {
     case 2:
-        value = data->unk3B4.unk18;
+        value = data->target.side;
         break;
 
     case 3:
-        value = -data->unk3B4.unk18;
+        value = -data->target.side;
         break;
 
     case 4:

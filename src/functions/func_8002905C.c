@@ -8,11 +8,11 @@ void func_8002905C(Entity* ent) {
     EntityData* data = ent->data;
 
     ent->prev = NULL;
-    ent->next = D_80081218[data->unk8];
-    if (D_80081218[data->unk8] != NULL) {
-        D_80081218[data->unk8]->prev = ent;
+    ent->next = g_EntityLists[data->unk8];
+    if (g_EntityLists[data->unk8] != NULL) {
+        g_EntityLists[data->unk8]->prev = ent;
     }
-    D_80081218[data->unk8] = ent;
+    g_EntityLists[data->unk8] = ent;
     if (D_80081278[data->unk8] == NULL) {
         D_80081278[data->unk8] = ent;
     }

@@ -8,9 +8,9 @@ s32 func_80034860(ScriptCtx* ctx) {
     EntityData* data = ctx->unk44->data;
     s32 value;
 
-    delta.vx = (data->unk2CC.unk20 - D_8007F6F0[0]) >> 12;
-    delta.vy = (data->unk2CC.unk24 - D_8007F6F0[1]) >> 12;
-    delta.vz = (data->unk2CC.unk28 - D_8007F6F0[2]) >> 12;
+    delta.vx = (data->pathState.x - D_8007F6F0[0]) >> 12;
+    delta.vy = (data->pathState.y - D_8007F6F0[1]) >> 12;
+    delta.vz = (data->pathState.z - D_8007F6F0[2]) >> 12;
     value = func_80027CA8(&delta) - 4000;
     if (value < 0) {
         value = 0;

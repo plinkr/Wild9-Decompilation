@@ -18,9 +18,9 @@ void func_8002CD34(ScriptCtx* ctx) {
     if (D_800777E0 == NULL) {
         value = 0x100;
     } else {
-        delta.vx = (D_800777E0->unk2CC.unk20 - data->unk2CC.unk20) >> 12;
-        delta.vy = (D_800777E0->unk2CC.unk24 - data->unk2CC.unk24) >> 12;
-        delta.vz = (D_800777E0->unk2CC.unk28 - data->unk2CC.unk28) >> 12;
+        delta.vx = (D_800777E0->pathState.x - data->pathState.x) >> 12;
+        delta.vy = (D_800777E0->pathState.y - data->pathState.y) >> 12;
+        delta.vz = (D_800777E0->pathState.z - data->pathState.z) >> 12;
         value = func_80027CA8(&delta);
         if (value < 1000) {
             value = 0x100;
@@ -48,7 +48,7 @@ void func_8002CD34(ScriptCtx* ctx) {
         offset[0] = func_8001F820(-100, 100) << 12;
         offset[1] = (func_8001F7B4() & 0x7F000) - 0x40000;
         offset[2] = func_8001F820(-100, 100) << 12;
-        node = func_80027B64(type, ent->unk18.t, offset, 0);
+        node = func_80027B64(type, ent->matrix.t, offset, 0);
         if (node != NULL) {
             node->unkB = func_8001F7B4() & 3;
             node->unkC.c.r = func_8001F820(0x40, 0x80);
