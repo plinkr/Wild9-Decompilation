@@ -12,6 +12,7 @@
 #include "physics.h"
 #include "path.h"
 #include "world.h"
+#include "heap.h"
 
 s32 g_PathCount;
 u8* g_InstanceColors;
@@ -983,7 +984,7 @@ void PathsDraw(s32 all) {
     }
     for (; count > 0; count--) {
         point = path->points;
-        buf = func_8001E920(path->pointCount * 32 + 0xFF0);
+        buf = HeapAllocTop(path->pointCount * 32 + 0xFF0);
         if (buf == NULL) {
             return;
         }
@@ -1020,22 +1021,22 @@ void PathsDraw(s32 all) {
         }
         prim++;
         if ((u8*)prim == buf + path->pointCount * 32 + 0xFF0) {
-            func_8001EA44(buf);
+            HeapFree(buf);
         } else {
-            func_8001EBF8(func_8001E628(buf, prim));
+            HeapFreeDeferred(HeapShrinkFront(buf, prim));
         }
         path++;
     }
 }
 
 // The buffer fills from its end: frees it whole when nothing was written,
-// else only its unused start (func_8001E628).
+// else only its unused start (HeapShrinkFront).
 static inline void PrimBufferRelease(u8* buf, u8* end, s32 size) {
     if (buf != NULL) {
         if (end == buf + size) {
-            func_8001EA44(buf);
+            HeapFree(buf);
         } else {
-            func_8001EBF8(func_8001E628(buf, end));
+            HeapFreeDeferred(HeapShrinkFront(buf, end));
         }
     }
 }
@@ -1083,7 +1084,7 @@ void WorldRenderPathModels(PathState* state) {
             if (size < 20000) {
                 size = 20000;
             }
-            buf = func_8001E920(size);
+            buf = HeapAllocTop(size);
             if (buf == NULL) {
                 return;
             }

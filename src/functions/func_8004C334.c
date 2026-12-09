@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "heap.h"
 
 // Gives the object a spawn point of its own, followed by its saved copy.
 void func_8004C334(Entity* ent) {
@@ -10,7 +11,7 @@ void func_8004C334(Entity* ent) {
 
     node = data->unk3E0;
     if (node == NULL) {
-        node = func_8001E7BC(sizeof(D_8007768C_Node) * 2);
+        node = HeapAlloc(sizeof(D_8007768C_Node) * 2);
         if (node != NULL) {
             data->unk3E0 = node;
             data->unk4.half[0] |= 0x80;

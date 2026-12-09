@@ -3,6 +3,7 @@
 #include "functions.h"
 #include "globals.h"
 #include "frame.h"
+#include "heap.h"
 
 // Rotation about z by `angle` at half scale, from the sine/cosine table.
 #define FUNC_80052604_ROTZ(mat, angle)                                         \
@@ -35,7 +36,7 @@ void func_80052604(void) {
     if (D_800777E0 == 0) {
         return;
     }
-    node = func_8001E920(size);
+    node = HeapAllocTop(size);
     p = node + size - sizeof(func_800524A4_Quad);
     if (node == NULL) {
         return;
@@ -169,8 +170,8 @@ void func_80052604(void) {
 
     g_CameraMatrix = saved;
     if (p == node + size - sizeof(POLY_FT4)) {
-        func_8001EA44(node);
+        HeapFree(node);
         return;
     }
-    func_8001EBF8(func_8001E628(node, p));
+    HeapFreeDeferred(HeapShrinkFront(node, p));
 }

@@ -10,6 +10,7 @@
 #include "frame.h"
 #include "tiles.h"
 #include "level.h"
+#include "heap.h"
 
 static LayerFlash s_LayerFlash[3] = {{0, 0, 0x20}, {0, 0, 0x20}, {0, 0, 0x20}};
 static u16 s_StripX[6] = {0, 160, 0, 80, 240, 0};
@@ -99,11 +100,11 @@ void StripLayerDraw(BgLayer* layer) {
         return;
     }
     frame = sheet->frames;
-    prim = func_8001E920(6 * sizeof(POLY_FT4));
+    prim = HeapAllocTop(6 * sizeof(POLY_FT4));
     if (prim == NULL) {
         return;
     }
-    func_8001EBF8(prim);
+    HeapFreeDeferred(prim);
     for (i = 0; i < 6; i++) {
         if (!D_8007B350.vars.unk308) {
             strip->x += strip->speed;
@@ -242,12 +243,12 @@ void TiledLayerDraw(BgLayer* layer) {
         rows = sheet->unk12;
         SET_BG_COLOR();
     }
-    prim = func_8001E7BC(cols * rows * sizeof(SpritePrim));
+    prim = HeapAlloc(cols * rows * sizeof(SpritePrim));
     if (prim == NULL) {
         SET_BG_COLOR();
         return;
     }
-    func_8001EBF8(prim);
+    HeapFreeDeferred(prim);
     for (row = 0; row < rows; row++) {
         if (flag) {
             rowFrames = &sheet->frames[row * sheet->unk10];
@@ -354,12 +355,12 @@ void ReflectLayerDraw(BgLayer* layer) {
         rows = sheet->unk12;
         SET_BG_COLOR();
     }
-    prim = func_8001E7BC(cols * 2 * rows * sizeof(POLY_FT4));
+    prim = HeapAlloc(cols * 2 * rows * sizeof(POLY_FT4));
     if (prim == NULL) {
         SET_BG_COLOR();
         return;
     }
-    func_8001EBF8(prim);
+    HeapFreeDeferred(prim);
     phase = s_ReflectLayerPhase;
     height = rows * 64;
     for (row = 0; row < rows; row++) {
@@ -505,12 +506,12 @@ void WaveLayerDraw(BgLayer* layer) {
         rows = sheet->unk12;
         SET_BG_COLOR();
     }
-    prim = func_8001E7BC(cols * 2 * rows * sizeof(POLY_FT4));
+    prim = HeapAlloc(cols * 2 * rows * sizeof(POLY_FT4));
     if (prim == NULL) {
         SET_BG_COLOR();
         return;
     }
-    func_8001EBF8(prim);
+    HeapFreeDeferred(prim);
     phase = s_WaveLayerPhase;
     for (row = 0; row < rows; row++) {
         if (flag) {
@@ -609,12 +610,12 @@ void WarpLayerDraw(BgLayer* layer) {
     }
     cols = ((D_80081258.unk0 + 31) >> 5) + 1;
     rows = ((D_80081258.unk2 + 31) >> 5) + 1;
-    prim = func_8001E7BC(cols * rows * sizeof(POLY_FT4));
+    prim = HeapAlloc(cols * rows * sizeof(POLY_FT4));
     if (prim == NULL) {
         SET_BG_COLOR();
         return;
     }
-    func_8001EBF8(prim);
+    HeapFreeDeferred(prim);
     s_WarpPhaseX += 0x20;
     s_WarpPhaseY += 0x40;
     py = 0;

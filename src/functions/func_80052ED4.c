@@ -3,6 +3,7 @@
 #include "functions.h"
 #include "globals.h"
 #include "frame.h"
+#include "heap.h"
 
 void func_80052ED4(
     s32 arg0, s32 arg1, void* arg2, func_800539C0_Gauge* gauge, s32 arg4) {
@@ -35,7 +36,7 @@ void func_80052ED4(
     }
     // Set here, not at the declaration: there it takes `saved`'s register.
     size = 0x640;
-    node = func_8001E920(size);
+    node = HeapAllocTop(size);
     if (node == NULL) {
         return;
     }
@@ -174,9 +175,9 @@ void func_80052ED4(
     p -= func_80026B20(&obj, &m, (POLY_FT4*)p);
 
     if (p == node + size - sizeof(POLY_FT4)) {
-        func_8001EA44(node);
+        HeapFree(node);
     } else {
-        func_8001EBF8(func_8001E628(node, p));
+        HeapFreeDeferred(HeapShrinkFront(node, p));
     }
     g_CameraMatrix = saved;
 }

@@ -3,6 +3,7 @@
 #include "functions.h"
 #include "globals.h"
 #include "frame.h"
+#include "heap.h"
 
 // Draws the `digits` counter and sheets 98, 154 (rotated by `gauge->unk0`)
 // and 153; a sibling of func_80052ED4.
@@ -21,7 +22,7 @@ void func_80053440(
     if (D_800777E0 == 0) {
         return;
     }
-    node = func_8001E920(size);
+    node = HeapAllocTop(size);
     if (node == NULL) {
         return;
     }
@@ -135,9 +136,9 @@ void func_80053440(
     p -= func_80026B20(&obj, &m, (POLY_FT4*)p);
 
     if (p == node + size - sizeof(POLY_FT4)) {
-        func_8001EA44(node);
+        HeapFree(node);
     } else {
-        func_8001EBF8(func_8001E628(node, p));
+        HeapFreeDeferred(HeapShrinkFront(node, p));
     }
     g_CameraMatrix = saved;
 }

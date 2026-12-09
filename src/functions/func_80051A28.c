@@ -4,6 +4,7 @@
 #include "globals.h"
 #include "prim.h"
 #include "frame.h"
+#include "heap.h"
 
 // The angle in two parts: as one expression GCC moves the vertex offsets out
 // of the shifted part, which the ROM adds first.
@@ -31,11 +32,11 @@ void func_80051A28(s32* angle, s32* pos, s32* size) {
     if (D_8007C8C0[42].obj == NULL) {
         return;
     }
-    prim = func_8001E920(sizeof(POLY_FT4) * size[0] * size[1]);
+    prim = HeapAllocTop(sizeof(POLY_FT4) * size[0] * size[1]);
     if (prim == NULL) {
         return;
     }
-    func_8001EBF8(prim);
+    HeapFreeDeferred(prim);
     frame = &D_8007C8C0[42].obj->frames[0];
     tpage = frame->tpage;
     clut = frame->clut;

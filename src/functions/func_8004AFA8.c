@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "functions.h"
+#include "heap.h"
 
 void func_8004AFA8(EntityData* data, ScriptCtx* ctx) {
     ScriptCtx* prev;
@@ -17,5 +18,5 @@ void func_8004AFA8(EntityData* data, ScriptCtx* ctx) {
     if (data->unk15C == ctx) {
         data->unk15C = ctx->next;
     }
-    func_8001EA44(ctx);
+    HeapFree(ctx);
 }

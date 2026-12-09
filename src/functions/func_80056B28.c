@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "functions.h"
+#include "heap.h"
 
 // Allocates the decoding buffers and sets the two frame rectangles; returns 0
 // when an allocation fails.
@@ -16,17 +17,17 @@ s32 func_80056B28(D_80077AA0_Movie* dec, D_80074078_Entry* entry) {
         x = entry->unk14;
     }
     y = entry->unk18;
-    if ((dec->vlcbuf[0] = func_8001E7BC(0x28000)) == NULL) {
+    if ((dec->vlcbuf[0] = HeapAlloc(0x28000)) == NULL) {
         return 0;
     }
-    if ((dec->vlcbuf[1] = func_8001E7BC(0x28000)) == NULL) {
+    if ((dec->vlcbuf[1] = HeapAlloc(0x28000)) == NULL) {
         return 0;
     }
     dec->vlcid = 0;
-    if ((dec->imgbuf[0] = func_8001E7BC(0x7800)) == NULL) {
+    if ((dec->imgbuf[0] = HeapAlloc(0x7800)) == NULL) {
         return 0;
     }
-    if ((dec->imgbuf[1] = func_8001E7BC(0x7800)) == NULL) {
+    if ((dec->imgbuf[1] = HeapAlloc(0x7800)) == NULL) {
         return 0;
     }
     dec->imgid = 0;

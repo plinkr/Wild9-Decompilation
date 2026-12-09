@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "gte.h"
+#include "heap.h"
 
 void func_8002F384(func_8002EF38_Point* points) {
     func_8002F624_Style style;
@@ -9,11 +10,11 @@ void func_8002F384(func_8002EF38_Point* points) {
     func_8002EF38_Point* p;
     s32 i;
 
-    prim = func_8001E920(6 * sizeof(func_8002F624_Prim));
+    prim = HeapAllocTop(6 * sizeof(func_8002F624_Prim));
     if (prim == NULL) {
         return;
     }
-    func_8001EBF8(prim);
+    HeapFreeDeferred(prim);
     for (p = points, i = 0; i < 12; i += 3, p += 3) {
         gte_ldv3(&p[0], &p[1], &p[2]);
         gte_rtpt();

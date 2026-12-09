@@ -4,6 +4,7 @@
 #include "globals.h"
 #include "physics.h"
 #include "path.h"
+#include "heap.h"
 
 Entity* func_80028B98(s32 type, u32 subtype) {
     D_8007CDD8_Ent* desc;
@@ -23,7 +24,7 @@ Entity* func_80028B98(s32 type, u32 subtype) {
     rec = &desc->vcib[subtype];
     nodes = NULL;
     if (desc->unk4 >= 2) {
-        nodes = func_8001E7BC((desc->unk4 - 1) * sizeof(Entity));
+        nodes = HeapAlloc((desc->unk4 - 1) * sizeof(Entity));
         if (nodes == NULL) {
             return NULL;
         }
@@ -31,7 +32,7 @@ Entity* func_80028B98(s32 type, u32 subtype) {
     ent = func_80028A38();
     if (ent == NULL) {
         if (nodes != NULL) {
-            func_8001EA44(nodes);
+            HeapFree(nodes);
         }
         return NULL;
     }

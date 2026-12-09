@@ -3,6 +3,7 @@
 #include "functions.h"
 #include "globals.h"
 #include "frame.h"
+#include "heap.h"
 
 // Draws the sheet 115 panel for the script step D_8007778C with the two
 // counters D_8007D2B0 and D_80080F28 (func_80053F80).
@@ -13,7 +14,7 @@ void func_80054138(Entity* ent) {
     u8* p;
     s32 size = 0x7D0;
 
-    node = func_8001E920(size);
+    node = HeapAllocTop(size);
     p = node + size - sizeof(POLY_FT4);
     if (node == NULL) {
         return;
@@ -79,8 +80,8 @@ void func_80054138(Entity* ent) {
         p -= func_80026B20(&obj, &m, (POLY_FT4*)p);
     }
     if (p == node + size - sizeof(POLY_FT4)) {
-        func_8001EA44(node);
+        HeapFree(node);
         return;
     }
-    func_8001EBF8(func_8001E628(node, p));
+    HeapFreeDeferred(HeapShrinkFront(node, p));
 }

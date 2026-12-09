@@ -4,6 +4,7 @@
 #include "functions.h"
 #include "globals.h"
 #include "decomp.h"
+#include "heap.h"
 
 // Allocates the object type of an ENT2 chunk in its D_8007CDD8 slot. A bad
 // slot or one already in use counts an error in D_80077558.
@@ -22,7 +23,7 @@ D_8007CDD8_Ent* func_80028934(func_80028934_Data* data) {
     if (D_8007CDD8[data->unk2] != NULL) {
         D_80077558++;
     }
-    ent = func_8001E7BC(sizeof(D_8007CDD8_Ent));
+    ent = HeapAlloc(sizeof(D_8007CDD8_Ent));
     if (ent == NULL) {
         return NULL;
     }

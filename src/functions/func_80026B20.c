@@ -6,6 +6,7 @@
 #include "gte.h"
 #include "frame.h"
 #include "main.h"
+#include "heap.h"
 
 #define FUNC_80026B20_llir_sf0() GTE_CMD(0x4A43E012)
 
@@ -32,11 +33,11 @@ s32 func_80026B20(D_800278E0_Sprite* obj, MATRIX* m, POLY_FT4* prim) {
     }
     frame = &obj->unk18->frames[obj->unkD];
     if (prim == NULL) {
-        prim = func_8001E920(0x28);
+        prim = HeapAllocTop(0x28);
         if (prim == NULL) {
             return 0;
         }
-        func_8001EBF8(prim);
+        HeapFreeDeferred(prim);
     }
     if (obj->unkC & 4) {
         if (obj->unkC & 0x40) {

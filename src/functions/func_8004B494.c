@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "heap.h"
 
 void func_8004B494(void) {
     D_8007768C_Node* saved = D_80077690;
@@ -12,7 +13,7 @@ void func_8004B494(void) {
         if (node->unk10 & 8) {
             if (node->unk10 & 0x10) {
                 *link = node->next;
-                func_8001EA44(node);
+                HeapFree(node);
                 D_8007768C->unk0--;
                 continue;
             }

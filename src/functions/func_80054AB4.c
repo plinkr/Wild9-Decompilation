@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "heap.h"
 
 // Draws one digit of the count (its two sprite halves). Written out in the
 // caller instead of inlined, GCC swaps the tens and digit registers.
@@ -18,7 +19,7 @@ void func_80054AB4(Entity* ent) {
     s32 count;
     s32 tens;
 
-    node = func_8001E920(0x7D0);
+    node = HeapAllocTop(0x7D0);
     if (node == NULL) {
         return;
     }
@@ -64,8 +65,8 @@ void func_80054AB4(Entity* ent) {
         p = func_80054AB4_digit(0x6E, count, p);
     }
     if (p == node + 0x7D0) {
-        func_8001EA44(node);
+        HeapFree(node);
         return;
     }
-    func_8001EBF8(func_8001E628(node, p));
+    HeapFreeDeferred(HeapShrinkFront(node, p));
 }

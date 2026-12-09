@@ -9,6 +9,7 @@
 #include "gte.h"
 #include "prim.h"
 #include "lines.h"
+#include "heap.h"
 
 // The frame module's ordering table pointer (frame.h), declared as this
 // module saw it: GCC reads an array of at most 8 bytes with the `lw sym`
@@ -28,12 +29,12 @@ void DrawBox(SVECTOR* a, SVECTOR* b, u32 color) {
     if (color < 10) {
         color = D_8006E448[color].rgb[3];
     }
-    line = func_8001E920(4 * sizeof(LINE_F4));
+    line = HeapAllocTop(4 * sizeof(LINE_F4));
     if (line == NULL) {
         return;
     }
-    // Queues the packets for func_8001EB58 to free with this draw buffer.
-    func_8001EBF8(line);
+    // Queues the packets for HeapFlushDeferred to free with this draw buffer.
+    HeapFreeDeferred(line);
     for (i = 0; i < 8; i++) {
         v.vx = (i & 1) ? a->vx : b->vx;
         v.vy = (i & 2) ? a->vy : b->vy;
@@ -82,11 +83,11 @@ void DrawWorldBox(s32* min, s32* max, u32 color, s32 value) {
     if (color < 10) {
         rgb = D_8006E448[color].rgb[3];
     }
-    line = func_8001E920(4 * sizeof(LINE_F4));
+    line = HeapAllocTop(4 * sizeof(LINE_F4));
     if (line == NULL) {
         return;
     }
-    func_8001EBF8(line);
+    HeapFreeDeferred(line);
     gte_SetRotMatrix(g_CameraMatrix);
     mid.vx = ((min[0] >> 1) + (max[0] >> 1)) >> 12;
     mid.vy = ((min[1] >> 1) + (max[1] >> 1)) >> 12;

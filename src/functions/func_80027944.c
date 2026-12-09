@@ -4,6 +4,7 @@
 #include "functions.h"
 #include "globals.h"
 #include "decomp.h"
+#include "heap.h"
 
 // Allocates a pool of `count` nodes, each with its own sprite, and chains
 // them all into the free list.
@@ -13,8 +14,8 @@ void func_80027944(u32 count) {
     D_800278E0_Sprite* sprite;
     u32 i;
 
-    D_80077B14 = func_8001E7BC(count * sizeof(D_80077B14_Node));
-    sprite = func_8001E7BC(count * sizeof(D_800278E0_Sprite));
+    D_80077B14 = HeapAlloc(count * sizeof(D_80077B14_Node));
+    sprite = HeapAlloc(count * sizeof(D_800278E0_Sprite));
     next = D_80077B14;
     D_80077754 = sprite;
     D_80077BD0 = count;

@@ -4,6 +4,7 @@
 #include "functions.h"
 #include "globals.h"
 #include "decomp.h"
+#include "heap.h"
 
 // Allocates `count` objects and their data blocks in one buffer (the
 // objects first) and chains the objects into the free list D_80077A20; then
@@ -14,7 +15,7 @@ void func_80028840(s32 count) {
     s32 i;
 
     D_800778AC = count;
-    ent = func_8001E7BC(count * (sizeof(Entity) + sizeof(EntityData)));
+    ent = HeapAlloc(count * (sizeof(Entity) + sizeof(EntityData)));
     D_80077B8C = ent;
     D_80077A20 = ent;
     D_80077A90 = 1;

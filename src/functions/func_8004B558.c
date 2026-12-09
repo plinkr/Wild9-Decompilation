@@ -4,6 +4,7 @@
 #include "globals.h"
 #include "path.h"
 #include "world.h"
+#include "heap.h"
 
 void func_8004B558(D_8007768C_List* list) {
     PathState state;
@@ -120,7 +121,7 @@ void func_8004B558(D_8007768C_List* list) {
     if (count == 0) {
         count = 1;
     }
-    saved = func_8001E7BC(count * sizeof(D_8007768C_Node));
+    saved = HeapAlloc(count * sizeof(D_8007768C_Node));
     D_80077690 = saved;
     for (node = D_8007768C->unk10; node != NULL; node = node->next) {
         func_8004B260(saved, node);

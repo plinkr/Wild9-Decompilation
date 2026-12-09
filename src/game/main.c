@@ -13,6 +13,9 @@
 #include "level.h"
 #include "path.h"
 #include "world.h"
+#include "cd.h"
+#include "music.h"
+#include "heap.h"
 
 s32 g_ScreenFeedbackColor[3] = {64, 64, 64};
 
@@ -63,7 +66,7 @@ s32 D_8007787C;
 s32 D_8007788C;
 s32 g_GpuDrawPending;
 s32 D_80077958;
-D_8007D2C0_Env* g_SubmitDrawEnv;
+FrameEnv* g_SubmitDrawEnv;
 u32* g_SubmitOt;
 s32 D_800779B0;
 s32 D_800779B4;
@@ -118,16 +121,16 @@ void func_80010000(void) {
 void VSyncSubmitFrame(void) {
     s32 count;
 
-    func_8001D5FC();
+    CdMusicVsyncTick();
 
     if (D_800774C4 != 0) {
         count = D_800774C4 + 1;
         D_800774C4 = count;
         if (count == 0x11) {
-            PutDispEnv(&D_8007D2C0[0].disp);
+            PutDispEnv(&g_FrameEnvs[0].disp);
         } else if (count == 0x21) {
             D_800774C4 = 1;
-            PutDispEnv(&D_8007D2C0[1].disp);
+            PutDispEnv(&g_FrameEnvs[1].disp);
         }
     } else if (g_FrameReadyToSubmit != 0) {
         if (g_SubmitDrawEnv != NULL) {
@@ -185,9 +188,9 @@ void OtSkipEmptyEntries(s32* base, s32 count) {
 void DrawScreenBorder(void) {
     LINE_F3* line;
 
-    line = func_8001E920(2 * sizeof(LINE_F3));
+    line = HeapAllocTop(2 * sizeof(LINE_F3));
     if (line != NULL) {
-        func_8001EBF8(line);
+        HeapFreeDeferred(line);
 
         setSXY0(line, 0x00140010);
         setSXY1(line, 0x00140130);
@@ -238,7 +241,7 @@ void func_80010334(void) {
     __asm__ volatile("" : "+r"(object));
     __asm__("" : "=r"(t1) : "0"(1) : "memory");
     object->unkC = 4;
-    object->unk14 = 0x100;
+    object->musicVolume = 0x100;
     object->unk10 = 0x100;
     object->language = 2;
     object->unk18 = t1;
@@ -365,7 +368,7 @@ void func_80010334(void) {
                 D_80077B18 = 0;
 
                 D_80077958 = func_80055194();
-                func_8001EB58();
+                HeapFlushDeferred();
                 D_80077958 = func_800551B8(D_80077958);
                 D_800777B4 = func_80055194();
                 func_80025DF4();
@@ -440,7 +443,7 @@ void func_80010334(void) {
 
         func_8001DA00();
         func_8004EC68();
-        func_8001D490();
+        CdMusicStop();
         spSave = spSave + 1;
         spSave = *(s32**)spSave;
         func_800279E8();
@@ -1062,7 +1065,7 @@ void PauseMenuOpen(void) {
     if (value == 0) {
         value = flags | 1;
         base->unk308 = value;
-        func_8001D3D4();
+        CdMusicUserMute();
         func_8001D8DC(0, 0, 0);
 
         value = base->unk308 & 2;
@@ -1082,7 +1085,7 @@ void PauseMenuClose(void) {
     if (value != 0) {
         value = flags & ~1;
         base->unk308 = value;
-        func_8001D400();
+        CdMusicUserDemute();
 
         value = base->unk308;
         if (value == 0) {
@@ -1325,10 +1328,10 @@ void DebugOverlayDraw(void) {
     PathPoint* frame;
     PathHeader* anim;
 
-    stat0 = func_8001EC9C();
-    stat1 = (u32)func_8001ED3C() >> 10;
+    stat0 = HeapFreeBytes();
+    stat1 = (u32)HeapTotalBytes() >> 10;
     sprintf(D_8007C7A8, "MEMORY LEFT: %ldK/%ldK (%ld)", stat0 >> 10, stat1,
-            func_8001ED54());
+            HeapAllocCount());
     func_80025F44(D_8007C7A8, row, row, 2);
     sprintf(D_8007C7A8, "PROCESSOR USAGE : %3ld%% (%ld)",
             (g_FrameHblanks * 0x64 + 0x80) >> 9, g_FrameHblanks);
@@ -1411,7 +1414,7 @@ void DebugOverlayDraw(void) {
     }
 
 // Saves the displayed frame buffer to the PC as the next free
-// "<D_80077524>SONYnnnn.TGA", 16 rows at a time, bottom up.
+// "<g_PcPathPrefix>SONYnnnn.TGA", 16 rows at a time, bottom up.
 void SaveScreenshot(void) {
     RECT rect;
     u16 pixel[2];
@@ -1427,7 +1430,7 @@ void SaveScreenshot(void) {
     u16* bottom;
 
     for (i = 0; i < 9999; i++) {
-        sprintf(name, "%sSONY%4.4ld.TGA", D_80077524, i);
+        sprintf(name, "%sSONY%4.4ld.TGA", g_PcPathPrefix, i);
         if ((fd = PCopen(name, 0, 0)) == -1) {
             break;
         }
@@ -1443,7 +1446,7 @@ void SaveScreenshot(void) {
     }
     rows = 16;
     size = D_80081258.unk0 * 32;
-    buf = func_8001E7BC(size);
+    buf = HeapAlloc(size);
     if (buf == NULL) {
         return;
     }
@@ -1485,5 +1488,5 @@ void SaveScreenshot(void) {
     } while (left > 0);
     while (PCclose(fd) != 0) {
     }
-    func_8001EA44(buf);
+    HeapFree(buf);
 }

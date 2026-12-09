@@ -14,6 +14,8 @@
 #include "physics.h"
 #include "path.h"
 #include "world.h"
+#include "cd.h"
+#include "heap.h"
 
 static s32 s_FarColor[3] = {0, 0, 0};
 static LevelTableEntry s_LevelTable[LEVEL_COUNT] = {
@@ -81,9 +83,9 @@ void SpriteFrameDraw(s32 x, s32 y, u32 sheet, s32 index) {
         obj = D_8007C8C0[sheet].obj;
         if (obj != NULL && index < obj->unk4) {
             frame = &obj->frames[index];
-            prim = func_8001E7BC(sizeof(SpritePrim));
+            prim = HeapAlloc(sizeof(SpritePrim));
             if (prim != NULL) {
-                func_8001EBF8(prim);
+                HeapFreeDeferred(prim);
                 prim->sprt.x0 = x;
                 prim->sprt.y0 = y;
                 prim->sprt.w = frame->x1 - frame->x0;
@@ -122,8 +124,8 @@ s32 LevelLoadingScreen(void) {
     DrawSync(0);
     BgColorReset();
     func_8004EE24();
-    func_8001E5BC();
-    func_8001ED60();
+    HeapReset();
+    OrderingTablesAlloc();
     func_80020A20();
     func_80028840(10);
     IrisOpenFromClosed();
@@ -137,7 +139,7 @@ s32 LevelLoadingScreen(void) {
     func_80027944(0x100);
     SetDispMask(0);
     FrameBeginSwapOt();
-    func_8001ED9C(320, 240, 16);
+    ScreenInit(320, 240, 16);
     rect.x = 320;
     rect.y = 0;
     rect.w = 704;
@@ -155,14 +157,14 @@ s32 LevelLoadingScreen(void) {
     rect.w = 320;
     rect.h = 511;
     ClearImage(&rect, 0, 0, 0);
-    PutDispEnv(&D_8007D2C0[0].disp);
+    PutDispEnv(&g_FrameEnvs[0].disp);
     // Always false, but GCC 2.8.1 keeps the test (`addiu; beqz` in the ROM).
     if (level->screenBlocks == NULL) {
         return 0;
     }
-    offsets = func_8001CEE4("\\W9.IDX;1", NULL, 0);
+    offsets = FileRead("\\W9.IDX;1", NULL, 0);
     do {
-        i = func_8001D1B4();
+        i = FileReadPoll();
     } while (i == 0);
     if (i < 0) {
         return 0;
@@ -177,12 +179,12 @@ s32 LevelLoadingScreen(void) {
     D_8007B350.vars.bgLayers[0].type = 1;
     for (i = 0; i < 2; i++) {
         FrameBeginSwapOt();
-        func_8001EB58();
+        HeapFlushDeferred();
         func_80025DF4();
         func_80050628();
         TiledLayerDraw(&D_8007B350.vars.bgLayers[0]);
-        D_8007D2C0[0].draw.isbg = 1;
-        D_8007D2C0[1].draw.isbg = 1;
+        g_FrameEnvs[0].draw.isbg = 1;
+        g_FrameEnvs[1].draw.isbg = 1;
         if (i == 1 && !(level->flags & 2)) {
             switch (D_8007B350.vars.nextLevel) {
             case 24:
@@ -243,12 +245,12 @@ s32 LevelLoadingScreen(void) {
                 return 1;
             }
             FrameBeginSwapOt();
-            func_8001EB58();
+            HeapFlushDeferred();
             func_80025DF4();
             func_80050628();
             TiledLayerDraw(&D_8007B350.vars.bgLayers[0]);
-            D_8007D2C0[0].draw.isbg = 1;
-            D_8007D2C0[1].draw.isbg = 1;
+            g_FrameEnvs[0].draw.isbg = 1;
+            g_FrameEnvs[1].draw.isbg = 1;
             if (!(level->flags & 2) && !(i & 8)) {
                 SpriteFrameDraw(33, 203, 88, 0);
             }
@@ -297,15 +299,15 @@ s32 LevelLoad(void) {
     ClearImage(&rect, 0, 0, 255);
     rect.y += 256;
     ClearImage(&rect, 0, 0, 255);
-    func_8001ED9C((level->flags & 1) ? 512 : 320, 240, 16);
+    ScreenInit((level->flags & 1) ? 512 : 320, 240, 16);
     if (level->blocks[0] == 0) {
         return 0;
     }
     DrawSync(0);
     BgColorReset();
     func_8004EE24();
-    func_8001E5BC();
-    func_8001ED60();
+    HeapReset();
+    OrderingTablesAlloc();
     func_80020A20();
     func_80028840((level->flags & 0x20) ? 60 : 50);
     IrisOpenFromClosed();
@@ -317,8 +319,8 @@ s32 LevelLoad(void) {
     func_80026150();
     func_80026338();
     func_80027944(0x100);
-    offsets = func_8001CEE4("\\W9.IDX;1", NULL, 0);
-    while ((i = func_8001D1B4()) == 0) {
+    offsets = FileRead("\\W9.IDX;1", NULL, 0);
+    while ((i = FileReadPoll()) == 0) {
     }
     if (i < 0) {
         goto fail;
@@ -370,17 +372,17 @@ s32 LevelLoad(void) {
     }
     buf = NULL;
     if (D_8007754C == 2) {
-        buf = func_8001D04C("\\W9.CDD;1", offsets, level->unk16);
+        buf = CddBlockRead("\\W9.CDD;1", offsets, level->unk16);
         if (buf == NULL) {
             goto clear;
         }
-        while ((i = func_8001D1B4()) == 0) {
+        while ((i = FileReadPoll()) == 0) {
         }
         if (i < 0) {
         clear:
             D_8007754C = 0;
         fail:
-            func_8001EA44(offsets);
+            HeapFree(offsets);
             return 0;
         }
     }
@@ -443,7 +445,7 @@ s32 LevelLoad(void) {
     rect.w = D_80081258.unk0;
     rect.h = 1;
     ClearImage(&rect, 0, 0, 0);
-    PutDispEnv(&D_8007D2C0[0].disp);
+    PutDispEnv(&g_FrameEnvs[0].disp);
     func_80055058();
     return 1;
 }
@@ -456,7 +458,7 @@ void ScreenFlashDraw(void) {
 
     state = &D_8007B350.vars;
     if (state->unk3E4 | state->unk3E8 | state->unk3EC) {
-        ScreenFlashPrim* prim = func_8001E920(sizeof(ScreenFlashPrim));
+        ScreenFlashPrim* prim = HeapAllocTop(sizeof(ScreenFlashPrim));
         DR_TPAGE* tpage;
         u32* ot;
         u32* ot2;
@@ -466,7 +468,7 @@ void ScreenFlashDraw(void) {
 
         if (prim != NULL) {
             tpage = &prim->tpage;
-            func_8001EBF8(prim);
+            HeapFreeDeferred(prim);
             prim->poly.x0 = 0;
             prim->poly.y0 = 0;
             prim->poly.x1 = D_80081258.unk0;
@@ -507,7 +509,7 @@ void ScreenFlashDraw(void) {
     // The ROM recomputes the block address for the second flash.
     state = &D_8007B350.vars;
     if (state->unk3D8 | state->unk3DC | state->unk3E0) {
-        ScreenFlashPrim* prim = func_8001E920(sizeof(ScreenFlashPrim));
+        ScreenFlashPrim* prim = HeapAllocTop(sizeof(ScreenFlashPrim));
         DR_TPAGE* tpage;
         u32* ot;
         u32* ot2;
@@ -517,7 +519,7 @@ void ScreenFlashDraw(void) {
 
         if (prim != NULL) {
             tpage = &prim->tpage;
-            func_8001EBF8(prim);
+            HeapFreeDeferred(prim);
             prim->poly.x0 = 0;
             prim->poly.y0 = 0;
             prim->poly.x1 = D_80081258.unk0;

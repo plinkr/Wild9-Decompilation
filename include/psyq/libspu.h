@@ -8,6 +8,9 @@
 
 #include "types.h"
 
+#define SPU_OFF 0
+#define SPU_ON 1
+
 typedef struct {
     s16 left;
     s16 right;

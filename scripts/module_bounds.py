@@ -642,14 +642,23 @@ def check(ev: Evidence, path: Path) -> int:
 EXTERN_RE = re.compile(r"^extern\s+(.+?)\s*;\s*$")
 
 
-def extern_declarations() -> dict[str, str]:
-    """Return name -> declaration (without `extern`) of globals.h."""
-    out: dict[str, str] = {}
-    for line in GLOBALS_H.read_text(encoding="utf-8").splitlines():
-        if m := EXTERN_RE.match(line):
-            decl = m.group(1)
-            if n := re.search(r"([A-Za-z_]\w*)\s*(?:\[[^\]]*\])*\s*$", decl):
-                out[n.group(1)] = decl
+def module_headers() -> list[Path]:
+    """Return the headers of the game modules (include/<module>.h), which
+    hold the data a retired unit shares with the others."""
+    names = {Path(m.path).stem for m in read_modules(GAME_MODULES)}
+    return [p for p in sorted((ROOT / "include").glob("*.h")) if p.stem in names]
+
+
+def extern_declarations() -> dict[str, tuple[str, Path]]:
+    """Return name -> (declaration without `extern`, header) of globals.h and
+    the module headers."""
+    out: dict[str, tuple[str, Path]] = {}
+    for header in [GLOBALS_H, *module_headers()]:
+        for line in header.read_text(encoding="utf-8").splitlines():
+            if m := EXTERN_RE.match(line):
+                decl = m.group(1)
+                if n := re.search(r"([A-Za-z_]\w*)\s*(?:\[[^\]]*\])*\s*$", decl):
+                    out.setdefault(n.group(1), (decl, header))
     return out
 
 
@@ -702,21 +711,25 @@ def candidate(ev: Evidence, first: str, last: str) -> str:
         if any(i in users and users[i] & {"gp", "gpla"} for i in range(lo, hi + 1)):
             defined.append(ev.symbols[name])
     defined.sort(key=lambda s: s.address)
+    headers = ["types.h", "decomp.h", "functions.h", "globals.h"]
+    for s in defined:
+        if s.name in decls:
+            header = decls[s.name][1].name
+            if header not in headers:
+                headers.append(header)
     lines = [
         "// Candidate unit (scripts/module_bounds.py candidate): temporary.",
-        '#include "types.h"',
-        '#include "decomp.h"',
-        '#include "functions.h"',
-        '#include "globals.h"',
+        *(f'#include "{h}"' for h in headers),
         "",
     ]
     for s in defined:
-        decl = decls.get(s.name)
-        if decl is None:
+        if s.name not in decls:
             lines.append(
-                f"// {s.name}: no declaration in globals.h (a function file defines it?)"
+                f"// {s.name}: no declaration in globals.h or a module header"
+                " (a function file defines it?)"
             )
             continue
+        decl = decls[s.name][0]
         if s.section == "sdata":
             init = initializer(decl, s)
             if init is None:

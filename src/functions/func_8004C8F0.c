@@ -5,6 +5,7 @@
 #include "prim.h"
 #include "gte.h"
 #include "frame.h"
+#include "heap.h"
 
 void func_8004C8F0(func_8004C8F0_Obj* arg0, s32 bright) {
     VECTOR col;
@@ -33,11 +34,11 @@ void func_8004C8F0(func_8004C8F0_Obj* arg0, s32 bright) {
     if (map == NULL) {
         return;
     }
-    prim = func_8001E920(count * sizeof(POLY_GT4));
+    prim = HeapAllocTop(count * sizeof(POLY_GT4));
     if (prim == NULL) {
         return;
     }
-    func_8001EBF8(prim);
+    HeapFreeDeferred(prim);
     pos.vx = arg0->unk4[0] >> 12;
     pos.vy = arg0->unk4[1] >> 12;
     pos.vz = arg0->unk4[2] >> 12;

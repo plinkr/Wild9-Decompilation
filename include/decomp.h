@@ -11,7 +11,7 @@
 #define NULL ((void*)0)
 #endif
 
-// Screen parameters, set by func_8001ED9C(width, height): `unk0`/`unk2`
+// Screen parameters, set by ScreenInit(width, height): `unk0`/`unk2`
 // the size, `unk4`/`unk6` its half (the GTE geometry offset), `unkC`/`unkE`
 // the last pixel (PointsOffScreen clips against them), `unk1C` the projection
 // distance (GTE H).
@@ -42,14 +42,14 @@ typedef struct {
 // difference folds into two subtractions and a branch (func_8003F558).
 #define ABS(x) __builtin_abs(x)
 
-// Draw and display environments of one frame: D_8007D2C0 holds two
-// (func_8001ED9C fills them with SetDefDrawEnv and SetDefDispEnv),
+// Draw and display environments of one frame: g_FrameEnvs holds two
+// (ScreenInit fills them with SetDefDrawEnv and SetDefDispEnv),
 // FrameBeginSwapOt points g_CurDrawEnv to the current one and VSyncSubmitFrame
 // puts g_SubmitDrawEnv on the GPU.
 typedef struct {
     DRAWENV draw; /* 0x00 */
     DISPENV disp; /* 0x5C */
-} D_8007D2C0_Env;
+} FrameEnv;
 
 // Level descriptor, 0xF0 bytes, that D_80077A44 points to. By
 // D_8007B350.vars.unk300, func_8003E950 selects D_8006F8B4, D_8006F9A4,
@@ -980,18 +980,6 @@ typedef struct {
     s16 unkE; /* 0x0E */
 } D_8007C788_Pad;
 
-// Heap block header, 0x14 bytes in front of the memory func_8001E7BC and
-// func_8001E920 return. Blocks are linked in address order from D_80075F0C
-// through `prev`/`next` and in the lists of D_8007D1B0 through `unk8`/`unkC`;
-// func_8001E340 checks both pairs.
-typedef struct D_80075F0C_Block {
-    struct D_80075F0C_Block* prev; /* 0x00 */
-    struct D_80075F0C_Block* next; /* 0x04 */
-    struct D_80075F0C_Block* unk8; /* 0x08 */
-    struct D_80075F0C_Block* unkC; /* 0x0C */
-    s32 unk10;                     /* 0x10 */
-} D_80075F0C_Block;
-
 // Block at EntityData + 0x3B4, 0x1C bytes: PathStateMeasure compares two
 // animation states and writes `unk10`..`unk18`, returning `unk10`.
 typedef struct {
@@ -1228,7 +1216,7 @@ typedef struct {
     s32 unk8;              /* 0x008 */
     s32 unkC;              /* 0x00C */
     s32 unk10;             /* 0x010 */
-    s32 unk14;             /* 0x014 */
+    s32 musicVolume;       /* 0x014 */
     s32 unk18;             /* 0x018 */
     u8 pad1C[0x8];         /* 0x01C */
     s32 unk24;             /* 0x024 */

@@ -3,6 +3,7 @@
 #include "functions.h"
 #include "globals.h"
 #include "decomp.h"
+#include "heap.h"
 
 // Releases what `ent` owns and pushes it onto the free list D_80077A20.
 void func_80028A8C(Entity* ent) {
@@ -10,7 +11,7 @@ void func_80028A8C(Entity* ent) {
 
     data->unk0 = 0;
     if (data->unk3E4 != NULL) {
-        func_8001EA44(data->unk3E4);
+        HeapFree(data->unk3E4);
     }
     func_8004B024(data);
     if (ent->sprite != NULL) {
@@ -23,6 +24,6 @@ void func_80028A8C(Entity* ent) {
     ent->next = D_80077A20;
     D_80077A20 = ent;
     if (ent->parts != NULL) {
-        func_8001EA44(ent->parts);
+        HeapFree(ent->parts);
     }
 }

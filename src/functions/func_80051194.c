@@ -5,6 +5,7 @@
 #include "prim.h"
 #include "gte.h"
 #include "frame.h"
+#include "heap.h"
 
 void func_80051194(func_80051194_Obj* obj, s32* from, s32* to) {
     VECTOR pos;
@@ -32,11 +33,11 @@ void func_80051194(func_80051194_Obj* obj, s32* from, s32* to) {
     if (D_8007C8C0[16].obj == NULL) {
         return;
     }
-    prim = func_8001E920(0x280);
+    prim = HeapAllocTop(0x280);
     if (prim == NULL) {
         return;
     }
-    func_8001EBF8(prim);
+    HeapFreeDeferred(prim);
     obj->tgt[16].vx = (to[0] - from[0]) >> 12;
     obj->tgt[16].vy = (to[1] - from[1]) >> 12;
     obj->tgt[16].vz = (to[2] - from[2]) >> 12;

@@ -14,7 +14,7 @@ s8 g_DrawBufferIndex = 0;
 // Tentative definitions: commons in the ROM. Only this module uses g_Iris,
 // but it lies among the large commons, after the `.lcomm` statics of every
 // object, so the original did not define it `static`.
-D_8007D2C0_Env* g_CurDrawEnv;
+FrameEnv* g_CurDrawEnv;
 u32* g_CurOt;
 Iris g_Iris;
 
@@ -23,8 +23,8 @@ void FrameBeginSwapOt(void) {
         g_LogicFrameCount++;
     }
     g_DrawBufferIndex = (g_DrawBufferIndex + 1) & 1;
-    g_CurDrawEnv = &D_8007D2C0[g_DrawBufferIndex];
-    g_CurOt = D_80077A78[g_DrawBufferIndex];
+    g_CurDrawEnv = &g_FrameEnvs[g_DrawBufferIndex];
+    g_CurOt = g_OrderingTables[g_DrawBufferIndex];
     ClearOTagR(g_CurOt, OT_LENGTH);
 }
 

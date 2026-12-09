@@ -3,6 +3,7 @@
 #include "functions.h"
 #include "globals.h"
 #include "rotate.h"
+#include "heap.h"
 
 // Draws sprite sheet D_8007C8C0[29] (grey 0x30) for every object with flag
 // 0x40 in pathState.flags, scaled by props.unk138/unk13A less an eighth of the
@@ -28,7 +29,7 @@ void func_8002639C(void) {
     saved = g_CameraMatrix;
     g_CameraMatrix = &cam;
     cam = *saved;
-    buf = func_8001E920(D_800778AC * sizeof(POLY_FT4));
+    buf = HeapAllocTop(D_800778AC * sizeof(POLY_FT4));
     if (buf == NULL) {
         return;
     }
@@ -90,9 +91,9 @@ void func_8002639C(void) {
         }
     }
     if (p == buf + (D_800778AC - 1) * sizeof(POLY_FT4)) {
-        func_8001EA44(buf);
+        HeapFree(buf);
     } else {
-        func_8001EBF8(func_8001E628(buf, p));
+        HeapFreeDeferred(HeapShrinkFront(buf, p));
     }
     g_CameraMatrix = saved;
 }

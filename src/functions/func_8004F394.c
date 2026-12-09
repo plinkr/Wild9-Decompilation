@@ -3,6 +3,7 @@
 #include "types.h"
 #include "functions.h"
 #include "globals.h"
+#include "heap.h"
 
 // Releases the sound bank selected by `bank` (0 or 0x8000).
 void func_8004F394(s32 bank) {
@@ -11,11 +12,11 @@ void func_8004F394(s32 bank) {
             D_800776AC = NULL;
         }
         if (D_800776B4 != NULL) {
-            func_8001EA44(D_800776B4);
+            HeapFree(D_800776B4);
             D_800776B4 = NULL;
         }
         if (D_800776BC != NULL) {
-            func_8001EA44(D_800776BC);
+            HeapFree(D_800776BC);
             D_800776BC = NULL;
         }
     } else {
@@ -23,11 +24,11 @@ void func_8004F394(s32 bank) {
             D_800776B0 = NULL;
         }
         if (D_800776B8 != NULL) {
-            func_8001EA44(D_800776B8);
+            HeapFree(D_800776B8);
             D_800776B8 = NULL;
         }
         if (D_800776C0 != NULL) {
-            func_8001EA44(D_800776C0);
+            HeapFree(D_800776C0);
             D_800776C0 = NULL;
         }
     }

@@ -3,6 +3,7 @@
 #include "functions.h"
 #include "globals.h"
 #include "frame.h"
+#include "heap.h"
 
 void func_80032120(s32 x, s32 y, s32 w, s32 h, s32 flags) {
     func_80026B20_Sheet* sheet;
@@ -28,13 +29,13 @@ void func_80032120(s32 x, s32 y, s32 w, s32 h, s32 flags) {
     if (sheet->unk4 < 9) {
         return;
     }
-    buf = prim = func_8001E7BC(
+    buf = prim = HeapAlloc(
         ((((w + 7) >> 3) + ((h + 7) >> 3)) * 2 + 1) * sizeof(POLY_FT4) +
         sizeof(func_80032120_Shade));
     if (prim == NULL) {
         return;
     }
-    func_8001EBF8(buf);
+    HeapFreeDeferred(buf);
     prim->x0 = x;
     prim->y0 = y;
     prim++;

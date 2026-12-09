@@ -12,6 +12,7 @@
 #include "lines.h"
 #include "path.h"
 #include "world.h"
+#include "heap.h"
 
 s16 g_DbgPolyCounter;
 s16 g_DbgModelsOnScreen;
@@ -163,7 +164,7 @@ void EntityPartsDraw(Entity* list, MATRIX* view) {
         }
     }
     size *= 0x34;
-    buf = func_8001E920(size);
+    buf = HeapAllocTop(size);
     if (buf != NULL) {
         prim = buf + size;
         ent = list;
@@ -184,10 +185,10 @@ void EntityPartsDraw(Entity* list, MATRIX* view) {
             ent = ent->next;
         }
         if (prim == buf + size) {
-            func_8001EA44(buf);
+            HeapFree(buf);
         } else {
-            prim = func_8001E628(buf, prim);
-            func_8001EBF8(prim);
+            prim = HeapShrinkFront(buf, prim);
+            HeapFreeDeferred(prim);
         }
     }
 }
@@ -385,7 +386,7 @@ void EntityInit(Entity* ent) {
 }
 
 Entity* EntityAlloc(void) {
-    Entity* node = func_8001E7BC(sizeof(Entity));
+    Entity* node = HeapAlloc(sizeof(Entity));
 
     if (node != NULL) {
         EntityInit(node);

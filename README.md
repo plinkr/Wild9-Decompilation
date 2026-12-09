@@ -128,6 +128,8 @@ A unit defines its object's data in C and goes through two stages:
 1. It includes its functions' files from `src/functions/`, which stay the per-function check (`make match`, `make verify`, the objdiff report). Its data is global: the function files still build on their own against the externs in `include/globals.h`.
 2. Once it matches as a whole, its function files are retired: the unit holds the bodies in ROM order, the data only its functions use is `static` (a common stays a tentative definition) and leaves `globals.h`, a game unit's API (the data and functions other modules use) moves to `include/<module>.h` (`frame.h`, `lines.h`, `main.h`; `game/pad` has no header yet), and `src/main.c` has one `INCLUDE_UNIT("<unit>");` line in place of the functions. `make build` and `make verify` no longer cover them; `make match-unit` and `make relink` do, and objdiff counts the unit as one entry. Every unit of `UNITS` is at this stage.
 
+A tentative definition (`s32 g_FileReadFlags;`) stays a common in the unit's object, as the original assembler left it: `scripts/prepare_function_asm.py` drops the storage maspsx gives it and emits `.comm`. Two units may define the same common (`g_FileReadFlags` in `game/cd` and `game/music`, which both reach it through `$gp`); the link resolves it to one address, the data label of the image that holds it or, past the image, the bss symbol `gen_link_script.py` defines, and `make match-unit` places it at its original address like an undefined symbol.
+
 `make match-unit UNIT=game/pad` compiles the unit, links it alone at its ROM range (its `.text` at its first function, each data section at the address of the symbols it defines, a section with no symbol at its jump tables or `unit_labels.txt` label) and compares its code and initialized data with the original, after checking that every function and data symbol lies at its original address. On a mismatch it prints a verdict and the first differing bytes for each function. Without `UNIT` it checks every unit.
 
 ```bash
@@ -147,11 +149,11 @@ Nothing in the image names the game's modules. `scripts/module_bounds.py` derive
 .venv/bin/python scripts/module_bounds.py constraints  # every constraint and its evidence
 .venv/bin/python scripts/module_bounds.py check        # validate config/game_modules.txt
 .venv/bin/python scripts/module_bounds.py test         # build each module as a temporary unit, make match-unit
-.venv/bin/python scripts/module_bounds.py candidate func_8001C57C func_8001D1B4  # print such a unit
+.venv/bin/python scripts/module_bounds.py candidate func_8001F660 func_8001F888  # print such a unit
 .venv/bin/python scripts/module_bounds.py sdk          # library padding and data per object
 ```
 
-`test` cannot settle a boundary that is only `bounded` to a window of functions: a function that reaches no small data matches on either side.
+A candidate unit includes the range's function files and defines the small data they reach through `$gp`, declared as in `include/globals.h` or in the header of the retired module that holds it now (a common another module also defined, as `g_FileReadFlags` in `cd.h`). `test` cannot settle a boundary that is only `bounded` to a window of functions: a function that reaches no small data matches on either side.
 
 ## Matching
 

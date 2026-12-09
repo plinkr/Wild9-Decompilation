@@ -2,6 +2,8 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "cd.h"
+#include "heap.h"
 
 // Loads entry `index` of the level archive `name` and hands each chunk up to
 // "EXIT" to func_8001FD54. The chunks that stay in memory are moved to the
@@ -17,15 +19,15 @@ s32 func_8001FB98(u8* name, s32* offsets, s32 index) {
 
     D_80077A54 = name;
     D_8007757C = index;
-    data = func_8001D04C(name, offsets, index);
+    data = CddBlockRead(name, offsets, index);
     if (data == NULL) {
         return 0;
     }
-    while ((result = func_8001D1B4()) == 0) {
+    while ((result = FileReadPoll()) == 0) {
     }
     kept = 0;
     if (result < 0) {
-        func_8001EA44(data);
+        HeapFree(data);
         return 0;
     }
     for (chunk = (func_8001FD54_Chunk*)data; chunk->tag != 0x45584954; // EXIT
@@ -53,9 +55,9 @@ s32 func_8001FB98(u8* name, s32* offsets, s32 index) {
         }
     }
     if (kept == 0) {
-        func_8001EA44(data);
+        HeapFree(data);
     } else {
-        func_8001E710(data, kept);
+        HeapShrink(data, kept);
     }
     return 1;
 }

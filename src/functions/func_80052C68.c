@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "heap.h"
 
 void func_80052C68(void) {
     D_800278E0_Sprite obj;
@@ -16,7 +17,7 @@ void func_80052C68(void) {
     if (D_800777E0 == 0) {
         return;
     }
-    node = func_8001E920(size);
+    node = HeapAllocTop(size);
     p = node + size - sizeof(POLY_FT4);
     if (node == NULL) {
         return;
@@ -65,8 +66,8 @@ void func_80052C68(void) {
     }
     g_CameraMatrix = saved;
     if (p == node + size - sizeof(POLY_FT4)) {
-        func_8001EA44(node);
+        HeapFree(node);
         return;
     }
-    func_8001EBF8(func_8001E628(node, p));
+    HeapFreeDeferred(HeapShrinkFront(node, p));
 }

@@ -26,7 +26,7 @@ extern s8 D_80077474[];
 // draws g_SubmitOt, and clears it.
 extern volatile s32 g_FrameReadyToSubmit;
 extern PathState* D_8007748C;
-extern D_8007D2C0_Env* g_SubmitDrawEnv;
+extern FrameEnv* g_SubmitDrawEnv;
 extern u32* g_SubmitOt;
 extern s16 D_80077B18;
 

@@ -20,7 +20,9 @@ The data objects a C function file defines (scripts/data_symbols.py) are
 placed NOLOAD at the data object's label, over its bytes.
 
 A translation unit object (`--unit`) takes the place of the objects of the
-functions it defines and of the sections of the data labels it defines.
+functions it defines and of the sections of the data labels it defines. Its
+commons (tentative definitions, which two units may share) resolve to the
+data label of the same name or to the bss symbol defined here.
 
 Symbols of the splat symbol files are defined here: bss symbols relative to
 a `.sbss` label, so they move with the image, the others at their address. A
@@ -150,7 +152,12 @@ def rom_layout(asm: Path) -> tuple[list[str], dict[str, list[Gap]]]:
 
 
 def nm_symbols(objects: list[Path]) -> tuple[set[str], set[str]]:
-    """Return the symbols the objects define and those they leave undefined."""
+    """Return the symbols the objects define and those they leave undefined.
+
+    A common (a game unit's tentative definition) is placed like an undefined
+    bss symbol, unless an object defines it: several units may hold the same
+    common, which then resolves to that one address.
+    """
     defined: set[str] = set()
     undefined: set[str] = set()
     out = subprocess.check_output([NM, *map(str, objects)], text=True)
@@ -158,6 +165,8 @@ def nm_symbols(objects: list[Path]) -> tuple[set[str], set[str]]:
         fields = line.split()
         if len(fields) == 2 and fields[0] == "U":
             undefined.add(fields[1])
+        elif len(fields) == 3 and fields[1] == "C":
+            undefined.add(fields[2])
         elif len(fields) == 3:
             defined.add(fields[2])
     return defined, undefined
@@ -268,8 +277,8 @@ def defined_data(
                 (a + s for a, _, s, k in labelled if k == "sbss"), default=BSS_START
             )
             if kind in ("sbss", "bss") and sbss_end <= address <= BSS_END:
-                # A common past the image (a game unit's tentative
-                # definition): it follows the bss symbols (__bss_tail).
+                # A static past the image (main's s_ScreenFeedbackPrims0):
+                # it follows the bss symbols (__bss_tail).
                 place = f"__bss_tail + 0x{address - sbss_end:X}"
                 lines += [
                     (
@@ -448,14 +457,17 @@ def main() -> int:
     # A data label a unit defines as a global would be defined twice: the link
     # takes a copy of the data object where that label is weak, so the data
     # object's own references to it (SNMAIN's word for the start of .data,
-    # g_ScreenFeedbackColor) reach the unit's definition.
+    # g_ScreenFeedbackColor) reach the unit's definition. A common stays the
+    # data object's: the label defines it.
     unit_globals = sorted(
         line.split()[2]
         for unit in args.unit
         for line in subprocess.check_output(
             [NM, "-g", "--defined-only", str(unit)], text=True
         ).splitlines()
-        if len(line.split()) == 3 and line.split()[2] in labels
+        if len(line.split()) == 3
+        and line.split()[1] != "C"
+        and line.split()[2] in labels
     )
     unit_objects = [
         path for (name, _), path in zip(functions, objects) if name in unit_of_function

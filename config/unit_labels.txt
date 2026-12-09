@@ -59,3 +59,10 @@ game/level jtbl_800688B8
 game/level jtbl_80068918
 game/level jtbl_80068930
 game/world jtbl_80068944
+game/music D_80068960
+game/music D_8006897C
+game/music D_80068988
+game/music D_80068994
+game/music D_800689A0
+game/music D_800689AC
+game/music D_8007753C

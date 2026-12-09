@@ -10,18 +10,26 @@
 
 #define CdlNop 0x01
 #define CdlSetloc 0x02
+#define CdlPlay 0x03
 #define CdlReadN 0x06
 #define CdlPause 0x09
+#define CdlMute 0x0B
+#define CdlDemute 0x0C
 #define CdlSetmode 0x0E
+#define CdlReadS 0x1B
 
+#define CdlNoIntr 0x00
 #define CdlDataReady 0x01
 #define CdlComplete 0x02
 #define CdlAcknowledge 0x03
 #define CdlDataEnd 0x04
 #define CdlDiskError 0x05
 
+#define CdlModeDA 0x01
+#define CdlModeRept 0x04
 #define CdlModeSize0 0x10
 #define CdlModeSize1 0x20
+#define CdlModeSpeed 0x80
 
 #define CdlStatError 0x01
 #define CdlStatSeekError 0x04
@@ -30,6 +38,9 @@
 #define CdlStatRead 0x20
 #define CdlStatSeek 0x40
 #define CdlStatPlay 0x80
+
+// A BCD byte to an integer.
+#define btoi(b) ((b) / 16 * 10 + (b) % 16)
 
 typedef void (*CdlCB)(u8, u8*);
 

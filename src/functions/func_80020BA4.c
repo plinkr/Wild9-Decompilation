@@ -3,6 +3,7 @@
 #include "functions.h"
 #include "globals.h"
 #include "frame.h"
+#include "heap.h"
 
 void func_80020BA4(void) {
     D_80077BD8_Atx* atx;
@@ -20,7 +21,7 @@ void func_80020BA4(void) {
     if (D_80077A80 == 0) {
         return;
     }
-    buf = func_8001E920(D_80077A80 * 5 * sizeof(DR_MOVE) + 4);
+    buf = HeapAllocTop(D_80077A80 * 5 * sizeof(DR_MOVE) + 4);
     if (buf == NULL) {
         return;
     }
@@ -130,5 +131,5 @@ void func_80020BA4(void) {
             prim--;
         }
     }
-    func_8001EBF8(func_8001E628(buf, prim));
+    HeapFreeDeferred(HeapShrinkFront(buf, prim));
 }

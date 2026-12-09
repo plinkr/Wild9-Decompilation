@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "heap.h"
 
 // Opens movie `index` of D_80074078: allocates the player state, starts the
 // stream and decodes the first frame. Returns 0 on failure.
@@ -16,7 +17,7 @@ s32 func_80056C38(s32 index) {
     if (index >= 8) {
         return 0;
     }
-    if ((D_80077AA0 = func_8001E7BC(sizeof(D_80077AA0_Movie))) == NULL) {
+    if ((D_80077AA0 = HeapAlloc(sizeof(D_80077AA0_Movie))) == NULL) {
         return 0;
     }
     D_80077AA0->unk3C = NULL;
@@ -25,10 +26,10 @@ s32 func_80056C38(s32 index) {
     D_80077AA0->vlcbuf[1] = NULL;
     D_80077AA0->imgbuf[0] = NULL;
     D_80077AA0->imgbuf[1] = NULL;
-    if ((D_80077AA0->unk3C = func_8001E7BC(0x10000)) == NULL) {
+    if ((D_80077AA0->unk3C = HeapAlloc(0x10000)) == NULL) {
         return 0;
     }
-    if ((D_80077AA0->unk40 = func_8001E7BC(0x11000)) == NULL) {
+    if ((D_80077AA0->unk40 = HeapAlloc(0x11000)) == NULL) {
         return 0;
     }
     DecDCTvlcBuild(D_80077AA0->unk40);

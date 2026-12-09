@@ -7,8 +7,8 @@ for a game unit (scripts/data_symbols.py), one section per kind for a Sony
 object. A section that defines no symbol holds anonymous data: the jump
 tables of the unit's functions (scripts/jump_tables.py) or the literals
 config/unit_labels.txt assigns to the unit, and goes to the first of their
-labels. Undefined symbols resolve to their addresses in the original ELF,
-as in scripts/link_function.py.
+labels. Undefined symbols and commons (tentative definitions) resolve to
+their addresses in the original ELF, as in scripts/link_function.py.
 
 Then it checks that every function and every data symbol the original ELF
 knows lies at its original address, and compares the .text and each
@@ -38,6 +38,7 @@ from link_function import (
 from units import sections, symbols, unit_functions
 
 LD = "mipsel-linux-gnu-ld"
+NM = "mipsel-linux-gnu-nm"
 OBJCOPY = "mipsel-linux-gnu-objcopy"
 
 DATA_PREFIXES = (
@@ -63,6 +64,16 @@ def unit_labels(path: Path | None, unit: str) -> list[str]:
         if len(fields) == 2 and fields[0] == unit:
             labels.append(fields[1])
     return labels
+
+
+def nm_commons(obj: Path) -> set[str]:
+    """Return the common symbols of an object."""
+    out = subprocess.check_output([NM, str(obj)], text=True)
+    return {
+        fields[2]
+        for fields in map(str.split, out.splitlines())
+        if len(fields) == 3 and fields[1] == "C"
+    }
 
 
 def symbol_address(name: str, original: dict[str, tuple[int, int, str]]) -> int | None:
@@ -130,7 +141,8 @@ def link(
     elf: Path,
 ) -> None:
     ld_args = [f"--defsym=_gp=0x{gp:08X}"]
-    for symbol in sorted(set(nm_undefined(obj))):
+    # A common (a tentative definition) is placed like an undefined symbol.
+    for symbol in sorted(set(nm_undefined(obj)) | nm_commons(obj)):
         address = resolve_symbol_address(symbol, original)
         if address is None:
             raise RuntimeError(

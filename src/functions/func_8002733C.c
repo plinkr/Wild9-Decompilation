@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "heap.h"
 
 void func_8002733C(void) {
     MATRIX m;
@@ -25,7 +26,7 @@ void func_8002733C(void) {
         return;
     }
     prim = NULL;
-    prims = func_8001E920(D_80077904 * sizeof(POLY_FT4));
+    prims = HeapAllocTop(D_80077904 * sizeof(POLY_FT4));
     if (prims != NULL) {
         prim = prims + D_80077904 - 1;
     }
@@ -115,7 +116,7 @@ void func_8002733C(void) {
         node = next;
     }
     if (prims != NULL) {
-        func_8001EBF8(func_8001E628(prims, prim));
+        HeapFreeDeferred(HeapShrinkFront(prims, prim));
     }
     g_CameraMatrix = saved;
 }

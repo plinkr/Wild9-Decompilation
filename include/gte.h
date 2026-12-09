@@ -103,7 +103,7 @@
     }
 
 // Geometry offset ($24, $25, 16.16) and projection distance ($26); each value
-// goes through $t4/$t5 first (func_8001ED9C).
+// goes through $t4/$t5 first (ScreenInit).
 #define gte_SetGeomOffset(r0, r1)                                              \
     do {                                                                       \
         GTE_MOVE_T4(r0);                                                       \

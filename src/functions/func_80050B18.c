@@ -5,6 +5,7 @@
 #include "prim.h"
 #include "gte.h"
 #include "frame.h"
+#include "heap.h"
 
 // Draws `arg->unk0` POLY_FT4s between two polylines from `pos` to `to`, each
 // displaced at random by func_800509E8.
@@ -32,11 +33,11 @@ void func_80050B18(s32* pos, s32* to, func_80050B18_Arg* arg) {
     if (D_8007C8C0[arg->unk8].obj == NULL) {
         return;
     }
-    prim = func_8001E920(arg->unk0 * sizeof(POLY_FT4));
+    prim = HeapAllocTop(arg->unk0 * sizeof(POLY_FT4));
     if (prim == NULL) {
         return;
     }
-    func_8001EBF8(prim);
+    HeapFreeDeferred(prim);
     p = a;
     p1 = &p[arg->unk0];
     p[0].vx = 0;

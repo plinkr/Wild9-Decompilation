@@ -4,6 +4,7 @@
 #include "globals.h"
 #include "gte.h"
 #include "path.h"
+#include "heap.h"
 
 // MAC3 to a word, without the move to $t4.
 #define func_8004BB54_stlvnl2(r0)                                              \
@@ -89,7 +90,7 @@ void func_8004BB54(D_8007768C_List* arg0) {
                 if (obj->unk4.half[0] & 2) {
                     if ((node->unk10 & 8) && !(node[1].unk10 & 8)) {
                         list->unk0--;
-                        func_8001EA44(node);
+                        HeapFree(node);
                         continue;
                     }
                     node->unk10 |= 0x10;

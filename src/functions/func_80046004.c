@@ -2,17 +2,18 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "heap.h"
 
 void func_80046004(void) {
     s32 i;
     Entity* ent;
     EntityData* data;
 
-    D_80077820 = func_8001E920(16 * sizeof(s32));
-    D_80077834 = func_8001E920(15 * sizeof(func_80045DF0_Rec*));
-    D_80077AF0 = func_8001E920(15 * sizeof(s16));
-    D_80077750 = func_8001E920(15 * sizeof(Entity*));
-    D_80077A04 = func_8001E920(0x78);
+    D_80077820 = HeapAllocTop(16 * sizeof(s32));
+    D_80077834 = HeapAllocTop(15 * sizeof(func_80045DF0_Rec*));
+    D_80077AF0 = HeapAllocTop(15 * sizeof(s16));
+    D_80077750 = HeapAllocTop(15 * sizeof(Entity*));
+    D_80077A04 = HeapAllocTop(0x78);
     D_80077970 = NULL;
     D_80077884 = 0;
     for (i = 0; i < 15; i++) {

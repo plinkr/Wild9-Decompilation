@@ -4,7 +4,8 @@ maspsx.
 
 GCC declares the game globals `.extern`. The small ones the original reaches
 through $gp become `.comm`, so that maspsx addresses them through $gp too;
-the storage maspsx then emits for them is removed. The delay-slot stores are
+the storage maspsx then emits for them is removed, as it is for the file's
+own tentative definitions, which stay commons. The delay-slot stores are
 rewritten as ASPSX expands them (aspsx_delay_slot.py), and every data object
 the file defines gets a section of its own (data_symbols.py).
 
@@ -127,13 +128,13 @@ def parse_externs(
     return "\n".join(transformed) + "\n", converted
 
 
-def strip_generated_sbss(
+def strip_generated_storage(
     maspsx_output: str,
     generated_symbols: set[str],
 ) -> str:
-    """Remove the .sbss storage maspsx emits for the converted `.comm` symbols.
+    """Remove the .sbss and .bss storage maspsx emits for `.comm` symbols.
 
-    Genuine function-local .sbss variables stay.
+    Genuine `.lcomm` statics stay.
     """
     if not generated_symbols:
         return maspsx_output
@@ -141,54 +142,36 @@ def strip_generated_sbss(
     lines = maspsx_output.splitlines()
     result: list[str] = []
 
-    in_sbss = False
+    in_bss = False
     i = 0
 
     while i < len(lines):
         line = lines[i]
         stripped = line.strip()
 
-        if stripped == ".section .sbss":
-            in_sbss = True
+        if stripped.startswith(".section "):
+            in_bss = stripped in (".section .sbss", ".section .bss")
             result.append(line)
             i += 1
             continue
 
-        if (
-            in_sbss
-            and stripped.startswith(".section ")
-            and stripped != ".section .sbss"
-        ):
-            in_sbss = False
-            result.append(line)
-            i += 1
-            continue
-
-        if in_sbss:
-            # maspsx emits `.align N`, `SYMBOL:`, `.space SIZE`, sometimes
-            # without the `.align`.
-            if stripped.startswith(".align") and i + 2 < len(lines):
-                label_match = LABEL_RE.match(lines[i + 1])
-                space_match = SPACE_RE.match(lines[i + 2])
-
-                if (
-                    label_match is not None
-                    and space_match is not None
-                    and label_match.group(1) in generated_symbols
-                ):
-                    i += 3
-                    continue
-
-            label_match = LABEL_RE.match(line)
-            if label_match is not None and i + 1 < len(lines):
-                space_match = SPACE_RE.match(lines[i + 1])
-
-                if (
-                    space_match is not None
-                    and label_match.group(1) in generated_symbols
-                ):
-                    i += 2
-                    continue
+        if in_bss:
+            # maspsx emits `.align N`, `.globl SYMBOL` (in .bss), `SYMBOL:`,
+            # `.space SIZE`, sometimes without the `.align`.
+            j = i
+            if lines[j].strip().startswith(".align"):
+                j += 1
+            while j < len(lines) and lines[j].strip().startswith(".globl"):
+                j += 1
+            label_match = LABEL_RE.match(lines[j]) if j < len(lines) else None
+            if (
+                label_match is not None
+                and label_match.group(1) in generated_symbols
+                and j + 1 < len(lines)
+                and SPACE_RE.match(lines[j + 1]) is not None
+            ):
+                i = j + 2
+                continue
 
         result.append(line)
         i += 1
@@ -314,9 +297,27 @@ def main() -> int:
             args.expand_div,
         )
 
-    final_asm = strip_generated_sbss(
+    # A tentative definition stays a common, as ASPSX left it: maspsx gives
+    # it storage of its own like a `.lcomm`, which would define the symbol
+    # twice when two files define it (g_FileReadFlags in the cd and music
+    # modules). The link resolves every common to its ROM address (a data
+    # label of the image, or the script's bss symbol), so it asks for no
+    # alignment: ld warns when a definition is less aligned than a common.
+    tentative = {
+        m.group(1): int(m.group(2))
+        for m in re.finditer(
+            r"^\s*\.comm\s+([A-Za-z_][A-Za-z0-9_]*)\s*,\s*([0-9]+)",
+            gcc_asm,
+            re.MULTILINE,
+        )
+    }
+
+    final_asm = strip_generated_storage(
         maspsx_output,
-        converted,
+        converted | set(tentative),
+    )
+    final_asm += "".join(
+        f"\t.comm {symbol},{size},1\n" for symbol, size in tentative.items()
     )
 
     if len(args.function) == 1:
@@ -332,31 +333,6 @@ def main() -> int:
         final_asm, _ = rewrite_translation_unit(
             final_asm,
             args.reference_asm.read_text(),
-        )
-
-    # A tentative definition (`.comm`) stays global: maspsx gives it local
-    # .sbss or .bss storage like a `static`, aligned as ASPSX aligns a
-    # `.lcomm` (its size rounded up to a power of two, at most 16). The
-    # original linker placed commons on word boundaries (g_Iris, 280 bytes,
-    # is at 8 mod 16) and the link puts each at its ROM address, so a larger
-    # alignment is lowered to a word.
-    for symbol in re.findall(
-        r"^\s*\.comm\s+([A-Za-z_][A-Za-z0-9_]*)\s*,", gcc_asm, re.MULTILINE
-    ):
-        final_asm = re.sub(
-            rf"^\s*\.align\s+([3-9])\s*\n((?:\s*\.globl\s+{re.escape(symbol)}\s*\n)*"
-            rf"{re.escape(symbol)}:\s*$)",
-            r"\t.align 2\n\2",
-            final_asm,
-            count=1,
-            flags=re.MULTILINE,
-        )
-        final_asm = re.sub(
-            rf"^{re.escape(symbol)}:\s*$",
-            f"\t.globl {symbol}\n{symbol}:",
-            final_asm,
-            count=1,
-            flags=re.MULTILINE,
         )
 
     # Data the file defines is linked object by object at its ROM address.
