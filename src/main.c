@@ -14,44 +14,10 @@ INCLUDE_UNIT("game/music");
 INCLUDE_UNIT("game/pad");
 INCLUDE_UNIT("game/heap");
 INCLUDE_UNIT("game/frame");
-#include "functions/func_8001F660.c"
-#include "functions/func_8001F69C.c"
-#include "functions/func_8001F78C.c"
-#include "functions/func_8001F7B4.c"
-#include "functions/func_8001F7EC.c"
-#include "functions/func_8001F820.c"
-#include "functions/func_8001F888.c"
-#include "functions/func_8001F9D0.c"
-#include "functions/func_8001FA00.c"
-#include "functions/func_8001FA28.c"
-#include "functions/func_8001FB68.c"
-#include "functions/func_8001FB98.c"
-#include "functions/func_8001FD54.c"
-#include "functions/func_80020894.c"
-#include "functions/func_8002096C.c"
-#include "functions/func_800209FC.c"
-#include "functions/func_80020A20.c"
-#include "functions/func_80020A38.c"
-#include "functions/func_80020A64.c"
-#include "functions/func_80020A8C.c"
-#include "functions/func_80020BA4.c"
-#include "functions/func_800210F8.c"
-#include "functions/func_80021120.c"
-#include "functions/func_8002116C.c"
-#include "functions/func_800211E0.c"
-#include "functions/func_8002142C.c"
-#include "functions/func_80021520.c"
-#include "functions/func_80021F94.c"
-#include "functions/func_8002211C.c"
-#include "functions/func_80022210.c"
-#include "functions/func_80022258.c"
-#include "functions/func_80022644.c"
-#include "functions/func_800226C4.c"
-#include "functions/func_80022708.c"
-#include "functions/func_80022780.c"
-#include "functions/func_800227F8.c"
-#include "functions/func_80022870.c"
-#include "functions/func_800228AC.c"
+INCLUDE_UNIT("game/rng");
+INCLUDE_UNIT("game/cdd");
+INCLUDE_UNIT("game/vram");
+INCLUDE_UNIT("game/camera");
 #include "functions/func_800239D8.c"
 INCLUDE_ASM("asm/nonmatchings/main", func_800239E0);
 INCLUDE_ASM("asm/nonmatchings/main", func_80023E3C);

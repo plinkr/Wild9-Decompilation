@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "functions.h"
+#include "camera.h"
 #include "path.h"
 
 void func_8002F918(ScriptCtx* ctx) {
@@ -14,5 +15,5 @@ void func_8002F918(ScriptCtx* ctx) {
     PathStateCopy(&data->pathState, &state);
     PathMove(&state, value << 12, 0);
     data->pathState.slope =
-        func_800228AC((data->pathState.groundY - state.groundY) >> 12, -value);
+        Atan2((data->pathState.groundY - state.groundY) >> 12, -value);
 }

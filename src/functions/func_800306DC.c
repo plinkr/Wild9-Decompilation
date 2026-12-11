@@ -3,13 +3,14 @@
 #include "functions.h"
 #include "globals.h"
 #include "world.h"
+#include "rng.h"
 
 // Sets `dst` (op `=` or `+=`) from params[i], randomised when bit i of
 // `random` is set.
 #define PARAM(dst, op, desc, random, i)                                        \
     if ((random) & (1 << (i))) {                                               \
         dst op(desc)->u.params[i].base +                                       \
-            func_8001F7EC((desc)->u.params[i].range + 1) *                     \
+            RngBelow((desc)->u.params[i].range + 1) *                          \
                 (desc)->u.params[i].step;                                      \
     } else {                                                                   \
         dst op(desc)->u.params[i].base;                                        \

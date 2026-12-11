@@ -4,9 +4,10 @@
 #include "functions.h"
 #include "globals.h"
 #include "decomp.h"
+#include "rng.h"
 
 // Picks one of the objects of list `list` (all 15 lists when -1) matching
-// `type` and `subtype` (unless negative) at random (func_8001F820).
+// `type` and `subtype` (unless negative) at random (RngRange).
 Entity* func_8002A854(s32 list, s32 type, s32 subtype) {
     Entity* other;
     EntityData* data;
@@ -47,7 +48,7 @@ Entity* func_8002A854(s32 list, s32 type, s32 subtype) {
     }
     // count is reused for the pick; with a new local CSE drops this copy.
     total = count;
-    count = func_8001F820(0, total);
+    count = RngRange(0, total);
     if (count == total) {
         count--;
     }

@@ -3,6 +3,7 @@
 #include "types.h"
 #include "functions.h"
 #include "globals.h"
+#include "rng.h"
 
 void func_8004D1E0(Entity* ent, EntityData* data, func_80043764_Spot* spot) {
     D_8007B350_Type* state = &D_8007B350.vars;
@@ -11,7 +12,7 @@ void func_8004D1E0(Entity* ent, EntityData* data, func_80043764_Spot* spot) {
     s32 sound;
     D_80077B14_Node* node;
 
-    index = func_8001F7B4() & 3;
+    index = RngNext() & 3;
     if (index == D_80077698) {
         index = (index + 1) & 3;
     }

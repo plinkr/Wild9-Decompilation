@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "functions.h"
+#include "rng.h"
 
 void func_8004CEF8(func_8004C8F0_Obj* trail, s32 type, s32 range, s32* from) {
     s32 pos[3];
@@ -20,9 +21,9 @@ void func_8004CEF8(func_8004C8F0_Obj* trail, s32 type, s32 range, s32* from) {
             pos[2] = point->unk4[2];
         }
         if (range != 0) {
-            offset[0] = func_8001F820(-range, range) << 12;
-            offset[1] = func_8001F820(-range, range) << 12;
-            offset[2] = func_8001F820(-range, range) << 12;
+            offset[0] = RngRange(-range, range) << 12;
+            offset[1] = RngRange(-range, range) << 12;
+            offset[2] = RngRange(-range, range) << 12;
         } else {
             offset[0] = 0;
             offset[1] = 0;

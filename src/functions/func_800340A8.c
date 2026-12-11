@@ -3,6 +3,7 @@
 #include "types.h"
 #include "functions.h"
 #include "script.h"
+#include "rng.h"
 
 // Starts a loop at the next instruction: func_80034128 jumps back to it
 // while the count lasts (a base plus a random part).
@@ -11,7 +12,7 @@ s32 func_800340A8(ScriptCtx* ctx) {
     u16 range = func_8003BEA8_inline();
 
     if (range != 0) {
-        count += func_8001F7EC(range);
+        count += RngBelow(range);
     }
     ctx->unk5A = count;
     ctx->unk5C = g_ScriptPc;

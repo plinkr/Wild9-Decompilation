@@ -3,6 +3,7 @@
 #include "decomp.h"
 #include "functions.h"
 #include "globals.h"
+#include "rng.h"
 
 void func_80042AF8(ScriptCtx* ctx) {
     Entity* self;
@@ -76,7 +77,7 @@ void func_80042AF8(ScriptCtx* ctx) {
                     if (D_80077A0C[slot] == 5) {
                         func_8003C174(self, -1, 1);
                     }
-                } else if ((func_8001F7B4() & 0xFFF) >= 0xFFB) {
+                } else if ((RngNext() & 0xFFF) >= 0xFFB) {
                     D_80077A0C[slot] = 5;
                     func_8003DCC0(self);
                     D_80077B5C[slot] = D_80077AFC[slot].vy;

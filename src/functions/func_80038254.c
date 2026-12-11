@@ -2,6 +2,7 @@
 
 #include "types.h"
 #include "functions.h"
+#include "camera.h"
 #include "script.h"
 #include "world.h"
 
@@ -67,9 +68,9 @@ s32 func_80038254(ScriptCtx* ctx) {
             d.vx = target->matrix.t[0] - pos.vx;
             d.vy = target->matrix.t[1] - pos.vy;
             d.vz = target->matrix.t[2] - pos.vz;
-            dist = func_80022870(d.vx, d.vz);
-            pitch = func_800228AC(d.vy >> 12, dist >> 12);
-            yaw = func_800228AC(d.vx >> 12, d.vz >> 12);
+            dist = ApproxDist2d(d.vx, d.vz);
+            pitch = Atan2(d.vy >> 12, dist >> 12);
+            yaw = Atan2(d.vx >> 12, d.vz >> 12);
             if (node >= 0) {
                 pitch -= data->props.rot[0].angle;
                 back = yaw + 0x800;
@@ -111,7 +112,7 @@ s32 func_80038254(ScriptCtx* ctx) {
             }
             break;
         case 1:
-            d.vx = func_80022870(
+            d.vx = ApproxDist2d(
                 target->matrix.t[0] - pos.vx, target->matrix.t[2] - pos.vz);
             dx = target->matrix.t[0] - pos.vx;
             sc = D_8006FE08[data->pathState.angle & 0xFFF];
@@ -122,7 +123,7 @@ s32 func_80038254(ScriptCtx* ctx) {
             }
             top = pos.vy + 0x380000;
             d.vy = target->matrix.t[1] - top;
-            pitch = func_800228AC(d.vx >> 12, d.vy >> 12);
+            pitch = Atan2(d.vx >> 12, d.vy >> 12);
             if (node >= 0) {
                 pitch -= data->props.rot[0].angle;
                 qsc = D_8006FE08[pitch & 0xFFF];

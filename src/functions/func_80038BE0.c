@@ -3,6 +3,7 @@
 #include "types.h"
 #include "functions.h"
 #include "script.h"
+#include "rng.h"
 
 s32 func_80038BE0(ScriptCtx* ctx) {
     u8 dst;
@@ -10,6 +11,6 @@ s32 func_80038BE0(ScriptCtx* ctx) {
 
     SCRIPT_READ8(dst);
     SCRIPT_READ8(src);
-    ctx->unk8[dst] = func_8001F7EC(ctx->unk8[src] + 1);
+    ctx->unk8[dst] = RngBelow(ctx->unk8[src] + 1);
     return 1;
 }

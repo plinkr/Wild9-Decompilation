@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "rng.h"
 
 void func_800485E8(ScriptCtx* ctx) {
     EntityData* obj;
@@ -40,7 +41,7 @@ void func_800485E8(ScriptCtx* ctx) {
     }
     if (D_8007C828.unk24 > 300 && D_8007F630.unk24 > 300 &&
         (D_80077854 & 0x1F) == 0) {
-        switch (func_8001F7B4() & 7) {
+        switch (RngNext() & 7) {
         case 0:
             sound = 0xA3;
             break;
@@ -66,7 +67,7 @@ void func_800485E8(ScriptCtx* ctx) {
         dist = ABS(D_8007F630.unk0 - D_8007C828.unk0);
         if (D_8007F630.unk0 < D_8007C828.unk0) {
             if (D_80077A44 == &D_8007B0A8 && D_8007F630.unk7C == 2) {
-                switch (func_8001F7B4() & 3) {
+                switch (RngNext() & 3) {
                 case 0:
                     sound = 0xAD;
                     break;

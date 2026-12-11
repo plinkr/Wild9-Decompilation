@@ -3,6 +3,7 @@
 #include "types.h"
 #include "functions.h"
 #include "globals.h"
+#include "camera.h"
 
 void func_8002C4C0(ScriptCtx* ctx) {
     s32 base[3];
@@ -34,7 +35,7 @@ void func_8002C4C0(ScriptCtx* ctx) {
         D_80077864 = target;
         base[0] = func_8002AA9C(&holder->pathState, &other->pathState.x);
         base[1] = other->pathState.y - trail->unk4[1];
-        D_8007B350.vars.unkEC = func_80022870(base[0], base[1]);
+        D_8007B350.vars.unkEC = ApproxDist2d(base[0], base[1]);
         holder->unk160[8] = 0;
         data->props.rot[0].accel = 0x11;
         data->props.rot[0].maxSpeed = 0x93;
@@ -43,6 +44,6 @@ void func_8002C4C0(ScriptCtx* ctx) {
         data->props.rot[0].damping = 0xF5C;
         data->props.rot[0].flags = (data->props.rot[0].flags | 0xC) & ~1;
         D_80077AF8 = 0xBB8000;
-        data->props.rot[0].angle = -func_800228AC(base[0], base[1]) + 0x800;
+        data->props.rot[0].angle = -Atan2(base[0], base[1]) + 0x800;
     }
 }

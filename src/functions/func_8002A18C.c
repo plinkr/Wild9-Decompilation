@@ -4,6 +4,7 @@
 #include "functions.h"
 #include "globals.h"
 #include "decomp.h"
+#include "camera.h"
 
 // Like func_8002A5A4, over all 15 lists.
 Entity* func_8002A18C(Entity* ent, s32 type, s32 subtype) {
@@ -35,7 +36,7 @@ Entity* func_8002A18C(Entity* ent, s32 type, s32 subtype) {
             }
             delta.vx = other->matrix.t[0] - ent->matrix.t[0];
             delta.vz = other->matrix.t[2] - ent->matrix.t[2];
-            dist = func_80022870(delta.vx, delta.vz);
+            dist = ApproxDist2d(delta.vx, delta.vz);
             if (dist < best) {
                 best = dist;
                 found = other;

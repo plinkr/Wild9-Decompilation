@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "camera.h"
 #include "heap.h"
 
 void func_80052C68(void) {

@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "camera.h"
 #include "prim.h"
 #include "gte.h"
 #include "frame.h"

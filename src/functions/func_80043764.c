@@ -3,6 +3,7 @@
 #include "functions.h"
 #include "globals.h"
 #include "gte.h"
+#include "rng.h"
 
 void func_80043764(ScriptCtx* ctx) {
     s16 sv[4];
@@ -42,7 +43,7 @@ void func_80043764(ScriptCtx* ctx) {
                     if (spot->unk0 == 0x18 || spot->unk0 == 0x19) {
                         s32 sound;
 
-                        switch (func_8001F7B4() & 3) {
+                        switch (RngNext() & 3) {
                         case 0:
                             sound = 0x7C;
                             break;
@@ -87,7 +88,7 @@ void func_80043764(ScriptCtx* ctx) {
                         }
                         func_8003DE34(obj, pos, 2, 0);
                     }
-                    D_80077AEC = func_8001F820(0x10, 0x40);
+                    D_80077AEC = RngRange(0x10, 0x40);
                 }
                 D_80077AEC--;
             }
@@ -96,8 +97,8 @@ void func_80043764(ScriptCtx* ctx) {
                 pos[0] = obj->matrix.t[0];
                 pos[1] = obj->matrix.t[1];
                 pos[2] = obj->matrix.t[2];
-                vel[0] = func_8001F820(-0x10, 0x10) << 12;
-                vel[1] = func_8001F820(-0x10, 0x10) << 12;
+                vel[0] = RngRange(-0x10, 0x10) << 12;
+                vel[1] = RngRange(-0x10, 0x10) << 12;
                 vel[2] = -0x10000;
                 part = func_80027B64(7, pos, vel, 0);
                 if (part != NULL) {
@@ -119,7 +120,7 @@ void func_80043764(ScriptCtx* ctx) {
                     part->unkC.c.g = color;
                     part->unkC.c.b = color;
                     part->unk44 = -5;
-                    part->sprite->unk4 = func_8001F820(0x64, 0x96);
+                    part->sprite->unk4 = RngRange(0x64, 0x96);
                 }
             }
             if (D_800779B8 <= D_80077A44->unk48 - 3 && !(D_80077838 & 7)) {
@@ -129,19 +130,19 @@ void func_80043764(ScriptCtx* ctx) {
                     pos[1] -= 0x96000;
                 }
                 pos[2] = obj->matrix.t[2];
-                vel[0] = func_8001F820(-4, 4);
-                vel[1] = func_8001F820(-4, 4);
+                vel[0] = RngRange(-4, 4);
+                vel[1] = RngRange(-4, 4);
                 vel[2] = 0;
                 part = func_80027B64(1, pos, vel, 0);
                 if (part != NULL) {
-                    color = func_8001F820(0x40, 0x80);
+                    color = RngRange(0x40, 0x80);
                     part->unkC.c.r = color;
                     part->unkC.c.g = color;
                     part->unkC.c.b = color;
                     part->unkC.c.step[0] = -3;
                     part->unkC.c.step[1] = -3;
                     part->unkC.c.step[2] = -3;
-                    part->sprite->unk4 = func_8001F820(0x64, 0x96);
+                    part->sprite->unk4 = RngRange(0x64, 0x96);
                 }
             }
             D_800777A4 = (D_800777A4 - (D_80077870 >> 5)) & 0xFFF;
@@ -157,7 +158,7 @@ void func_80043764(ScriptCtx* ctx) {
                 D_80077B50++;
                 if (D_80077B50 >= 0) {
                     if (D_80077B50 == 0) {
-                        D_80077B98 = func_8001F7B4() & 1;
+                        D_80077B98 = RngNext() & 1;
                     } else if (D_80077B50 > 0x20) {
                         D_80077B50 = -0xC8;
                     }
@@ -230,13 +231,13 @@ void func_80043764(ScriptCtx* ctx) {
                             s32 sound;
 
                             if (D_80077A44 == &D_8006F8B4) {
-                                if (func_8001F7B4() & 1) {
+                                if (RngNext() & 1) {
                                     sound = 0x6C;
                                 } else {
                                     sound = 0x68;
                                 }
                             } else if (D_80077A44 == &D_8006F9A4) {
-                                switch (func_8001F7B4() & 3) {
+                                switch (RngNext() & 3) {
                                 case 0:
                                     sound = 0x61;
                                     break;
@@ -255,7 +256,7 @@ void func_80043764(ScriptCtx* ctx) {
                             }
                             func_8004F5F4(sound, 0x3FFF, 0x40, 1);
                         }
-                        if (func_8001F7B4() & 1) {
+                        if (RngNext() & 1) {
                             ENTITY_SET_UNKB8(data, 7);
                         } else {
                             ENTITY_SET_UNKB8(data, 0xA);
@@ -308,16 +309,16 @@ void func_80043764(ScriptCtx* ctx) {
                     pos[1] = obj->matrix.t[1];
                     pos[2] = obj->matrix.t[2];
                     for (i = 0; i < 0xC; i++) {
-                        vel[0] = func_8001F820(-0x32, 0x32) << 12;
-                        vel[1] = func_8001F820(-0x40, 0) << 12;
-                        vel[2] = func_8001F820(-0x32, 0x32) << 12;
+                        vel[0] = RngRange(-0x32, 0x32) << 12;
+                        vel[1] = RngRange(-0x40, 0) << 12;
+                        vel[2] = RngRange(-0x32, 0x32) << 12;
                         part = func_80027B64(0x11, pos, vel, 0);
                         if (part != NULL) {
                             part->unkC.c.g = 0x64;
                             part->unkC.c.r = 0;
                             part->unkC.c.b = 0;
                             part->unk30 = 0x4000;
-                            part->sprite->unk4 = func_8001F820(2, 0x4C);
+                            part->sprite->unk4 = RngRange(2, 0x4C);
                         }
                     }
                 }
@@ -434,7 +435,7 @@ void func_80043764(ScriptCtx* ctx) {
                     if (D_800779B8 == -0xFA0) {
                         s32 sound;
 
-                        if (func_8001F7B4() & 1) {
+                        if (RngNext() & 1) {
                             sound = 0x5C;
                         } else {
                             sound = 0x5D;

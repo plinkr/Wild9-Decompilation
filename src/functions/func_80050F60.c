@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "functions.h"
+#include "camera.h"
+#include "rng.h"
 
 void func_80050F60(void* pos, s32 speed, s32 value) {
     s32 vel[3];
@@ -9,8 +11,8 @@ void func_80050F60(void* pos, s32 speed, s32 value) {
     vel[0] = speed;
     vel[1] = 0;
     vel[2] = 0;
-    func_800227F8(vel, func_8001F7EC(0x1000));
-    func_80022708(vel, func_8001F7EC(0x1000));
+    VectorRotateZ(vel, RngBelow(0x1000));
+    VectorRotateX(vel, RngBelow(0x1000));
     vel[0] <<= 12;
     vel[1] <<= 12;
     vel[2] <<= 12;

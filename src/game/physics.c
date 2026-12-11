@@ -7,6 +7,7 @@
 #include "decomp.h"
 #include "functions.h"
 #include "globals.h"
+#include "camera.h"
 #include "physics.h"
 
 static SurfacePhysics s_SurfacePhysics[SURFACE_COUNT] = {
@@ -155,7 +156,7 @@ void RotAxisStep(RotAxis* axis) {
         angle += speed;
     } else {
         if (flags & 4) {
-            target -= D_80077B38->unk8;
+            target -= g_CameraData->roll;
         }
         diff = ((target - angle + 0x800) & 0xFFF) - 0x800;
         if ((flags & 8) && step != 0) {

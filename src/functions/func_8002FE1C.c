@@ -3,11 +3,12 @@
 #include "functions.h"
 #include "globals.h"
 #include "frame.h"
+#include "rng.h"
 
 void func_8002FE1C(D_80077B14_Node* node) {
     if (!(g_LogicFrameCount & 0xF)) {
-        node->unk2C = (func_8001F7B4() & 1) ? -0x2000 : 0x2000;
-        node->unk34 = (func_8001F7B4() & 1) ? -0x2000 : 0x2000;
+        node->unk2C = (RngNext() & 1) ? -0x2000 : 0x2000;
+        node->unk34 = (RngNext() & 1) ? -0x2000 : 0x2000;
     }
     if (node->unk20 > 0x19000 && node->unk2C > 0) {
         node->unk2C = -0x2000;

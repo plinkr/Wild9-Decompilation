@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "functions.h"
-#include "globals.h"
 #include "script.h"
+#include "cdd.h"
 
 // Script opcode: stores a halfword (or the register it names, flag 0x40) into
 // field `flags & 0x3F` of node `index` of the ATX2 list, of every node when
@@ -13,18 +13,18 @@ s32 func_8003ABF4(ScriptCtx* ctx) {
     s32 value;
     EntityData* data;
     s32 count;
-    D_80077BD8_Atx* node;
+    TexAnim* node;
 
     flags = func_8003BE8C_inline();
     index = func_8003BF08_inline();
     value = func_8003BF24_inline();
     data = ctx->unk44->data;
     if (flags & 0x80) {
-        count = D_80077810;
-        node = D_800778C4;
+        count = g_LevelTexAnimCount;
+        node = g_LevelTexAnims;
     } else {
-        count = data->unk3F4;
-        node = data->unk3F0;
+        count = data->texAnimCount;
+        node = data->texAnims;
     }
     if (index >= count) {
         return 1;
@@ -44,25 +44,25 @@ s32 func_8003ABF4(ScriptCtx* ctx) {
     for (; index < count; index++, node = node->next) {
         switch (flags & 0x3F) {
         case 0:
-            node->unk8 = value;
-            node->unk4 |= 1;
+            node->frame = value;
+            node->flags |= 1;
             break;
         case 1:
-            node->unkA = value;
+            node->frameStep = value;
             break;
         case 2:
-            node->unkC = value;
-            node->unk4 |= 1;
+            node->scrollX = value;
+            node->flags |= 1;
             break;
         case 3:
-            node->unkE = value;
-            node->unk4 |= 1;
+            node->scrollY = value;
+            node->flags |= 1;
             break;
         case 4:
-            node->unk10 = value;
+            node->scrollStepX = value;
             break;
         case 5:
-            node->unk12 = value;
+            node->scrollStepY = value;
             break;
         }
     }

@@ -4,6 +4,7 @@
 #include "functions.h"
 #include "globals.h"
 #include "frame.h"
+#include "rng.h"
 
 void func_8004D44C(Entity* ent, EntityData* data, func_80043764_Spot* spot) {
     s32 vel[3];
@@ -13,9 +14,9 @@ void func_8004D44C(Entity* ent, EntityData* data, func_80043764_Spot* spot) {
     if (D_8007B350.vars.unk4E0 != 0) {
         D_8007B350.vars.unk4E0--;
         if (!(g_LogicFrameCount & 1)) {
-            vel[0] = ((func_8001F7B4() & 0xF) - 8) << 12;
-            vel[1] = -((func_8001F7B4() & 0xF) + 0x10) << 12;
-            vel[2] = ((func_8001F7B4() & 0xF) - 8) << 12;
+            vel[0] = ((RngNext() & 0xF) - 8) << 12;
+            vel[1] = -((RngNext() & 0xF) + 0x10) << 12;
+            vel[2] = ((RngNext() & 0xF) - 8) << 12;
             node = func_80027B64(7, spot->unk4, vel, 0x24);
             if (node != NULL) {
                 node->unkC.c.unk6 = 0x40;

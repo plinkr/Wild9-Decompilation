@@ -14,7 +14,7 @@ A cut puts a module start between two functions:
 - `jtbl`: GCC 2.8.1 aligns jump tables to 8 within an object and objects
   link at 4, so a change of address mod 8 between consecutive tables
   separates their functions.
-- `gap`: the 4 KB of zeros after func_800228AC.
+- `gap`: the 4 KB of zeros after Atan2.
 - `asm`: a handwritten function (config/handwritten_functions.txt) comes
   from an assembly file, a module of its own.
 

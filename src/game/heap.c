@@ -9,9 +9,11 @@
 #include "decomp.h"
 #include "functions.h"
 #include "globals.h"
+#include "camera.h"
 #include "frame.h"
 #include "gte.h"
 #include "heap.h"
+#include "vram.h"
 
 #define HEAP_END 0x801FF000
 
@@ -581,7 +583,7 @@ void ScreenInit(u16 width, u16 height, s32 unused) {
         g_FrameEnvs[i].disp.isinter = interlace;
         g_FrameEnvs[i].disp.isrgb24 = 0;
     }
-    D_800778C8 = 0;
-    func_800210F8();
-    func_80021120(width);
+    g_QuakeStrength = 0;
+    VramClear();
+    VramReset(width);
 }

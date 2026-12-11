@@ -3,6 +3,7 @@
 #include "types.h"
 #include "functions.h"
 #include "globals.h"
+#include "rng.h"
 
 void func_800458A8(ScriptCtx* ctx) {
     s32 offset[3];
@@ -24,11 +25,11 @@ void func_800458A8(ScriptCtx* ctx) {
             D_800779B8--;
             D_80077788 = 0x46;
             if (D_80077A44 == &D_8006F8B4) {
-                sound = (func_8001F7B4() & 1) ? 0x6A : 0x6B;
+                sound = (RngNext() & 1) ? 0x6A : 0x6B;
             } else if (D_80077A44 == &D_8006F9A4) {
-                sound = (func_8001F7B4() & 1) ? 0x62 : 0x63;
+                sound = (RngNext() & 1) ? 0x62 : 0x63;
             } else {
-                sound = (func_8001F7B4() & 1) ? 0x4B : 0x4C;
+                sound = (RngNext() & 1) ? 0x4B : 0x4C;
             }
             func_8004F5F4(sound, 0x3FFF, 0x40, 1);
         }

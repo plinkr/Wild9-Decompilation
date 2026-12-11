@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "functions.h"
+#include "rng.h"
 
 void func_8005103C(void* pos) {
     s32 vel[3];
     s32 vy;
     D_80077B14_Node* node;
 
-    vy = -0x40000 - ((func_8001F7B4() & 0x7F) << 12);
+    vy = -0x40000 - ((RngNext() & 0x7F) << 12);
     vel[0] = 0;
     vel[1] = vy;
     vel[2] = 0;

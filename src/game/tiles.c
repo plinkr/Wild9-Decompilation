@@ -11,6 +11,7 @@
 #include "tiles.h"
 #include "level.h"
 #include "heap.h"
+#include "rng.h"
 
 static LayerFlash s_LayerFlash[3] = {{0, 0, 0x20}, {0, 0, 0x20}, {0, 0, 0x20}};
 static u16 s_StripX[6] = {0, 160, 0, 80, 240, 0};
@@ -57,10 +58,9 @@ void LayerFlashTick(s32 index, BgLayer* layer) {
     if (flash->timer <= 0) {
         flash->lit = (flash->lit + 1) & 1;
         if (flash->lit) {
-            flash->timer =
-                (0x1000 - (s16)D_8006FE08[func_8001F7B4() & 0x3FF]) >> 8;
+            flash->timer = (0x1000 - (s16)D_8006FE08[RngNext() & 0x3FF]) >> 8;
         } else {
-            flash->timer = (D_8006FE08[func_8001F7B4() & 0x3FF] << 16) >> 21;
+            flash->timer = (D_8006FE08[RngNext() & 0x3FF] << 16) >> 21;
         }
     } else {
         flash->timer--;
@@ -675,9 +675,9 @@ void BgLayersDraw(void) {
             layer->scrollX = layer->originX;
             layer->scrollY = layer->originY;
             if (layer->flags & 0x8) {
-                layer->scrollX += -(data->unk6 >> 3) + (g_LogicFrameCount >> 1);
+                layer->scrollX += -(data->rotY >> 3) + (g_LogicFrameCount >> 1);
             } else if (!(layer->flags & 0x4)) {
-                layer->scrollX -= data->unk6 >> 3;
+                layer->scrollX -= data->rotY >> 3;
             }
             if (layer->flags & 0x10) {
                 layer->scrollY +=
@@ -687,7 +687,7 @@ void BgLayersDraw(void) {
                     8;
             }
             if (layer->flags & 0x20) {
-                layer->scrollY += D_8006FE08[(data->unk4 + 0xEC) & 0xFFF] >> 20;
+                layer->scrollY += D_8006FE08[(data->rotX + 0xEC) & 0xFFF] >> 20;
             }
             if (flags & 0x1) {
                 LayerFlashTick(i, layer);

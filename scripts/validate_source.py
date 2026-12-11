@@ -12,7 +12,9 @@ checks function files named after their functions, and translation units
 (any other file, `src/game/pad.c` named `game/pad`), which may define
 several functions and get the game only rule under src/game/. It prints the
 violations of each rejected file. Exit status 1 when a rejected file is not
-accepted with `--accept`.
+accepted with `--accept`. A unit's instruction assembly is accepted when it
+lies only in functions named with `--accept`, which stay accepted once their
+unit holds them.
 
 `validate_source.py CANDIDATE.c REPORT.txt` checks one file of any name and
 writes the verdict to REPORT.txt; exit status 1 and the violation names on
@@ -305,25 +307,72 @@ def check_source(raw, game, unit=False):
     return sorted(set(violations)), allowed_asm
 
 
+def function_regions(raw):
+    """Return (name, start, end) for each function a unit defines: from the
+    end of the previous definition (or the start of the file) to the closing
+    brace of its body, so that a helper macro written above a function
+    belongs to it."""
+    code = strip_comments_and_literals(raw)
+    regions = []
+    start = 0
+    pattern = re.compile(
+        rf"(?m)^[ \t]*[^()\n;{{}}]*\b({function_name_regex()})[ \t]*\([^()\n;{{}}]*\)[ \t]*\{{"
+    )
+    for match in pattern.finditer(code):
+        if match.start() < start:
+            continue
+        depth = 0
+        for end in range(match.end() - 1, len(code)):
+            if code[end] == "{":
+                depth += 1
+            elif code[end] == "}":
+                depth -= 1
+                if depth == 0:
+                    break
+        regions.append((match.group(1), start, end + 1))
+        start = end + 1
+    return regions
+
+
+def unit_accepted_asm(raw, accepted):
+    """Return the accepted functions of a unit whose instruction assembly
+    explains every INSTRUCTION_ASM_FORBIDDEN of the unit, or None when some
+    lies outside them: a function in VALIDATE_ACCEPTED stays accepted once
+    its unit holds it."""
+    regions = function_regions(raw)
+    names = []
+    end = 0
+    for name, start, end in regions:
+        violations, _ = analyze_asm_constructs(raw[start:end])
+        if violations:
+            if name not in accepted:
+                return None
+            names.append(name)
+    rest, _ = analyze_asm_constructs(raw[end:])
+    return None if rest or not names else names
+
+
 def check_files(paths, accepted):
     """Check function files, named after their functions, and translation
     units (any file outside src/functions/, named by its path under src/,
     such as `game/pad`), and return the exit status."""
     status = 0
     for path in paths:
+        raw = path.read_text(errors="replace")
         if path.parent.name == "functions":
             name = path.stem
-            violations, _ = check_source(
-                path.read_text(errors="replace"), function_address(name) < SDK_START
-            )
+            violations, _ = check_source(raw, function_address(name) < SDK_START)
         else:
             parts = path.with_suffix("").parts
             name = "/".join(
                 parts[parts.index("src") + 1 :] if "src" in parts else parts
             )
-            violations, _ = check_source(
-                path.read_text(errors="replace"), name.startswith("game/"), unit=True
-            )
+            violations, _ = check_source(raw, name.startswith("game/"), unit=True)
+            asm = [v for v in violations if v.startswith("INSTRUCTION_ASM_FORBIDDEN")]
+            functions = unit_accepted_asm(raw, accepted) if asm else None
+            if functions:
+                print(f"{name} ({', '.join(functions)}): accepted ({'; '.join(asm)})")
+                violations = [v for v in violations if v not in asm]
         if not violations:
             continue
         if name in accepted:

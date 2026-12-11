@@ -3,6 +3,7 @@
 #include "functions.h"
 #include "globals.h"
 #include "frame.h"
+#include "rng.h"
 
 void func_8002EC74(ScriptCtx* ctx) {
     s32 pos[3];
@@ -23,7 +24,7 @@ void func_8002EC74(ScriptCtx* ctx) {
     pos[0] = ent->matrix.t[0];
     pos[1] = ent->matrix.t[1];
     pos[2] = ent->matrix.t[2];
-    value = func_8001F7B4();
+    value = RngNext();
     pitch = data->props.rot[0].angle;
     speed = ctx->unk8[4] - 0x20;
     yaw = data->props.rot[1].angle;
@@ -53,11 +54,11 @@ void func_8002EC74(ScriptCtx* ctx) {
             node->unkC.c.step[1] = delta;
             node->unkC.c.step[2] = delta * 2;
             node->unk30 = (node->unk24 >> 5) + (node->unk24 >> 3);
-            node->unk42 = (func_8001F7B4() & 0x1F) + 0x14;
+            node->unk42 = (RngNext() & 0x1F) + 0x14;
             if (g_LogicFrameCount & 4) {
                 node->unk42 = -node->unk42;
             }
-            node->sprite->unk4 = func_8001F820(0x33, 0x80);
+            node->sprite->unk4 = RngRange(0x33, 0x80);
         }
     }
     if (data->props.flags & 0x40) {

@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "rng.h"
 
 void func_8002FFD4(D_80077B14_Node* node) {
     if (node->unkC.c.unk6 == 1) {
@@ -19,7 +20,7 @@ void func_8002FFD4(D_80077B14_Node* node) {
             node->unk2C = 0;
             node->unk30 = 0;
             node->unk34 = 0;
-            node->unk3C = func_8001F7B4();
+            node->unk3C = RngNext();
             node->unkC.c.unk6 = 100;
             node->unk4C = NULL;
         }

@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "rng.h"
 
 void func_800498C0(ScriptCtx* ctx) {
     Entity* ent;
@@ -167,7 +168,7 @@ void func_800498C0(ScriptCtx* ctx) {
                     if (D_8007F630.unk6C > 0) {
                         func_8002A0A8(obj, -150);
                         func_80045A68(ent, &D_8007F630);
-                        switch (func_8001F7B4() & 3) {
+                        switch (RngNext() & 3) {
                         case 1:
                             sound = 0x9A;
                             break;
@@ -221,7 +222,7 @@ void func_800498C0(ScriptCtx* ctx) {
                         func_80050024(
                             D_8007F630.unk44, 0x8E, 0x1FFF, 0x40, 0x7F);
                     }
-                    if ((func_8001F7B4() & 0xFF) > 240) {
+                    if ((RngNext() & 0xFF) > 240) {
                         func_8004F5F4(0x8F, 0x3FFF, 0x40, 1);
                     }
                     if (D_80077768 == 1 && obj->props.unkB8 < 0x10) {
@@ -378,12 +379,10 @@ void func_800498C0(ScriptCtx* ctx) {
                     }
                 } else {
                     if (!(D_80077838 & 0xFF)) {
-                        D_80077B40[0] = func_8001F820(-D_8007F630.unk24,
-                                                      D_8007F630.unk24) >>
-                                        1;
-                        D_80077B40[1] = func_8001F820(-D_8007F630.unk24,
-                                                      D_8007F630.unk24) >>
-                                        1;
+                        D_80077B40[0] =
+                            RngRange(-D_8007F630.unk24, D_8007F630.unk24) >> 1;
+                        D_80077B40[1] =
+                            RngRange(-D_8007F630.unk24, D_8007F630.unk24) >> 1;
                     }
                     x = D_80077B40[0];
                     y = D_80077B40[1];

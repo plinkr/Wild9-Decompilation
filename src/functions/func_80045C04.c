@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "rng.h"
 
 void func_80045C04(s32* arg0) {
     s32 offset[3];
@@ -15,11 +16,9 @@ void func_80045C04(s32* arg0) {
     offset[1] = 0;
     offset[2] = -0x40000;
     pos[0] =
-        (D_80077C08[0] + D_8007BF40[0] + ((func_8001F7B4() & 0x1FF) - 0x100))
-        << 12;
+        (D_80077C08[0] + D_8007BF40[0] + ((RngNext() & 0x1FF) - 0x100)) << 12;
     pos[1] =
-        (D_80077C08[1] + D_8007BF40[1] + ((func_8001F7B4() & 0x1FF) - 0x100))
-        << 12;
+        (D_80077C08[1] + D_8007BF40[1] + ((RngNext() & 0x1FF) - 0x100)) << 12;
     pos[2] = (D_80077C08[2] + 1500) << 12;
     node = func_80027B64(0x52, pos, offset, 5);
     if (node != NULL) {

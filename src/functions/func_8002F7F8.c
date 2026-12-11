@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "functions.h"
+#include "rng.h"
 
 void func_8002F7F8(ScriptCtx* ctx) {
     EntityData* data = ctx->unk44->data;
@@ -22,7 +23,7 @@ void func_8002F7F8(ScriptCtx* ctx) {
         }
         data->props.rot[0].target = data->props.rot[0].speed;
         if (!(data->props.unk4 & 0xC0000)) {
-            data->props.rot[0].speed += func_8001F7B4() & 0x3F;
+            data->props.rot[0].speed += RngNext() & 0x3F;
         }
         data->props.flags |= 0x400;
     }

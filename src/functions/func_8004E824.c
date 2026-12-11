@@ -3,6 +3,7 @@
 #include "types.h"
 #include "functions.h"
 #include "frame.h"
+#include "rng.h"
 
 void func_8004E824(Entity* ent, EntityData* data, func_80043764_Spot* spot) {
     s32 vel[3];
@@ -21,7 +22,7 @@ void func_8004E824(Entity* ent, EntityData* data, func_80043764_Spot* spot) {
             node->unkC.c.step[0] = -1;
             node->unkC.c.step[1] = -1;
             node->unkC.c.step[2] = -1;
-            node->sprite->unk4 = func_8001F820(0x100, 0x200);
+            node->sprite->unk4 = RngRange(0x100, 0x200);
         }
     }
 }

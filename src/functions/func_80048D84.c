@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "rng.h"
 
 void func_80048D84(ScriptCtx* ctx) {
     Entity* ent;
@@ -68,8 +69,8 @@ void func_80048D84(ScriptCtx* ctx) {
                         return;
                     }
                     range = D_80077834[idx]->unk0 - 100;
-                    D_80077A04[idx * 4] = func_8001F820(-range, range);
-                    D_80077A04[idx * 4 + 1] = func_8001F820(-range, range);
+                    D_80077A04[idx * 4] = RngRange(-range, range);
+                    D_80077A04[idx * 4 + 1] = RngRange(-range, range);
                     otherObj = D_80077750[idx]->data;
                     otherObj->props.scale = 0x30;
                     otherObj->props.axisScale[0] = 0x30;
@@ -83,7 +84,7 @@ void func_80048D84(ScriptCtx* ctx) {
                 }
             }
             if (D_80077784 == 0) {
-                D_80077784 = (func_8001F7B4() & 0x10) + 0x10;
+                D_80077784 = (RngNext() & 0x10) + 0x10;
             }
         }
     }

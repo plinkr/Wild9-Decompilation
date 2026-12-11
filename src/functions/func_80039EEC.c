@@ -3,6 +3,7 @@
 #include "types.h"
 #include "functions.h"
 #include "script.h"
+#include "rng.h"
 
 s32 func_80039EEC(ScriptCtx* ctx) {
     Entity* ent = ctx->unk44;
@@ -25,9 +26,9 @@ s32 func_80039EEC(ScriptCtx* ctx) {
     g_ScriptPc += 2;
     count = func_8003BE8C_inline();
     type = func_8003BE8C_inline();
-    pos[0] = ent->matrix.t[0] + off[0] + (func_8001F7EC(range[0]) << 12);
-    pos[1] = ent->matrix.t[1] + off[1] + (func_8001F7EC(range[1]) << 12);
-    pos[2] = ent->matrix.t[2] + off[2] + (func_8001F7EC(range[2]) << 12);
+    pos[0] = ent->matrix.t[0] + off[0] + (RngBelow(range[0]) << 12);
+    pos[1] = ent->matrix.t[1] + off[1] + (RngBelow(range[1]) << 12);
+    pos[2] = ent->matrix.t[2] + off[2] + (RngBelow(range[2]) << 12);
     vel[0] = 0;
     vel[1] = 0;
     vel[2] = 0;

@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "world.h"
+#include "rng.h"
 
 void func_80052108(void) {
     s32 pos[3];
@@ -11,11 +12,9 @@ void func_80052108(void) {
     if (g_PlayerEntity == NULL) {
         return;
     }
-    pos[0] =
-        g_PlayerEntity->matrix.t[0] + ((func_8001F7EC(12000) - 6000) << 12);
+    pos[0] = g_PlayerEntity->matrix.t[0] + ((RngBelow(12000) - 6000) << 12);
     pos[1] = g_PlayerEntity->matrix.t[1] - (6000 << 12);
-    pos[2] =
-        g_PlayerEntity->matrix.t[2] + ((func_8001F7EC(12000) - 6000) << 12);
+    pos[2] = g_PlayerEntity->matrix.t[2] + ((RngBelow(12000) - 6000) << 12);
     vel[0] = 0xF000;
     vel[1] = 0xE6000;
     vel[2] = 0;

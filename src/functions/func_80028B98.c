@@ -7,7 +7,7 @@
 #include "heap.h"
 
 Entity* func_80028B98(s32 type, u32 subtype) {
-    D_8007CDD8_Ent* desc;
+    ActorClass* desc;
     VcibRecord* rec;
     Entity* nodes;
     Entity* prev;
@@ -23,8 +23,8 @@ Entity* func_80028B98(s32 type, u32 subtype) {
     }
     rec = &desc->vcib[subtype];
     nodes = NULL;
-    if (desc->unk4 >= 2) {
-        nodes = HeapAlloc((desc->unk4 - 1) * sizeof(Entity));
+    if (desc->nodeCount >= 2) {
+        nodes = HeapAlloc((desc->nodeCount - 1) * sizeof(Entity));
         if (nodes == NULL) {
             return NULL;
         }
@@ -80,8 +80,8 @@ Entity* func_80028B98(s32 type, u32 subtype) {
     data->unk94.pc = NULL;
     data->unk30.pc = NULL;
     data->unkF8.pc = rec->unk0 != 0xFFFF ? data->unkF8.unk4C + rec->unk0 : NULL;
-    data->unk3F0 = desc->unk9C;
-    data->unk3F4 = desc->unkA0;
+    data->texAnims = desc->texAnims;
+    data->texAnimCount = desc->texAnimCount;
     EntityInitFromVcib(obj, rec);
     data->target.entity = NULL;
     data->target.unk4 = 0;
@@ -108,9 +108,9 @@ Entity* func_80028B98(s32 type, u32 subtype) {
     ent->matrix.t[2] = data->pathState.z;
     ent->sprite = NULL;
     data->unk3E4 = NULL;
-    if (desc->unk4 >= 2) {
+    if (desc->nodeCount >= 2) {
         prev = NULL;
-        for (i = 0; i < desc->unk4 - 1; i++) {
+        for (i = 0; i < desc->nodeCount - 1; i++) {
             nodes->prev = prev;
             prev = nodes;
             nodes->next = nodes + 1;

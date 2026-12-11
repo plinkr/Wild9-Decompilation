@@ -3,6 +3,7 @@
 #include "types.h"
 #include "functions.h"
 #include "script.h"
+#include "rng.h"
 
 // Random branch: takes the first of `count` entries whose chance is at least a
 // roll in 0..0x7F and jumps the stream to its offset (with bit 0x80 of the
@@ -11,7 +12,7 @@
 s32 func_80035E78(ScriptCtx* ctx) {
     u32 chance[16];
     u16 offset[16];
-    u32 roll = func_8001F7B4() & 0x7F;
+    u32 roll = RngNext() & 0x7F;
     u8 count = func_8003BE8C_inline();
     u8 call;
     s32 i;

@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "camera.h"
 
 void func_8003E218(Entity* ent, s32* offset) {
     s32 vel[3];
@@ -12,8 +13,8 @@ void func_8003E218(Entity* ent, s32* offset) {
     pos[0] = offset[0];
     pos[1] = offset[1] + (D_80077998 >> 14);
     pos[2] = offset[2];
-    func_800227F8(pos, -(D_80077870 >> 1));
-    func_80022780(pos, -D_80077898);
+    VectorRotateZ(pos, -(D_80077870 >> 1));
+    VectorRotateY(pos, -D_80077898);
     pos[0] <<= 12;
     pos[1] <<= 12;
     pos[2] <<= 12;

@@ -3,13 +3,14 @@
 #include "types.h"
 #include "functions.h"
 #include "globals.h"
+#include "camera.h"
 
-// Distance from `a` to `b` in the xz plane (func_80022870), negated when `b`
+// Distance from `a` to `b` in the xz plane (ApproxDist2d), negated when `b`
 // lies on the negative side of the direction `angle`.
 s32 func_80027D78(s32* a, s32* b, s32 angle) {
     s32 dx = b[0] - a[0];
     s32 dz = b[2] - a[2];
-    s32 dist = func_80022870(dx, dz);
+    s32 dist = ApproxDist2d(dx, dz);
     s32 sc = D_8006FE08[-angle & 0xFFF];
 
     dx >>= 12;

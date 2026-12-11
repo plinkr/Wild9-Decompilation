@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "rng.h"
 
 void func_80046164(void) {
     D_8007B350_Type* state;
@@ -21,8 +22,8 @@ void func_80046164(void) {
     func_800460F4(&D_8007F630);
     D_8007F630.unk34 = 1;
     D_8007F630.unk8 = -4000;
-    D_80077B40[0] = func_8001F820(-D_8007F630.unk24, D_8007F630.unk24);
-    D_80077B40[1] = func_8001F820(-D_8007F630.unk24, D_8007F630.unk24);
+    D_80077B40[0] = RngRange(-D_8007F630.unk24, D_8007F630.unk24);
+    D_80077B40[1] = RngRange(-D_8007F630.unk24, D_8007F630.unk24);
     D_80077B40[2] = 0;
     D_8007791C = -1;
     D_80077AC8 = 0;

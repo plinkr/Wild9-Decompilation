@@ -2,6 +2,7 @@
 
 #include "types.h"
 #include "functions.h"
+#include "camera.h"
 #include "path.h"
 #include "world.h"
 
@@ -45,8 +46,8 @@ void func_8002D8EC(ScriptCtx* ctx) {
             value = data->pathState.angle;
             dx = spot->unk4[0] - state->x;
             dz = spot->unk4[2] - state->z;
-            dist = func_80022870(dx, dz);
-            angle = func_800228AC(dx, dz) - value;
+            dist = ApproxDist2d(dx, dz);
+            angle = Atan2(dx, dz) - value;
             angle = ABS(angle);
             if (angle < 0x400) {
                 dist = -dist;

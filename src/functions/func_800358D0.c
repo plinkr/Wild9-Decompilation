@@ -3,6 +3,7 @@
 #include "types.h"
 #include "functions.h"
 #include "script.h"
+#include "rng.h"
 
 // Waits a random number of frames, between the two bytes that follow.
 s32 func_800358D0(ScriptCtx* ctx) {
@@ -11,6 +12,6 @@ s32 func_800358D0(ScriptCtx* ctx) {
 
     SCRIPT_READ8(min);
     SCRIPT_READ8(max);
-    ctx->unk58 = func_8001F820(min, max + 1);
+    ctx->unk58 = RngRange(min, max + 1);
     return 0;
 }

@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "camera.h"
 #include "gte.h"
 #include "path.h"
 #include "heap.h"

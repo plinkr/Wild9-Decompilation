@@ -365,7 +365,7 @@ def main() -> int:
 
         if address is None:
             # An object no code reaches at its start has no splat label
-            # (D_800775A0, inside D_8007759C): its name gives its address.
+            # unless symbols/ names it: its name gives its address.
             try:
                 address = data_address(symbol)
             except ValueError as exc:

@@ -2,11 +2,12 @@
 
 #include "types.h"
 #include "functions.h"
+#include "rng.h"
 
 void func_8004DA58(Entity* ent, EntityData* data, func_80043764_Spot* spot) {
     s32 vel[3];
 
-    if ((func_8001F7B4() & 3) == 0) {
+    if ((RngNext() & 3) == 0) {
         vel[0] = 0;
         vel[1] = 0;
         vel[2] = 0;

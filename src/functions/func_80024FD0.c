@@ -9,7 +9,7 @@ void func_80024FD0(void) {
     s32 list;
     Entity* ent;
     EntityData* data;
-    func_8001FD54_KxpsEntry* shape;
+    KxpsFrame* shape;
     MATRIX* m;
     func_80025304_Arg* arg;
     CollisionBox* box;

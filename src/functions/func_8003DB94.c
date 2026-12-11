@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "functions.h"
+#include "rng.h"
 
 void func_8003DB94(Entity* ent, s32* offset) {
     s32 vel[3];
@@ -12,16 +13,16 @@ void func_8003DB94(Entity* ent, s32* offset) {
     pos[1] = offset[1] + ent->matrix.t[1];
     pos[2] = offset[2] + ent->matrix.t[2];
     for (i = 0; i < 6; i++) {
-        vel[0] = func_8001F820(-50, 50) << 12;
-        vel[1] = func_8001F820(-32, 32) << 12;
-        vel[2] = func_8001F820(-50, 50) << 12;
+        vel[0] = RngRange(-50, 50) << 12;
+        vel[1] = RngRange(-32, 32) << 12;
+        vel[2] = RngRange(-50, 50) << 12;
         node = func_80027B64(1, pos, vel, 0);
         if (node != NULL) {
-            node->unkC.c.r = func_8001F820(0x40, 0x80);
-            node->unkC.c.g = func_8001F820(0x40, 0x80);
-            node->unkC.c.b = func_8001F820(0x40, 0x80);
+            node->unkC.c.r = RngRange(0x40, 0x80);
+            node->unkC.c.g = RngRange(0x40, 0x80);
+            node->unkC.c.b = RngRange(0x40, 0x80);
             node->unk30 = 0x4000;
-            node->sprite->unk4 = func_8001F820(0x19, 0xCC);
+            node->sprite->unk4 = RngRange(0x19, 0xCC);
         }
     }
     func_8004F5F4(0x34, 0x3FFF, 0x40, 1);

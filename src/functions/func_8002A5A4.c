@@ -4,6 +4,7 @@
 #include "functions.h"
 #include "globals.h"
 #include "decomp.h"
+#include "camera.h"
 
 // Like func_8002A2F4, for the objects of list `list` whose data has type
 // `type` and, unless `subtype` is negative, that subtype.
@@ -34,7 +35,7 @@ Entity* func_8002A5A4(Entity* ent, s32 list, s32 type, s32 subtype) {
         }
         delta.vx = other->matrix.t[0] - ent->matrix.t[0];
         delta.vz = other->matrix.t[2] - ent->matrix.t[2];
-        dist = func_80022870(delta.vx, delta.vz);
+        dist = ApproxDist2d(delta.vx, delta.vz);
         if (dist < best) {
             best = dist;
             found = other;

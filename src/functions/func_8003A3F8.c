@@ -2,7 +2,9 @@
 
 #include "types.h"
 #include "functions.h"
+#include "camera.h"
 #include "script.h"
+#include "rng.h"
 
 s32 func_8003A3F8(ScriptCtx* ctx) {
     Entity* ent = ctx->unk44;
@@ -27,9 +29,9 @@ s32 func_8003A3F8(ScriptCtx* ctx) {
     for (i = 0; i < count; i++) {
         pos[0] = 0;
         pos[1] = 0;
-        pos[2] = func_8001F820(range[0], range[1]);
-        func_80022708(pos, func_8001F7B4() & 0xFFF);
-        func_80022780(pos, func_8001F7B4() & 0xFFF);
+        pos[2] = RngRange(range[0], range[1]);
+        VectorRotateX(pos, RngNext() & 0xFFF);
+        VectorRotateY(pos, RngNext() & 0xFFF);
         vel[0] = 0;
         vel[1] = 0;
         vel[2] = 0;

@@ -2,6 +2,8 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "camera.h"
+#include "rng.h"
 
 void func_8003E46C(Entity* ent, s32* offset, s32 shade) {
     s32 vel[3];
@@ -14,15 +16,15 @@ void func_8003E46C(Entity* ent, s32* offset, s32 shade) {
     pos[0] = offset[0];
     pos[1] = offset[1];
     pos[2] = offset[2];
-    func_80022780(pos, -D_80077BC8);
+    VectorRotateY(pos, -D_80077BC8);
     pos[0] <<= 12;
     pos[1] <<= 12;
     pos[2] <<= 12;
     pos[0] += ent->matrix.t[0];
     pos[1] += (D_80077C08[1] - 70) << 12;
     pos[2] += ent->matrix.t[2];
-    vel[0] = (func_8001F820(-4, 4) + (D_80077BC8 >> 5)) << 12;
-    vel[1] = func_8001F820(-4, 4) << 12;
+    vel[0] = (RngRange(-4, 4) + (D_80077BC8 >> 5)) << 12;
+    vel[1] = RngRange(-4, 4) << 12;
     vel[2] = -0x14000;
     node = func_80027B64(6, pos, vel, 0);
     if (node != NULL) {

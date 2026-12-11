@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "rng.h"
 
 void func_80052000(void) {
     s32 pos[2];
@@ -21,8 +22,8 @@ void func_80052000(void) {
         ent->unk4[1] += 8;
         if (ent->unkC[0] < -0xC8000) {
             ent->unkC[0] = 0x140000;
-            ent->unkC[1] = ((func_8001F7B4() & 0x1F) + 0xAA) << 12;
-            ent->unk14[0] = -0x400 - (func_8001F7B4() & 0x1FFF);
+            ent->unkC[1] = ((RngNext() & 0x1F) + 0xAA) << 12;
+            ent->unk14[0] = -0x400 - (RngNext() & 0x1FFF);
         }
     }
 }

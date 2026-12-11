@@ -2,10 +2,12 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "camera.h"
 #include "prim.h"
 #include "gte.h"
 #include "frame.h"
 #include "heap.h"
+#include "rng.h"
 
 void func_80051194(func_80051194_Obj* obj, s32* from, s32* to) {
     VECTOR pos;
@@ -172,7 +174,7 @@ void func_80051194(func_80051194_Obj* obj, s32* from, s32* to) {
         a++;
         b++;
     }
-    r = func_8001F7B4();
+    r = RngNext();
     if (!(r & 0x300)) {
         r &= 0xF;
         pos.vx = (obj->pos[0] + obj->pts[r].vx) << 12;

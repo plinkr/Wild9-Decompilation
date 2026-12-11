@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "rng.h"
 
 void func_8003CA88(void) {
     EntityData* data = D_800778E4->data;
@@ -9,9 +10,9 @@ void func_8003CA88(void) {
     data->props.hitPoints = 999;
     data->unk4.half[0] |= 0x100;
     data->props.flags &= ~0x80;
-    D_80077AEC = func_8001F820(0x10, 0x40);
+    D_80077AEC = RngRange(0x10, 0x40);
     D_800779B8 = D_80077A44->unk48;
-    D_80077870 = (func_8001F7B4() & 1) ? 0x200 : -0x200;
+    D_80077870 = (RngNext() & 1) ? 0x200 : -0x200;
     D_80077994 = 0;
     D_80077A8C = 0;
     D_80077BBC = 0;

@@ -6,7 +6,7 @@
 #include "decomp.h"
 
 VcibRecord* func_80028B28(u32 type, u32 index) {
-    D_8007CDD8_Ent* ent;
+    ActorClass* ent;
 
     if (type < 0xF0) {
         ent = D_8007CDD8[type];

@@ -4,13 +4,14 @@
 #include "functions.h"
 #include "globals.h"
 #include "decomp.h"
+#include "camera.h"
 
 // Like func_80027D78, from the state's position (unk20, unk28) along its
 // angle unk34.
 s32 func_8002AA9C(PathState* state, s32* pos) {
     s32 dx = pos[0] - state->x;
     s32 dz = pos[2] - state->z;
-    s32 dist = func_80022870(dx, dz);
+    s32 dist = ApproxDist2d(dx, dz);
     s32 sc = D_8006FE08[state->angle & 0xFFF];
 
     dx >>= 12;

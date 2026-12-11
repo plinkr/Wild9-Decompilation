@@ -2,8 +2,10 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "camera.h"
 #include "frame.h"
 #include "path.h"
+#include "rng.h"
 
 void func_8002AC5C(ScriptCtx* ctx) {
     s32 vec[9];
@@ -59,14 +61,11 @@ void func_8002AC5C(ScriptCtx* ctx) {
     other = NULL;
     if (otherEnt != NULL) {
         other = otherEnt->data;
-        vec[0] =
-            otherEnt->matrix.t[0] - func_8001F7EC(other->props.unk48 << 12) +
-            (other->props.unk48 << 11);
-        vec[1] =
-            otherEnt->matrix.t[1] - func_8001F7EC(other->props.height << 12);
-        vec[2] =
-            otherEnt->matrix.t[2] - func_8001F7EC(other->props.unk48 << 12) +
-            (other->props.unk48 << 11);
+        vec[0] = otherEnt->matrix.t[0] - RngBelow(other->props.unk48 << 12) +
+                 (other->props.unk48 << 11);
+        vec[1] = otherEnt->matrix.t[1] - RngBelow(other->props.height << 12);
+        vec[2] = otherEnt->matrix.t[2] - RngBelow(other->props.unk48 << 12) +
+                 (other->props.unk48 << 11);
         if (D_8007B350.vars.unk2E8 && !(other->props.unk3A & 0x30)) {
             func_8004CEF8(trail, 1, 0x80, vec);
         } else {
@@ -93,7 +92,7 @@ void func_8002AC5C(ScriptCtx* ctx) {
         PathStateCopy(&holder->pathState, &obj->pathState);
         level = func_80052258(-2);
     }
-    if ((level <= 0 || ctx->unk8[4] >= 3) && !(func_8001F7B4() & 3)) {
+    if ((level <= 0 || ctx->unk8[4] >= 3) && !(RngNext() & 3)) {
         vec[0] = trail->unk4[0];
         vec[1] = trail->unk4[1];
         vec[2] = trail->unk4[2];
@@ -129,21 +128,21 @@ void func_8002AC5C(ScriptCtx* ctx) {
     }
     ctx->unk8[9] += delta;
     ctx->unk8[8] += ctx->unk8[9];
-    angle = (func_8001F7B4() & 0xFF) - 0x80;
+    angle = (RngNext() & 0xFF) - 0x80;
     angle += ctx->unk8[8];
     angle &= 0xFFF;
     radius = obj->props.unk8;
     radius >>= 12;
-    radius += func_8001F7B4() & 0x3F;
+    radius += RngNext() & 0x3F;
     vec[6] = (D_8006FE08_HI(angle) * radius) >> 12;
     vec[7] = -((s16)D_8006FE08[angle] * radius) >> 12;
-    vec[8] = func_8001F820(-0x20, 0x20);
+    vec[8] = RngRange(-0x20, 0x20);
     vec[0] = trail->unk4[0];
     vec[1] = trail->unk4[1];
     vec[2] = trail->unk4[2];
     vec[3] = vec[7] << 11;
     vec[4] = vec[6] << 11;
-    vec[5] = func_8001F820(-0x10, 0x10) << 12;
+    vec[5] = RngRange(-0x10, 0x10) << 12;
     vec[6] <<= 12;
     vec[7] <<= 12;
     vec[8] <<= 12;
@@ -207,10 +206,10 @@ void func_8002AC5C(ScriptCtx* ctx) {
             pt->unk0 |= 2;
             a[0] = 0;
             a[2] = pt->unk1C[2];
-            func_80022780(a, pt->unk40.angle + 0x400);
+            VectorRotateY(a, pt->unk40.angle + 0x400);
             b[0] = pt->unk1C[0];
             b[2] = 0;
-            func_80022780(b, pt->unk40.angle);
+            VectorRotateY(b, pt->unk40.angle);
             pt->unk1C[0] = b[0] + a[0];
             pt->unk1C[2] = b[2] + a[2];
         }
@@ -221,10 +220,10 @@ void func_8002AC5C(ScriptCtx* ctx) {
             step = 0;
             range = 0;
         } else if (i == 13) {
-            tmp = (func_8001F7B4() << 6) & 0xFC0;
+            tmp = (RngNext() << 6) & 0xFC0;
             pt->unk1C[0] = D_8006FE08_HI(tmp) * 400;
             radius = ((s16)D_8006FE08[tmp] * 25) >> 8;
-            tmp = (func_8001F7B4() << 6) & 0xFC0;
+            tmp = (RngNext() << 6) & 0xFC0;
             pt->unk1C[1] = radius * D_8006FE08_HI(tmp);
             pt->unk1C[2] = radius * (s16)D_8006FE08[tmp];
             pt->unk4[0] = target[0];

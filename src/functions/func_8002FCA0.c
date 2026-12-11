@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "camera.h"
 #include "path.h"
 
 void func_8002FCA0(ScriptCtx* ctx) {
@@ -16,7 +17,7 @@ void func_8002FCA0(ScriptCtx* ctx) {
     case 0:
         offset = data->target.distance;
         ctx->unk8[4] =
-            (func_80022870(
+            (ApproxDist2d(
                  data->pathState.y - targetData->pathState.y, ABS(offset)) >>
              12) < radius;
         break;
@@ -25,9 +26,8 @@ void func_8002FCA0(ScriptCtx* ctx) {
         if (data->target.side == 1) {
             value = -value;
         }
-        angle =
-            func_800228AC(data->pathState.y - targetData->pathState.y, value) -
-            targetData->props.rot[0].angle;
+        angle = Atan2(data->pathState.y - targetData->pathState.y, value) -
+                targetData->props.rot[0].angle;
         ctx->unk8[4] = angle;
         break;
     case 2:

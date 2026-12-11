@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "rng.h"
 
 void func_8002E984(ScriptCtx* ctx) {
     s32 pos[3];
@@ -19,7 +20,7 @@ void func_8002E984(ScriptCtx* ctx) {
     pos[0] = ent->matrix.t[0];
     pos[1] = ent->matrix.t[1];
     pos[2] = ent->matrix.t[2];
-    value = func_8001F7B4();
+    value = RngNext();
     pitch = data->props.rot[0].angle;
     speed = ctx->unk8[4] - 0x20;
     yaw = data->props.rot[1].angle;
@@ -38,14 +39,14 @@ void func_8002E984(ScriptCtx* ctx) {
         node->unkC.c.unk6 = 0x78;
         // `value` is reused for the step, as in func_8002E0F4: a separate
         // local changes sched1's birth order.
-        value = (func_8001F7B4() & 0x1F) + 0x60;
+        value = (RngNext() & 0x1F) + 0x60;
         node->unkC.c.r = value;
         node->unkC.c.g = value - 8;
         node->unkC.c.b = value - 0x10;
-        value = func_8001F820(-12, -24);
+        value = RngRange(-12, -24);
         node->unkC.c.step[0] = value;
         node->unkC.c.step[1] = value;
         node->unkC.c.step[2] = value;
-        node->sprite->unk4 = func_8001F820(0x180, 0x200);
+        node->sprite->unk4 = RngRange(0x180, 0x200);
     }
 }

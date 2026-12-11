@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "rng.h"
 
 void func_8003D864(void) {
     s32 vel[3];
@@ -15,13 +16,13 @@ void func_8003D864(void) {
     vel[2] = 0;
     count = D_80077A44->unkA8;
     for (i = 0; i < count; i++) {
-        pos[0] = (D_80077C08[0] + (func_8001F7B4() & D_80077A44->unkC4) +
+        pos[0] = (D_80077C08[0] + (RngNext() & D_80077A44->unkC4) +
                   D_80077A44->unkC8)
                  << 12;
-        pos[1] = (D_80077C08[1] + (func_8001F7B4() & D_80077A44->unkCC) +
+        pos[1] = (D_80077C08[1] + (RngNext() & D_80077A44->unkCC) +
                   D_80077A44->unkD0)
                  << 12;
-        pos[2] = (D_80077C08[2] + (func_8001F7B4() & D_80077A44->unkD4) +
+        pos[2] = (D_80077C08[2] + (RngNext() & D_80077A44->unkD4) +
                   D_80077A44->unkD8)
                  << 12;
         if (D_80077A44->unkDC == 1) {

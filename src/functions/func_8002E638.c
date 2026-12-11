@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "functions.h"
+#include "rng.h"
 
 void func_8002E638(ScriptCtx* ctx) {
     s32 pos[3];
@@ -17,9 +18,9 @@ void func_8002E638(ScriptCtx* ctx) {
     pos[1] = other->matrix.t[1];
     pos[2] = other->matrix.t[2];
     for (i = 0; i < count; i++) {
-        vel[0] = func_8001F820(-value, value) << 12;
-        vel[1] = -func_8001F7EC(value) << 12;
-        vel[2] = func_8001F820(-value, value) << 12;
+        vel[0] = RngRange(-value, value) << 12;
+        vel[1] = -RngBelow(value) << 12;
+        vel[2] = RngRange(-value, value) << 12;
         node = func_80027B64(id, pos, vel, 0);
         if (node == NULL) {
             return;

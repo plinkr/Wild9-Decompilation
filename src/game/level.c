@@ -6,6 +6,7 @@
 #include "decomp.h"
 #include "functions.h"
 #include "globals.h"
+#include "camera.h"
 #include "prim.h"
 #include "frame.h"
 #include "main.h"
@@ -16,6 +17,8 @@
 #include "world.h"
 #include "cd.h"
 #include "heap.h"
+#include "rng.h"
+#include "cdd.h"
 
 static s32 s_FarColor[3] = {0, 0, 0};
 static LevelTableEntry s_LevelTable[LEVEL_COUNT] = {
@@ -126,11 +129,11 @@ s32 LevelLoadingScreen(void) {
     func_8004EE24();
     HeapReset();
     OrderingTablesAlloc();
-    func_80020A20();
+    TexAnimsReset();
     func_80028840(10);
     IrisOpenFromClosed();
-    func_8001F660();
-    func_8001FB68();
+    PauseCodesReset();
+    CddLoadReset();
     func_8002AA78();
     PathsClear();
     func_8004B250();
@@ -169,8 +172,8 @@ s32 LevelLoadingScreen(void) {
     if (i < 0) {
         return 0;
     }
-    if (func_8001FB98("\\W9.CDD;1", offsets,
-                      level->screenBlocks[D_8007B350.vars.language]) == 0) {
+    if (CddBlockLoad("\\W9.CDD;1", offsets,
+                     level->screenBlocks[D_8007B350.vars.language]) == 0) {
         return 0;
     }
     func_80025728(500);
@@ -308,11 +311,11 @@ s32 LevelLoad(void) {
     func_8004EE24();
     HeapReset();
     OrderingTablesAlloc();
-    func_80020A20();
+    TexAnimsReset();
     func_80028840((level->flags & 0x20) ? 60 : 50);
     IrisOpenFromClosed();
-    func_8001F660();
-    func_8001FB68();
+    PauseCodesReset();
+    CddLoadReset();
     func_8002AA78();
     PathsClear();
     func_8004B250();
@@ -332,41 +335,40 @@ s32 LevelLoad(void) {
         if (level->blocks[i] == 23) {
             switch (D_8007B350.vars.language) {
             case 2:
-                func_8001FB98("\\W9.CDD;1", offsets, 23);
+                CddBlockLoad("\\W9.CDD;1", offsets, 23);
                 break;
             case 4:
-                func_8001FB98("\\W9.CDD;1", offsets, 24);
+                CddBlockLoad("\\W9.CDD;1", offsets, 24);
                 break;
             case 3:
-                func_8001FB98("\\W9.CDD;1", offsets, 25);
+                CddBlockLoad("\\W9.CDD;1", offsets, 25);
                 break;
             case 0:
-                func_8001FB98("\\W9.CDD;1", offsets, 26);
+                CddBlockLoad("\\W9.CDD;1", offsets, 26);
                 break;
             case 1:
-                func_8001FB98("\\W9.CDD;1", offsets, 27);
+                CddBlockLoad("\\W9.CDD;1", offsets, 27);
                 break;
             }
         } else if (level->blocks[i] == -2) {
             switch (D_8007B350.vars.language) {
             case 2:
-                func_8001FB98("\\W9.CDD;1", offsets, 123);
+                CddBlockLoad("\\W9.CDD;1", offsets, 123);
                 break;
             case 4:
-                func_8001FB98("\\W9.CDD;1", offsets, 124);
+                CddBlockLoad("\\W9.CDD;1", offsets, 124);
                 break;
             case 3:
-                func_8001FB98("\\W9.CDD;1", offsets, 125);
+                CddBlockLoad("\\W9.CDD;1", offsets, 125);
                 break;
             case 0:
-                func_8001FB98("\\W9.CDD;1", offsets, 126);
+                CddBlockLoad("\\W9.CDD;1", offsets, 126);
                 break;
             case 1:
-                func_8001FB98("\\W9.CDD;1", offsets, 127);
+                CddBlockLoad("\\W9.CDD;1", offsets, 127);
                 break;
             }
-        } else if (
-            func_8001FB98("\\W9.CDD;1", offsets, level->blocks[i]) == 0) {
+        } else if (CddBlockLoad("\\W9.CDD;1", offsets, level->blocks[i]) == 0) {
             return 0;
         }
     }
@@ -424,7 +426,7 @@ s32 LevelLoad(void) {
         D_80077918[0] = unk10;
     }
     func_800521DC();
-    g_CameraEntity = func_8002142C();
+    g_CameraEntity = CameraCreate();
     D_8007F6B0.flags = D_8007B350.vars.unk328;
     s_FogScreenDist = D_80081258.unk1C;
     D_8007F6B0.unk24 = 0;
@@ -603,16 +605,16 @@ s32 LevelLogicFrame(void) {
     s32 value;
 
     if (D_8007B350.vars.unk308 == 0) {
-        if (D_8006A444[0] == 0) {
-            D_8006A444[0] = 1;
+        if (g_PauseCodeDebugFly[0] == 0) {
+            g_PauseCodeDebugFly[0] = 1;
             if (D_8007B350.vars.unk104 != 0) {
                 D_8007B350.vars.unk104 = 0;
             } else {
                 D_8007B350.vars.unk104 = 1;
             }
         }
-        if (D_8006A468[0] == 0) {
-            D_8006A468[0] = 1;
+        if (g_PauseCodeMissiles[0] == 0) {
+            g_PauseCodeMissiles[0] = 1;
             obj = func_80028F50(g_PlayerEntity, 0x25, 1);
             if (obj != NULL) {
                 D_8007B350.vars.unkF4 += 10;
@@ -620,8 +622,8 @@ s32 LevelLogicFrame(void) {
                 objData->pathState.y -= 0x320000;
             }
         }
-        if (D_8006A48C[0] == 0) {
-            D_8006A48C[0] = 1;
+        if (g_PauseCodeGrenades[0] == 0) {
+            g_PauseCodeGrenades[0] = 1;
             obj = func_80028F50(g_PlayerEntity, 0x25, 2);
             if (obj != NULL) {
                 D_8007B350.vars.unkF8 += 10;
@@ -629,16 +631,16 @@ s32 LevelLogicFrame(void) {
                 objData->pathState.y -= 0x320000;
             }
         }
-        if (D_8006A4B0[0] == 0 && D_800777E0 != 0) {
-            D_8006A4B0[0] = 1;
+        if (g_PauseCodeHealth[0] == 0 && D_800777E0 != 0) {
+            g_PauseCodeHealth[0] = 1;
             D_800777E0->props.hitPoints += 999;
         }
-        if (D_8006A4D4[0] == 0) {
-            D_8006A4D4[0] = 1;
+        if (g_PauseCodeRedBeam[0] == 0) {
+            g_PauseCodeRedBeam[0] = 1;
             func_800522A4(10000);
         }
-        if (D_8006A4F8[0] == 0) {
-            D_8006A4F8[0] = 1;
+        if (g_PauseCodeSpawnRescue[0] == 0) {
+            g_PauseCodeSpawnRescue[0] = 1;
             if (D_800777E0 != NULL) {
                 actor = func_8002AA08(5, 100, 0);
                 if (actor == NULL) {
@@ -677,15 +679,15 @@ s32 LevelLogicFrame(void) {
                 }
             }
         }
-        if (D_8006A51C[0] == 0) {
-            D_8006A51C[0] = 1;
+        if (g_PauseCodeUnlockLevels[0] == 0) {
+            g_PauseCodeUnlockLevels[0] = 1;
             D_8007B350.vars.unk18 = 0xFF;
         }
         if (D_8007B350.vars.unkC8 & 2) {
-            func_8002211C();
+            CameraSwayTick();
         }
         if (D_8007B350.vars.unkC8 & 0x4000) {
-            func_80022210();
+            CameraBobTick();
         }
         player = NULL;
         D_8007795C = func_80055194();
@@ -699,14 +701,14 @@ s32 LevelLogicFrame(void) {
                 }
                 state = g_CameraEntity->data;
                 flags = D_8007F6B0.flags;
-                state->unk0 = flags;
+                state->flags = flags;
                 if (player->unk4.half[0] & 0x20) {
-                    state->unk0 = flags | 1;
+                    state->flags = flags | 1;
                 }
                 state->unkC = D_8007F6B0.unk4 << 12;
                 state->unk10 = D_8007F6B0.unk8 << 12;
                 state->unk14 = D_8007F6B0.unkC << 12;
-                if (state->unk0 & 4) {
+                if (state->flags & 4) {
                     state->unk18 = 0;
                     state->unk1C = 0;
                     state->unk20 = 0;
@@ -716,12 +718,12 @@ s32 LevelLogicFrame(void) {
                     state->unk20 = D_8007F6B0.unk18 << 12;
                 }
                 cam = &D_8007F6B0;
-                state->unk4 = cam->rotX;
-                state->unk6 = cam->rotY;
-                state->unkA = cam->pathAngle;
+                state->rotX = cam->rotX;
+                state->rotY = cam->rotY;
+                state->pathAngle = cam->pathAngle;
             }
         }
-        func_80021520(g_CameraEntity);
+        CameraUpdate(g_CameraEntity);
         D_8007795C = func_800551B8(D_8007795C);
         D_800777E4 = func_80055194();
         func_8004BB54(D_8007768C);

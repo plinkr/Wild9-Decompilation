@@ -5,7 +5,7 @@
 
 void func_8003E5C0(void) {
     EntityData* data = D_80077BF8->data;
-    D_80077BD8_Atx* first;
+    TexAnim* first;
 
     data->props.rot[1].angle = 0x800;
     data->props.hitPoints = 999;
@@ -17,15 +17,15 @@ void func_8003E5C0(void) {
     data->unk4.half[0] |= 0x100;
     data->props.flags &= ~0x80;
     data->unk1C &= 0x7F;
-    first = data->unk3F0;
+    first = data->texAnims;
     D_80077924 = 0;
-    if (first != NULL && data->unk3F4 != 0) {
-        first->unk4 |= 1;
-        first->unkA = 0;
+    if (first != NULL && data->texAnimCount != 0) {
+        first->flags |= 1;
+        first->frameStep = 0;
         if (D_80077BAC >= 2) {
-            first->unk8 = 0x200;
+            first->frame = 0x200;
         } else {
-            first->unk8 = 0x100;
+            first->frame = 0x100;
         }
     }
     D_80077910 = -1;

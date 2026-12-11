@@ -3,6 +3,7 @@
 #include "types.h"
 #include "functions.h"
 #include "globals.h"
+#include "rng.h"
 
 void func_8002CD34(ScriptCtx* ctx) {
     s32 offset[3];
@@ -45,15 +46,15 @@ void func_8002CD34(ScriptCtx* ctx) {
     count = ctx->unk8[4];
     type = ctx->unk8[5];
     for (i = 0; i < count; i++) {
-        offset[0] = func_8001F820(-100, 100) << 12;
-        offset[1] = (func_8001F7B4() & 0x7F000) - 0x40000;
-        offset[2] = func_8001F820(-100, 100) << 12;
+        offset[0] = RngRange(-100, 100) << 12;
+        offset[1] = (RngNext() & 0x7F000) - 0x40000;
+        offset[2] = RngRange(-100, 100) << 12;
         node = func_80027B64(type, ent->matrix.t, offset, 0);
         if (node != NULL) {
-            node->unkB = func_8001F7B4() & 3;
-            node->unkC.c.r = func_8001F820(0x40, 0x80);
-            node->unkC.c.g = func_8001F820(0x40, 0x80);
-            node->unkC.c.b = func_8001F820(0x40, 0x80);
+            node->unkB = RngNext() & 3;
+            node->unkC.c.r = RngRange(0x40, 0x80);
+            node->unkC.c.g = RngRange(0x40, 0x80);
+            node->unkC.c.b = RngRange(0x40, 0x80);
             if (type == 0x11) {
                 node->unkC.c.b = node->unkC.c.r = node->unkC.c.g >> 2;
             }
@@ -61,8 +62,8 @@ void func_8002CD34(ScriptCtx* ctx) {
             node->unkC.c.step[1] = 0;
             node->unkC.c.step[2] = 0;
             node->unk30 = 0x4000;
-            node->unk3C = func_8001F7B4();
-            node->sprite->unk4 = func_8001F820(0x200, 0x280);
+            node->unk3C = RngNext();
+            node->sprite->unk4 = RngRange(0x200, 0x280);
         }
     }
 }

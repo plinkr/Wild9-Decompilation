@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "camera.h"
 #include "gte.h"
 
 void func_8002EF38(ScriptCtx* ctx, Entity* ent, EntityData* data,
@@ -36,8 +37,8 @@ void func_8002EF38(ScriptCtx* ctx, Entity* ent, EntityData* data,
         v.vx = ((D_8006FE08[angle & 0xFFF] >> 16) * radius) >> 12;
         v.vy = height;
         v.vz = ((s16)D_8006FE08[angle & 0xFFF] * radius) >> 12;
-        func_80022708(&v.vx, data->props.rot[0].angle);
-        func_80022780(&v.vx, data->pathState.angle);
+        VectorRotateX(&v.vx, data->props.rot[0].angle);
+        VectorRotateY(&v.vx, data->pathState.angle);
         angle += step;
         points->v.vx = v.vx;
         points->v.vy = v.vy;
@@ -50,8 +51,8 @@ void func_8002EF38(ScriptCtx* ctx, Entity* ent, EntityData* data,
         v.vx = ((D_8006FE08[angle & 0xFFF] >> 16) * radius2) >> 12;
         v.vy = 0x2000;
         v.vz = ((s16)D_8006FE08[angle & 0xFFF] * radius2) >> 12;
-        func_80022708(&v.vx, data->props.rot[0].angle);
-        func_80022780(&v.vx, data->pathState.angle);
+        VectorRotateX(&v.vx, data->props.rot[0].angle);
+        VectorRotateY(&v.vx, data->pathState.angle);
         over = v.vy - limit;
         if (over > 0) {
             points->v.vx = ((0x2000 - over) * v.vx) >> 13;

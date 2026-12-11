@@ -2,7 +2,8 @@
 
 #include "types.h"
 #include "functions.h"
-#include "globals.h"
+#include "camera.h"
+#include "rng.h"
 
 void func_8002D19C(ScriptCtx* ctx) {
     EntityData* data = ctx->unk44->data;
@@ -24,8 +25,8 @@ void func_8002D19C(ScriptCtx* ctx) {
         angle = 0;
     }
     speed = (angle * data->props.unk8) >> 9;
-    if (D_80077B38->unk8 != 0) {
-        speed += func_80024300(D_80077B38->unk8, data->props.unk8, 7);
+    if (g_CameraData->roll != 0) {
+        speed += func_80024300(g_CameraData->roll, data->props.unk8, 7);
         data->props.flags |= 0x8000000;
         if (data->props.unk45 == 1) {
             data->props.velocity[0].targetSpeed = speed;
@@ -48,6 +49,6 @@ void func_8002D19C(ScriptCtx* ctx) {
     data->props.rot[0].speed = value;
     data->props.rot[0].target = value;
     if (!(data->props.unk4 & 0xC0000)) {
-        data->props.rot[0].speed += func_8001F7B4() & 0x3F;
+        data->props.rot[0].speed += RngNext() & 0x3F;
     }
 }

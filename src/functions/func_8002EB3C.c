@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "rng.h"
 
 void func_8002EB3C(D_80077B14_Node* node) {
     s32 value;
@@ -18,7 +19,7 @@ void func_8002EB3C(D_80077B14_Node* node) {
             node->unkC.c.step[0] = 0x18;
             node->unkC.c.step[1] = 0x18;
             node->unkC.c.step[2] = 0x18;
-            value = func_8001F7B4();
+            value = RngNext();
             if (value & 0x100) {
                 value = (value & 0x3F) + 0x10;
             } else {
@@ -26,7 +27,7 @@ void func_8002EB3C(D_80077B14_Node* node) {
             }
             node->unk2C = value << 7;
             node->unk20 -= value << 12;
-            value = func_8001F7B4();
+            value = RngNext();
             if (value & 0x100) {
                 value = (value & 0x3F) + 0x10;
             } else {

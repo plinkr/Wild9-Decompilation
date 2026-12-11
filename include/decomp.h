@@ -130,27 +130,9 @@ typedef struct {
     s32 unkC;
 } D_8007C100_Entry;
 
-// Header of a level chunk (func_8001FD54): the tag is four ASCII characters
-// ("MES2", "FAC2", ...) and `count` the number of records that follow.
-typedef struct {
-    u32 tag;      /* 0x00 */
-    u16 count;    /* 0x04 */
-    u8 pad6[0x2]; /* 0x06 */
-    s32 size;     /* 0x08 */
-} func_8001FD54_Chunk;
-
-// VDAT chunk: an image func_8001FD54 loads into VRAM with LoadImage.
-typedef struct {
-    u16 w;         /* 0x00 */
-    u8 pad2[0x2];  /* 0x02 */
-    u16 h;         /* 0x04 */
-    u8 pad6[0x2];  /* 0x06 */
-    u32 pixels[1]; /* 0x08 */
-} func_8001FD54_Vdat;
-
-// FAC2 chunk face, 0x20 bytes: a textured triangle. func_8001FD54 moves its
+// FAC2 chunk face, 0x20 bytes: a textured triangle. CddChunkHandle moves its
 // texture coordinates, CLUT and texture page to where the VDAT image was
-// loaded. Bit 0 of `flags` marks a quad (func_8001FD54_Quad).
+// loaded. Bit 0 of `flags` marks a quad (MeshQuad).
 typedef struct {
     u8 pad0[0x6];  /* 0x00 */
     u8 flags;      /* 0x06 */
@@ -165,45 +147,45 @@ typedef struct {
     u8 pad18[0x6]; /* 0x18 */
     u8 u2;         /* 0x1E */
     u8 v2;         /* 0x1F */
-} func_8001FD54_Face;
+} MeshFace;
 
 // FAC2 quad, 0x28 bytes: a face followed by its fourth vertex.
 typedef struct {
-    func_8001FD54_Face tri; /* 0x00 */
-    u8 pad20[0x6];          /* 0x20 */
-    u8 u3;                  /* 0x26 */
-    u8 v3;                  /* 0x27 */
-} func_8001FD54_Quad;
+    MeshFace tri;  /* 0x00 */
+    u8 pad20[0x6]; /* 0x20 */
+    u8 u3;         /* 0x26 */
+    u8 v3;         /* 0x27 */
+} MeshQuad;
 
-// Mesh of a MES2 chunk. func_8001F9D0 links it into the list D_80077968,
-// D_8007ADA0 indexes the meshes of the world, and func_8001FD54 attaches the
-// FAC2 and MRG2 chunks that follow it. WorldRenderModel draws it (from
+// Mesh of a MES2 chunk. MeshListAppend links it into the list g_MeshListHead,
+// g_WorldMeshes indexes the meshes of the world, and CddChunkHandle attaches
+// the FAC2 and MRG2 chunks that follow it. WorldRenderModel draws it (from
 // WorldRenderPathModels, and as Entity.data from EntityPartsDraw): one
 // primitive of 0x34 bytes per face, and in debug mode its bounding box.
 typedef struct MeshNode {
-    struct MeshNode* next;     /* 0x00 */
-    u8* unk4;                  /* 0x04 */
-    u16 flags;                 /* 0x08 */
-    u16 faceCount;             /* 0x0A */
-    u8 padC[0x2];              /* 0x0C */
-    u16 triCount;              /* 0x0E */
-    func_8001FD54_Face* faces; /* 0x10 */
-    u8 pad14[0x4];             /* 0x14 */
-    u8* mrg;                   /* 0x18 */
-    SVECTOR boxMin;            /* 0x1C */
-    SVECTOR boxMax;            /* 0x24 */
+    struct MeshNode* next; /* 0x00 */
+    u8* unk4;              /* 0x04 */
+    u16 flags;             /* 0x08 */
+    u16 faceCount;         /* 0x0A */
+    u8 padC[0x2];          /* 0x0C */
+    u16 triCount;          /* 0x0E */
+    MeshFace* faces;       /* 0x10 */
+    u8 pad14[0x4];         /* 0x14 */
+    u8* mrg;               /* 0x18 */
+    SVECTOR boxMin;        /* 0x1C */
+    SVECTOR boxMax;        /* 0x24 */
 } MeshNode;
 
 // INST chunk record, 0x24 bytes: an instance of the world mesh
-// D_8007ADA0[mesh] (func_8001FD54, func_8002096C, WorldRenderPathModels). Laid
-// out as a MATRIX with `mesh` in its padding: WorldRenderPathModels rotates the
-// columns of `unk0` and adds `unk14` to the translation.
+// g_WorldMeshes[mesh] (CddChunkHandle, IrgbConvert, WorldRenderPathModels).
+// Laid out as a MATRIX with `mesh` in its padding: WorldRenderPathModels
+// rotates the columns of `unk0` and adds `unk14` to the translation.
 typedef struct {
     s16 unk0[3][3]; /* 0x00 */
     s16 mesh;       /* 0x12 */
     s32 unk14[3];   /* 0x14 */
     s32 unk20;      /* 0x20 */
-} func_8001FD54_Inst;
+} WorldInstance;
 
 // Halfword func_80024D94 also reads by bytes: it takes the sign from bit 7 of
 // `byte[1]` (`lbu 0x1`, `srl 7`) and the low 15 bits from `half`.
@@ -228,7 +210,7 @@ typedef struct {
     s16 unkE;                /* 0x0E */
 } func_80025304_Arg;
 
-// Spot record of a func_8001FD54_KxpsEntry, 0xC bytes: func_80024FD0 copies
+// Spot record of a KxpsFrame, 0xC bytes: func_80024FD0 copies
 // `unk0` to EntityData.unk334[i].unk0 and rotates `unk2` into its `unk4`.
 typedef struct {
     u8 unk0;      /* 0x00 */
@@ -248,33 +230,33 @@ typedef struct {
     s16 unkA[3]; /* 0x0A */
 } func_8002461C_Key;
 
-// First word of a func_8001FD54_KxpsEntry: `byte[0]` selects how
+// First word of a KxpsFrame: `byte[0]` selects how
 // func_8002461C blends the keys of the neighbouring frames (bits 1, 4, 8,
 // 0x10), `byte[2]` counts the boxes and `byte[3]` the spots; func_80024FD0
 // tests both counts at once through `word` (`lw`, `& 0xFFFF0000`).
 typedef union {
     u32 word;   /* 0x0 */
     u8 byte[4]; /* 0x0 */
-} func_8001FD54_KxpsHead;
+} KxpsFrameHead;
 
-// KXPS chunk entry, one animation frame: func_8001FD54 turns its three
+// KXPS chunk entry, one animation frame: CddChunkHandle turns its three
 // offsets into pointers; `unk4` holds the keys of the object's parts, one per
 // child (func_8002461C), `unk8` and `unkC` the boxes and spots func_80024FD0
 // adds. EntityData.unk18 points to the current one.
 typedef struct {
-    func_8001FD54_KxpsHead unk0; /* 0x00 */
-    func_8002461C_Key* unk4;     /* 0x04 */
-    func_80025304_Arg* unk8;     /* 0x08 */
-    func_80024FD0_Spot* unkC;    /* 0x0C */
-} func_8001FD54_KxpsEntry;
+    KxpsFrameHead unk0;       /* 0x00 */
+    func_8002461C_Key* unk4;  /* 0x04 */
+    func_80025304_Arg* unk8;  /* 0x08 */
+    func_80024FD0_Spot* unkC; /* 0x0C */
+} KxpsFrame;
 
 // KXPS chunk record, one animation: `count` frames follow the header.
 // EntityData.unk10 is the object type's table of them, `unk14` the current.
 typedef struct {
-    u16 unk0;                           /* 0x00 */
-    u16 count;                          /* 0x02 */
-    func_8001FD54_KxpsEntry entries[1]; /* 0x04 */
-} func_8001FD54_Kxps;
+    u16 unk0;             /* 0x00 */
+    u16 count;            /* 0x02 */
+    KxpsFrame entries[1]; /* 0x04 */
+} KxpsClip;
 
 // CLNK chunk record, 8 bytes: flags, then the animation (`unk2`) and the
 // frame (`unk4`) PathTakeLink links to.
@@ -286,7 +268,7 @@ typedef struct {
     u8 pad6[0x2]; /* 0x06 */
 } PathLink;
 
-// VCIB chunk record, 0x48 bytes (D_8007CDD8_Ent.vcib), one per subtype of an
+// VCIB chunk record, 0x48 bytes (ActorClass.vcib), one per subtype of an
 // object type. func_80028B98 copies its first members into the EntityData it
 // builds and points the three ScriptCtx `unk54` to it.
 typedef struct {
@@ -339,27 +321,21 @@ typedef struct {
 } func_80028934_Data;
 
 // Object type of an ENT2 chunk, 0xA4 bytes: func_80028934 allocates it in
-// D_8007CDD8 at the index in `unk0`. func_8001FD54 attaches the chunks that
-// follow it; func_80028B28 returns its `vcib` records (0x48 bytes each).
+// D_8007CDD8 at its `id`. CddChunkHandle attaches the chunks that follow it;
+// func_80028B28 returns its `vcib` records (0x48 bytes each). func_80028B98
+// builds an entity of `nodeCount` nodes, the root and one per mesh.
 typedef struct {
-    s32 unk0;                     /* 0x00 */
-    s32 unk4;                     /* 0x04 */
-    MeshNode* meshes[0x20];       /* 0x08 */
-    func_8001FD54_Kxps** kxps;    /* 0x88 */
-    s32 kxpsCount;                /* 0x8C */
-    u8* vca;                      /* 0x90 */
-    s32 vcibCount;                /* 0x94 */
-    VcibRecord* vcib;             /* 0x98 */
-    struct D_80077BD8_Atx* unk9C; /* 0x9C */
-    s32 unkA0;                    /* 0xA0 */
-} D_8007CDD8_Ent;
-
-// 12-byte entry of D_8007C2D8, a VRAM area: bit 1 of `flags` marks it used
-// (func_800211E0 allocates it), bit 0 keeps it across func_80021120.
-typedef struct {
-    s32 flags; /* 0x00 */
-    RECT unk4; /* 0x04 */
-} D_8007C2D8_Entry;
+    s32 id;                   /* 0x00 */
+    s32 nodeCount;            /* 0x04 */
+    MeshNode* meshes[0x20];   /* 0x08 */
+    KxpsClip** kxps;          /* 0x88 */
+    s32 kxpsCount;            /* 0x8C */
+    u8* vca;                  /* 0x90 */
+    s32 vcibCount;            /* 0x94 */
+    VcibRecord* vcib;         /* 0x98 */
+    struct TexAnim* texAnims; /* 0x9C */
+    s32 texAnimCount;         /* 0xA0 */
+} ActorClass;
 
 // Billboard sprite drawn by func_80026B20: a frame of a texture sheet.
 typedef struct func_80026B20_Frame {
@@ -573,7 +549,7 @@ typedef union {
 // it). Objects sit in the 15 lists of g_EntityLists, linked through `next`.
 // `data` points to a block whose layout depends on the kind of object:
 // EntityData for those built by func_80028B98, CameraEntityData for the
-// camera, a MeshNode for a part (kind 3) of an actor (kind 5). func_80021520
+// camera, a MeshNode for a part (kind 3) of an actor (kind 5). CameraUpdate
 // builds the camera's matrix at `matrix`.
 typedef struct Entity {
     struct Entity* prev;            /* 0x00 */
@@ -593,60 +569,68 @@ typedef struct Entity {
     s32 unk4C;                      /* 0x4C */
 } Entity;
 
-// Data block of the camera object g_CameraEntity (0x6C bytes, func_8002142C).
+// Data block of the camera object g_CameraEntity (0x6C bytes, CameraCreate).
+// LevelLogicFrame copies the camera path's pose into it every frame; the
+// angles are in 4096ths of a turn. CameraUpdate turns unk18..unk20 (a point
+// in the world) and unkC..unk14 (an offset in the camera's axes) into the
+// camera's translation. The offsets, eased by CameraOffsetsUpdate, are [0]
+// the side lead, [1] the look up or down and [2] the depth.
 typedef struct {
-    s32 unk0;       /* 0x00 */
-    s16 unk4;       /* 0x04 */
-    s16 unk6;       /* 0x06 */
-    s16 unk8;       /* 0x08 */
-    s16 unkA;       /* 0x0A */
-    s32 unkC;       /* 0x0C */
-    s32 unk10;      /* 0x10 */
-    s32 unk14;      /* 0x14 */
-    s32 unk18;      /* 0x18 */
-    s32 unk1C;      /* 0x1C */
-    s32 unk20;      /* 0x20 */
-    u8 pad24[0x18]; /* 0x24 */
-    s32 unk3C[3];   /* 0x3C */
-    s32 unk48[3];   /* 0x48 */
-    s32 unk54[3];   /* 0x54 */
-    s32 unk60[3];   /* 0x60 */
+    s32 flags;           /* 0x00 */
+    s16 rotX;            /* 0x04 */
+    s16 rotY;            /* 0x06 */
+    s16 roll;            /* 0x08 */
+    s16 pathAngle;       /* 0x0A */
+    s32 unkC;            /* 0x0C */
+    s32 unk10;           /* 0x10 */
+    s32 unk14;           /* 0x14 */
+    s32 unk18;           /* 0x18 */
+    s32 unk1C;           /* 0x1C */
+    s32 unk20;           /* 0x20 */
+    u8 pad24[0x18];      /* 0x24 */
+    s32 offsetDelay[3];  /* 0x3C */
+    s32 offset[3];       /* 0x48 */
+    s32 offsetTarget[3]; /* 0x54 */
+    s32 offsetSpeed[3];  /* 0x60 */
 } CameraEntityData;
 
-// ATX2 chunk record, 0x18 bytes: func_80020A8C moves its four points by the
-// chunk's VRAM position; func_80020BA4 passes some of them to SetDrawMove.
+// Frame of an ATX2 animated texture, 0x18 bytes: a CLUT run and a texel
+// rectangle, each copied in VRAM from its source to its destination (VRAM
+// words; TexAnimInit adds the VDAT's position to the eight coordinates).
 typedef struct {
-    u8 pad0[0x2]; /* 0x00 */
-    u16 unk2;     /* 0x02 */
-    u16 unk4;     /* 0x04 */
-    u16 unk6;     /* 0x06 */
-    u16 unk8;     /* 0x08 */
-    u16 unkA;     /* 0x0A */
-    u16 unkC;     /* 0x0C */
-    u16 unkE;     /* 0x0E */
-    u16 unk10;    /* 0x10 */
-    u16 unk12;    /* 0x12 */
-    u16 unk14;    /* 0x14 */
-    u16 unk16;    /* 0x16 */
-} D_80077BD8_Frame;
+    u8 pad0[0x2];  /* 0x00 */
+    u16 clutWidth; /* 0x02 */
+    u16 clutDstX;  /* 0x04 */
+    u16 clutDstY;  /* 0x06 */
+    u16 clutSrcX;  /* 0x08 */
+    u16 clutSrcY;  /* 0x0A */
+    u16 width;     /* 0x0C */
+    u16 height;    /* 0x0E */
+    u16 dstX;      /* 0x10 */
+    u16 dstY;      /* 0x12 */
+    u16 srcX;      /* 0x14 */
+    u16 srcY;      /* 0x16 */
+} TexAnimFrame;
 
-// ATX2 chunk, linked into the list D_80077BD8 by func_80020A8C. D_800778C4
-// keeps the level's first one and D_8007CDD8_Ent.unk9C an object type's,
-// which func_80028B98 copies to EntityData.unk3F0 (count at unk3F4);
-// func_8003ABF4 walks them through `next`.
-typedef struct D_80077BD8_Atx {
-    struct D_80077BD8_Atx* next; /* 0x00 */
-    u8 unk4;                     /* 0x04 */
-    u8 unk5;                     /* 0x05 */
-    s16 unk6;                    /* 0x06 */
-    s16 unk8;                    /* 0x08 */
-    u16 unkA;                    /* 0x0A */
-    s16 unkC;                    /* 0x0C */
-    s16 unkE;                    /* 0x0E */
-    s16 unk10;                   /* 0x10 */
-    s16 unk12;                   /* 0x12 */
-    D_80077BD8_Frame unk14[1];   /* 0x14 */
-} D_80077BD8_Atx;
+// ATX2 chunk, an animated texture, linked into the list g_TexAnims by
+// TexAnimInit. g_LevelTexAnims keeps the level's first one and
+// ActorClass.texAnims an object type's, which func_80028B98 copies to
+// EntityData.texAnims; func_8003ABF4 walks them through `next`. `frame` and
+// the scroll offsets are 8.8 fixed point, stepped once a frame by
+// TexAnimsTick; bit 0 of `flags` makes it copy the current frame again.
+typedef struct TexAnim {
+    struct TexAnim* next;   /* 0x00 */
+    u8 flags;               /* 0x04 */
+    u8 unk5;                /* 0x05 */
+    s16 frameCount;         /* 0x06 */
+    s16 frame;              /* 0x08 */
+    u16 frameStep;          /* 0x0A */
+    s16 scrollX;            /* 0x0C */
+    s16 scrollY;            /* 0x0E */
+    s16 scrollStepX;        /* 0x10 */
+    s16 scrollStepY;        /* 0x12 */
+    TexAnimFrame frames[1]; /* 0x14 */
+} TexAnim;
 
 // Spawn point of the list D_8007768C, 0x30 bytes: func_8004B558 walks them
 // as an array (stride 0x30) after the TRIG chunk header. `unkC` and `unkE`
@@ -675,7 +659,7 @@ typedef struct D_8007768C_Node {
 } D_8007768C_Node;
 
 // TRIG chunk header; its spawn points follow it and `unk4` points to the
-// first (func_8001FD54).
+// first (CddChunkHandle).
 typedef struct {
     s32 unk0;               /* 0x00 */
     D_8007768C_Node* unk4;  /* 0x04 */
@@ -794,9 +778,10 @@ typedef struct {
     u16 unk13A;               /* 0x13A */
 } EntityProps;
 
-// Variable length list at CameraKey.unk14 (func_8001FD54 relocates
-// it from D_8007775C): `count`, then that many indexes into D_80077960, the
-// world instances WorldRenderPathModels draws for that key.
+// Variable length list at CameraKey.unk14 (CddChunkHandle relocates
+// it from g_CameraModelLists): `count`, then that many indexes into
+// g_WorldInstances, the world instances WorldRenderPathModels draws for that
+// key.
 typedef struct {
     s16 count;    /* 0x00 */
     u16 index[1]; /* 0x02 */
@@ -993,7 +978,7 @@ typedef struct {
 } EntityTarget;
 
 // One parameter of a func_800306DC emitter. When its bit is set in the
-// descriptor's random mask the value is base + func_8001F7EC(range + 1) *
+// descriptor's random mask the value is base + RngBelow(range + 1) *
 // step, otherwise base.
 typedef struct {
     s32 base;  /* 0x0 */
@@ -1045,9 +1030,9 @@ typedef struct {
     u8 unkC;                        /* 0x00C */
     u8 padD[0x1];                   /* 0x00D */
     u16 unkE;                       /* 0x00E */
-    func_8001FD54_Kxps** unk10;     /* 0x010 */
-    func_8001FD54_Kxps* unk14;      /* 0x014 */
-    func_8001FD54_KxpsEntry* unk18; /* 0x018 */
+    KxpsClip** unk10;               /* 0x010 */
+    KxpsClip* unk14;                /* 0x014 */
+    KxpsFrame* unk18;               /* 0x018 */
     u8 unk1C;                       /* 0x01C */
     u8 unk1D;                       /* 0x01D */
     u8 pad1E[0x2];                  /* 0x01E */
@@ -1076,8 +1061,8 @@ typedef struct {
     s16 unk3EA;                     /* 0x3EA */
     s16 unk3EC;                     /* 0x3EC */
     s16 unk3EE;                     /* 0x3EE */
-    D_80077BD8_Atx* unk3F0;         /* 0x3F0 */
-    s32 unk3F4;                     /* 0x3F4 */
+    TexAnim* texAnims;              /* 0x3F0 */
+    s32 texAnimCount;               /* 0x3F4 */
     s16 unk3F8;                     /* 0x3F8 */
     s16 unk3FA;                     /* 0x3FA */
     s32 unk3FC;                     /* 0x3FC */

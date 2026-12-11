@@ -4,6 +4,7 @@
 #include "functions.h"
 #include "globals.h"
 #include "decomp.h"
+#include "camera.h"
 
 // Like func_8002A2F4, over the lists D_8006E4D8 names (up to -1), for the
 // objects with flag 0x40 of props.flags set and its sign bit clear, other than
@@ -41,7 +42,7 @@ Entity* func_8002A418(Entity* ent) {
             }
             delta.vx = other->matrix.t[0] - ent->matrix.t[0];
             delta.vz = other->matrix.t[2] - ent->matrix.t[2];
-            dist = func_80022870(delta.vx, delta.vz);
+            dist = ApproxDist2d(delta.vx, delta.vz);
             if (dist < best) {
                 best = dist;
                 found = other;

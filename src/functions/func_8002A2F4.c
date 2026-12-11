@@ -4,8 +4,9 @@
 #include "functions.h"
 #include "globals.h"
 #include "decomp.h"
+#include "camera.h"
 
-// Nearest object of list `list` in the xz plane (func_80022870), skipping
+// Nearest object of list `list` in the xz plane (ApproxDist2d), skipping
 // `ent`, objects more than 0xFA0000 away in y, those with flag 0x11 and those
 // of the same unkA as `ent`'s unkE.
 Entity* func_8002A2F4(Entity* ent, s32 list) {
@@ -37,7 +38,7 @@ Entity* func_8002A2F4(Entity* ent, s32 list) {
         }
         delta.vx = other->matrix.t[0] - ent->matrix.t[0];
         delta.vz = other->matrix.t[2] - ent->matrix.t[2];
-        dist = func_80022870(delta.vx, delta.vz);
+        dist = ApproxDist2d(delta.vx, delta.vz);
         if (dist < best) {
             best = dist;
             found = other;

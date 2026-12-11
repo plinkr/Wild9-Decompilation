@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "rng.h"
 
 void func_8004637C(void) {
     EntityData* data;
@@ -55,7 +56,7 @@ void func_8004637C(void) {
     D_800778D8 = -1;
     D_80077B20 = 0;
     D_80077AF4 = 0;
-    D_80077784 = (func_8001F7B4() & 0x20) + 0x10;
+    D_80077784 = (RngNext() & 0x20) + 0x10;
     D_80077BFC = 5;
     func_80045F5C();
     func_80046164();

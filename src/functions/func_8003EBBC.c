@@ -3,6 +3,7 @@
 #include "functions.h"
 #include "globals.h"
 #include "gte.h"
+#include "rng.h"
 
 void func_8003EBBC(void) {
     SVECTOR sv;
@@ -87,18 +88,18 @@ void func_8003EBBC(void) {
         switch (D_80077920[i]) {
         case 1:
             sv.vx = 0;
-            sv.vz = func_8001F7B4() & 0x7FFF;
+            sv.vz = RngNext() & 0x7FFF;
             break;
         case 2:
             sv.vx = 0x7FFF;
-            sv.vz = func_8001F7B4() & 0x7FFF;
+            sv.vz = RngNext() & 0x7FFF;
             break;
         case 3:
-            sv.vx = func_8001F7B4() & 0x7FFF;
+            sv.vx = RngNext() & 0x7FFF;
             sv.vz = 0;
             break;
         case 4:
-            sv.vx = func_8001F7B4() & 0x7FFF;
+            sv.vx = RngNext() & 0x7FFF;
             sv.vz = 0x7FFF;
             break;
         }
@@ -106,22 +107,20 @@ void func_8003EBBC(void) {
             continue;
         }
         D_80077AC4[((sv.vx >> 11) << 4) + (sv.vz >> 11)] = D_80077838;
-        D_80077AFC[i].vx =
-            (D_8007BF40[0] & ~0x7FF) + ((sv.vx - 0x4000) & ~0x7FF) +
-            (func_8001F7B4() & 0x3FF);
+        D_80077AFC[i].vx = (D_8007BF40[0] & ~0x7FF) +
+                           ((sv.vx - 0x4000) & ~0x7FF) + (RngNext() & 0x3FF);
         D_80077AFC[i].vy = 0;
-        D_80077AFC[i].vz =
-            (D_8007BF40[2] & ~0x7FF) + ((sv.vz - 0x4000) & ~0x7FF) +
-            (func_8001F7B4() & 0x3FF);
-        D_80077AC0[i] = func_8001F7B4() & 0xFFF;
+        D_80077AFC[i].vz = (D_8007BF40[2] & ~0x7FF) +
+                           ((sv.vz - 0x4000) & ~0x7FF) + (RngNext() & 0x3FF);
+        D_80077AC0[i] = RngNext() & 0xFFF;
         D_80077B5C[i] = 0;
         if (D_80077A44 == &D_8006FA94) {
             D_80077B60[i] = 0;
         }
-        D_80077A0C[i] = func_8001F7B4() & 1;
-        if ((func_8001F7B4() & 0xFFF) >= 0xE75) {
+        D_80077A0C[i] = RngNext() & 1;
+        if ((RngNext() & 0xFFF) >= 0xE75) {
             if (D_80077A44->unk40 == 1 && D_800777C4 < 2 &&
-                (func_8001F7B4() & 3) == 1) {
+                (RngNext() & 3) == 1) {
                 ent = func_80028B98(0x51, 0);
                 if (ent != NULL) {
                     data = ent->data;
@@ -138,8 +137,8 @@ void func_8003EBBC(void) {
                 } else {
                     D_80077A0C[i] = 0;
                 }
-            } else if (D_80077A44 == &D_8006F9A4 &&
-                       (func_8001F7B4() & 0xFFF) >= 0xE75) {
+            } else if (
+                D_80077A44 == &D_8006F9A4 && (RngNext() & 0xFFF) >= 0xE75) {
                 D_80077A0C[i] = 4;
             } else {
                 D_80077A0C[i] += 2;

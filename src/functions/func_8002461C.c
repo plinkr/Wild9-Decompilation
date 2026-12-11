@@ -8,8 +8,8 @@
 
 void func_8002461C(Entity* ent) {
     EntityData* data;
-    func_8001FD54_Kxps* anim;
-    func_8001FD54_KxpsEntry* frame;
+    KxpsClip* anim;
+    KxpsFrame* frame;
     func_8002461C_Key* key0;
     func_8002461C_Key* key1;
     void (*rotate)(func_8002461C_Key*, func_8002461C_Key*, MATRIX*);

@@ -2,7 +2,9 @@
 
 #include "types.h"
 #include "functions.h"
+#include "camera.h"
 #include "script.h"
+#include "rng.h"
 
 s32 func_8003A0DC(ScriptCtx* ctx) {
     Entity* ent = ctx->unk44;
@@ -32,21 +34,21 @@ s32 func_8003A0DC(ScriptCtx* ctx) {
     lo = func_8003BE8C_inline() << 3;
     hi = func_8003BE8C_inline() << 3;
     for (i = 0; i < count; i++) {
-        angle0 = func_8001F7B4();
+        angle0 = RngNext();
         angle1 = (angle0 >> 12) & 0xFFF;
         angle0 &= 0xFFF;
         pos[0] = 0;
-        pos[2] = func_8001F820(range[0], range[1]);
+        pos[2] = RngRange(range[0], range[1]);
         sc = &D_8006FE08[angle0];
         pos[1] = ((*sc >> 16) * pos[2]) >> 12;
         pos[2] = ((s16)*sc * pos[2]) >> 12;
-        func_80022780(pos, angle1);
+        VectorRotateY(pos, angle1);
         if (length != 0) {
             vel[0] = 0;
             vel[2] = length;
             vel[1] = ((*sc >> 16) * vel[2]) >> 12;
             vel[2] = ((s16)*sc * vel[2]) >> 12;
-            func_80022780(vel, angle1);
+            VectorRotateY(vel, angle1);
             vel[0] <<= 12;
             vel[1] <<= 12;
             vel[2] <<= 12;
@@ -67,7 +69,7 @@ s32 func_8003A0DC(ScriptCtx* ctx) {
             node->unkC.c.step[0] = -8;
             node->unkC.c.step[1] = -8;
             node->unkC.c.step[2] = -8;
-            node->sprite->unk4 = func_8001F820(lo, hi);
+            node->sprite->unk4 = RngRange(lo, hi);
         }
     }
     return 1;

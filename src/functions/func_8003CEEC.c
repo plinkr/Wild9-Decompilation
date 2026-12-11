@@ -5,6 +5,7 @@
 #include "globals.h"
 #include "decomp.h"
 #include "functions.h"
+#include "rng.h"
 
 void func_8003CEEC(void) {
     s32* grid;
@@ -27,24 +28,23 @@ void func_8003CEEC(void) {
 
     for (i = 0; i < D_80077A44->count; i++) {
         D_80077848[i] = 0;
-        D_80077AFC[i].vx = func_8001F7B4() & 0x7FFF;
-        D_80077AFC[i].vz = func_8001F7B4() & 0x7FFF;
+        D_80077AFC[i].vx = RngNext() & 0x7FFF;
+        D_80077AFC[i].vz = RngNext() & 0x7FFF;
         cell = (D_80077AFC[i].vx >> 11) * 16 + (D_80077AFC[i].vz >> 11);
         if (D_80077AC4[cell] == D_80077838) {
-            D_80077920[i] = (func_8001F7B4() & 3) + 1;
+            D_80077920[i] = (RngNext() & 3) + 1;
             continue;
         }
         D_80077AC4[cell] = D_80077838;
         D_80077920[i] = 0;
-        D_80077AC0[i] = func_8001F7B4() & 0xFFF;
+        D_80077AC0[i] = RngNext() & 0xFFF;
         D_80077B5C[i] = 0;
         if (D_80077A44 == &D_8006FA94) {
             D_80077B60[i] = 0;
         }
-        D_80077A0C[i] = func_8001F7B4() & 1;
-        if ((func_8001F7B4() & 0xFFF) >= 0xE75) {
-            if (D_80077A44 == &D_8006F9A4 &&
-                (func_8001F7B4() & 0xFFF) >= 0xE75) {
+        D_80077A0C[i] = RngNext() & 1;
+        if ((RngNext() & 0xFFF) >= 0xE75) {
+            if (D_80077A44 == &D_8006F9A4 && (RngNext() & 0xFFF) >= 0xE75) {
                 D_80077A0C[i] = 4;
             } else {
                 D_80077A0C[i] += 2;
@@ -53,10 +53,10 @@ void func_8003CEEC(void) {
                 }
             }
         }
-        r = func_8001F7B4();
+        r = RngNext();
         D_80077AFC[i].vy = 0;
         D_80077AFC[i].vx = ((D_80077AFC[i].vx - 0x4000) & -0x800) + (r & 0x3FF);
-        r = func_8001F7B4();
+        r = RngNext();
         D_80077AFC[i].vz = ((D_80077AFC[i].vz - 0x4000) & -0x800) + (r & 0x3FF);
     }
 }

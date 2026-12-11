@@ -3,6 +3,7 @@
 #include "types.h"
 #include "functions.h"
 #include "globals.h"
+#include "rng.h"
 
 void func_80044EFC(ScriptCtx* ctx) {
     s32 delta[3];
@@ -52,9 +53,9 @@ void func_80044EFC(ScriptCtx* ctx) {
             delta[2] = 0;
             func_8003DB94(ent, delta);
             if (D_80077A44 == &D_8006F8B4) {
-                sound = (func_8001F7B4() & 1) ? 0x6A : 0x6B;
+                sound = (RngNext() & 1) ? 0x6A : 0x6B;
             } else if (D_80077A44 == &D_8006F9A4) {
-                switch (func_8001F7B4() & 3) {
+                switch (RngNext() & 3) {
                 default:
                 case 0:
                     sound = 0x62;
@@ -67,7 +68,7 @@ void func_80044EFC(ScriptCtx* ctx) {
                     break;
                 }
             } else {
-                sound = (func_8001F7B4() & 1) ? 0x4B : 0x4C;
+                sound = (RngNext() & 1) ? 0x4B : 0x4C;
             }
             func_8004F5F4(sound, 0x3FFF, 0x40, 1);
         }

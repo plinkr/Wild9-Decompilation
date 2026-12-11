@@ -3,6 +3,7 @@
 #include "types.h"
 #include "functions.h"
 #include "globals.h"
+#include "camera.h"
 
 void func_8002D360(ScriptCtx* ctx) {
     Entity* ent = ctx->unk44;
@@ -40,7 +41,7 @@ void func_8002D360(ScriptCtx* ctx) {
         dx = (x - data->pathState.x) >> 12;
         y = state->y - (obj->height << 11);
         dy = (y - data->pathState.y) >> 12;
-        heading = -func_800228AC(dx, dy);
+        heading = -Atan2(dx, dy);
         diff = (data->props.rot[0].angle - heading) & 0xFFF;
         if (diff != 0) {
             if (diff > 0x800) {
@@ -67,7 +68,7 @@ void func_8002D360(ScriptCtx* ctx) {
     dz = target->matrix.t[2] - ent->matrix.t[2];
     y = target->matrix.t[1] - (targetData->props.height << 11);
     dy = y - ent->matrix.t[1];
-    pitch = ratan2(dy >> 12, func_80022870(dx, dz) >> 12);
+    pitch = ratan2(dy >> 12, ApproxDist2d(dx, dz) >> 12);
     yaw = ratan2(dx >> 12, dz >> 12);
     data->props.rot[0].target = ((pitch + 0x800) & 0xFFF) - 0x800;
     data->props.rot[1].target = ((yaw + 0x1000) & 0xFFF) - 0x800;

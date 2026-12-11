@@ -3,6 +3,7 @@
 #include "types.h"
 #include "functions.h"
 #include "script.h"
+#include "rng.h"
 
 s32 func_80039944(ScriptCtx* ctx) {
     Entity* ent = ctx->unk44;
@@ -30,9 +31,9 @@ s32 func_80039944(ScriptCtx* ctx) {
         child->unk40 = 0;
         child->unk42 = 0;
         child->unkC.half[0] |= 0x2000;
-        child->unk44 = func_8001F820(nb, b) << 12;
-        child->unk48 = func_8001F820(half, a) << 12;
-        child->unk4C = func_8001F820(nb, b) << 12;
+        child->unk44 = RngRange(nb, b) << 12;
+        child->unk48 = RngRange(half, a) << 12;
+        child->unk4C = RngRange(nb, b) << 12;
     }
     func_8004F5F4(0, 0x3FFF, 0x40, 1);
     return 1;

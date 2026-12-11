@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "rng.h"
 
 void func_80046ABC(ScriptCtx* ctx) {
     Entity* ent;
@@ -413,7 +414,7 @@ void func_80046ABC(ScriptCtx* ctx) {
             if (D_80077B28 != 3) {
                 if (D_8007C828.unk24 > 300) {
                     sound = 0;
-                    switch (func_8001F7B4() & 3) {
+                    switch (RngNext() & 3) {
                     case 0:
                         sound = 0xAD;
                         break;
@@ -552,8 +553,8 @@ void func_80046ABC(ScriptCtx* ctx) {
         D_8007C828.unk20->unk160[5] = D_80077834[index]->unk1A;
     }
     if (D_800779C4 != 0) {
-        D_80077A6C = func_8001F820(-15, 15);
-        D_80077A70 = func_8001F820(-15, 15);
+        D_80077A6C = RngRange(-15, 15);
+        D_80077A70 = RngRange(-15, 15);
         D_800779C4--;
     } else {
         D_80077A6C = 0;

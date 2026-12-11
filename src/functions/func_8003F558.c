@@ -3,7 +3,9 @@
 #include "decomp.h"
 #include "functions.h"
 #include "globals.h"
+#include "camera.h"
 #include "gte.h"
+#include "rng.h"
 
 void func_8003F558(ScriptCtx* ctx) {
     s32 pos[4];
@@ -104,16 +106,16 @@ void func_8003F558(ScriptCtx* ctx) {
                 pos[1] = ent->matrix.t[1] - 0xA000;
                 D_80077A94++;
                 pos[2] = ent->matrix.t[2] - 0x47000;
-                vel[0] = func_8001F820(-2, 2) << 12;
-                vel[1] = func_8001F820(-1, -4) << 12;
-                vel[2] = func_8001F820(-1, -4) << 12;
+                vel[0] = RngRange(-2, 2) << 12;
+                vel[1] = RngRange(-1, -4) << 12;
+                vel[2] = RngRange(-1, -4) << 12;
                 part = func_80027B64(7, pos, vel, 0);
                 if (part != NULL) {
                     part->unkC.c.r = 0x30;
                     part->unkC.c.g = 0x30;
                     part->unkC.c.b = 0x30;
                     part->unk44 = -2;
-                    part->sprite->unk4 = func_8001F820(20, 25);
+                    part->sprite->unk4 = RngRange(20, 25);
                 }
                 if (obj->props.rot[0].angle < 0x3FC) {
                     if (obj->props.rot[0].angle < 0x2BC) {
@@ -505,7 +507,7 @@ void func_8003F558(ScriptCtx* ctx) {
                                     (D_800777E8 >> 14));
                         }
                     } else {
-                        func_80022780(pos, -D_80077BC8);
+                        VectorRotateY(pos, -D_80077BC8);
                         func_8003DE34(ent, pos, 1, -1);
                         pos[1] = (ABS(D_80077BC8) >> 8) + 1;
                         pos[2] = pos[1] * 2 - 0xA2;
@@ -522,7 +524,7 @@ void func_8003F558(ScriptCtx* ctx) {
                                               (D_800777E8 >> 14));
                         }
                     } else {
-                        func_80022780(pos, -D_80077BC8);
+                        VectorRotateY(pos, -D_80077BC8);
                         func_8003DE34(ent, pos, 0, -1);
                     }
                 }
@@ -617,7 +619,7 @@ void func_8003F558(ScriptCtx* ctx) {
                                 D_800779F8 = 2;
                             }
                         }
-                        switch (func_8001F7B4() & 3) {
+                        switch (RngNext() & 3) {
                         case 0:
                             j = 0x82;
                             break;
@@ -675,9 +677,9 @@ void func_8003F558(ScriptCtx* ctx) {
                                 pos[1] = ent->matrix.t[1];
                                 pos[2] = ent->matrix.t[2];
                                 for (i = 0; i < 12; i++) {
-                                    vel[0] = func_8001F820(-15, 15) << 12;
-                                    vel[1] = func_8001F820(-0x42, 0) << 12;
-                                    vel[2] = func_8001F820(-15, 15) << 12;
+                                    vel[0] = RngRange(-15, 15) << 12;
+                                    vel[1] = RngRange(-0x42, 0) << 12;
+                                    vel[2] = RngRange(-15, 15) << 12;
                                     part = func_80027B64(0x11, pos, vel, 0);
                                     if (part != NULL) {
                                         part->unkC.c.g = 0x46;
@@ -763,7 +765,7 @@ void func_8003F558(ScriptCtx* ctx) {
         }
         if (D_80077828 != 0) {
             D_80077828--;
-            D_8007BF40[1] = 0x40 - (func_8001F7B4() & 0x7F);
+            D_8007BF40[1] = 0x40 - (RngNext() & 0x7F);
             obj->pathState.y += D_8007BF40[1] << 10;
             D_8007B350.vars.bgLayers[0].originY += D_8007BF40[1] >> 5;
         } else {
@@ -779,7 +781,7 @@ void func_8003F558(ScriptCtx* ctx) {
             if (obj->props.unkB8 == 6 || obj->props.unkB8 == 11) {
                 if (D_80077BB8 == 0) {
                     func_8004F5F4(
-                        (func_8001F7B4() & 1) ? 0x78 : 0x77, 0x3FFF, 0x40, 1);
+                        (RngNext() & 1) ? 0x78 : 0x77, 0x3FFF, 0x40, 1);
                     D_80077BB8 = 1;
                 }
             } else {
@@ -790,7 +792,7 @@ void func_8003F558(ScriptCtx* ctx) {
                 if (obj->props.unkB8 == 0x10) {
                     ENTITY_SET_UNKB8(obj, 0x14);
                     func_8004F5F4(
-                        (func_8001F7B4() & 1) ? 0x5C : 0x5D, 0x3FFF, 0x40, 1);
+                        (RngNext() & 1) ? 0x5C : 0x5D, 0x3FFF, 0x40, 1);
                 }
                 if (obj->props.unkB8 == 0x16) {
                     func_8004F5F4(0x85, 0x3FFF, 0x40, 1);
@@ -859,9 +861,9 @@ void func_8003F558(ScriptCtx* ctx) {
                 D_80077990 = 10;
                 if (D_80077A44 == &D_8006FB84 && D_80077824 == D_800778B8 &&
                     D_8007B350.vars.unk310 < 2 &&
-                    (func_8001F7B4() & 0xFFF) >= 0xF3D) {
+                    (RngNext() & 0xFFF) >= 0xF3D) {
                     D_800778BC = 1;
-                } else if ((func_8001F7B4() & 0xFFF) >= 0xF3D &&
+                } else if ((RngNext() & 0xFFF) >= 0xF3D &&
                            D_8007B350.vars.unk310 < 2 && D_800777FC < 3) {
                     D_800778BC = 1;
                 } else if (D_8007B350.vars.unk30C < 2) {

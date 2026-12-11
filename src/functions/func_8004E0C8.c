@@ -4,6 +4,7 @@
 #include "functions.h"
 #include "globals.h"
 #include "path.h"
+#include "rng.h"
 
 void func_8004E0C8(Entity* ent, EntityData* data, func_80043764_Spot* spot) {
     s32 vel[3];
@@ -33,7 +34,7 @@ void func_8004E0C8(Entity* ent, EntityData* data, func_80043764_Spot* spot) {
     func_800510C8(&D_80073E30, spot->unk4, pos);
     func_80051194(&D_80073E30, spot->unk4, pos);
     func_800518B4(&D_80073E30, data);
-    if ((func_8001F7B4() & 3) == 0) {
+    if ((RngNext() & 3) == 0) {
         node = func_80027B64(0x13, pos, vel, 0x24);
         if (node != NULL) {
             node->unkC.c.unk6 = 0xF;
@@ -46,7 +47,7 @@ void func_8004E0C8(Entity* ent, EntityData* data, func_80043764_Spot* spot) {
             node->unkC.c.step[2] = -8;
             node->unk3A = state.angle + 0x400;
             node->sprite->unkC |= 8;
-            node->sprite->unk4 = func_8001F820(0x40, 0x200);
+            node->sprite->unk4 = RngRange(0x40, 0x200);
         }
     }
 }

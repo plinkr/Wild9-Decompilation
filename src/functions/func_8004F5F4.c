@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "rng.h"
 
 // Decrements the play count of the sound the voice was playing.
 #define DEC_VOICE_COUNT(voice)                                                 \
@@ -116,9 +117,7 @@ s32 func_8004F5F4(s32 id, s32 volume, s32 pan, s32 flags) {
         D_80078090[voice].unk1C = 0;
     } else {
         D_80078090[voice].unk1C =
-            ((((func_8001F7B4() & 0x7FFF) * (volume >> 1)) >> 16) *
-             snd->unk17) >>
-            7;
+            ((((RngNext() & 0x7FFF) * (volume >> 1)) >> 16) * snd->unk17) >> 7;
     }
     volL = ((snd->unkE * volume) >> 14) - D_80078090[voice].unk1C;
     if (volL < 0) {
@@ -141,7 +140,7 @@ s32 func_8004F5F4(s32 id, s32 volume, s32 pan, s32 flags) {
         D_80078090[voice].unk20 = 0;
     } else {
         D_80078090[voice].unk20 =
-            ((((func_8001F7B4() & 0x7FFF) - 0x4000) * (snd->unkC >> 1)) >> 16) *
+            ((((RngNext() & 0x7FFF) - 0x4000) * (snd->unkC >> 1)) >> 16) *
                 snd->unk16 >>
             7;
     }

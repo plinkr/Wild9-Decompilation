@@ -3,13 +3,15 @@
 #include "types.h"
 #include "functions.h"
 #include "globals.h"
+#include "camera.h"
+#include "rng.h"
 
 void func_8004D0E4(Entity* ent, EntityData* data, func_80043764_Spot* spot) {
     s32 index;
     s32 base;
     s32 sound;
 
-    index = func_8001F7B4() & 3;
+    index = RngNext() & 3;
     if (index == D_80077694) {
         index = (index + 1) & 3;
     }
@@ -19,9 +21,9 @@ void func_8004D0E4(Entity* ent, EntityData* data, func_80043764_Spot* spot) {
     func_8004F5F4(index + 0x82, 0x3FFF, func_80034920(&data->unkF8), 1);
     sound = base + D_8007B350.vars.unk3F0 * 4;
     func_8004F5F4(sound, 0x3FFF, func_80034920(&data->unkF8), 1);
-    if (!(D_8007B350.vars.unkC8 & 0x100) && D_800778C8 < 0xC0) {
-        D_800778C8 = 0xC0;
+    if (!(D_8007B350.vars.unkC8 & 0x100) && g_QuakeStrength < 0xC0) {
+        g_QuakeStrength = 0xC0;
     }
-    func_8001DA34(0, 8, func_8001F820(0x64, 0x8C));
+    func_8001DA34(0, 8, RngRange(0x64, 0x8C));
     D_8007B350.vars.unk130 = 2;
 }

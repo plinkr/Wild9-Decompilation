@@ -7,6 +7,7 @@
 #include "decomp.h"
 #include "functions.h"
 #include "globals.h"
+#include "camera.h"
 #include "prim.h"
 #include "frame.h"
 #include "main.h"
@@ -16,6 +17,8 @@
 #include "cd.h"
 #include "music.h"
 #include "heap.h"
+#include "rng.h"
+#include "cdd.h"
 
 s32 g_ScreenFeedbackColor[3] = {64, 64, 64};
 
@@ -231,7 +234,7 @@ void func_80010334(void) {
     func_8001DA00();
     func_8004EB38();
     InitGeom();
-    func_8001F660();
+    PauseCodesReset();
 
     g_FrameReadyToSubmit = 0;
     VSyncCallback(VSyncSubmitFrame);
@@ -286,7 +289,7 @@ void func_80010334(void) {
         D_800774C4 = one;
         func_80055100();
         func_80055138();
-        func_8001F78C();
+        RngSeed();
         D_80077478 = minusOne;
 
         if (LevelLoad() == 0) {
@@ -380,7 +383,7 @@ void func_80010334(void) {
                 CollisionPoolReset();
                 D_8007788C = func_800551B8(D_8007788C);
                 D_8007785C = func_80055194();
-                func_8001F69C();
+                PauseCodesMatch();
                 D_8007785C = func_800551B8(D_8007785C);
                 D_80077B94 = func_80055194();
                 func_80050628();
@@ -411,7 +414,7 @@ void func_80010334(void) {
 
                 if (object->unk308 == 0) {
                     D_80077A84 = func_80055194();
-                    func_80020BA4();
+                    TexAnimsTick();
                     D_80077A84 = func_800551B8(D_80077A84);
                 }
 
@@ -761,10 +764,10 @@ void func_80011678(void) {
                 if (CamKeysClose(key, frame) == 0) {
                     ok = 0;
                 }
-                key->unk2 += D_8006C394[1];
-                key->unk4 += D_8006C394[2];
-                key->rotX += D_8006C3A0[0];
-                key->rotY += D_8006C3A0[1];
+                key->unk2 += g_CamTweakOffset[1];
+                key->unk4 += g_CamTweakOffset[2];
+                key->rotX += g_CamTweakRot[0];
+                key->rotY += g_CamTweakRot[1];
                 if (ok == 0) {
                     break;
                 }
@@ -777,12 +780,12 @@ void func_80011678(void) {
             func_800111FC(&data->pathState.path->cameraKeys[index],
                           &data->pathState.path->points[index]);
 
-            D_8006C394[0] = 0;
-            D_8006C394[1] = 0;
-            D_8006C394[2] = 0;
-            D_8006C3A0[0] = 0;
-            D_8006C3A0[1] = 0;
-            D_8006C3A0[2] = 0;
+            g_CamTweakOffset[0] = 0;
+            g_CamTweakOffset[1] = 0;
+            g_CamTweakOffset[2] = 0;
+            g_CamTweakRot[0] = 0;
+            g_CamTweakRot[1] = 0;
+            g_CamTweakRot[2] = 0;
         }
     }
 }
@@ -873,12 +876,12 @@ void func_80011A50(void) {
                 key->unk12 = 0;
             }
 
-            D_8006C394[0] = 0;
-            D_8006C394[1] = 0;
-            D_8006C394[2] = 0;
-            D_8006C3A0[0] = 0;
-            D_8006C3A0[1] = 0;
-            D_8006C3A0[2] = 0;
+            g_CamTweakOffset[0] = 0;
+            g_CamTweakOffset[1] = 0;
+            g_CamTweakOffset[2] = 0;
+            g_CamTweakRot[0] = 0;
+            g_CamTweakRot[1] = 0;
+            g_CamTweakRot[2] = 0;
         }
     }
 }
@@ -1350,13 +1353,13 @@ void DebugOverlayDraw(void) {
     func_80025F44(D_8007C7A8, row, 0x64, 2);
     sprintf(D_8007C7A8, "WORLD POLYS ON SCREEN: %d", D_80077B64);
     func_80025F44(D_8007C7A8, row, 0x6E, 2);
-    sprintf(D_8007C7A8, "POLYS IN WORLD: %d(%dT + %dQ)", D_80077830, D_80077BF4,
-            D_800777EC);
+    sprintf(D_8007C7A8, "POLYS IN WORLD: %d(%dT + %dQ)", g_WorldPolyCount,
+            g_WorldTriCount, g_WorldQuadCount);
     func_80025F44(D_8007C7A8, row, 0x7D, 2);
-    sprintf(D_8007C7A8, "MODELS IN WORLD: %d*%d = %dK", D_8007794C, 0x24,
-            ((u32)D_8007794C * 0x24 + 0x3FF) >> 10);
+    sprintf(D_8007C7A8, "MODELS IN WORLD: %d*%d = %dK", g_WorldInstanceCount,
+            0x24, ((u32)g_WorldInstanceCount * 0x24 + 0x3FF) >> 10);
     func_80025F44(D_8007C7A8, row, 0x87, 2);
-    sprintf(D_8007C7A8, "TOTAL PATH POINTS: %ld", D_80077814);
+    sprintf(D_8007C7A8, "TOTAL PATH POINTS: %ld", g_PathPointCount);
     func_80025F44(D_8007C7A8, row, 0x91, 2);
 
     if (g_PlayerEntity != NULL) {

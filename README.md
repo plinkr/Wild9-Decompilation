@@ -149,7 +149,7 @@ Nothing in the image names the game's modules. `scripts/module_bounds.py` derive
 .venv/bin/python scripts/module_bounds.py constraints  # every constraint and its evidence
 .venv/bin/python scripts/module_bounds.py check        # validate config/game_modules.txt
 .venv/bin/python scripts/module_bounds.py test         # build each module as a temporary unit, make match-unit
-.venv/bin/python scripts/module_bounds.py candidate func_8001F660 func_8001F888  # print such a unit
+.venv/bin/python scripts/module_bounds.py candidate func_8002461C func_80024C8C  # print such a unit
 .venv/bin/python scripts/module_bounds.py sdk          # library padding and data per object
 ```
 
@@ -207,7 +207,7 @@ mipsel-linux-gnu-objdump -dr build/functions/func_80030278.o
 
    `make format` applies `.clang-format`, adds the SPDX line where it is missing and sorts the declarations of `functions.h` and `globals.h`; it must not change the generated code. `make c` compiles `src/main.c` as one translation unit to check that the functions compile together; its object is not linked.
 
-`make validate` checks every function file and translation unit against the source policy (`scripts/validate_source.py`): no inline assembly that emits instructions, no assembler directives, no fixed offsets and, in game code, no cast of a member's address to another type; a function file defines one function. `make validate FUNCTION=<function>` or `UNIT=<unit>` checks one. It reports the files listed in `VALIDATE_ACCEPTED` in the `Makefile` (a function, or a unit by its path under `src/`), whose instruction assembly the maintainer accepted, without failing. `make check-prototypes` compares the prototypes of `include/functions.h` and of the unit headers in `PROTOTYPE_HEADERS` (`Makefile`) with the definitions in `src/functions/` and in the units.
+`make validate` checks every function file and translation unit against the source policy (`scripts/validate_source.py`): no inline assembly that emits instructions, no assembler directives, no fixed offsets and, in game code, no cast of a member's address to another type; a function file defines one function. `make validate FUNCTION=<function>` or `UNIT=<unit>` checks one. It reports the files listed in `VALIDATE_ACCEPTED` in the `Makefile` (a function, or a unit by its path under `src/`), whose instruction assembly the maintainer accepted, without failing; a function listed there stays accepted once its unit holds it, as long as the unit's instruction assembly lies in accepted functions only (`MemMove` in `game/cdd`). `make check-prototypes` compares the prototypes of `include/functions.h` and of the unit headers in `PROTOTYPE_HEADERS` (`Makefile`) with the definitions in `src/functions/` and in the units.
 
 ### Pipelines
 
@@ -267,7 +267,7 @@ BlendKeyRotQuarter = 0x8002445C; // type:label
 g_ScriptPc = 0x8007782C;
 ```
 
-An entry point that C code takes the address of (`func_8002445C`, 0xC bytes into a hand-written function) is a `type:label` line even before it has a name: `scripts/split_800_functions.py` makes it a global label of its function's file. Every script finds an address from this file and from splat's output, never from a name's digits: a stale name fails `make match` instead of resolving to its old address. Only an object a function file defines and splat never labels (`D_800775A0`, inside `D_8007759C`) is still placed by the address in its name.
+An entry point that C code takes the address of (`func_8002445C`, 0xC bytes into a hand-written function) is a `type:label` line even before it has a name: `scripts/split_800_functions.py` makes it a global label of its function's file. Every script finds an address from this file and from splat's output, never from a name's digits: a stale name fails `make match` instead of resolving to its old address. A function file that defined an object splat never labels would place it by the address in its name; none is left since the camera unit took `CameraSwayTick`'s tables (M14).
 
 Rename with one command, a batch at a time:
 
@@ -314,8 +314,8 @@ src/functions/               One C file per decompiled function not yet in a uni
 src/sdk/, src/game/          Translation units (UNITS)
 include/                     types.h, decomp.h (game types), functions.h, globals.h,
                              game unit headers (frame.h, lines.h), helper headers
-                             (gte.h, prim.h, rotate.h, script.h, movie.h,
-                             func_8002211C_tables.h), psyq/ (Sony's declarations),
+                             (gte.h, prim.h, rotate.h, script.h, movie.h),
+                             psyq/ (Sony's declarations),
                              include_asm.h and *.inc (written by splat)
 config/
   handwritten_functions.txt  Functions that stay as assembly, with the reason

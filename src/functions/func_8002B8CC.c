@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "camera.h"
 
 void func_8002B8CC(ScriptCtx* ctx) {
     s32 pos[4];
@@ -51,7 +52,7 @@ void func_8002B8CC(ScriptCtx* ctx) {
             if (n > 200) {
                 n = 200;
             }
-            func_80022644(&obj->matrix.t[0], -n * 2, 0);
+            CameraShakeRequest(&obj->matrix.t[0], -n * 2, 0);
             objData->props.flags |= 0x10;
             n = 200;
             if (D_8007B350.vars.unk12C > 8) {
@@ -77,10 +78,10 @@ void func_8002B8CC(ScriptCtx* ctx) {
     }
     base[0] = func_8002AA9C(&other->pathState, &objData->props.unk12C);
     base[1] = objData->props.unk130 - out->unk4[1];
-    D_8007B350.vars.unkEC = func_80022870(base[0], base[1]);
+    D_8007B350.vars.unkEC = ApproxDist2d(base[0], base[1]);
     pos[0] = base[0];
     pos[1] = base[1];
-    angle = -func_800228AC(base[0] >> 9, base[1] >> 9) + 0x800;
+    angle = -Atan2(base[0] >> 9, base[1] >> 9) + 0x800;
     f = objData->props.unk3A;
     if (!(f & 2) && (D_8007B350.vars.unk2E8 != 0 || !(f & 1))) {
         d = D_8007B350.vars.unkEC >> 12;

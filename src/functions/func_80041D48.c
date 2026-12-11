@@ -3,6 +3,7 @@
 #include "decomp.h"
 #include "functions.h"
 #include "globals.h"
+#include "rng.h"
 
 void func_80041D48(ScriptCtx* ctx) {
     s32 pos[3];
@@ -129,8 +130,7 @@ void func_80041D48(ScriptCtx* ctx) {
                     D_800779F8 = 3;
                 }
                 func_8004F5F4(0x74, 0x3FFF, 0x40, 1);
-                func_8004F5F4(
-                    func_8001F7B4() != 0 ? 0x79 : 0x7A, 0x3FFF, 0x40, 1);
+                func_8004F5F4(RngNext() != 0 ? 0x79 : 0x7A, 0x3FFF, 0x40, 1);
                 func_8004F5F4(0x86, 0x3FFF, 0x40, 1);
             }
         } else {
@@ -201,7 +201,7 @@ void func_80041D48(ScriptCtx* ctx) {
                         pos[1] = 0;
                         pos[2] = 0;
                         func_8003DE34(ent, pos, dx < 0, 0xF);
-                        switch (func_8001F7B4() & 3) {
+                        switch (RngNext() & 3) {
                         case 0:
                             func_8004F5F4(0x4F, 0x3FFF, 0x40, 1);
                             break;
@@ -253,8 +253,7 @@ void func_80041D48(ScriptCtx* ctx) {
                         }
                         D_80077964 = 0xA;
                     }
-                    func_8004F5F4(
-                        func_8001F7B4() & 1 ? 0x38 : 0x39, 0x3FFF, 0x40, 1);
+                    func_8004F5F4(RngNext() & 1 ? 0x38 : 0x39, 0x3FFF, 0x40, 1);
                     ENTITY_SET_UNKB8(obj, 1);
                 }
             } else if (target->unk160[2] != 0 || kind != 0x100) {
@@ -267,8 +266,7 @@ void func_80041D48(ScriptCtx* ctx) {
                         D_80077A00 = 0x32;
                         D_800779F8 = 3;
                     }
-                    func_8004F5F4(
-                        func_8001F7B4() & 1 ? 0x89 : 0x8A, 0x3FFF, 0x40, 1);
+                    func_8004F5F4(RngNext() & 1 ? 0x89 : 0x8A, 0x3FFF, 0x40, 1);
                     D_80077A0C[target->unk160[0]] = 0;
                     target->unk4.half[0] |= 0x10;
                     pos[0] = other->matrix.t[0];
@@ -276,16 +274,16 @@ void func_80041D48(ScriptCtx* ctx) {
                     D_800777C4--;
                     pos[2] = other->matrix.t[2];
                     for (i = 0; i < 0xC; i++) {
-                        vel[0] = func_8001F820(-0x32, 0x32) << 12;
-                        vel[1] = func_8001F820(-0x20, 0x20) << 12;
-                        vel[2] = func_8001F820(-0x32, 0x32) << 12;
+                        vel[0] = RngRange(-0x32, 0x32) << 12;
+                        vel[1] = RngRange(-0x20, 0x20) << 12;
+                        vel[2] = RngRange(-0x32, 0x32) << 12;
                         fx = func_80027B64(0x11, pos, vel, 0);
                         if (fx != NULL) {
                             fx->unkC.c.g = 0x96;
                             fx->unkC.c.r = 0;
                             fx->unkC.c.b = 0;
                             fx->unk30 = 0x4000;
-                            fx->sprite->unk4 = func_8001F820(2, 0x4C);
+                            fx->sprite->unk4 = RngRange(2, 0x4C);
                         }
                     }
                 } else if (D_80077910 != idx) {
@@ -300,8 +298,8 @@ void func_80041D48(ScriptCtx* ctx) {
                             D_800779F8 = 3;
                         }
                         func_8004F5F4(0x71, 0x3FFF, 0x40, 1);
-                        func_8004F5F4(func_8001F7B4() != 0 ? 0x79 : 0x7A,
-                                      0x3FFF, 0x40, 1);
+                        func_8004F5F4(
+                            RngNext() != 0 ? 0x79 : 0x7A, 0x3FFF, 0x40, 1);
                         if (D_80077964 == 0) {
                             func_8002A0A8(obj, -0x96);
                             D_80077964 = 0x3C;

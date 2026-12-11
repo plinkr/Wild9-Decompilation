@@ -7,6 +7,7 @@
 #include "decomp.h"
 #include "functions.h"
 #include "globals.h"
+#include "camera.h"
 #include "gte.h"
 #include "lines.h"
 #include "physics.h"
@@ -470,7 +471,7 @@ s32 PathStateMeasure(PathState* from, PathState* to, EntityTarget* out) {
     } else {
         dx = to->x - from->x;
         dz = to->z - from->z;
-        out->distance = func_80022870(dx, dz);
+        out->distance = ApproxDist2d(dx, dz);
         point = &from->path->points[from->point];
         sinCos = D_8006FE08[point->angle & 0xFFF];
         if (-(sinCos >> 16) * (dx >> 12) + -(s16)sinCos * (dz >> 12) < 0) {
@@ -564,7 +565,7 @@ s32 func_80018F0C(PathState* state, s32* pos) {
     vec[1][0] = -(D_8006FE08[state->angle & 0xFFF] >> 16);
     vec[1][2] = -(s16)D_8006FE08[state->angle & 0xFFF];
     dot = vec[0][0] * vec[1][0] + vec[0][2] * vec[1][2];
-    dist = func_80022870(vec[0][0], vec[0][2]);
+    dist = ApproxDist2d(vec[0][0], vec[0][2]);
     if (dot < 0) {
         dist = -dist;
     }
@@ -1051,7 +1052,7 @@ void WorldRenderPathModels(PathState* state) {
     PathHeader* path;
     CameraKey* key;
     CameraModelList* list;
-    func_8001FD54_Inst* inst;
+    WorldInstance* inst;
     u16* index;
     u8* buf;
     u8* end;
@@ -1072,8 +1073,8 @@ void WorldRenderPathModels(PathState* state) {
     count = list->count;
     index = list->index;
     for (; count != 0; count--) {
-        inst = &D_80077960[*index++];
-        need = D_8007ADA0[inst->mesh]->faceCount;
+        inst = &g_WorldInstances[*index++];
+        need = g_WorldMeshes[inst->mesh]->faceCount;
         if (need == 0) {
             continue;
         }
@@ -1132,7 +1133,7 @@ void WorldRenderPathModels(PathState* state) {
         gte_SetRotMatrix(&mat);
         gte_SetTransMatrix(&mat);
         end = WorldRenderModel(
-            end, D_8007ADA0[inst->mesh], g_InstanceColors + inst->unk20);
+            end, g_WorldMeshes[inst->mesh], g_InstanceColors + inst->unk20);
     }
     PrimBufferRelease(buf, end, size);
 }

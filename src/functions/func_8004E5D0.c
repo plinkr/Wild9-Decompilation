@@ -5,6 +5,7 @@
 #include "gte.h"
 #include "types.h"
 #include "frame.h"
+#include "rng.h"
 
 void func_8004E5D0(Entity* ent, EntityData* data, func_80043764_Spot* spot) {
     s32 vel[3];
@@ -13,11 +14,11 @@ void func_8004E5D0(Entity* ent, EntityData* data, func_80043764_Spot* spot) {
     D_80077B14_Node* node;
 
     if (!(g_LogicFrameCount & 1)) {
-        angle = func_8001F820(-0xC0, 0xC0) + 0x100;
+        angle = RngRange(-0xC0, 0xC0) + 0x100;
         dir.vx = 0;
         dir.vy = (D_8006FE08_HI(angle & 0xFFF) * 75) >> 11;
         dir.vz = (-((s16)D_8006FE08[angle & 0xFFF] * 150) >> 12) +
-                 (func_8001F7B4() & 0x1F);
+                 (RngNext() & 0x1F);
         gte_SetRotMatrix(&ent->matrix);
         gte_ldv0(&dir);
         gte_rtv0();
@@ -29,7 +30,7 @@ void func_8004E5D0(Entity* ent, EntityData* data, func_80043764_Spot* spot) {
         if (node != NULL) {
             node->unkC.c.unk6 = 0x1E;
             node->unkC.c.b = 0;
-            node->sprite->unk4 = func_8001F820(0x166, 0x200);
+            node->sprite->unk4 = RngRange(0x166, 0x200);
         }
     }
 }
