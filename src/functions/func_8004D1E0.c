@@ -5,7 +5,7 @@
 #include "globals.h"
 #include "rng.h"
 
-void func_8004D1E0(Entity* ent, EntityData* data, func_80043764_Spot* spot) {
+void func_8004D1E0(Entity* ent, EntityData* data, EntityPoint* spot) {
     D_8007B350_Type* state = &D_8007B350.vars;
     s32 index;
     s32 base;
@@ -27,9 +27,9 @@ void func_8004D1E0(Entity* ent, EntityData* data, func_80043764_Spot* spot) {
         node->unkC.c.r = 0x40;
         node->unkC.c.g = 0x40;
         node->unkC.c.b = 0x40;
-        node->unk14 = spot->unk4[0];
-        node->unk18 = spot->unk4[1];
-        node->unk1C = spot->unk4[2];
+        node->unk14 = spot->pos[0];
+        node->unk18 = spot->pos[1];
+        node->unk1C = spot->pos[2];
         node->unk28 = state->unk3B8;
         if (data->props.unk45 == -1) {
             node->sprite->unkC |= 1;

@@ -29,7 +29,7 @@ void func_800306DC(
     s32 count;
     Entity* child;
     EntityData* data;
-    func_80043764_Spot* spot;
+    EntityPoint* spot;
     u8 n;
     s32 i;
     s32 kind;
@@ -173,18 +173,18 @@ void func_800306DC(
             }
         } else if (desc->unk187 >= 0 && ent != NULL) {
             data = ent->data;
-            spot = data->unk334;
+            spot = data->points;
             kind = desc->unk187;
-            for (i = 0; i < data->unk30C[5]; i++, spot++) {
-                if (spot->unk0 == kind) {
-                    pos[0] += spot->unk4[0];
-                    pos[1] += spot->unk4[1];
-                    pos[2] += spot->unk4[2];
+            for (i = 0; i < data->boxCounts[5]; i++, spot++) {
+                if (spot->id == kind) {
+                    pos[0] += spot->pos[0];
+                    pos[1] += spot->pos[1];
+                    pos[2] += spot->pos[2];
                     break;
                 }
             }
             data = ent->data;
-            if (i == data->unk30C[5]) {
+            if (i == data->boxCounts[5]) {
                 pos[0] += origin[0];
                 pos[1] += origin[1];
                 pos[2] += origin[2];

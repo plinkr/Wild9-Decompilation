@@ -55,11 +55,11 @@ void func_80041D48(ScriptCtx* ctx) {
                 } else {
                     func_8004F5F4(0x7B, 0x3FFF, 0x40, 1);
                     func_8004F5F4(0x81, 0x3FFF, 0x40, 1);
-                    obj->unk1C &= 0x7F;
+                    obj->animFlags &= 0x7F;
                     obj->props.unkB8 = state;
                     obj->props.unkBA = state;
                     obj->props.unkBC = state;
-                    obj->unk24 = 0;
+                    obj->animTime = 0;
                     D_80077788 = 0x50;
                     D_800779B8--;
                     if (D_800779B8 <= 0) {
@@ -116,8 +116,8 @@ void func_80041D48(ScriptCtx* ctx) {
                        D_80077964 == 0) {
                 func_8002A0A8(obj, -0x96);
                 D_80077964 = 0x3C;
-                obj->unk24 = 0;
-                obj->unk1C &= 0x7F;
+                obj->animTime = 0;
+                obj->animFlags &= 0x7F;
                 obj->props.unkB8 = 0x11;
                 obj->props.unkBA = 0x11;
                 obj->props.unkBC = 0x11;

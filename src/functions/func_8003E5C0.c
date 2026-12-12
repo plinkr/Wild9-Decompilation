@@ -13,10 +13,10 @@ void func_8003E5C0(void) {
     data->props.unkB8 = 0;
     data->props.unkBA = 0;
     data->props.unkBC = 0;
-    data->unk24 = 0;
+    data->animTime = 0;
     data->unk4.half[0] |= 0x100;
     data->props.flags &= ~0x80;
-    data->unk1C &= 0x7F;
+    data->animFlags &= 0x7F;
     first = data->texAnims;
     D_80077924 = 0;
     if (first != NULL && data->texAnimCount != 0) {

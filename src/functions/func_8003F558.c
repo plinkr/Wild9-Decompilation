@@ -13,7 +13,7 @@ void func_8003F558(ScriptCtx* ctx) {
     Entity* ent;
     EntityData* obj;
     D_80077B14_Node* part;
-    func_80043764_Spot* pt;
+    EntityPoint* pt;
     D_8007BD18_Slot* slot;
     s32 mode;
     // i and j each hold several values: the sound id never crosses a call,
@@ -270,7 +270,7 @@ void func_8003F558(ScriptCtx* ctx) {
                 }
             }
             if (obj->props.hitPoints == 0 && D_80077A44->unk40 == 1) {
-                if (((obj->unk1C & 0x80) && obj->props.unkB8 == 0x13) ||
+                if (((obj->animFlags & 0x80) && obj->props.unkB8 == 0x13) ||
                     obj->props.unkB8 == 3) {
                     ENTITY_SET_UNKB8(obj, 0x16);
                     func_8004F5F4(0x86, 0x3FFF, 0x40, 1);
@@ -607,8 +607,9 @@ void func_8003F558(ScriptCtx* ctx) {
                 obj->props.rot[0].angle += D_800777E8 >> 12;
                 obj->props.rot[1].angle -= D_80077BC8;
             } else {
-                for (i = 0, pt = obj->unk334; i < obj->unk30C[5]; i++, pt++) {
-                    if (pt->unk0 == 8 || pt->unk0 == 9) {
+                for (i = 0, pt = obj->points; i < obj->boxCounts[5]; i++,
+                    pt++) {
+                    if (pt->id == 8 || pt->id == 9) {
                         if (obj->props.unkB8 == 3) {
                             if (D_800779FC < 0xC9) {
                                 D_800779FC = 0xC8;
@@ -644,9 +645,9 @@ void func_8003F558(ScriptCtx* ctx) {
                             part->unk28 = -D_80077824 << 10;
                             part->unk20 = D_80077B88 << 9;
                             part->sprite->unk4 = 0xB3;
-                            part->unk14 = pt->unk4[0];
-                            part->unk18 = pt->unk4[1] - 0xA000;
-                            part->unk1C = pt->unk4[2];
+                            part->unk14 = pt->pos[0];
+                            part->unk18 = pt->pos[1] - 0xA000;
+                            part->unk1C = pt->pos[2];
                         }
                     }
                 }
@@ -666,13 +667,13 @@ void func_8003F558(ScriptCtx* ctx) {
                                   obj->props.unkB8 <= 0xF)) {
                                 ENTITY_SET_UNKB8(obj, 0xF);
                             }
-                            if ((obj->unk1C & 0x80) &&
+                            if ((obj->animFlags & 0x80) &&
                                 obj->props.unkB8 == 0xF) {
                                 func_8004F5F4(0x87, 0x3FFF, 0x40, 1);
                             }
                             if (D_80077A44->unk40 == 1 &&
                                 obj->props.unkB8 == 0xF &&
-                                (obj->unk24 >> 8) == 0xF) {
+                                (obj->animTime >> 8) == 0xF) {
                                 pos[0] = ent->matrix.t[0];
                                 pos[1] = ent->matrix.t[1];
                                 pos[2] = ent->matrix.t[2];
@@ -773,7 +774,7 @@ void func_8003F558(ScriptCtx* ctx) {
         }
         if (D_80077A44->unk40 == 0) {
             if ((D_800778D8 != mode && D_800779BC != 0) ||
-                (obj->unk1C & 0x80)) {
+                (obj->animFlags & 0x80)) {
                 ENTITY_SET_UNKB8(
                     obj, D_80077A44->unk88[obj->props.unkB8 * 8 + mode]);
             }
@@ -787,7 +788,7 @@ void func_8003F558(ScriptCtx* ctx) {
             } else {
                 D_80077BB8 = 0;
             }
-            if ((obj->unk1C & 0x80) &&
+            if ((obj->animFlags & 0x80) &&
                 (obj->props.unkB8 != 0x17 || obj->props.hitPoints > 0)) {
                 if (obj->props.unkB8 == 0x10) {
                     ENTITY_SET_UNKB8(obj, 0x14);

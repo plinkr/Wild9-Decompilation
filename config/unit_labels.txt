@@ -66,3 +66,6 @@ game/music D_80068994
 game/music D_800689A0
 game/music D_800689AC
 game/music D_8007753C
+game/collision_box D_800689B8
+game/collision_box D_800689CC
+game/text jtbl_800689E0

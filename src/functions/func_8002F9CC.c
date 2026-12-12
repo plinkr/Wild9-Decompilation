@@ -2,6 +2,7 @@
 
 #include "types.h"
 #include "functions.h"
+#include "text.h"
 
 void func_8002F9CC(ScriptCtx* ctx) {
     s32 slot4 = ctx->unk8[4];
@@ -9,5 +10,5 @@ void func_8002F9CC(ScriptCtx* ctx) {
     s32 slot6 = ctx->unk8[6];
     s32 slot0 = ctx->unk8[0];
 
-    func_80025E3C(ctx->unk4C + ctx->unk8[7], slot4, slot5, slot6, slot0);
+    TextQueue(ctx->unk4C + ctx->unk8[7], slot4, slot5, slot6, slot0);
 }

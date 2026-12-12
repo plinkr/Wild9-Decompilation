@@ -4,11 +4,12 @@
 #include "globals.h"
 #include "frame.h"
 #include "rng.h"
+#include "collision_box.h"
 
 void func_8002EC74(ScriptCtx* ctx) {
     s32 pos[3];
     s32 vel[3];
-    func_80025304_Arg rec;
+    KxpsBox rec;
     D_80077B14_Node* node;
     s32 sc1;
     s32 sc2;
@@ -62,22 +63,22 @@ void func_8002EC74(ScriptCtx* ctx) {
         }
     }
     if (data->props.flags & 0x40) {
-        rec.unk0 = 1;
+        rec.type = 1;
         rec.unk1 = 100;
-        rec.unkA = 0xC0;
-        rec.unkC = 0xC0;
-        rec.unkE = 0xC0;
-        rec.unk4.half = 0;
-        rec.unk6.half = 0;
-        rec.unk8.half = 0;
+        rec.halfX = 0xC0;
+        rec.halfY = 0xC0;
+        rec.halfZ = 0xC0;
+        rec.centerX.half = 0;
+        rec.centerY.half = 0;
+        rec.centerZ.half = 0;
         for (i = 4; i != 0; i--) {
-            func_80025304(data, ent->matrix.t, &rec);
-            rec.unk4.half += vel[0] >> 9;
-            rec.unk6.half += vel[1] >> 9;
-            rec.unk8.half += vel[2] >> 9;
-            rec.unkA += 0xC8;
-            rec.unkC += 0xC8;
-            rec.unkE += 0xC8;
+            CollisionBoxAdd(data, ent->matrix.t, &rec);
+            rec.centerX.half += vel[0] >> 9;
+            rec.centerY.half += vel[1] >> 9;
+            rec.centerZ.half += vel[2] >> 9;
+            rec.halfX += 0xC8;
+            rec.halfY += 0xC8;
+            rec.halfZ += 0xC8;
         }
     }
 }

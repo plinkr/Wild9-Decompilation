@@ -114,7 +114,7 @@ void EntityInitFromVcib(EntityProps* props, VcibRecord* rec) {
     props->axisScaleTarget[0] = props->axisScale[0];
     props->axisScaleTarget[1] = props->axisScale[1];
     props->axisScaleTarget[2] = props->axisScale[2];
-    props->unk48 = rec->unk2C * rec->scale >> 8;
+    props->width = rec->unk2C * rec->scale >> 8;
     props->height = rec->unk2E * rec->scale >> 8;
     props->unk38 = rec->unk36;
     props->hitPoints = rec->hitPoints;

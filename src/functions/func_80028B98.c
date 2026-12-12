@@ -50,16 +50,16 @@ Entity* func_80028B98(s32 type, u32 subtype) {
     data->unk3EA = rec->unk4;
     data->unk3EC = rec->unk6;
     data->unk3EE = rec->unk8;
-    data->unk10 = desc->kxps;
-    data->unk1D = desc->kxpsCount;
-    data->unk14 = NULL;
-    data->unk18 = 0;
-    data->unk20 = 0;
-    data->unk24 = 0;
-    data->unk2C = 0;
-    data->unk1C = 1;
+    data->clips = desc->kxps;
+    data->clipCount = desc->kxpsCount;
+    data->clip = NULL;
+    data->animFrame = 0;
+    data->lockedParts = 0;
+    data->animTime = 0;
+    data->animSpeed = 0;
+    data->animFlags = 1;
     for (i = 0; i < 8; i++) {
-        data->unk30C[i] = 0;
+        data->boxCounts[i] = 0;
     }
     func_8004AEE0(&data->unk30);
     func_8004AEE0(&data->unk94);
@@ -92,7 +92,7 @@ Entity* func_80028B98(s32 type, u32 subtype) {
     data->unkE = 0xFFFF;
     data->props.flags |= 0x80;
     PathStateInit(&data->pathState, g_Paths);
-    data->pathState.unk3E = obj->unk48;
+    data->pathState.unk3E = obj->width;
     data->pathState.height = obj->height;
     ent->matrix.m[0][0] = 0x1000;
     ent->matrix.m[1][0] = 0;

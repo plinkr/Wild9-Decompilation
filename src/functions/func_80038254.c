@@ -53,7 +53,7 @@ s32 func_80038254(ScriptCtx* ctx) {
                 return 1;
             }
             mtx = &child->matrix;
-            data->unk20 |= 1 << node;
+            data->lockedParts |= 1 << node;
             pos.vx = ent->matrix.t[0] + (mtx->t[0] << 12);
             pos.vy = ent->matrix.t[1] + (mtx->t[1] << 12);
             pos.vz = ent->matrix.t[2] + (mtx->t[2] << 12);

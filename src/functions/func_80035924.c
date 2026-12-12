@@ -9,8 +9,8 @@ s32 func_80035924(ScriptCtx* ctx) {
 
     switch (kind) {
     case 8:
-        if (data->unk1C & 0x80) {
-            data->unk1C &= 0x7F;
+        if (data->animFlags & 0x80) {
+            data->animFlags &= 0x7F;
             return 1;
         }
         break;

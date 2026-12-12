@@ -3,9 +3,9 @@
 #include "functions.h"
 
 // Collides the boxes of two objects: `arg0`/`arg2` select the box list
-// (EntityData.unk314[1..3]) or, with 6, one box built around the object. Every
-// overlapping pair (func_80029E54) is recorded in both objects and reported to
-// func_80029EF4.
+// (EntityData.boxLists[1..3]) or, with 6, one box built around the object.
+// Every overlapping pair (func_80029E54) is recorded in both objects and
+// reported to func_80029EF4.
 void func_80029BC0(s32 arg0, Entity* a, s32 arg2, Entity* b) {
     CollisionBox boxA;
     CollisionBox boxB;
@@ -24,8 +24,8 @@ void func_80029BC0(s32 arg0, Entity* a, s32 arg2, Entity* b) {
     case 1:
     case 2:
     case 3:
-        listA = dataA->unk314[arg0];
-        countA = dataA->unk30C[arg0];
+        listA = dataA->boxLists[arg0];
+        countA = dataA->boxCounts[arg0];
         break;
     case 6:
         listA = &boxA;
@@ -33,13 +33,13 @@ void func_80029BC0(s32 arg0, Entity* a, s32 arg2, Entity* b) {
         listA->unk5 = 0;
         listA->unk6 = 0;
         listA->unk7 = 0;
-        listA->bounds.min[0] = a->matrix.t[0] - (dataA->props.unk48 << 11);
-        listA->bounds.max[0] = a->matrix.t[0] + (dataA->props.unk48 << 11);
+        listA->bounds.min[0] = a->matrix.t[0] - (dataA->props.width << 11);
+        listA->bounds.max[0] = a->matrix.t[0] + (dataA->props.width << 11);
         listA->bounds.max[1] = a->matrix.t[1];
         listA->bounds.min[1] =
             listA->bounds.max[1] - (dataA->props.height << 12);
-        listA->bounds.min[2] = a->matrix.t[2] - (dataA->props.unk48 << 11);
-        listA->bounds.max[2] = a->matrix.t[2] + (dataA->props.unk48 << 11);
+        listA->bounds.min[2] = a->matrix.t[2] - (dataA->props.width << 11);
+        listA->bounds.max[2] = a->matrix.t[2] + (dataA->props.width << 11);
         countA = 1;
         break;
     default:
@@ -49,8 +49,8 @@ void func_80029BC0(s32 arg0, Entity* a, s32 arg2, Entity* b) {
     case 1:
     case 2:
     case 3:
-        listB = dataB->unk314[arg2];
-        countB = dataB->unk30C[arg2];
+        listB = dataB->boxLists[arg2];
+        countB = dataB->boxCounts[arg2];
         break;
     case 6:
         listB = &boxB;
@@ -58,13 +58,13 @@ void func_80029BC0(s32 arg0, Entity* a, s32 arg2, Entity* b) {
         listB->unk5 = 0;
         listB->unk6 = 0;
         listB->unk7 = 0;
-        listB->bounds.min[0] = b->matrix.t[0] - (dataB->props.unk48 << 11);
-        listB->bounds.max[0] = b->matrix.t[0] + (dataB->props.unk48 << 11);
+        listB->bounds.min[0] = b->matrix.t[0] - (dataB->props.width << 11);
+        listB->bounds.max[0] = b->matrix.t[0] + (dataB->props.width << 11);
         listB->bounds.max[1] = b->matrix.t[1];
         listB->bounds.min[1] =
             listB->bounds.max[1] - (dataB->props.height << 12);
-        listB->bounds.min[2] = b->matrix.t[2] - (dataB->props.unk48 << 11);
-        listB->bounds.max[2] = b->matrix.t[2] + (dataB->props.unk48 << 11);
+        listB->bounds.min[2] = b->matrix.t[2] - (dataB->props.width << 11);
+        listB->bounds.max[2] = b->matrix.t[2] + (dataB->props.width << 11);
         countB = 1;
         break;
     default:

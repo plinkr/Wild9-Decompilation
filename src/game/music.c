@@ -9,6 +9,7 @@
 #include "globals.h"
 #include "cd.h"
 #include "music.h"
+#include "text.h"
 #include "psyq/libcd.h"
 #include "psyq/libspu.h"
 
@@ -44,24 +45,24 @@ void CdMusicDebugPrint(void) {
     //! decimal numbers: 3:59 shows as 3:89.
     sprintf(D_8007C7A8, "TRCK %ld CUR %ld %2ld:%2ld", g_CdMusicTrack,
             s_CdMusicCurTrack, s_CdMusicMinute, s_CdMusicSecond);
-    func_80025F44(D_8007C7A8, 100, 20, 0);
+    TextPrint(D_8007C7A8, 100, 20, 0);
     if (s_CdMusicFlags & CD_MUSIC_READY) {
-        func_80025F44("MUSIC READY", 100, 30, 0);
+        TextPrint("MUSIC READY", 100, 30, 0);
     }
     if (s_CdMusicFlags & CD_MUSIC_TIME) {
-        func_80025F44("MUSIC TIME", 100, 40, 0);
+        TextPrint("MUSIC TIME", 100, 40, 0);
     }
     if (s_CdMusicFlags & CD_MUSIC_LOOP) {
-        func_80025F44("MUSIC LOOP", 100, 50, 0);
+        TextPrint("MUSIC LOOP", 100, 50, 0);
     }
     if (s_CdMusicFlags & CD_MUSIC_ERROR) {
-        func_80025F44("MUSIC ERROR", 100, 60, 0);
+        TextPrint("MUSIC ERROR", 100, 60, 0);
     }
     if (s_CdMusicFlags & CD_MUSIC_MUTED) {
-        func_80025F44("MUTED", 100, 70, 0);
+        TextPrint("MUTED", 100, 70, 0);
     }
     if (s_CdMusicFlags & CD_MUSIC_USER_MUTE) {
-        func_80025F44("USERMUTE", 100, 80, 0);
+        TextPrint("USERMUTE", 100, 80, 0);
     }
     s_CdMusicFlags = 0;
 }

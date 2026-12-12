@@ -18,7 +18,7 @@ s32 func_80033B44(ScriptCtx* ctx) {
     }
     switch (op & 0xF) {
     case 1:
-        PathMove(&data->pathState, value, data->props.unk48);
+        PathMove(&data->pathState, value, data->props.width);
         break;
 
     case 2:

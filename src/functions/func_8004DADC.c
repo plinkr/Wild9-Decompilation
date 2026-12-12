@@ -5,7 +5,7 @@
 #include "camera.h"
 #include "rng.h"
 
-void func_8004DADC(Entity* ent, EntityData* data, func_80043764_Spot* spot) {
+void func_8004DADC(Entity* ent, EntityData* data, EntityPoint* spot) {
     s32 vel[3];
     D_80077B14_Node* node;
 
@@ -17,7 +17,7 @@ void func_8004DADC(Entity* ent, EntityData* data, func_80043764_Spot* spot) {
     vel[0] <<= 9;
     vel[1] <<= 9;
     vel[2] <<= 9;
-    node = func_80027B64(7, spot->unk4, vel, 0x20);
+    node = func_80027B64(7, spot->pos, vel, 0x20);
     if (node != NULL) {
         node->unk14 += RngRange(-100, 100) << 12;
         node->unk18 += RngRange(-100, 100) << 12;

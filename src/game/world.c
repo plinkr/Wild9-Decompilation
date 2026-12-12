@@ -14,6 +14,7 @@
 #include "path.h"
 #include "world.h"
 #include "heap.h"
+#include "collision_box.h"
 
 s16 g_DbgPolyCounter;
 s16 g_DbgModelsOnScreen;
@@ -21,7 +22,7 @@ s16 g_DbgModelsProcessed;
 CollisionBox* g_CollisionBoxNext;
 Entity* g_PlayerEntity;
 u32 g_CollisionBoxCount;
-CollisionBox g_CollisionBoxPool[0xF0];
+CollisionBox g_CollisionBoxPool[COLLISION_POOL_SIZE];
 
 // Counts the mesh for the debug overlay and builds its polygons after `prim`
 // with one of the handwritten builders (debug flags 0x18 choose the variant).
@@ -138,10 +139,10 @@ void MatrixCompose(MATRIX* m0, MATRIX* m1, MATRIX* out) {
     out->t[2] = hi.vz + lo.vz + m0->t[2];
 }
 
-// A part (kind 3) without flag 2 has a mesh as data. The u8 return's
+// A part (kind 3) without PART_NOT_DRAWN has a mesh as data. The u8 return's
 // truncation keeps the drawing loop long enough that the mask stays in it.
 static inline u8 PartDrawsMesh(Entity* ent) {
-    return ent->unkC.half[1] == 3 && !(ent->unkC.half[0] & 2);
+    return ent->unkC.half[1] == 3 && !(ent->unkC.half[0] & PART_NOT_DRAWN);
 }
 
 // Draws the meshes of a part list, each with `view` times the part's matrix,
@@ -269,7 +270,7 @@ void EntityListDraw(Entity* ent, MATRIX* m) {
             return;
         }
         if (base->unk32C & 1) {
-            func_800254C0(ent);
+            EntityBoxesDraw(ent);
         }
         if (ent->parts != NULL && ent->unkC.half[1] == 5 &&
             !(data->unk4.half[0] & 4)) {

@@ -3,14 +3,14 @@
 #include "types.h"
 #include "functions.h"
 
-void func_8004DF78(Entity* ent, EntityData* data, func_80043764_Spot* spot) {
+void func_8004DF78(Entity* ent, EntityData* data, EntityPoint* spot) {
     s32 vel[3];
     D_80077B14_Node* node;
 
     vel[0] = 0;
     vel[1] = 0;
     vel[2] = 0;
-    node = func_80027B64(7, spot->unk4, vel, 0x20);
+    node = func_80027B64(7, spot->pos, vel, 0x20);
     if (node != NULL) {
         node->unkC.c.r = 0x80;
         node->unkC.c.g = 0x40;

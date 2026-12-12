@@ -11,7 +11,7 @@ void func_800317A0(ScriptCtx* ctx) {
     EntityData* data;
     D_80077B14_Node* node;
     Entity* link;
-    func_80043764_Spot* spot;
+    EntityPoint* spot;
     func_800306DC_Desc* desc;
     s32* words;
     s32 i;
@@ -97,13 +97,13 @@ void func_800317A0(ScriptCtx* ctx) {
         break;
     case 4:
         if (D_80077710 != NULL) {
-            spot = data->unk334;
+            spot = data->points;
             id = ctx->unk8[5];
-            for (j = 0; j < data->unk30C[5]; j++, spot++) {
-                if (spot->unk0 == id) {
-                    D_80077710->unk14 = spot->unk4[0];
-                    D_80077710->unk18 = spot->unk4[1];
-                    D_80077710->unk1C = spot->unk4[2];
+            for (j = 0; j < data->boxCounts[5]; j++, spot++) {
+                if (spot->id == id) {
+                    D_80077710->unk14 = spot->pos[0];
+                    D_80077710->unk18 = spot->pos[1];
+                    D_80077710->unk1C = spot->pos[2];
                     break;
                 }
             }

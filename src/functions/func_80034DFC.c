@@ -14,7 +14,7 @@ s32 func_80034DFC(ScriptCtx* ctx) {
     op = func_8003BF08_inline();
     value = func_8003BF24_inline();
     data = ctx->unk44->data;
-    cur = data->unk24 >> 8;
+    cur = data->animTime >> 8;
     result = 0;
     switch (op) {
     case 2:
@@ -54,13 +54,13 @@ s32 func_80034DFC(ScriptCtx* ctx) {
         break;
 
     case 8:
-        if (data->unk1C & 0x80) {
+        if (data->animFlags & 0x80) {
             result = 1;
         }
         break;
 
     case 9:
-        if (!(data->unk1C & 0x80)) {
+        if (!(data->animFlags & 0x80)) {
             result = 1;
         }
         break;

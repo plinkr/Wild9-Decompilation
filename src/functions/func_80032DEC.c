@@ -9,6 +9,6 @@ s32 func_80032DEC(ScriptCtx* ctx) {
 
     SCRIPT_READ8(index);
     target = ctx->unk44->data;
-    target->unk2C = ctx->unk8[index];
+    target->animSpeed = ctx->unk8[index];
     return 1;
 }

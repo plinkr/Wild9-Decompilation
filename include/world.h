@@ -11,6 +11,10 @@
 #include "decomp.h"
 #include "psyq/libgte.h"
 
+// g_CollisionBoxPool holds every entity's boxes for one logic frame
+// (CollisionPoolReset empties it).
+#define COLLISION_POOL_SIZE 240
+
 extern s16 g_DbgPolyCounter;
 extern s16 g_DbgModelsOnScreen;
 extern s16 g_DbgModelsProcessed;

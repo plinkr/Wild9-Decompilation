@@ -30,7 +30,7 @@ s32 func_80039944(ScriptCtx* ctx) {
         child->unk3E = 0;
         child->unk40 = 0;
         child->unk42 = 0;
-        child->unkC.half[0] |= 0x2000;
+        child->unkC.half[0] |= PART_SCATTERED;
         child->unk44 = RngRange(nb, b) << 12;
         child->unk48 = RngRange(half, a) << 12;
         child->unk4C = RngRange(nb, b) << 12;

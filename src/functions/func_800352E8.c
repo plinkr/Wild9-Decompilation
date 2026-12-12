@@ -33,13 +33,13 @@ s32 func_800352E8(ScriptCtx* ctx) {
     delta = 0;
     if (data->props.unk110.unk6 == -1) {
         if (value >= 0 && value <= 5) {
-            delta = (-(data->props.unk48 << 12) * (5 - value)) / 5;
+            delta = (-(data->props.width << 12) * (5 - value)) / 5;
         }
     } else if (value >= 0 && value <= 5) {
-        delta = ((data->props.unk48 << 12) * (5 - value)) / 5;
+        delta = ((data->props.width << 12) * (5 - value)) / 5;
     }
     if (delta != 0) {
-        PathMove(&data->pathState, delta, data->props.unk48);
+        PathMove(&data->pathState, delta, data->props.width);
     }
     data->props.velocity[0].speed = 0;
     data->props.velocity[1].speed = 0;

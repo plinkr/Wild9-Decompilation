@@ -6,7 +6,7 @@
 #include "path.h"
 #include "rng.h"
 
-void func_8004E0C8(Entity* ent, EntityData* data, func_80043764_Spot* spot) {
+void func_8004E0C8(Entity* ent, EntityData* data, EntityPoint* spot) {
     s32 vel[3];
     s32 pos[3];
     PathState state;
@@ -15,7 +15,7 @@ void func_8004E0C8(Entity* ent, EntityData* data, func_80043764_Spot* spot) {
     vel[0] = 0;
     vel[1] = 0;
     vel[2] = 0;
-    node = func_80027B64(0x12, spot->unk4, vel, 0x24);
+    node = func_80027B64(0x12, spot->pos, vel, 0x24);
     if (node != NULL) {
         node->unkC.c.unk6 = 4;
         node->unkC.c.r = 0x80;
@@ -31,8 +31,8 @@ void func_8004E0C8(Entity* ent, EntityData* data, func_80043764_Spot* spot) {
     pos[0] = state.pathX;
     pos[1] = state.groundY;
     pos[2] = state.pathZ;
-    func_800510C8(&D_80073E30, spot->unk4, pos);
-    func_80051194(&D_80073E30, spot->unk4, pos);
+    func_800510C8(&D_80073E30, spot->pos, pos);
+    func_80051194(&D_80073E30, spot->pos, pos);
     func_800518B4(&D_80073E30, data);
     if ((RngNext() & 3) == 0) {
         node = func_80027B64(0x13, pos, vel, 0x24);

@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "text.h"
 
 void func_8002FA44(ScriptCtx* ctx) {
     s32 x = ctx->unk8[4];
@@ -14,5 +15,5 @@ void func_8002FA44(ScriptCtx* ctx) {
     } else {
         sprintf(D_8007C7A8, D_800775C0, value);
     }
-    func_80025F44(D_8007C7A8, x, y, mode & 0xFF);
+    TextPrint(D_8007C7A8, x, y, mode & 0xFF);
 }

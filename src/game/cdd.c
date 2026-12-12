@@ -642,15 +642,13 @@ void CddChunkHandle(CddChunk* chunk, void* data) {
                 KxpsClip* clip;
 
                 clip = *clips = (KxpsClip*)((u8*)data + (s32)*clips);
-                for (j = 0; j < clip->count; j++) {
-                    KxpsFrame* frame = &clip->entries[j];
+                for (j = 0; j < clip->frameCount; j++) {
+                    KxpsFrame* frame = &clip->frames[j];
 
-                    frame->unk4 =
-                        (func_8002461C_Key*)((u8*)clip + (s32)frame->unk4);
-                    frame->unk8 =
-                        (func_80025304_Arg*)((u8*)clip + (s32)frame->unk8);
-                    frame->unkC =
-                        (func_80024FD0_Spot*)((u8*)clip + (s32)frame->unkC);
+                    frame->parts = (KxpsPart*)((u8*)clip + (s32)frame->parts);
+                    frame->boxes = (KxpsBox*)((u8*)clip + (s32)frame->boxes);
+                    frame->points =
+                        (KxpsPoint*)((u8*)clip + (s32)frame->points);
                 }
             }
             s_CurActorClass->kxps = data;

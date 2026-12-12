@@ -7,12 +7,12 @@ s32 func_80038138(ScriptCtx* ctx) {
     s32 i;
     s32 found = 0;
     EntityData* data = ctx->unk44->data;
-    func_80043764_Spot* spot = data->unk334;
+    EntityPoint* spot = data->points;
     u8 mode = func_8003BE8C_inline();
     u16 id = func_8003BEA8_inline();
 
-    for (i = 0; i < data->unk30C[5]; i++, spot++) {
-        if (spot->unk0 == id) {
+    for (i = 0; i < data->boxCounts[5]; i++, spot++) {
+        if (spot->id == id) {
             found = 1;
             break;
         }

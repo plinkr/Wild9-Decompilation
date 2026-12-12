@@ -32,7 +32,7 @@ void func_8002C1A8(ScriptCtx* ctx, Entity* a, Entity* b) {
                       (s16)D_8006FE08[data->props.rot[0].angle & 0xFFF], 12);
     base[0] -= func_8002AA9C(&other->pathState, &data->pathState.x);
     base[1] = other->pathState.y + base[1] - data->pathState.y;
-    PathMove(&data->pathState, base[0], data->props.unk48);
+    PathMove(&data->pathState, base[0], data->props.width);
     data->pathState.y += base[1];
     if (data->pathState.y >= data->pathState.groundY) {
         data->pathState.y = data->pathState.groundY;

@@ -29,8 +29,8 @@ void func_8002DAD4(ScriptCtx* ctx) {
     }
     EntityCopyTransform(first, second, 0);
     data = first->data;
-    box = data->unk314[list];
-    for (i = 0; i < data->unk30C[list]; i++, box = box->next) {
+    box = data->boxLists[list];
+    for (i = 0; i < data->boxCounts[list]; i++, box = box->next) {
         if (box->unk5 == kind) {
             mid[0] = (box->bounds.min[0] + box->bounds.max[0]) >> 1;
             mid[1] = (box->bounds.min[1] + box->bounds.max[1]) >> 1;

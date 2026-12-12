@@ -12,7 +12,7 @@ void func_8002D8EC(ScriptCtx* ctx) {
     EntityData* data = first->data;
     Entity* second = ScriptSelectEntity(ent, ctx->unk8[5]);
     EntityData* secondData = second->data;
-    func_80043764_Spot* spot;
+    EntityPoint* spot;
     PathState* state;
     s32 kind;
     s32 dx;
@@ -32,20 +32,20 @@ void func_8002D8EC(ScriptCtx* ctx) {
     } else {
         EntityCopyTransform(first, second, 0);
     }
-    spot = data->unk334;
+    spot = data->points;
     kind = ctx->unk8[6];
-    for (i = 0; i < data->unk30C[5]; i++, spot++) {
-        if (spot->unk0 == kind) {
+    for (i = 0; i < data->boxCounts[5]; i++, spot++) {
+        if (spot->id == kind) {
             if (!(secondData->props.flags & 0x80)) {
-                second->matrix.t[0] = secondData->pathState.x = spot->unk4[0];
-                second->matrix.t[1] = secondData->pathState.y = spot->unk4[1];
-                second->matrix.t[2] = secondData->pathState.z = spot->unk4[2];
+                second->matrix.t[0] = secondData->pathState.x = spot->pos[0];
+                second->matrix.t[1] = secondData->pathState.y = spot->pos[1];
+                second->matrix.t[2] = secondData->pathState.z = spot->pos[2];
                 return;
             }
             state = &secondData->pathState;
             value = data->pathState.angle;
-            dx = spot->unk4[0] - state->x;
-            dz = spot->unk4[2] - state->z;
+            dx = spot->pos[0] - state->x;
+            dz = spot->pos[2] - state->z;
             dist = ApproxDist2d(dx, dz);
             angle = Atan2(dx, dz) - value;
             angle = ABS(angle);
@@ -53,8 +53,8 @@ void func_8002D8EC(ScriptCtx* ctx) {
                 dist = -dist;
             }
             PathMove(state, dist, 0);
-            state->y = spot->unk4[1];
-            ent->matrix.t[1] = spot->unk4[1];
+            state->y = spot->pos[1];
+            ent->matrix.t[1] = spot->pos[1];
             return;
         }
     }

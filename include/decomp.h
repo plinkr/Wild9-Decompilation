@@ -187,75 +187,77 @@ typedef struct {
     s32 unk20;      /* 0x20 */
 } WorldInstance;
 
-// Halfword func_80024D94 also reads by bytes: it takes the sign from bit 7 of
-// `byte[1]` (`lbu 0x1`, `srl 7`) and the low 15 bits from `half`.
+// A centre coordinate of a KxpsBox, also read by bytes:
+// CollisionModelBoxTransform takes the sign from bit 7 of `byte[1]` (`lbu` at
+// 0x5, 0x7 and 0x9 of the box, `srl 7`) and the low 15 bits from `half`.
 typedef union {
     s16 half;   /* 0x0 */
     u8 byte[2]; /* 0x0 */
-} func_80024D94_Half;
+} KxpsBoxCoord;
 
-// Third argument of func_80025304, 0x10 bytes: a box for list `unk0` of
-// EntityData.unk314, centred on the position plus `unk4..unk8` with the half
-// size `unkA..unkE`. `unk1` is copied into the box.
+// Box record of a KxpsFrame, 0x10 bytes, relative to the entity; scripts and
+// natives also build one for CollisionBoxAdd. `type` is its list in
+// EntityData.boxLists. CollisionModelBoxTransform copies `unk1` to `unk3`
+// into the CollisionBox, CollisionBoxAdd `unk1` only.
 typedef struct {
-    u8 unk0;                 /* 0x00 */
-    u8 unk1;                 /* 0x01 */
-    u8 unk2;                 /* 0x02 */
-    u8 unk3;                 /* 0x03 */
-    func_80024D94_Half unk4; /* 0x04 */
-    func_80024D94_Half unk6; /* 0x06 */
-    func_80024D94_Half unk8; /* 0x08 */
-    s16 unkA;                /* 0x0A */
-    s16 unkC;                /* 0x0C */
-    s16 unkE;                /* 0x0E */
-} func_80025304_Arg;
+    u8 type;              /* 0x00 */
+    u8 unk1;              /* 0x01 */
+    u8 unk2;              /* 0x02 */
+    u8 unk3;              /* 0x03 */
+    KxpsBoxCoord centerX; /* 0x04 */
+    KxpsBoxCoord centerY; /* 0x06 */
+    KxpsBoxCoord centerZ; /* 0x08 */
+    s16 halfX;            /* 0x0A */
+    s16 halfY;            /* 0x0C */
+    s16 halfZ;            /* 0x0E */
+} KxpsBox;
 
-// Spot record of a KxpsFrame, 0xC bytes: func_80024FD0 copies
-// `unk0` to EntityData.unk334[i].unk0 and rotates `unk2` into its `unk4`.
+// Point record of a KxpsFrame, 0xC bytes: CollisionAddModelBoxes copies `id`
+// and rotates `pos` into an EntityPoint.
 typedef struct {
-    u8 unk0;      /* 0x00 */
+    u8 id;        /* 0x00 */
     u8 pad1[0x1]; /* 0x01 */
-    s16 unk2[3];  /* 0x02 */
+    s16 pos[3];   /* 0x02 */
     u8 pad8[0x4]; /* 0x08 */
-} func_80024FD0_Spot;
+} KxpsPoint;
 
-// 16 byte key of one part in an animation frame (func_8002461C): the matrix
-// builders func_80024328 and func_80024398 read `unk1` as a compressed 3x3
-// rotation (`lb 0x1..0x9`), func_8002455C and func_80024578 `unkA` as a
-// translation (`lh 0xA..0xE`); bit 0 of `unk0` sets bit 1 of the part's
-// `unkC`.
+// Part record of a KxpsFrame, 0x10 bytes, one per part of the entity
+// (EntityAnimTick): the handwritten blend helpers func_80024328 and
+// func_80024398 read `m` as a 3x3 rotation of s8 values (`lb 0x1..0x9`, each
+// << 5 a 4.12 value), func_8002455C and func_80024578 `t` as the translation
+// (`lh 0xA..0xE`). Bit 0 of `flags` hides the part for the frame.
 typedef struct {
-    u8 unk0;     /* 0x00 */
-    s8 unk1[9];  /* 0x01 */
-    s16 unkA[3]; /* 0x0A */
-} func_8002461C_Key;
+    u8 flags; /* 0x00 */
+    s8 m[9];  /* 0x01 */
+    s16 t[3]; /* 0x0A */
+} KxpsPart;
 
-// First word of a KxpsFrame: `byte[0]` selects how
-// func_8002461C blends the keys of the neighbouring frames (bits 1, 4, 8,
-// 0x10), `byte[2]` counts the boxes and `byte[3]` the spots; func_80024FD0
-// tests both counts at once through `word` (`lw`, `& 0xFFFF0000`).
+// First word of a KxpsFrame: `byte[0]` is the mode (KXPS_FRAME_* in anim.c),
+// `byte[2]` the number of boxes and `byte[3]` of points;
+// CollisionAddModelBoxes tests both counts at once through `word` (`lw`,
+// `& 0xFFFF0000`).
 typedef union {
     u32 word;   /* 0x0 */
     u8 byte[4]; /* 0x0 */
 } KxpsFrameHead;
 
-// KXPS chunk entry, one animation frame: CddChunkHandle turns its three
-// offsets into pointers; `unk4` holds the keys of the object's parts, one per
-// child (func_8002461C), `unk8` and `unkC` the boxes and spots func_80024FD0
-// adds. EntityData.unk18 points to the current one.
+// One frame of a KxpsClip: CddChunkHandle turns its three offsets into
+// pointers. EntityData.animFrame points to the current one.
 typedef struct {
-    KxpsFrameHead unk0;       /* 0x00 */
-    func_8002461C_Key* unk4;  /* 0x04 */
-    func_80025304_Arg* unk8;  /* 0x08 */
-    func_80024FD0_Spot* unkC; /* 0x0C */
+    KxpsFrameHead head; /* 0x00 */
+    KxpsPart* parts;    /* 0x04 */
+    KxpsBox* boxes;     /* 0x08 */
+    KxpsPoint* points;  /* 0x0C */
 } KxpsFrame;
 
-// KXPS chunk record, one animation: `count` frames follow the header.
-// EntityData.unk10 is the object type's table of them, `unk14` the current.
+// A KXPS chunk record, one animation clip: `frameCount` frames follow the
+// header. `blendMask` picks the mode 0 frames EntityAnimTick blends from their
+// neighbours. EntityData.clips is the actor class's table of them, `clip` the
+// current.
 typedef struct {
-    u16 unk0;             /* 0x00 */
-    u16 count;            /* 0x02 */
-    KxpsFrame entries[1]; /* 0x04 */
+    u16 blendMask;       /* 0x00 */
+    u16 frameCount;      /* 0x02 */
+    KxpsFrame frames[1]; /* 0x04 */
 } KxpsClip;
 
 // CLNK chunk record, 8 bytes: flags, then the animation (`unk2`) and the
@@ -373,26 +375,6 @@ typedef struct {
     func_80026B20_Sheet* obj; /* 0x0 */
     s32 count;                /* 0x4 */
 } D_8007C8C0_Entry;
-
-// 0x14 byte entry of D_8007B8C8 (50 of them, D_800777CC in use): a string
-// func_80025E3C copies into the D_800778F0 buffer (`unk0` points to it) and
-// func_80025CE8 draws one character at a time with func_800259E0 (which puts
-// `x`, `y` in the POLY_GT4 corners). `unkC` (below 9) selects an entry of
-// D_8006E448, `unk10` a slot of D_8007C8C0.
-typedef struct {
-    u8* unk0;  /* 0x00 */
-    s32 x;     /* 0x04 */
-    s32 y;     /* 0x08 */
-    u32 unkC;  /* 0x0C */
-    s32 unk10; /* 0x10 */
-} D_8007B8C8_Entry;
-
-// 0x10 byte entry of D_8006E448: the four vertex colours func_800259E0
-// copies into the rgb0..rgb3 words of a POLY_GT4 (`lw 0x0..0xC`, `sw
-// 0x4/0x10/0x1C/0x28`).
-typedef struct {
-    u32 rgb[4]; /* 0x00 */
-} D_8006E448_Entry;
 
 // Word at D_80077B14_Node + 0x50. func_800306DC stores in it, depending on its
 // spawn mode, the Entity it was given, an angle or a descriptor pointer;
@@ -569,6 +551,14 @@ typedef struct Entity {
     s32 unk4C;                      /* 0x4C */
 } Entity;
 
+// Entity.unkC.half[0] bits of a part. EntityAnimTick recomputes PART_NOT_DRAWN
+// each tick from the frame's part record and PART_HIDE (script op 0x7D,
+// func_80034788); script op 0x75 (func_80039944) sets PART_SCATTERED, which
+// sends the parts flying.
+#define PART_NOT_DRAWN 0x2
+#define PART_HIDE 0x1000
+#define PART_SCATTERED 0x2000
+
 // Data block of the camera object g_CameraEntity (0x6C bytes, CameraCreate).
 // LevelLogicFrame copies the camera path's pose into it every frame; the
 // angles are in 4096ths of a turn. CameraUpdate turns unk18..unk20 (a point
@@ -709,6 +699,13 @@ typedef struct {
     s16 damping;  /* 0x0C */
 } RotAxis;
 
+// EntityProps.flags bits. CollisionAddModelBoxes gives the entity its
+// animation frame's points with PROPS_POINTS and boxes with PROPS_COLLIDABLE;
+// with PROPS_ON_PATH it moves along its path (EntityUpdateVelocity).
+#define PROPS_POINTS 0x8
+#define PROPS_COLLIDABLE 0x40
+#define PROPS_ON_PATH 0x80
+
 // The props block at EntityData + 0x190, 0x13C bytes (up to
 // EntityData.pathState): func_80028B98 passes its address to
 // EntityInitFromVcib, which copies the VCIB record into it and has
@@ -746,7 +743,7 @@ typedef struct {
     u8 unk44;                 /* 0x044 */
     s8 unk45;                 /* 0x045 */
     s16 unk46;                /* 0x046 */
-    s16 unk48;                /* 0x048 */
+    s16 width;                /* 0x048 */
     u8 pad4A[0x2];            /* 0x04A */
     VelocityAxis velocity[3]; /* 0x04C */
     s32 unkAC;                /* 0x0AC */
@@ -883,10 +880,10 @@ typedef struct {
     s32 max[3]; /* 0x0C */
 } func_80029E54_Aabb;
 
-// Collision box of g_CollisionBoxPool. `type` 1 is an attack, 2 a touch zone,
-// 3 a hurtbox (the recomp's collision box plugin; func_80027E24 and
-// func_8004AC80 test 1 and 3). EntityData.unk3DC points to one and the
-// boxes of EntityData.unk314[i] are linked through `next` (func_8002DAD4).
+// Collision box of g_CollisionBoxPool. `type` is its list in
+// EntityData.boxLists, linked through `next` (func_8002DAD4): 1 an attack, 2
+// a touch zone, 3 a hurtbox (Wild 9 Recomp's collision box plugin;
+// func_8004AC80 acts on a 1 meeting a 3). EntityData.unk3DC points to one.
 typedef struct CollisionBox {
     struct CollisionBox* next; /* 0x00 */
     u8 type;                   /* 0x04 */
@@ -896,13 +893,14 @@ typedef struct CollisionBox {
     func_80029E54_Aabb bounds; /* 0x08 */
 } CollisionBox;
 
-// 0x10 byte entry of EntityData + 0x334, counted by EntityData.unk30C[5]
-// (func_80043764).
+// A point of the entity's animation frame in world space (20.12), 0x10
+// bytes: CollisionAddModelBoxes fills EntityData.points from the frame's
+// KxpsPoint records, and EntityData.boxCounts[5] counts them.
 typedef struct {
-    u8 unk0;      /* 0x00 */
+    u8 id;        /* 0x00 */
     u8 pad1[0x3]; /* 0x01 */
-    s32 unk4[3];  /* 0x04 */
-} func_80043764_Spot;
+    s32 pos[3];   /* 0x04 */
+} EntityPoint;
 
 // 0x80 byte point of func_8004C8F0_Obj. func_8004C4DC copies the player's
 // animation state into `unk40` (PathStateCopy) and steps it (PathMove).
@@ -1021,6 +1019,12 @@ typedef struct {
 // (func_8004AF38 adds to it, func_8004AFA8 removes). The use of `unk160`
 // depends on the object type ([0] is an index into D_8006E524 or D_8007BD18,
 // or an angular speed in func_8002B8CC); LevelLoad clears all 12 words.
+// EntityAnimTick plays `clip`, one of the class's `clips`: `animTime` is the
+// next tick's position in frames (24.8), `animCurTime` the one shown and
+// `animSpeed` the step per tick (0x100 is one frame). `animFlags` are the
+// ANIM_* of anim.h; bit n of `lockedParts` skips the rotation of part n.
+// `boxLists[type]` links `boxCounts[type]` collision boxes; `boxCounts[5]`
+// counts `points`.
 typedef struct {
     s32 unk0;                       /* 0x000 */
     HalfwordPair unk4;              /* 0x004 */
@@ -1030,16 +1034,16 @@ typedef struct {
     u8 unkC;                        /* 0x00C */
     u8 padD[0x1];                   /* 0x00D */
     u16 unkE;                       /* 0x00E */
-    KxpsClip** unk10;               /* 0x010 */
-    KxpsClip* unk14;                /* 0x014 */
-    KxpsFrame* unk18;               /* 0x018 */
-    u8 unk1C;                       /* 0x01C */
-    u8 unk1D;                       /* 0x01D */
+    KxpsClip** clips;               /* 0x010 */
+    KxpsClip* clip;                 /* 0x014 */
+    KxpsFrame* animFrame;           /* 0x018 */
+    u8 animFlags;                   /* 0x01C */
+    u8 clipCount;                   /* 0x01D */
     u8 pad1E[0x2];                  /* 0x01E */
-    s32 unk20;                      /* 0x020 */
-    s32 unk24;                      /* 0x024 */
-    s32 unk28;                      /* 0x028 */
-    s32 unk2C;                      /* 0x02C */
+    s32 lockedParts;                /* 0x020 */
+    s32 animTime;                   /* 0x024 */
+    s32 animCurTime;                /* 0x028 */
+    s32 animSpeed;                  /* 0x02C */
     ScriptCtx unk30;                /* 0x030 */
     ScriptCtx unk94;                /* 0x094 */
     ScriptCtx unkF8;                /* 0x0F8 */
@@ -1047,9 +1051,9 @@ typedef struct {
     s32 unk160[12];                 /* 0x160 */
     EntityProps props;              /* 0x190 */
     PathState pathState;            /* 0x2CC */
-    s8 unk30C[8];                   /* 0x30C */
-    CollisionBox* unk314[8];        /* 0x314 */
-    func_80043764_Spot unk334[8];   /* 0x334 */
+    s8 boxCounts[8];                /* 0x30C */
+    CollisionBox* boxLists[8];      /* 0x314 */
+    EntityPoint points[8];          /* 0x334 */
     EntityTarget target;            /* 0x3B4 */
     struct Entity* parent;          /* 0x3D0 */
     struct Entity* held;            /* 0x3D4 */
@@ -1075,8 +1079,8 @@ typedef struct {
         (data)->props.unkB8 = (n);                                             \
         (data)->props.unkBA = (n);                                             \
         (data)->props.unkBC = (n);                                             \
-        (data)->unk1C &= 0x7F;                                                 \
-        (data)->unk24 = 0;                                                     \
+        (data)->animFlags &= 0x7F;                                             \
+        (data)->animTime = 0;                                                  \
     }
 
 // Record func_80045DF0 returns, kept per slot in D_80077834 (func_80048D84).
@@ -1192,9 +1196,9 @@ typedef struct {
     u32 rgb[4];   /* 0x04 */
 } func_8002F624_Style;
 
-// Game state block, 0x578 bytes (D_8007B8C8 follows it). func_800550DC clears
-// its first 50 words (up to `unkC8`), func_80055100 the 250 words from `unkC8`
-// on and func_80055138 the 50 words from `unk4B0` on.
+// Game state block, 0x578 bytes (g_TextStrings follows it). func_800550DC
+// clears its first 50 words (up to `unkC8`), func_80055100 the 250 words from
+// `unkC8` on and func_80055138 the 50 words from `unk4B0` on.
 typedef struct {
     s32 unk0;              /* 0x000 */
     s32 nextLevel;         /* 0x004 */
@@ -1291,7 +1295,7 @@ typedef struct {
 
 // func_80037E70 and func_80037F9C index it as words. Their bound check
 // (`sltiu 0x15F`) lets index 0x15E through, one word past the 0x578 bytes
-// that func_80055138 and D_8007B8C8 delimit.
+// that func_80055138 and g_TextStrings delimit.
 typedef union {
     D_8007B350_Type vars; /* 0x000 */
     s32 words[0x15E];     /* 0x000 */

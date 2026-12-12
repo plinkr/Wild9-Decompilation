@@ -19,6 +19,9 @@
 #include "heap.h"
 #include "rng.h"
 #include "cdd.h"
+#include "anim.h"
+#include "collision_box.h"
+#include "text.h"
 
 static s32 s_FarColor[3] = {0, 0, 0};
 static LevelTableEntry s_LevelTable[LEVEL_COUNT] = {
@@ -176,14 +179,14 @@ s32 LevelLoadingScreen(void) {
                      level->screenBlocks[D_8007B350.vars.language]) == 0) {
         return 0;
     }
-    func_80025728(500);
+    TextInit(500);
     D_8007B350.vars.bgLayers[0].sheetIndex = 47;
     D_8007B350.vars.bgLayers[0].flags = 0;
     D_8007B350.vars.bgLayers[0].type = 1;
     for (i = 0; i < 2; i++) {
         FrameBeginSwapOt();
         HeapFlushDeferred();
-        func_80025DF4();
+        TextReset();
         func_80050628();
         TiledLayerDraw(&D_8007B350.vars.bgLayers[0]);
         g_FrameEnvs[0].draw.isbg = 1;
@@ -219,7 +222,7 @@ s32 LevelLoadingScreen(void) {
             SpriteFrameDraw(x, y, 89, D_8007B350.vars.language * 2);
             SpriteFrameDraw(x - 6, y - 6, 89, D_8007B350.vars.language * 2 | 1);
         }
-        func_80025CE8();
+        TextDraw();
         DrawSync(0);
         g_FrameReadyToSubmit = 1;
         g_SubmitDrawEnv = g_CurDrawEnv;
@@ -249,7 +252,7 @@ s32 LevelLoadingScreen(void) {
             }
             FrameBeginSwapOt();
             HeapFlushDeferred();
-            func_80025DF4();
+            TextReset();
             func_80050628();
             TiledLayerDraw(&D_8007B350.vars.bgLayers[0]);
             g_FrameEnvs[0].draw.isbg = 1;
@@ -257,7 +260,7 @@ s32 LevelLoadingScreen(void) {
             if (!(level->flags & 2) && !(i & 8)) {
                 SpriteFrameDraw(33, 203, 88, 0);
             }
-            func_80025CE8();
+            TextDraw();
             DrawSync(0);
             g_FrameReadyToSubmit = 1;
             g_SubmitDrawEnv = g_CurDrawEnv;
@@ -389,7 +392,7 @@ s32 LevelLoad(void) {
         }
     }
     func_8001D878(buf);
-    func_80025728(500);
+    TextInit(500);
     ent = func_80028B98(1, 0);
     if (ent != NULL) {
         func_8004B070(ent->data);
@@ -563,8 +566,8 @@ void ScreenFlashDraw(void) {
 
 // Runs, while the game is paused (LevelLogicFrame), each entity's unk400 hook
 // unless its flags 0x211 are set: the hooks the last logic frame set, which
-// func_80024CFC clears when the next one starts (the Rig beam trail's draw,
-// func_8004C8C0, is one).
+// EntityListsFrameReset clears when the next one starts (the Rig beam trail's
+// draw, func_8004C8C0, is one).
 void func_8001608C(void) {
     s32 i = 0;
     Entity** p = g_EntityLists;
@@ -730,7 +733,7 @@ s32 LevelLogicFrame(void) {
         D_800777E4 = func_800551B8(D_800777E4);
         D_8007B350.vars.unkE8 = D_80077864;
         D_80077878 = func_80055194();
-        func_80024CFC();
+        EntityListsFrameReset();
         D_80077878 = func_800551B8(D_80077878);
         D_80077A30 = func_80055194();
         EntityListsTargetTick();
@@ -748,10 +751,10 @@ s32 LevelLogicFrame(void) {
         EntityListsApplyMotion();
         D_80077780 = func_800551B8(D_80077780);
         D_80077A4C = func_80055194();
-        func_80024C8C();
+        EntityListsAnimTick();
         D_80077A4C = func_800551B8(D_80077A4C);
         D_80077988 = func_80055194();
-        func_80024FD0();
+        CollisionAddModelBoxes();
         D_80077988 = func_800551B8(D_80077988);
         D_80077BE4 = func_80055194();
         func_8004E9A8();

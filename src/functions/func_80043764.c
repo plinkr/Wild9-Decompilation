@@ -17,7 +17,7 @@ void func_80043764(ScriptCtx* ctx) {
     s32 speed;
     s32 i;
     D_80077B14_Node* part;
-    func_80043764_Spot* spot;
+    EntityPoint* spot;
     s32 dz;
     s32 adx;
     s32 target;
@@ -38,9 +38,9 @@ void func_80043764(ScriptCtx* ctx) {
         if (D_800779B8 > 0) {
             func_800539C0(&D_8007BF50, (D_800779B8 * 999) / D_80077A44->unk48);
             if (D_80077A44 == &D_8006FA94) {
-                spot = data->unk334;
-                for (i = 0; i < data->unk30C[5]; i++, spot++) {
-                    if (spot->unk0 == 0x18 || spot->unk0 == 0x19) {
+                spot = data->points;
+                for (i = 0; i < data->boxCounts[5]; i++, spot++) {
+                    if (spot->id == 0x18 || spot->id == 0x19) {
                         s32 sound;
 
                         switch (RngNext() & 3) {
@@ -70,9 +70,9 @@ void func_80043764(ScriptCtx* ctx) {
                             part->unk38 = 0x400;
                             part->unk28 = -D_80077824 * 0x400;
                             part->sprite->unk4 = 0xB3;
-                            part->unk14 = spot->unk4[0];
-                            part->unk18 = spot->unk4[1] - 0xA000;
-                            part->unk1C = spot->unk4[2];
+                            part->unk14 = spot->pos[0];
+                            part->unk18 = spot->pos[1] - 0xA000;
+                            part->unk1C = spot->pos[2];
                         }
                     }
                 }
@@ -508,7 +508,7 @@ void func_80043764(ScriptCtx* ctx) {
         } else if (D_80077870 < 0) {
             anim = 2;
         }
-        if (data->unk1C & 0x80) {
+        if (data->animFlags & 0x80) {
             if (D_80077A44->unk40 == 1) {
                 if ((D_8007B350.vars.unk24 == 0 && D_800777B8 != 3) ||
                     (data->pathState.z >> 12) - D_80077C08[2] > 0x7D0 ||
@@ -523,15 +523,15 @@ void func_80043764(ScriptCtx* ctx) {
                         D_80077A44->unk8C[data->props.unkB8 * 8 + anim];
                     data->props.unkBC =
                         D_80077A44->unk8C[data->props.unkB8 * 8 + anim];
-                    data->unk1C &= 0x7F;
-                    data->unk24 = 0;
+                    data->animFlags &= 0x7F;
+                    data->animTime = 0;
                 } else {
                     D_800777B8 = 0;
-                    data->unk1C &= 0x7F;
+                    data->animFlags &= 0x7F;
                     data->props.unkB8 = 0xF;
                     data->props.unkBA = 0xF;
                     data->props.unkBC = 0xF;
-                    data->unk24 = 0;
+                    data->animTime = 0;
                     func_8004F5F4(0x80, D_800779CC, 0x40, 1);
                 }
             } else {
@@ -541,8 +541,8 @@ void func_80043764(ScriptCtx* ctx) {
                     D_80077A44->unk8C[data->props.unkB8 * 8 + anim];
                 data->props.unkBC =
                     D_80077A44->unk8C[data->props.unkB8 * 8 + anim];
-                data->unk1C &= 0x7F;
-                data->unk24 = 0;
+                data->animFlags &= 0x7F;
+                data->animTime = 0;
             }
         }
         if (D_80077B70 < 0x28) {

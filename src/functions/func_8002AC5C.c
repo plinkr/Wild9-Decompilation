@@ -45,10 +45,10 @@ void func_8002AC5C(ScriptCtx* ctx) {
     }
     holder = obj->parent->data;
     for (i = 0; i < 8; i++) {
-        if (holder->unk334[i].unk0 == 9) {
-            trail->unk4[0] = holder->unk334[i].unk4[0];
-            trail->unk4[1] = holder->unk334[i].unk4[1];
-            trail->unk4[2] = holder->unk334[i].unk4[2];
+        if (holder->points[i].id == 9) {
+            trail->unk4[0] = holder->points[i].pos[0];
+            trail->unk4[1] = holder->points[i].pos[1];
+            trail->unk4[2] = holder->points[i].pos[2];
             break;
         }
     }
@@ -61,11 +61,11 @@ void func_8002AC5C(ScriptCtx* ctx) {
     other = NULL;
     if (otherEnt != NULL) {
         other = otherEnt->data;
-        vec[0] = otherEnt->matrix.t[0] - RngBelow(other->props.unk48 << 12) +
-                 (other->props.unk48 << 11);
+        vec[0] = otherEnt->matrix.t[0] - RngBelow(other->props.width << 12) +
+                 (other->props.width << 11);
         vec[1] = otherEnt->matrix.t[1] - RngBelow(other->props.height << 12);
-        vec[2] = otherEnt->matrix.t[2] - RngBelow(other->props.unk48 << 12) +
-                 (other->props.unk48 << 11);
+        vec[2] = otherEnt->matrix.t[2] - RngBelow(other->props.width << 12) +
+                 (other->props.width << 11);
         if (D_8007B350.vars.unk2E8 && !(other->props.unk3A & 0x30)) {
             func_8004CEF8(trail, 1, 0x80, vec);
         } else {

@@ -7,7 +7,7 @@
 void func_8004E9A8(void) {
     Entity* ent;
     EntityData* data;
-    func_80043764_Spot* spot;
+    EntityPoint* spot;
     s32 i;
     s32 list;
 
@@ -20,10 +20,10 @@ void func_8004E9A8(void) {
             if (!(data->props.flags & 8)) {
                 continue;
             }
-            spot = data->unk334;
-            for (i = 0; i < data->unk30C[5]; spot++, i++) {
-                if (spot->unk0 < 0x4C) {
-                    D_8006FCD8[spot->unk0](ent, data, spot);
+            spot = data->points;
+            for (i = 0; i < data->boxCounts[5]; spot++, i++) {
+                if (spot->id < 0x4C) {
+                    D_8006FCD8[spot->id](ent, data, spot);
                 }
             }
         }

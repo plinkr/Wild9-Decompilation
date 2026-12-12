@@ -6,7 +6,7 @@
 #include "camera.h"
 #include "rng.h"
 
-void func_8004D0E4(Entity* ent, EntityData* data, func_80043764_Spot* spot) {
+void func_8004D0E4(Entity* ent, EntityData* data, EntityPoint* spot) {
     s32 index;
     s32 base;
     s32 sound;

@@ -3,14 +3,15 @@
 #include "types.h"
 #include "functions.h"
 #include "decomp.h"
+#include "collision_box.h"
 
-// Adds a box (func_80025304) around every other point of the object's trail
+// Adds a box (CollisionBoxAdd) around every other point of the object's trail
 // (EntityData.unk3E4), at most the last 0x12, skipping points flagged 1, and
 // tags each box with its point's slot.
 void func_8002B76C(ScriptCtx* ctx) {
     EntityData* data = ctx->unk44->data;
     func_8004C8F0_Obj* trail = data->unk3E4;
-    func_80025304_Arg arg;
+    KxpsBox arg;
     s32 pos[3];
     s32 count;
     s32 index;
@@ -20,11 +21,11 @@ void func_8002B76C(ScriptCtx* ctx) {
     pos[0] = trail->unk4[0];
     pos[1] = trail->unk4[1];
     pos[2] = trail->unk4[2];
-    arg.unk0 = 1;
+    arg.type = 1;
     arg.unk1 = 100;
-    arg.unkA = 300;
-    arg.unkC = 300;
-    arg.unkE = 300;
+    arg.halfX = 300;
+    arg.halfY = 300;
+    arg.halfZ = 300;
     count = trail->unk1;
     if (count < 2) {
         return;
@@ -44,10 +45,10 @@ void func_8002B76C(ScriptCtx* ctx) {
         if (point->unk0 & 1) {
             continue;
         }
-        arg.unk4.half = (point->unk4[0] - pos[0]) >> 12;
-        arg.unk6.half = (point->unk4[1] - pos[1]) >> 12;
-        arg.unk8.half = (point->unk4[2] - pos[2]) >> 12;
-        box = func_80025304(data, pos, &arg);
+        arg.centerX.half = (point->unk4[0] - pos[0]) >> 12;
+        arg.centerY.half = (point->unk4[1] - pos[1]) >> 12;
+        arg.centerZ.half = (point->unk4[2] - pos[2]) >> 12;
+        box = CollisionBoxAdd(data, pos, &arg);
         if (box != NULL) {
             box->unk5 = slot;
         }

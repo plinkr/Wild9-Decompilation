@@ -4,6 +4,7 @@
 #include "functions.h"
 #include "globals.h"
 #include "main.h"
+#include "text.h"
 
 void func_80050628(void) {
     char status[24];
@@ -30,7 +31,7 @@ void func_80050628(void) {
         if (D_80077474[0] == 3) {
             sprintf(
                 D_8007C7A8, D_80069028, i, voice->unk4, status[i], sound->name);
-            func_80025F44(D_8007C7A8, 10, y, 2);
+            TextPrint(D_8007C7A8, 10, y, 2);
             y += 10;
         }
         switch (voice->unk4) {

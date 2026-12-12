@@ -5,7 +5,7 @@
 #include "globals.h"
 #include "frame.h"
 
-void func_8004E8C4(Entity* ent, EntityData* data, func_80043764_Spot* spot) {
+void func_8004E8C4(Entity* ent, EntityData* data, EntityPoint* spot) {
     s32 vel[3];
     s32 pos[3];
     s32 angle;
@@ -21,9 +21,9 @@ void func_8004E8C4(Entity* ent, EntityData* data, func_80043764_Spot* spot) {
         angle = -angle;
     }
     sc = D_8006FE08[(angle << 8) & 0xF00];
-    pos[0] = spot->unk4[0] + (sc >> 16) * 45;
-    pos[1] = spot->unk4[1] + (s16)sc * 45;
-    pos[2] = spot->unk4[2];
+    pos[0] = spot->pos[0] + (sc >> 16) * 45;
+    pos[1] = spot->pos[1] + (s16)sc * 45;
+    pos[2] = spot->pos[2];
     node = func_80027B64(0x38, pos, vel, 4);
     if (node != NULL) {
         node->unkC.c.unk6 = 1;

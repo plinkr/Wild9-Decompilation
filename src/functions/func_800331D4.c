@@ -19,8 +19,8 @@ s32 func_800331D4(ScriptCtx* ctx) {
         return 1;
     }
     otherData = other->data;
-    data->unk1C = otherData->unk1C;
-    data->unk24 = otherData->unk28;
-    data->unk2C = otherData->unk2C;
+    data->animFlags = otherData->animFlags;
+    data->animTime = otherData->animCurTime;
+    data->animSpeed = otherData->animSpeed;
     return 1;
 }

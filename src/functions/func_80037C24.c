@@ -14,13 +14,13 @@ s32 func_80037C24(ScriptCtx* ctx) {
     data = ctx->unk44->data;
     switch (mode & 0x7F) {
     case 0:
-        data->unk24 = value << 8;
+        data->animTime = value << 8;
         break;
     case 1:
-        data->unk24 = 0x7FFFFF00;
+        data->animTime = 0x7FFFFF00;
         break;
     case 2:
-        data->unk24 += value << 8;
+        data->animTime += value << 8;
         break;
     }
     return 1;

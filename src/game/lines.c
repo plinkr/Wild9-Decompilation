@@ -11,6 +11,7 @@
 #include "prim.h"
 #include "lines.h"
 #include "heap.h"
+#include "text.h"
 
 // The frame module's ordering table pointer (frame.h), declared as this
 // module saw it: GCC reads an array of at most 8 bytes with the `lw sym`
@@ -19,7 +20,7 @@
 extern u32* g_CurOt[1];
 
 // Draws the box with corners `a` and `b`, in the current GTE transform, as
-// four outlines. A `color` below 10 is an index into D_8006E448.
+// four outlines. A `color` below 10 is an index into g_TextColors.
 void DrawBox(SVECTOR* a, SVECTOR* b, u32 color) {
     SVECTOR v;
     ScreenXy sxy[8];
@@ -27,8 +28,11 @@ void DrawBox(SVECTOR* a, SVECTOR* b, u32 color) {
     LINE_F4* line;
     s32 i;
 
+    //! @bug The bound is one too high: g_TextColors has 9 entries (TextQueue
+    //! checks 9), so colour 9 reads the first word of D_8006E4E4. No caller
+    //! passes it.
     if (color < 10) {
-        color = D_8006E448[color].rgb[3];
+        color = g_TextColors[color].rgb[3];
     }
     line = HeapAllocTop(4 * sizeof(LINE_F4));
     if (line == NULL) {
@@ -81,8 +85,9 @@ void DrawWorldBox(s32* min, s32* max, u32 color, s32 value) {
     s32 i;
     s32 x;
 
+    //! @bug Colour 9 reads past g_TextColors, as in DrawBox.
     if (color < 10) {
-        rgb = D_8006E448[color].rgb[3];
+        rgb = g_TextColors[color].rgb[3];
     }
     line = HeapAllocTop(4 * sizeof(LINE_F4));
     if (line == NULL) {
@@ -151,7 +156,7 @@ void DrawWorldBox(s32* min, s32* max, u32 color, s32 value) {
     gte_stsxy(&sxy[0]);
     sprintf(D_8007C7A8, "%ld", value);
     x = sxy[0].v.x;
-    func_80025F44(D_8007C7A8, x - strlen(D_8007C7A8) * 4, sxy[0].v.y, color);
+    TextPrint(D_8007C7A8, x - strlen(D_8007C7A8) * 4, sxy[0].v.y, color);
 }
 
 LINE_F2* AddLine3D(SVECTOR* pos, u32 color, LINE_F2* line) {

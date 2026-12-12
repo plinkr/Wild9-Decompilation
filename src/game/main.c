@@ -19,6 +19,7 @@
 #include "heap.h"
 #include "rng.h"
 #include "cdd.h"
+#include "text.h"
 
 s32 g_ScreenFeedbackColor[3] = {64, 64, 64};
 
@@ -374,7 +375,7 @@ void func_80010334(void) {
                 HeapFlushDeferred();
                 D_80077958 = func_800551B8(D_80077958);
                 D_800777B4 = func_80055194();
-                func_80025DF4();
+                TextReset();
                 D_800777B4 = func_800551B8(D_800777B4);
                 D_800779B4 = func_80055194();
                 func_80026340();
@@ -418,7 +419,7 @@ void func_80010334(void) {
                     D_80077A84 = func_800551B8(D_80077A84);
                 }
 
-                func_80025CE8();
+                TextDraw();
                 g_FrameHblanks = VSync(1) - g_FrameStartHcount;
                 g_DrawSyncWait = func_80055194();
                 DrawSync(0);
@@ -1149,36 +1150,35 @@ check_state:
         func_80032120(0x19, 0x3C, 0x10E, 0x42, 2);
         switch (D_8007B350.vars.language) {
         case 0:
-            func_80025E3C(
+            TextQueue(
                 "CONTROLLER NON SUPPORTATO RILEVATO", 0x23, 0x46, 8, 0x56);
-            func_80025E3C("NELL'INGRESSO CONTROLLER 1.", 0x23, 0x54, 8, 0x56);
-            func_80025E3C("INSERIRE CONTROLLER VALIDO.", 0x23, 0x70, 8, 0x56);
+            TextQueue("NELL'INGRESSO CONTROLLER 1.", 0x23, 0x54, 8, 0x56);
+            TextQueue("INSERIRE CONTROLLER VALIDO.", 0x23, 0x70, 8, 0x56);
             break;
         case 1:
-            func_80025E3C("DETECTADO MANDO INCOMPATIBLE", 0x23, 0x46, 8, 0x56);
-            func_80025E3C("EN EL PUERTO DEL MANDO 1.", 0x23, 0x54, 8, 0x56);
-            func_80025E3C("INTRODUCIR MANDO APROPIADO.", 0x23, 0x70, 8, 0x56);
+            TextQueue("DETECTADO MANDO INCOMPATIBLE", 0x23, 0x46, 8, 0x56);
+            TextQueue("EN EL PUERTO DEL MANDO 1.", 0x23, 0x54, 8, 0x56);
+            TextQueue("INTRODUCIR MANDO APROPIADO.", 0x23, 0x70, 8, 0x56);
             break;
         case 3:
-            func_80025E3C(
+            TextQueue(
                 "CONTROLLER IN CONTROLLER STECKPLATZ 1", 0x23, 0x46, 8, 0x56);
-            func_80025E3C("NICHT UNTERST\334TZT.", 0x23, 0x54, 8, 0x56);
-            func_80025E3C(
-                "BITTE UNTERST\334TZTEN CONTROLLER", 0x23, 0x62, 8, 0x56);
-            func_80025E3C("ANSCHLIE\337EN.", 0x23, 0x70, 8, 0x56);
+            TextQueue("NICHT UNTERST\334TZT.", 0x23, 0x54, 8, 0x56);
+            TextQueue("BITTE UNTERST\334TZTEN CONTROLLER", 0x23, 0x62, 8, 0x56);
+            TextQueue("ANSCHLIE\337EN.", 0x23, 0x70, 8, 0x56);
             break;
         case 4:
-            func_80025E3C(
+            TextQueue(
                 "LE PORT DE MANETTE N\2601 NE SUPPORTE", 0x23, 0x46, 8, 0x56);
-            func_80025E3C("PAS LA MANETTE ACTUELLE.", 0x23, 0x54, 8, 0x56);
-            func_80025E3C(
+            TextQueue("PAS LA MANETTE ACTUELLE.", 0x23, 0x54, 8, 0x56);
+            TextQueue(
                 "VEUILLEZ INS\311RER UNE MANETTE VALIDE.", 0x23, 0x70, 8, 0x56);
             break;
         default:
-            func_80025E3C("THE CONTROLLER PLUGGED INTO", 0x23, 0x46, 8, 0x56);
-            func_80025E3C(
+            TextQueue("THE CONTROLLER PLUGGED INTO", 0x23, 0x46, 8, 0x56);
+            TextQueue(
                 "CONTROLLER PORT 1 IS NOT SUPPORTED.", 0x23, 0x54, 8, 0x56);
-            func_80025E3C(
+            TextQueue(
                 "PLEASE INSERT A SUPPORTED CONTROLLER.", 0x23, 0x70, 8, 0x56);
             break;
         }
@@ -1186,36 +1186,34 @@ check_state:
         func_80032120(0x19, 0x3C, 0x10E, 0x42, 2);
         switch (D_8007B350.vars.language) {
         case 0:
-            func_80025E3C("NESSUN CONTROLLER RILEVATO", 0x23, 0x46, 8, 0x56);
-            func_80025E3C("NELL'INGRESSO CONTROLLER 1.", 0x23, 0x54, 8, 0x56);
-            func_80025E3C("INSERIRE CONTROLLER VALIDO.", 0x23, 0x70, 8, 0x56);
+            TextQueue("NESSUN CONTROLLER RILEVATO", 0x23, 0x46, 8, 0x56);
+            TextQueue("NELL'INGRESSO CONTROLLER 1.", 0x23, 0x54, 8, 0x56);
+            TextQueue("INSERIRE CONTROLLER VALIDO.", 0x23, 0x70, 8, 0x56);
             break;
         case 1:
-            func_80025E3C(
+            TextQueue(
                 "NO SE HA DETECTADO NING\332N MANDO", 0x23, 0x46, 8, 0x56);
-            func_80025E3C("EN EL PUERTO DEL MANDO 1.", 0x23, 0x54, 8, 0x56);
-            func_80025E3C("INTRODUCIR MANDO APROPIADO.", 0x23, 0x70, 8, 0x56);
+            TextQueue("EN EL PUERTO DEL MANDO 1.", 0x23, 0x54, 8, 0x56);
+            TextQueue("INTRODUCIR MANDO APROPIADO.", 0x23, 0x70, 8, 0x56);
             break;
         case 3:
-            func_80025E3C(
-                "KEIN CONTROLLER IN CONTROLLER ", 0x23, 0x46, 8, 0x56);
-            func_80025E3C("STECKPLATZ 1.", 0x23, 0x54, 8, 0x56);
-            func_80025E3C(
-                "BITTE UNTERST\334TZTEN CONTROLLER", 0x23, 0x62, 8, 0x56);
-            func_80025E3C("ANSCHLIE\337EN.", 0x23, 0x70, 8, 0x56);
+            TextQueue("KEIN CONTROLLER IN CONTROLLER ", 0x23, 0x46, 8, 0x56);
+            TextQueue("STECKPLATZ 1.", 0x23, 0x54, 8, 0x56);
+            TextQueue("BITTE UNTERST\334TZTEN CONTROLLER", 0x23, 0x62, 8, 0x56);
+            TextQueue("ANSCHLIE\337EN.", 0x23, 0x70, 8, 0x56);
             break;
         case 4:
-            func_80025E3C(
+            TextQueue(
                 "LE PORT DE MANETTE N\2601 NE D\311TECTE", 0x23, 0x46, 8, 0x56);
-            func_80025E3C("AUCUNE MANETTE.", 0x23, 0x54, 8, 0x56);
-            func_80025E3C(
+            TextQueue("AUCUNE MANETTE.", 0x23, 0x54, 8, 0x56);
+            TextQueue(
                 "VEUILLEZ INS\311RER UNE MANETTE VALIDE.", 0x23, 0x70, 8, 0x56);
             break;
         default:
-            func_80025E3C(
+            TextQueue(
                 "THERE IS NO CONTROLLER PLUGGED INTO", 0x23, 0x46, 8, 0x56);
-            func_80025E3C("CONTROLLER PORT 1.", 0x23, 0x54, 8, 0x56);
-            func_80025E3C(
+            TextQueue("CONTROLLER PORT 1.", 0x23, 0x54, 8, 0x56);
+            TextQueue(
                 "PLEASE INSERT A SUPPORTED CONTROLLER.", 0x23, 0x70, 8, 0x56);
             break;
         }
@@ -1335,32 +1333,32 @@ void DebugOverlayDraw(void) {
     stat1 = (u32)HeapTotalBytes() >> 10;
     sprintf(D_8007C7A8, "MEMORY LEFT: %ldK/%ldK (%ld)", stat0 >> 10, stat1,
             HeapAllocCount());
-    func_80025F44(D_8007C7A8, row, row, 2);
+    TextPrint(D_8007C7A8, row, row, 2);
     sprintf(D_8007C7A8, "PROCESSOR USAGE : %3ld%% (%ld)",
             (g_FrameHblanks * 0x64 + 0x80) >> 9, g_FrameHblanks);
-    func_80025F44(D_8007C7A8, row, 0x19, 2);
+    TextPrint(D_8007C7A8, row, 0x19, 2);
     sprintf(D_8007C7A8, "GPU USAGE : %3ld%% (%5ld) WAIT %ld",
             g_GpuDrawTime / 320, g_GpuDrawTime, g_DrawSyncWait);
-    func_80025F44(D_8007C7A8, row, 0x23, 2);
+    TextPrint(D_8007C7A8, row, 0x23, 2);
     sprintf(D_8007C7A8, "MODELS PROCESSED: %d", g_DbgModelsProcessed);
-    func_80025F44(D_8007C7A8, row, 0x32, 2);
+    TextPrint(D_8007C7A8, row, 0x32, 2);
     sprintf(D_8007C7A8, "MODELS ON SCREEN: %d", g_DbgModelsOnScreen);
-    func_80025F44(D_8007C7A8, row, 0x3C, 2);
+    TextPrint(D_8007C7A8, row, 0x3C, 2);
     sprintf(D_8007C7A8, "ACTORS PROCESSED: %d/%ld", g_DbgActorsProcessed,
             D_800778AC);
-    func_80025F44(D_8007C7A8, row, 0x50, 2);
+    TextPrint(D_8007C7A8, row, 0x50, 2);
     sprintf(D_8007C7A8, "ACTOR POLYS ON SCREEN: %d", D_80077B30);
-    func_80025F44(D_8007C7A8, row, 0x64, 2);
+    TextPrint(D_8007C7A8, row, 0x64, 2);
     sprintf(D_8007C7A8, "WORLD POLYS ON SCREEN: %d", D_80077B64);
-    func_80025F44(D_8007C7A8, row, 0x6E, 2);
+    TextPrint(D_8007C7A8, row, 0x6E, 2);
     sprintf(D_8007C7A8, "POLYS IN WORLD: %d(%dT + %dQ)", g_WorldPolyCount,
             g_WorldTriCount, g_WorldQuadCount);
-    func_80025F44(D_8007C7A8, row, 0x7D, 2);
+    TextPrint(D_8007C7A8, row, 0x7D, 2);
     sprintf(D_8007C7A8, "MODELS IN WORLD: %d*%d = %dK", g_WorldInstanceCount,
             0x24, ((u32)g_WorldInstanceCount * 0x24 + 0x3FF) >> 10);
-    func_80025F44(D_8007C7A8, row, 0x87, 2);
+    TextPrint(D_8007C7A8, row, 0x87, 2);
     sprintf(D_8007C7A8, "TOTAL PATH POINTS: %ld", g_PathPointCount);
-    func_80025F44(D_8007C7A8, row, 0x91, 2);
+    TextPrint(D_8007C7A8, row, 0x91, 2);
 
     if (g_PlayerEntity != NULL) {
         data = g_PlayerEntity->data;
@@ -1372,7 +1370,7 @@ void DebugOverlayDraw(void) {
             sprintf(D_8007C7A8, "%s",
                     frame->surface < 12 ? s_SurfaceNames[frame->surface]
                                         : s_SurfaceNames[11]);
-            func_80025F44(D_8007C7A8, row, y, 0);
+            TextPrint(D_8007C7A8, row, y, 0);
             y += 0xA;
 
             //! @bug Flags above 3 print "3 WOOD": both fallbacks are [3], not
@@ -1380,25 +1378,25 @@ void DebugOverlayDraw(void) {
             sprintf(D_8007C7A8, "%s",
                     frame->flags[0] < 3 ? s_PathFlagNames[frame->flags[0]]
                                         : s_PathFlagNames[3]);
-            func_80025F44(D_8007C7A8, row, y, 0);
+            TextPrint(D_8007C7A8, row, y, 0);
             y += 0xA;
 
             sprintf(D_8007C7A8, "%s",
                     frame->flags[1] < 3 ? s_PathFlagNames[frame->flags[1]]
                                         : s_PathFlagNames[3]);
-            func_80025F44(D_8007C7A8, row, y, 0);
+            TextPrint(D_8007C7A8, row, y, 0);
             y += 0xF;
 
-            func_80025F44("WEX: PATH  COARSE FINE POS", row, y, 2);
+            TextPrint("WEX: PATH  COARSE FINE POS", row, y, 2);
             y += 0xA;
             sprintf(D_8007C7A8, "%d", D_8007748C->path->id);
-            func_80025F44(D_8007C7A8, row + 0x28, y, 0);
+            TextPrint(D_8007C7A8, row + 0x28, y, 0);
             sprintf(D_8007C7A8, "%d", data->pathState.point);
-            func_80025F44(D_8007C7A8, row + 0x58, y, 0);
+            TextPrint(D_8007C7A8, row + 0x58, y, 0);
             sprintf(D_8007C7A8, "%d", data->pathState.step);
-            func_80025F44(D_8007C7A8, row | 0x90, y, 0);
+            TextPrint(D_8007C7A8, row | 0x90, y, 0);
             sprintf(D_8007C7A8, "%ld", data->pathState.distance >> 12);
-            func_80025F44(D_8007C7A8, row + 0xB8, y, 0);
+            TextPrint(D_8007C7A8, row + 0xB8, y, 0);
         }
     }
 }

@@ -7,7 +7,7 @@
 #include "frame.h"
 #include "rng.h"
 
-void func_8004E5D0(Entity* ent, EntityData* data, func_80043764_Spot* spot) {
+void func_8004E5D0(Entity* ent, EntityData* data, EntityPoint* spot) {
     s32 vel[3];
     SVECTOR dir;
     s32 angle;
@@ -26,7 +26,7 @@ void func_8004E5D0(Entity* ent, EntityData* data, func_80043764_Spot* spot) {
         vel[0] <<= 11;
         vel[1] <<= 11;
         vel[2] <<= 11;
-        node = func_80027B64(0x35, spot->unk4, vel, 0);
+        node = func_80027B64(0x35, spot->pos, vel, 0);
         if (node != NULL) {
             node->unkC.c.unk6 = 0x1E;
             node->unkC.c.b = 0;

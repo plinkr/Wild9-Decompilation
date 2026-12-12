@@ -14,9 +14,9 @@ s32 func_8003346C(ScriptCtx* ctx) {
     case 5:
         data = ent->data;
         if (arg & 0x80) {
-            ctx->unk8[arg & 0x7F] = data->unk24 >> 8;
+            ctx->unk8[arg & 0x7F] = data->animTime >> 8;
         } else {
-            ctx->unk8[arg & 0x7F] = data->unk14->count;
+            ctx->unk8[arg & 0x7F] = data->clip->frameCount;
         }
         break;
 

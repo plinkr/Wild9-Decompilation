@@ -4,7 +4,7 @@
 #include "functions.h"
 #include "rng.h"
 
-void func_8004D8F8(Entity* ent, EntityData* data, func_80043764_Spot* spot) {
+void func_8004D8F8(Entity* ent, EntityData* data, EntityPoint* spot) {
     s32 vel[3];
     D_80077B14_Node* node;
 
@@ -12,7 +12,7 @@ void func_8004D8F8(Entity* ent, EntityData* data, func_80043764_Spot* spot) {
         vel[0] = 0;
         vel[1] = (RngNext() & 0x7F000) - 0xC0000;
         vel[2] = 0;
-        node = func_80027B64(1, spot->unk4, vel, 0);
+        node = func_80027B64(1, spot->pos, vel, 0);
         if (node != NULL) {
             node->unk30 = 0x4000;
             node->unkC.c.r = -0x80 - (RngNext() & 0x1F);

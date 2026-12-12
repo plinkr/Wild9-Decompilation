@@ -22,11 +22,11 @@ s32 func_80034788(ScriptCtx* ctx) {
     }
     switch (mode) {
     case 0:
-        node->unkC.half[0] |= 0x1000;
+        node->unkC.half[0] |= PART_HIDE;
         break;
 
     case 1:
-        node->unkC.half[0] &= ~0x1000;
+        node->unkC.half[0] &= ~PART_HIDE;
         break;
     }
     return 1;

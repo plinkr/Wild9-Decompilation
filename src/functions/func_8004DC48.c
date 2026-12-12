@@ -4,7 +4,7 @@
 #include "functions.h"
 #include "rng.h"
 
-void func_8004DC48(Entity* ent, EntityData* data, func_80043764_Spot* spot) {
+void func_8004DC48(Entity* ent, EntityData* data, EntityPoint* spot) {
     // Locals: the ROM keeps both constants in saved registers across the loop.
     s32 count = 6;
     s32 type = 1;

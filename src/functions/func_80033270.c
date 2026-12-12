@@ -30,24 +30,24 @@ s32 func_80033270(ScriptCtx* ctx) {
         }
         if (data->props.unkB8 == data->props.unkB6) {
             if (data->props.unkB6 != x) {
-                data->unk24 = 0;
-                data->unk28 = 0;
+                data->animTime = 0;
+                data->animCurTime = 0;
             }
         } else if (data->props.unkBA == data->props.unkB6) {
             if (data->props.unkB6 != y) {
-                data->unk24 = 0;
-                data->unk28 = 0;
+                data->animTime = 0;
+                data->animCurTime = 0;
             }
         } else if (
             data->props.unkBC == data->props.unkB6 && data->props.unkBC != z) {
-            data->unk24 = 0;
-            data->unk28 = 0;
+            data->animTime = 0;
+            data->animCurTime = 0;
         }
         data->props.unkB8 = x;
         data->props.unkBA = y;
         data->props.unkBC = z;
-        data->unk2C = 0x100;
-        data->unk1C &= 0x7F;
+        data->animSpeed = 0x100;
+        data->animFlags &= 0x7F;
     } else {
         index = func_8003BEA8_inline();
         indirect = func_8003BEA8_inline();

@@ -287,15 +287,16 @@ void func_80046ABC(ScriptCtx* ctx) {
     }
 
     if (D_8007F630.unk68 == 0 &&
-        ((obj->props.unkB8 == 0 && D_800778D8 != dir) || (obj->unk1C & 0x80))) {
+        ((obj->props.unkB8 == 0 && D_800778D8 != dir) ||
+         (obj->animFlags & 0x80))) {
         if (D_8007C828.unk4 > 500) {
             ENTITY_SET_UNKB8(obj, 0x11);
         } else {
             obj->props.unkB8 = D_8006F0F4[obj->props.unkB8 * 8 + dir];
             obj->props.unkBA = D_8006F0F4[obj->props.unkB8 * 8 + dir];
             obj->props.unkBC = D_8006F0F4[obj->props.unkB8 * 8 + dir];
-            obj->unk1C &= 0x7F;
-            obj->unk24 = 0;
+            obj->animFlags &= 0x7F;
+            obj->animTime = 0;
             if (obj->props.unkB8 == 0x12) {
                 D_8007C828.unk64 = 0;
             } else if (obj->props.unkB8 == 0x10) {
@@ -306,7 +307,7 @@ void func_80046ABC(ScriptCtx* ctx) {
     D_800778D8 = dir;
 
     if (obj->props.unkB8 == 0x10 &&
-        (obj->unk24 >> 8) == (obj->unk14->count >> 1)) {
+        (obj->animTime >> 8) == (obj->clip->frameCount >> 1)) {
         func_8004F5F4(0xA2, 0x3FFF, 0x40, 1);
     }
 
@@ -483,7 +484,7 @@ void func_80046ABC(ScriptCtx* ctx) {
                 if (D_80077A98 == 0) {
                     if (obj->props.unkB8 != 1) {
                         ENTITY_SET_UNKB8(obj, 1);
-                    } else if (obj->unk1C & 0x80) {
+                    } else if (obj->animFlags & 0x80) {
                         ENTITY_SET_UNKB8(obj, 2);
                     }
                 } else if (obj->props.unkB8 != 0) {
@@ -491,9 +492,9 @@ void func_80046ABC(ScriptCtx* ctx) {
                 }
             } else if (D_80077BC0 == 2 && obj->props.unkB8 < 0x25) {
                 ENTITY_SET_UNKB8(obj, 0x25);
-            } else if (obj->props.unkB8 == 0x25 && (obj->unk1C & 0x80)) {
-                obj->unk24 = 0;
-                obj->unk1C &= 0x7F;
+            } else if (obj->props.unkB8 == 0x25 && (obj->animFlags & 0x80)) {
+                obj->animTime = 0;
+                obj->animFlags &= 0x7F;
                 obj->props.unkB8 = 0x26;
                 obj->props.unkBA = 0x26;
                 obj->props.unkBC = 0x26;
@@ -505,7 +506,7 @@ void func_80046ABC(ScriptCtx* ctx) {
                     D_80077A00 = 0x40;
                     D_800779F8 = 1;
                 }
-            } else if (obj->props.unkB8 == 0x26 && (obj->unk1C & 0x80)) {
+            } else if (obj->props.unkB8 == 0x26 && (obj->animFlags & 0x80)) {
                 ENTITY_SET_UNKB8(obj, 0x27);
                 if (D_8007B350.vars.unk110 == 0) {
                     if (D_8007C828.unk68 == 1) {

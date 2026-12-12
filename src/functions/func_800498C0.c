@@ -441,12 +441,12 @@ void func_800498C0(ScriptCtx* ctx) {
             dir = 2;
         }
     }
-    if (obj->unk1C & 0x80) {
+    if (obj->animFlags & 0x80) {
         obj->props.unkB8 = D_8006F394[obj->props.unkB8 * 8 + dir];
         obj->props.unkBA = D_8006F394[obj->props.unkB8 * 8 + dir];
         obj->props.unkBC = D_8006F394[obj->props.unkB8 * 8 + dir];
-        obj->unk1C &= 0x7F;
-        obj->unk24 = 0;
+        obj->animFlags &= 0x7F;
+        obj->animTime = 0;
     }
     D_8007791C = dir;
 

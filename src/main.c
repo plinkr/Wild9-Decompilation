@@ -30,22 +30,9 @@ INCLUDE_ASM("asm/nonmatchings/main", BlendKeyRotThreeQuarters);
 INCLUDE_ASM("asm/nonmatchings/main", func_8002455C);
 INCLUDE_ASM("asm/nonmatchings/main", func_80024578);
 INCLUDE_ASM("asm/nonmatchings/main", func_800245B8);
-#include "functions/func_8002461C.c"
-#include "functions/func_80024C8C.c"
-#include "functions/func_80024CFC.c"
-#include "functions/func_80024D94.c"
-#include "functions/func_80024FD0.c"
-#include "functions/func_80025304.c"
-#include "functions/func_800254C0.c"
-#include "functions/func_80025728.c"
-#include "functions/func_800257B0.c"
-#include "functions/func_800258EC.c"
-#include "functions/func_800259E0.c"
-#include "functions/func_80025CE8.c"
-#include "functions/func_80025DF4.c"
-#include "functions/func_80025E3C.c"
-#include "functions/func_80025F44.c"
-#include "functions/func_80025F64.c"
+INCLUDE_UNIT("game/anim");
+INCLUDE_UNIT("game/collision_box");
+INCLUDE_UNIT("game/text");
 #include "functions/func_80026150.c"
 #include "functions/func_80026178.c"
 #include "functions/func_800262F8.c"

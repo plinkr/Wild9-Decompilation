@@ -149,7 +149,7 @@ Nothing in the image names the game's modules. `scripts/module_bounds.py` derive
 .venv/bin/python scripts/module_bounds.py constraints  # every constraint and its evidence
 .venv/bin/python scripts/module_bounds.py check        # validate config/game_modules.txt
 .venv/bin/python scripts/module_bounds.py test         # build each module as a temporary unit, make match-unit
-.venv/bin/python scripts/module_bounds.py candidate func_8002461C func_80024C8C  # print such a unit
+.venv/bin/python scripts/module_bounds.py candidate func_80026150 func_80026340  # print such a unit
 .venv/bin/python scripts/module_bounds.py sdk          # library padding and data per object
 ```
 

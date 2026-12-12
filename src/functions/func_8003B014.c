@@ -38,17 +38,17 @@ s32 func_8003B014(ScriptCtx* ctx) {
         angle = -angle;
     }
     if (data->props.unk128 == -1) {
-        angle += (other->props.unk48 + data->props.unk48) << 11;
+        angle += (other->props.width + data->props.width) << 11;
         if (step >= 0 && step < 6) {
-            angle -= (data->props.unk48 << 12) * (5 - step) / 5;
+            angle -= (data->props.width << 12) * (5 - step) / 5;
         }
     } else {
-        angle -= (other->props.unk48 + data->props.unk48) << 11;
+        angle -= (other->props.width + data->props.width) << 11;
         if (step >= 0 && step < 6) {
-            angle += (data->props.unk48 << 12) * (5 - step) / 5;
+            angle += (data->props.width << 12) * (5 - step) / 5;
         }
     }
-    PathMove(&data->pathState, angle, data->props.unk48);
+    PathMove(&data->pathState, angle, data->props.width);
     data->props.velocity[0].speed = other->props.velocity[0].speed;
     data->props.velocity[1].speed = other->props.velocity[1].speed;
     data->props.velocity[2].speed = other->props.velocity[2].speed;

@@ -184,7 +184,7 @@ void EntityMoveOnPath(Entity* ent, EntityData* data) {
     dy = data->props.velocity[1].unk14;
     dz = data->props.velocity[2].unk14;
     data->pathState.y += dy;
-    PathMove(&data->pathState, dx, data->props.unk48);
+    PathMove(&data->pathState, dx, data->props.width);
     data->props.velocity[2].oscOffset += dz;
     sinCos = D_8006FE08[(data->pathState.angle + 0x400) & 0xFFF];
     data->props.velocity[1].unk1C = data->props.velocity[1].oscOffset;
@@ -713,7 +713,7 @@ s32 func_8001938C(EntityData* data, func_8001938C_Out* out) {
     if (path == NULL) {
         return 0;
     }
-    best = data->props.unk48;
+    best = data->props.width;
     index = state->point;
     point = &path->points[index];
     y = (state->y >> 12) - state->height;
@@ -739,7 +739,7 @@ s32 func_8001938C(EntityData* data, func_8001938C_Out* out) {
                 PathStateCopy(state, &copy);
                 copy.point = index;
                 copy.step = 0;
-                PathMove(&copy, data->props.unk48 << 11, data->props.unk48);
+                PathMove(&copy, data->props.width << 11, data->props.width);
                 out->unk0 = copy.pathIndex;
                 out->unk2 = copy.point;
                 out->unk4 = copy.step;
@@ -776,7 +776,7 @@ s32 func_8001938C(EntityData* data, func_8001938C_Out* out) {
                 PathStateCopy(state, &copy);
                 copy.point = index;
                 copy.step = 0;
-                PathMove(&copy, -data->props.unk48 << 11, data->props.unk48);
+                PathMove(&copy, -data->props.width << 11, data->props.width);
                 out->unk0 = copy.pathIndex;
                 out->unk2 = copy.point;
                 out->unk4 = copy.step;
