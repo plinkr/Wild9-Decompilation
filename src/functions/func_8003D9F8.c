@@ -3,11 +3,12 @@
 #include "functions.h"
 #include "globals.h"
 #include "rng.h"
+#include "particle.h"
 
 void func_8003D9F8(void) {
     s32 vel[3];
     s32 pos[3];
-    D_80077B14_Node* node;
+    Particle* node;
     s32 count;
     s32 i;
 
@@ -28,13 +29,13 @@ void func_8003D9F8(void) {
         if (D_80077A44->unkDC == 1) {
             pos[2] += D_80077824;
         }
-        node = func_80027B64(D_80077A44->unk94, pos, vel, 5);
+        node = ParticleSpawn(D_80077A44->unk94, pos, vel, 5);
         if (node != NULL) {
-            node->unk4C = func_8003D634;
-            node->unkC.c.r = D_80077A44->unk9C;
-            node->unkC.c.g = D_80077A44->unkA0;
-            node->unkC.c.b = D_80077A44->unkA4;
-            node->sprite->unk4 = D_80077A44->unk98;
+            node->update = func_8003D634;
+            node->color.c.r = D_80077A44->unk9C;
+            node->color.c.g = D_80077A44->unkA0;
+            node->color.c.b = D_80077A44->unkA4;
+            node->sprite->scale = D_80077A44->unk98;
         }
     }
 }

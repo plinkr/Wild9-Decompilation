@@ -3,6 +3,7 @@
 #include "functions.h"
 #include "globals.h"
 #include "tiles.h"
+#include "actor.h"
 
 void func_8003E950(ScriptCtx* ctx) {
     Entity* ent;
@@ -10,7 +11,7 @@ void func_8003E950(ScriptCtx* ctx) {
 
     ent = ctx->unk44;
     data = ent->data;
-    if (data->unkA == 2) {
+    if (data->classId == 2) {
         D_80077BF8 = ent;
         switch (D_8007B350.vars.unk300) {
         case 1:
@@ -34,7 +35,7 @@ void func_8003E950(ScriptCtx* ctx) {
         BgColorSet(D_80077A44->unk0, D_80077A44->unk4, D_80077A44->unk8);
         D_80077BAC = 0;
         if (D_80077A44->unk3C == 1) {
-            D_80077758 = func_80028B98(0x39, 0);
+            D_80077758 = ActorCreate(0x39, 0);
             if (D_80077A44->unk40 == 0) {
                 func_8003C104(D_80077758);
                 func_8003C174(D_80077758, 0x13, -1);
@@ -42,9 +43,9 @@ void func_8003E950(ScriptCtx* ctx) {
                 func_8003C174(D_80077758, 0x15, -1);
             }
         }
-        D_800778E4 = func_80028B98(0x10, 0);
+        D_800778E4 = ActorCreate(0x10, 0);
         if (D_80077A44->unk4C == 1) {
-            D_80077928 = func_80028B98(0x10, 0);
+            D_80077928 = ActorCreate(0x10, 0);
         }
         func_8003D1C4();
         if (D_80077A44->unk20 == 1) {
@@ -57,7 +58,7 @@ void func_8003E950(ScriptCtx* ctx) {
             func_8003D9F8();
         }
         func_8003E5C0();
-        D_80077C00 = func_80028B98(0xB6, 2);
+        D_80077C00 = ActorCreate(0xB6, 2);
         data = D_80077C00->data;
         data->props.flags &= ~0xC0;
         data->unk4.half[0] |= 0x100;

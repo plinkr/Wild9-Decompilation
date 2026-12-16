@@ -308,6 +308,14 @@
                      : "r"(r0)                                                 \
                      : "$12", "memory")
 
+// RGB2, the colour of the last dpcs, to a primitive's r/g/b and code.
+#define gte_strgb(r0)                                                          \
+    __asm__ volatile("move $12,%0\n\t"                                         \
+                     "swc2 $22,0($12)"                                         \
+                     :                                                         \
+                     : "r"(r0)                                                 \
+                     : "$12", "memory")
+
 // Register reads into a C variable; the nop covers the mfc2 delay.
 #define gte_read_otz(r0) __asm__ volatile("mfc2 %0,$7\n\tnop" : "=r"(r0))
 #define gte_read_opz(r0) __asm__ volatile("mfc2 %0,$24\n\tnop" : "=r"(r0))

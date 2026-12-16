@@ -1,28 +1,28 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "functions.h"
-#include "globals.h"
 #include "rng.h"
+#include "sprite_table.h"
 
-void func_8002FFD4(D_80077B14_Node* node) {
-    if (node->unkC.c.unk6 == 1) {
-        if ((node->sprite->unk18 = D_8007C8C0[53].obj) != NULL) {
-            node->unkA = 0;
-            node->sprite->unk4 = 0x100;
-            node->sprite->unk0 = 0;
-            node->sprite->unk2 = 0x100;
-            node->unkC.c.r = 0x20;
-            node->unkC.c.g = 0x20;
-            node->unkC.c.b = 0;
-            node->unk20 = 0;
-            node->unk24 = 0;
-            node->unk28 = 0;
-            node->unk2C = 0;
-            node->unk30 = 0;
-            node->unk34 = 0;
-            node->unk3C = RngNext();
-            node->unkC.c.unk6 = 100;
-            node->unk4C = NULL;
+void func_8002FFD4(Particle* node) {
+    if (node->color.c.life == 1) {
+        if ((node->sprite->sheet = g_SpriteTable[53].sheet) != NULL) {
+            node->flags = 0;
+            node->sprite->scale = 0x100;
+            node->sprite->framePos = 0;
+            node->sprite->frameStep = 0x100;
+            node->color.c.r = 0x20;
+            node->color.c.g = 0x20;
+            node->color.c.b = 0;
+            node->velX = 0;
+            node->velY = 0;
+            node->velZ = 0;
+            node->accelX = 0;
+            node->accelY = 0;
+            node->accelZ = 0;
+            node->rotZ = RngNext();
+            node->color.c.life = 100;
+            node->update = NULL;
         }
     }
 }

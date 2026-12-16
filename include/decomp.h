@@ -32,7 +32,7 @@ typedef struct {
 
 // True when `p` is neither in the scratchpad (0x1F800000..0x1F8003FF) nor in
 // main RAM (0x80000000..0x80200000). The functions that test it count such
-// pointers in D_80077558 instead of using them.
+// pointers in g_ErrorCount instead of using them.
 #define IS_BAD_PTR(p)                                                          \
     ((u32)(p) <= 0x1F7FFFFFU || (u32)(p) + 0xE07FFC00 <= 0x607FFBFFU ||        \
      (u32)(p) > 0x80200000U)
@@ -270,122 +270,129 @@ typedef struct {
     u8 pad6[0x2]; /* 0x06 */
 } PathLink;
 
-// VCIB chunk record, 0x48 bytes (ActorClass.vcib), one per subtype of an
-// object type. func_80028B98 copies its first members into the EntityData it
-// builds and points the three ScriptCtx `unk54` to it.
+// VCIB chunk record, 0x48 bytes (ActorClass.vcib), one per variant of an
+// actor class: ActorCreate and EntityInitFromVcib build an actor from it.
+// `scriptEntry` is the byte offset in the class's VC_A where the actor's
+// third script starts (0xFFFF: none).
 typedef struct {
-    u16 unk0;      /* 0x00 */
-    u16 unk2;      /* 0x02 */
-    u16 unk4;      /* 0x04 */
-    u16 unk6;      /* 0x06 */
-    u16 unk8;      /* 0x08 */
-    u8 unkA;       /* 0x0A */
-    u8 padB[0x1];  /* 0x0B */
-    u16 unkC;      /* 0x0C */
-    u16 unkE;      /* 0x0E */
-    u16 unk10;     /* 0x10 */
-    u8 unk12;      /* 0x12 */
-    u8 pad13[0x1]; /* 0x13 */
-    s16 unk14;     /* 0x14 */
-    s16 unk16;     /* 0x16 */
-    s16 unk18;     /* 0x18 */
-    s16 unk1A;     /* 0x1A */
-    s16 unk1C;     /* 0x1C */
-    s16 unk1E;     /* 0x1E */
-    s16 unk20;     /* 0x20 */
-    s16 unk22;     /* 0x22 */
-    s16 unk24;     /* 0x24 */
-    s16 unk26;     /* 0x26 */
-    s16 unk28;     /* 0x28 */
-    s16 unk2A;     /* 0x2A */
-    s16 unk2C;     /* 0x2C */
-    s16 unk2E;     /* 0x2E */
-    s16 scale;     /* 0x30 */
-    s16 hitPoints; /* 0x32 */
-    s16 unk34;     /* 0x34 */
-    s16 unk36;     /* 0x36 */
-    s16 unk38;     /* 0x38 */
-    u16 unk3A;     /* 0x3A */
-    u16 unk3C;     /* 0x3C */
-    u16 unk3E;     /* 0x3E */
-    u16 unk40;     /* 0x40 */
-    u16 unk42;     /* 0x42 */
-    u16 unk44;     /* 0x44 */
-    u16 unk46;     /* 0x46 */
+    u16 scriptEntry; /* 0x00 */
+    u16 unk2;        /* 0x02 */
+    u16 unk4;        /* 0x04 */
+    u16 unk6;        /* 0x06 */
+    u16 unk8;        /* 0x08 */
+    u8 unkA;         /* 0x0A */
+    u8 padB[0x1];    /* 0x0B */
+    u16 unkC;        /* 0x0C */
+    u16 unkE;        /* 0x0E */
+    u16 ignoreLists; /* 0x10 */
+    u8 list;         /* 0x12 */
+    u8 pad13[0x1];   /* 0x13 */
+    s16 unk14;       /* 0x14 */
+    s16 unk16;       /* 0x16 */
+    s16 unk18;       /* 0x18 */
+    s16 unk1A;       /* 0x1A */
+    s16 unk1C;       /* 0x1C */
+    s16 unk1E;       /* 0x1E */
+    s16 unk20;       /* 0x20 */
+    s16 unk22;       /* 0x22 */
+    s16 unk24;       /* 0x24 */
+    s16 unk26;       /* 0x26 */
+    s16 unk28;       /* 0x28 */
+    s16 unk2A;       /* 0x2A */
+    s16 unk2C;       /* 0x2C */
+    s16 unk2E;       /* 0x2E */
+    s16 scale;       /* 0x30 */
+    s16 hitPoints;   /* 0x32 */
+    s16 unk34;       /* 0x34 */
+    s16 unk36;       /* 0x36 */
+    s16 unk38;       /* 0x38 */
+    u16 unk3A;       /* 0x3A */
+    u16 unk3C;       /* 0x3C */
+    u16 unk3E;       /* 0x3E */
+    u16 unk40;       /* 0x40 */
+    u16 unk42;       /* 0x42 */
+    u16 unk44;       /* 0x44 */
+    u16 unk46;       /* 0x46 */
 } VcibRecord;
 
-// ENT2 chunk header (func_80028934): `unk2` is the object type's slot in
-// D_8007CDD8 (below 0xF0) and `unk0` its count of meshes (at most 0x20).
-typedef struct {
-    u8 unk0;      /* 0x00 */
-    u8 pad1[0x1]; /* 0x01 */
-    u16 unk2;     /* 0x02 */
-} func_80028934_Data;
+#define ACTOR_CLASS_MESH_MAX 32
 
-// Object type of an ENT2 chunk, 0xA4 bytes: func_80028934 allocates it in
-// D_8007CDD8 at its `id`. CddChunkHandle attaches the chunks that follow it;
-// func_80028B28 returns its `vcib` records (0x48 bytes each). func_80028B98
-// builds an entity of `nodeCount` nodes, the root and one per mesh.
+// Actor class of an ENT2 chunk, 0xA4 bytes, in g_ActorClasses[id]
+// (ActorClassCreate). CddChunkHandle attaches the chunks that follow it.
+// ActorCreate builds an entity of `nodeCount` nodes, the root and one per
+// mesh.
 typedef struct {
-    s32 id;                   /* 0x00 */
-    s32 nodeCount;            /* 0x04 */
-    MeshNode* meshes[0x20];   /* 0x08 */
-    KxpsClip** kxps;          /* 0x88 */
-    s32 kxpsCount;            /* 0x8C */
-    u8* vca;                  /* 0x90 */
-    s32 vcibCount;            /* 0x94 */
-    VcibRecord* vcib;         /* 0x98 */
-    struct TexAnim* texAnims; /* 0x9C */
-    s32 texAnimCount;         /* 0xA0 */
+    s32 id;                                 /* 0x00 */
+    s32 nodeCount;                          /* 0x04 */
+    MeshNode* meshes[ACTOR_CLASS_MESH_MAX]; /* 0x08 */
+    KxpsClip** kxps;                        /* 0x88 */
+    s32 kxpsCount;                          /* 0x8C */
+    u8* vca;                                /* 0x90 */
+    s32 vcibCount;                          /* 0x94 */
+    VcibRecord* vcib;                       /* 0x98 */
+    struct TexAnim* texAnims;               /* 0x9C */
+    s32 texAnimCount;                       /* 0xA0 */
 } ActorClass;
 
-// Billboard sprite drawn by func_80026B20: a frame of a texture sheet.
-typedef struct func_80026B20_Frame {
-    u8 u0;     /* 0x00 */
-    u8 v0;     /* 0x01 */
-    u16 clut;  /* 0x02 */
-    u8 u1;     /* 0x04 */
-    u8 v1;     /* 0x05 */
-    u16 tpage; /* 0x06 */
-    s16 x0;    /* 0x08 */
-    s16 y0;    /* 0x0A */
-    s16 x1;    /* 0x0C */
-    s16 y1;    /* 0x0E */
-    s32 flags; /* 0x10 */
-    u16 unk14; /* 0x14 */
-    u16 unk16; /* 0x16 */
-    u16 unk18; /* 0x18 */
-    u16 unk1A; /* 0x1A */
-} func_80026B20_Frame;
+// A frame of a SpriteSheet. `u0` to `tpage` are laid out as in a primitive
+// (copyUV0Clut, copyUV1TPage). `flags` holds its page's colour depth (bits 0
+// and 1) and semi transparency rate (bits 2 and 3), and
+// SPRITE_FRAME_SEMI_TRANS. u/v and the positions `tpageX` to `clutY` are
+// relative to the sheet's image: SpriteSheetRelocate shifts u/v in place and
+// computes `tpage` and `clut` from the positions.
+typedef struct SpriteFrame {
+    u8 u0;      /* 0x00 */
+    u8 v0;      /* 0x01 */
+    u16 clut;   /* 0x02 */
+    u8 u1;      /* 0x04 */
+    u8 v1;      /* 0x05 */
+    u16 tpage;  /* 0x06 */
+    s16 x0;     /* 0x08 */
+    s16 y0;     /* 0x0A */
+    s16 x1;     /* 0x0C */
+    s16 y1;     /* 0x0E */
+    s32 flags;  /* 0x10 */
+    u16 tpageX; /* 0x14 */
+    u16 tpageY; /* 0x16 */
+    u16 clutX;  /* 0x18 */
+    u16 clutY;  /* 0x1A */
+} SpriteFrame;
 
-// Sprite sheet registered in D_8007C8C0 at the slot in `unk0`
-// (func_800262F8); `unk4` frames follow at `frames`.
-typedef struct func_80026B20_Sheet {
-    s32 unk0;                      /* 0x00 */
-    s32 unk4;                      /* 0x04 */
-    RECT unk8;                     /* 0x08 */
-    u16 unk10;                     /* 0x10 */
-    u16 unk12;                     /* 0x12 */
-    func_80026B20_Frame frames[1]; /* 0x14 */
-} func_80026B20_Sheet;
+#define SPRITE_FRAME_SEMI_TRANS 0x10
 
-// 8-byte entry of D_8007C8C0 (0xA0 entries): a sprite sheet func_800262F8
-// registers and the counter func_80026340 advances up to the sheet's `unk4`.
-typedef struct {
-    func_80026B20_Sheet* obj; /* 0x0 */
-    s32 count;                /* 0x4 */
-} D_8007C8C0_Entry;
+// An FR2D record of W9.CDD: `frameCount` frames, registered in g_SpriteTable
+// at `id` (SpriteTableRegister). `vram` is where CddChunkHandle loaded its
+// image. `use` holds a font's fixed advance (8 when 0) and flags, or the
+// columns and rows of a background layer's tiles.
+typedef struct SpriteSheet {
+    s32 id;         /* 0x00 */
+    s32 frameCount; /* 0x04 */
+    RECT vram;      /* 0x08 */
+    union {
+        struct {
+            u16 advance; /* 0x10 */
+            u16 flags;   /* 0x12 */
+        } font;
+        struct {
+            u16 columns; /* 0x10 */
+            u16 rows;    /* 0x12 */
+        } layer;
+    } use;                 /* 0x10 */
+    SpriteFrame frames[1]; /* 0x14 */
+} SpriteSheet;
 
-// Word at D_80077B14_Node + 0x50. func_800306DC stores in it, depending on its
-// spawn mode, the Entity it was given, an angle or a descriptor pointer;
-// func_800301FC passes it on as an angle, func_8003023C as a descriptor.
+// Particle.arg, the word a particle's `update` reads. func_800306DC stores in
+// it, by its descriptor's mode (`unk180 & 0xFF00`), the Entity it was given
+// (0x100), an angle (0x200), a descriptor pointer (0x300) or `unk194` as it
+// is; func_800301FC passes it on as an angle, func_8003023C as a descriptor.
 typedef union {
     void* ptr; /* 0x00 */
     s32 val;   /* 0x00 */
-} D_80077B14_Arg;
+} ParticleArg;
 
-// Colour word of a D_800278E0_Sprite (+0x08); func_80026B20 stores `word`
-// over the primitive's rgb and code (setRGBC0).
+// A sprite's colour: SpriteDraw has the GTE depth cue it (gte_ldrgb), or in
+// screen space stores `word` over the primitive's rgb and code (setRGBC0).
+// 0x80 is the texture's own colour.
 typedef union {
     struct {
         u8 r;    /* 0x00 */
@@ -394,90 +401,119 @@ typedef union {
         s8 unk3; /* 0x03 */
     } c;
     s32 word; /* 0x00 */
-} D_80077B14_Rgb;
+} SpriteColor;
 
-// Colour block of a D_80077B14_Node (+0x0C..+0x13). func_8002733C copies
-// `color` to the sprite (lw 0xC, sw 0x8) and each frame adds step[i] to
-// rgb[i], clamped to 0..255, walking both arrays with one pointer each;
-// func_80030118 tests r, g and b at once (lw 0xC, and 0xFFFFFF). The word
-// view keeps the union 4-aligned, so it spans 8 bytes and holds the node's
-// u16 at +0x12 (`unk6`) too.
+// A particle's colour (+0x0C..+0x13): ParticlesUpdateDraw copies `word` to
+// its sprite (lw 0xC, sw 0x8; step[0] lands in the sprite's `unk3`) and each
+// frame adds step[i] to rgb[i], clamped to 0..255 (`rgb` is the view that
+// loop walks); func_80030118 tests r, g and b at once (lw 0xC, and
+// 0xFFFFFF). `life` is in the union because the word view pads its six
+// colour bytes to 8.
 typedef union {
     struct {
         u8 r;       /* 0x00 */
         u8 g;       /* 0x01 */
         u8 b;       /* 0x02 */
         s8 step[3]; /* 0x03 */
-        u16 unk6;   /* 0x06 */
+        u16 life;   /* 0x06 */
     } c;
-    u8 rgb[3];            /* 0x00 */
-    D_80077B14_Rgb color; /* 0x00 */
-} D_80077B14_Color;
+    u8 rgb[3];        /* 0x00 */
+    SpriteColor word; /* 0x00 */
+} ParticleColor;
 
-// Sprite drawn by func_80026B20 (func_800278E0 binds it to a sheet). Particle
-// nodes own one at D_80077B14_Node.sprite; func_8002733C copies the node's
-// colour word into `unk8`.
+// Frame `frame` of `sheet`, which SpriteDraw draws as a quad. SpriteTickFrame
+// advances `framePos` (8.8 frames) by `frameStep`. `scale` and `scaleY` are
+// 8.8 (0x100 is the frame's size). Each particle owns one; the HUD and the
+// shadows build theirs on the stack.
 typedef struct {
-    s16 unk0;                   /* 0x00 */
-    s16 unk2;                   /* 0x02 */
-    s16 unk4;                   /* 0x04 */
-    s16 unk6;                   /* 0x06 */
-    D_80077B14_Rgb unk8;        /* 0x08 */
-    u8 unkC;                    /* 0x0C */
-    u8 unkD;                    /* 0x0D */
-    u8 padE[0x2];               /* 0x0E */
-    s32 unk10;                  /* 0x10 */
-    u8 pad14[0x4];              /* 0x14 */
-    func_80026B20_Sheet* unk18; /* 0x18 */
-} D_800278E0_Sprite;
+    s16 framePos;       /* 0x00 */
+    s16 frameStep;      /* 0x02 */
+    s16 scale;          /* 0x04 */
+    s16 scaleY;         /* 0x06 */
+    SpriteColor color;  /* 0x08 */
+    u8 flags;           /* 0x0C */
+    u8 frame;           /* 0x0D */
+    u8 padE[0x2];       /* 0x0E */
+    s32 unk10;          /* 0x10 */
+    u8 pad14[0x4];      /* 0x14 */
+    SpriteSheet* sheet; /* 0x18 */
+} Sprite;
 
-// 0x54-byte node of the pool D_80077B14 (built by func_80027944). Nodes move
-// between the active list (head D_800779A0) and the free list (head
-// D_80077980, linked through `next` only). func_80027AD8 and func_80027B64
-// hand them out.
-typedef struct D_80077B14_Node {
-    struct D_80077B14_Node* prev;           /* 0x00 */
-    struct D_80077B14_Node* next;           /* 0x04 */
-    u16 index;                              /* 0x08 */
-    u8 unkA;                                /* 0x0A */
-    u8 unkB;                                /* 0x0B */
-    D_80077B14_Color unkC;                  /* 0x0C */
-    s32 unk14;                              /* 0x14 */
-    s32 unk18;                              /* 0x18 */
-    s32 unk1C;                              /* 0x1C */
-    s32 unk20;                              /* 0x20 */
-    s32 unk24;                              /* 0x24 */
-    s32 unk28;                              /* 0x28 */
-    s32 unk2C;                              /* 0x2C */
-    s32 unk30;                              /* 0x30 */
-    s32 unk34;                              /* 0x34 */
-    s16 unk38;                              /* 0x38 */
-    s16 unk3A;                              /* 0x3A */
-    s16 unk3C;                              /* 0x3C */
-    s16 unk3E;                              /* 0x3E */
-    s16 unk40;                              /* 0x40 */
-    s16 unk42;                              /* 0x42 */
-    s32 unk44;                              /* 0x44 */
-    D_800278E0_Sprite* sprite;              /* 0x48 */
-    void (*unk4C)(struct D_80077B14_Node*); /* 0x4C */
-    D_80077B14_Arg unk50;                   /* 0x50 */
-} D_80077B14_Node;
+// Sprite.flags. SPRITE_SCREEN: the position is on screen (x and y from the
+// centre) and the quad goes at OT entry 2, in front of the world and behind
+// the text; otherwise it is a world position, and the quad faces the camera
+// unless SPRITE_ORIENTED, which turns its matrix with the camera's.
+// EntityListDraw gives a kind 4 entity's particle the entity's angles
+// (SPRITE_ENTITY_ANGLES) and its sprite the entity's scale
+// (SPRITE_ENTITY_SCALE). SPRITE_SCALE_XY: `scaleY` scales y apart from x,
+// except on a SPRITE_ORIENTED sprite.
+#define SPRITE_FLIP_X 0x1
+#define SPRITE_SCREEN 0x4
+#define SPRITE_ORIENTED 0x8
+#define SPRITE_ENTITY_ANGLES 0x10
+#define SPRITE_ENTITY_SCALE 0x20
+#define SPRITE_SCALE_XY 0x40
+
+// A particle, a 0x54-byte node of g_ParticlePool. Particles move between the
+// active list (g_ActiveParticles) and the free list (g_FreeParticles, linked
+// through `next` only). After `delay` updates, ParticlesUpdateDraw calls
+// `update`, draws its sprite at x, y, z (20.12) turned by its angles, adds
+// its spins, and while its life (`color.c.life`) lasts steps its colour, its
+// sprite's scale, its velocity and its position; then it frees it.
+typedef struct Particle {
+    struct Particle* prev;            /* 0x00 */
+    struct Particle* next;            /* 0x04 */
+    u16 index;                        /* 0x08 */
+    u8 flags;                         /* 0x0A */
+    u8 delay;                         /* 0x0B */
+    ParticleColor color;              /* 0x0C */
+    s32 x;                            /* 0x14 */
+    s32 y;                            /* 0x18 */
+    s32 z;                            /* 0x1C */
+    s32 velX;                         /* 0x20 */
+    s32 velY;                         /* 0x24 */
+    s32 velZ;                         /* 0x28 */
+    s32 accelX;                       /* 0x2C */
+    s32 accelY;                       /* 0x30 */
+    s32 accelZ;                       /* 0x34 */
+    s16 rotX;                         /* 0x38 */
+    s16 rotY;                         /* 0x3A */
+    s16 rotZ;                         /* 0x3C */
+    s16 spinX;                        /* 0x3E */
+    s16 spinY;                        /* 0x40 */
+    s16 spinZ;                        /* 0x42 */
+    s32 scaleStep;                    /* 0x44 */
+    Sprite* sprite;                   /* 0x48 */
+    void (*update)(struct Particle*); /* 0x4C */
+    ParticleArg arg;                  /* 0x50 */
+} Particle;
+
+// Particle.flags tested by ParticlesUpdateDraw and ParticlesTickFrames.
+// PARTICLE_NO_LIFE: its life does not count down, so nothing below ends it.
+// PARTICLE_LOOP: the wrap of its sprite's animation does not end it.
+// PARTICLE_FADE_END and PARTICLE_SHRINK_END: it ends once its colour has
+// faded to black or its scale to 0. ParticleSpawn also leaves the request's
+// PARTICLE_PRIORITY_HIGH (particle.h) in bit 0x80.
+#define PARTICLE_NO_LIFE 0x1
+#define PARTICLE_LOOP 0x4
+#define PARTICLE_FADE_END 0x20
+#define PARTICLE_SHRINK_END 0x40
 
 // 0x114-byte record of D_8007BD18 (two of them; func_800451E8 indexes it by
 // EntityData.unk160[0]). `unkC4[unk20]` is a ring of particle nodes whose
 // offsets from D_8007BF40 sit in `unk24`.
 typedef struct {
-    s32 unk0;                   /* 0x00 */
-    s32 unk4;                   /* 0x04 */
-    s32 unk8;                   /* 0x08 */
-    u8 padC[0x4];               /* 0x0C */
-    s32 unk10;                  /* 0x10 */
-    s32 unk14;                  /* 0x14 */
-    s32 unk18;                  /* 0x18 */
-    s32 unk1C;                  /* 0x1C */
-    s32 unk20;                  /* 0x20 */
-    s16 unk24[20][4];           /* 0x24 */
-    D_80077B14_Node* unkC4[20]; /* 0xC4 */
+    s32 unk0;            /* 0x00 */
+    s32 unk4;            /* 0x04 */
+    s32 unk8;            /* 0x08 */
+    u8 padC[0x4];        /* 0x0C */
+    s32 unk10;           /* 0x10 */
+    s32 unk14;           /* 0x14 */
+    s32 unk18;           /* 0x18 */
+    s32 unk1C;           /* 0x1C */
+    s32 unk20;           /* 0x20 */
+    s16 unk24[20][4];    /* 0x24 */
+    Particle* unkC4[20]; /* 0xC4 */
 } D_8007BD18_Slot;
 
 struct Entity;
@@ -527,28 +563,31 @@ typedef union {
     u16 half[2]; /* 0x0 */
 } HalfwordPair;
 
-// Game object, 0x50 bytes (EntityAlloc allocates it, EntityInit clears
-// it). Objects sit in the 15 lists of g_EntityLists, linked through `next`.
-// `data` points to a block whose layout depends on the kind of object:
-// EntityData for those built by func_80028B98, CameraEntityData for the
-// camera, a MeshNode for a part (kind 3) of an actor (kind 5). CameraUpdate
-// builds the camera's matrix at `matrix`.
+// Game object, 0x50 bytes: an actor's comes from the pool (EntityPoolAlloc),
+// the camera's from the heap (EntityAlloc, EntityInit clears it). Actors sit
+// in the 15 lists of g_EntityLists, linked both ways; a free node is linked
+// into the pool's free list. `data` points to a block whose layout depends on
+// the kind of object (`unkC.half[1]`): EntityData for those built by
+// ActorCreate, CameraEntityData for the camera, a MeshNode for a part (kind 3)
+// of an actor (kind 5). An actor's parts are one heap block, chained through
+// `prev` and `next` from `parts`. CameraUpdate builds the camera's matrix at
+// `matrix`.
 typedef struct Entity {
-    struct Entity* prev;            /* 0x00 */
-    struct Entity* next;            /* 0x04 */
-    struct Entity* parts;           /* 0x08 */
-    HalfwordPair unkC;              /* 0x0C */
-    void* data;                     /* 0x10 */
-    struct D_80077B14_Node* sprite; /* 0x14 */
-    MATRIX matrix;                  /* 0x18 */
-    HalfwordPair unk38;             /* 0x38 */
-    s16 unk3C;                      /* 0x3C */
-    s16 unk3E;                      /* 0x3E */
-    s16 unk40;                      /* 0x40 */
-    s16 unk42;                      /* 0x42 */
-    s32 unk44;                      /* 0x44 */
-    s32 unk48;                      /* 0x48 */
-    s32 unk4C;                      /* 0x4C */
+    struct Entity* prev;     /* 0x00 */
+    struct Entity* next;     /* 0x04 */
+    struct Entity* parts;    /* 0x08 */
+    HalfwordPair unkC;       /* 0x0C */
+    void* data;              /* 0x10 */
+    struct Particle* sprite; /* 0x14 */
+    MATRIX matrix;           /* 0x18 */
+    HalfwordPair unk38;      /* 0x38 */
+    s16 unk3C;               /* 0x3C */
+    s16 unk3E;               /* 0x3E */
+    s16 unk40;               /* 0x40 */
+    s16 unk42;               /* 0x42 */
+    s32 unk44;               /* 0x44 */
+    s32 unk48;               /* 0x48 */
+    s32 unk4C;               /* 0x4C */
 } Entity;
 
 // Entity.unkC.half[0] bits of a part. EntityAnimTick recomputes PART_NOT_DRAWN
@@ -604,7 +643,7 @@ typedef struct {
 
 // ATX2 chunk, an animated texture, linked into the list g_TexAnims by
 // TexAnimInit. g_LevelTexAnims keeps the level's first one and
-// ActorClass.texAnims an object type's, which func_80028B98 copies to
+// ActorClass.texAnims a class's, which ActorCreate copies to
 // EntityData.texAnims; func_8003ABF4 walks them through `next`. `frame` and
 // the scroll offsets are 8.8 fixed point, stepped once a frame by
 // TexAnimsTick; bit 0 of `flags` makes it copy the current frame again.
@@ -624,7 +663,7 @@ typedef struct TexAnim {
 
 // Spawn point of the list D_8007768C, 0x30 bytes: func_8004B558 walks them
 // as an array (stride 0x30) after the TRIG chunk header. `unkC` and `unkE`
-// are the type and subtype passed to func_80028B98, and `unk8` the object
+// are the class and variant passed to ActorCreate, and `unk8` the object
 // spawned from it. With flag 8 in `unk10`, the next element is its saved copy
 // (func_8004B494 refreshes it, func_8004BB54 tests it).
 typedef struct D_8007768C_Node {
@@ -707,13 +746,15 @@ typedef struct {
 #define PROPS_ON_PATH 0x80
 
 // The props block at EntityData + 0x190, 0x13C bytes (up to
-// EntityData.pathState): func_80028B98 passes its address to
+// EntityData.pathState): ActorCreate passes its address to
 // EntityInitFromVcib, which copies the VCIB record into it and has
 // EntityPropsInit initialize the rest. `flags` 0x80 puts the entity on a path
 // (EntityUpdateVelocity). `scale` is the record's (0x100 is 1.0);
 // EntityPropsTick eases each `axisScale` toward its `axisScaleTarget` by
 // `axisScaleStep` and drives each axis' oscillation
-// (`oscPhase` advances by `oscStep`, `oscAmplitude` its size).
+// (`oscPhase` advances by `oscStep`, `oscAmplitude` its size). Bit n of
+// `ignoreLists` keeps the collision pass from testing the entity against list
+// n of g_EntityLists.
 typedef struct {
     s32 flags;                /* 0x000 */
     s32 unk4;                 /* 0x004 */
@@ -737,7 +778,7 @@ typedef struct {
     s16 unk38;                /* 0x038 */
     u16 unk3A;                /* 0x03A */
     s16 unk3C;                /* 0x03C */
-    s16 unk3E;                /* 0x03E */
+    s16 ignoreLists;          /* 0x03E */
     u16 unk40;                /* 0x040 */
     s16 unk42;                /* 0x042 */
     u8 unk44;                 /* 0x044 */
@@ -771,8 +812,8 @@ typedef struct {
     s32 unk12C;               /* 0x12C */
     s32 unk130;               /* 0x130 */
     s32 unk134;               /* 0x134 */
-    u16 unk138;               /* 0x138 */
-    u16 unk13A;               /* 0x13A */
+    u16 shadowWidth;          /* 0x138 */
+    u16 shadowLength;         /* 0x13A */
 } EntityProps;
 
 // Variable length list at CameraKey.unk14 (CddChunkHandle relocates
@@ -873,25 +914,34 @@ typedef struct {
     s32 pathAngle; /* 0x3C */
 } CameraPose;
 
-// Axis aligned box: func_80029E54 tests two for overlap, and the users of
-// CollisionBox take (min + max) / 2 as its centre.
+// Axis aligned box in world space (20.12). Boxes that only touch overlap
+// (AabbOverlap).
 typedef struct {
     s32 min[3]; /* 0x00 */
     s32 max[3]; /* 0x0C */
-} func_80029E54_Aabb;
+} Aabb;
 
-// Collision box of g_CollisionBoxPool. `type` is its list in
-// EntityData.boxLists, linked through `next` (func_8002DAD4): 1 an attack, 2
-// a touch zone, 3 a hurtbox (Wild 9 Recomp's collision box plugin;
-// func_8004AC80 acts on a 1 meeting a 3). EntityData.unk3DC points to one.
+// CollisionBoxAdd and CollisionAddModelBoxes take these from
+// g_CollisionBoxPool and link them through `next` into
+// EntityData.boxLists[type].
 typedef struct CollisionBox {
     struct CollisionBox* next; /* 0x00 */
     u8 type;                   /* 0x04 */
     u8 unk5;                   /* 0x05 */
     u8 unk6;                   /* 0x06 */
     u8 unk7;                   /* 0x07 */
-    func_80029E54_Aabb bounds; /* 0x08 */
+    Aabb bounds;               /* 0x08 */
 } CollisionBox;
+
+// CollisionBox.type, and the event CollisionTestEntityPair fires on an entity
+// whose box of that type met another's. CollisionPass tests attack boxes
+// against touch zones and hurtboxes, and touch zones against bodies; a body is
+// not in a list but built from props.width and height. The names follow
+// Wild 9 Recomp's wild9_collision_boxes_plugin.c.
+#define BOX_ATTACK 1
+#define BOX_TOUCH 2
+#define BOX_HURT 3
+#define BOX_BODY 6
 
 // A point of the entity's animation frame in world space (20.12), 0x10
 // bytes: CollisionAddModelBoxes fills EntityData.points from the frame's
@@ -984,7 +1034,7 @@ typedef struct {
     s32 step;  /* 0x8 */
 } func_800306DC_Param;
 
-// Particle emitter descriptor read by func_800306DC, 0x198 bytes
+// Descriptor of a particle emitter, read by func_800306DC, 0x198 bytes
 // (D_8006E594; func_8003023C passes one from a node). `params[i]` is used
 // when bit i of `unk18C` is set (bit 25 covers params 25 to 27, bit 30
 // params 28 to 30) and randomised by bit i of `unk190`. params[31] is the
@@ -1014,23 +1064,30 @@ typedef struct {
     DR_TPAGE mode; /* 0x18 */
 } func_80032120_Shade;
 
-// Data block of the objects func_80028B98 builds, 0x404 bytes or more.
+// Data block of the objects ActorCreate builds, 0x404 bytes (EntityPoolInit
+// gives each node of the pool one). `generation` tells this use of the block
+// from the earlier ones a saved EntityTarget may point to (0 while free);
+// `list` is its list in g_EntityLists and `classId` and `variant` the class
+// and VCIB record it was created from.
 // func_8004B070 runs its three scripts and then the list at `unk15C`
 // (func_8004AF38 adds to it, func_8004AFA8 removes). The use of `unk160`
-// depends on the object type ([0] is an index into D_8006E524 or D_8007BD18,
+// depends on the class ([0] is an index into D_8006E524 or D_8007BD18,
 // or an angular speed in func_8002B8CC); LevelLoad clears all 12 words.
 // EntityAnimTick plays `clip`, one of the class's `clips`: `animTime` is the
 // next tick's position in frames (24.8), `animCurTime` the one shown and
 // `animSpeed` the step per tick (0x100 is one frame). `animFlags` are the
 // ANIM_* of anim.h; bit n of `lockedParts` skips the rotation of part n.
 // `boxLists[type]` links `boxCounts[type]` collision boxes; `boxCounts[5]`
-// counts `points`.
+// counts `points`. When a box of the entity meets another entity's in the
+// collision pass, `contactBox` is that box and `contact` the other entity; a
+// BOX_BODY box is on CollisionTestEntityPair's stack, valid only during the
+// event.
 typedef struct {
-    s32 unk0;                       /* 0x000 */
+    s32 generation;                 /* 0x000 */
     HalfwordPair unk4;              /* 0x004 */
-    u8 unk8;                        /* 0x008 */
-    u8 unk9;                        /* 0x009 */
-    u16 unkA;                       /* 0x00A */
+    u8 list;                        /* 0x008 */
+    u8 variant;                     /* 0x009 */
+    u16 classId;                    /* 0x00A */
     u8 unkC;                        /* 0x00C */
     u8 padD[0x1];                   /* 0x00D */
     u16 unkE;                       /* 0x00E */
@@ -1058,7 +1115,7 @@ typedef struct {
     struct Entity* parent;          /* 0x3D0 */
     struct Entity* held;            /* 0x3D4 */
     struct Entity* contact;         /* 0x3D8 */
-    CollisionBox* unk3DC;           /* 0x3DC */
+    CollisionBox* contactBox;       /* 0x3DC */
     D_8007768C_Node* unk3E0;        /* 0x3E0 */
     func_8004C8F0_Obj* unk3E4;      /* 0x3E4 */
     s16 unk3E8;                     /* 0x3E8 */
@@ -1072,6 +1129,12 @@ typedef struct {
     s32 unk3FC;                     /* 0x3FC */
     void (*unk400)(struct Entity*); /* 0x400 */
 } EntityData;
+
+// EntityData.unk4.half[0] bit set by ActorCreate and cleared by the script
+// runner (func_8004B0F4) the first time it reaches the entity. Until then its
+// target is not measured, its frame points and script boxes are skipped, and
+// CollisionTestLists skips it as the first entity of a pair (see its @bug).
+#define ENTITY_NEW 0x200
 
 // A block, not a do-while (0), which changes func_80043764's code.
 #define ENTITY_SET_UNKB8(data, n)                                              \
@@ -1139,7 +1202,7 @@ typedef struct {
 } D_8007C828_Type;
 
 // 8 byte entry of D_8006E524 (six of them), indexed by EntityData.unk160[0]:
-// `unk0` is the type func_80028F50 spawns, `unk2` the index of a word of
+// `unk0` is the class ActorCreateAtParent spawns, `unk2` the index of a word of
 // D_8007B350 (func_8002CFAC, func_8002D0A4).
 typedef struct {
     u8 unk0;  /* 0x00 */
@@ -1150,7 +1213,7 @@ typedef struct {
 
 // One of the three background layers at D_8007B350.vars.bgLayers that
 // BgLayersDraw scrolls and draws by `type` (1 to 6, 0 none), from the sprite
-// sheet D_8007C8C0[sheetIndex]. `flags`: 0x1 flashes all three layers
+// sheet g_SpriteTable[sheetIndex]. `flags`: 0x1 flashes all three layers
 // (LayerFlashTick), 0x4 keeps the layer from scrolling with the camera, 0x8
 // scrolls it with the frame count, 0x10 bobs it, 0x20 moves it by a sine of
 // the camera's unk4, 0x40 changes how TiledLayerDraw fills the screen
@@ -1330,7 +1393,7 @@ typedef struct {
 } func_80051194_Obj;
 
 // Third argument of func_80050B18, 0xC bytes (D_80073E0C, D_80073E18):
-// `unk8` is the slot of D_8007C8C0 it reads.
+// `unk8` is the slot of g_SpriteTable it reads.
 typedef struct {
     u16 unk0;     /* 0x00 */
     u16 unk2;     /* 0x02 */
@@ -1490,7 +1553,7 @@ typedef struct {
 } D_80073FBC_Entry;
 
 // Packet func_80054978 builds backwards in a caller's buffer: a sprite of a
-// D_8007C8C0 sheet frame and the texture page it needs, both linked into
+// g_SpriteTable sheet frame and the texture page it needs, both linked into
 // g_CurOt[1].
 typedef struct {
     SPRT sprt;      /* 0x00 */

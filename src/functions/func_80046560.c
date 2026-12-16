@@ -3,6 +3,7 @@
 #include "functions.h"
 #include "globals.h"
 #include "tiles.h"
+#include "actor.h"
 
 void func_80046560(ScriptCtx* ctx) {
     EntityData* data;
@@ -17,9 +18,9 @@ void func_80046560(ScriptCtx* ctx) {
     SetFarColor(0, 0, 0);
     BgColorSet(0, 0, 0);
     func_80046004();
-    D_8007776C = func_80028B98(0xA4, 0);
+    D_8007776C = ActorCreate(0xA4, 0);
     func_8004637C();
-    D_80077C00 = func_80028B98(0xB6, 2);
+    D_80077C00 = ActorCreate(0xB6, 2);
     data = D_80077C00->data;
     data->props.flags &= ~0xC0;
     data->unk4.half[0] |= 0x100;

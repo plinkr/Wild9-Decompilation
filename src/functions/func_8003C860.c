@@ -12,16 +12,16 @@ void func_8003C860(void) {
     for (i = 0; i < 5; i++) {
         if (D_8007D198[i] >= 0) {
             if (D_8007D198[i] == 0) {
-                D_8007C2C0[i]->unk14 = ((RngNext() & 0x1FFF) - 0x1000) << 12;
+                D_8007C2C0[i]->x = ((RngNext() & 0x1FFF) - 0x1000) << 12;
                 if (D_80077A44 != &D_8006F8B4 || (RngNext() & 1)) {
                     y = -(RngNext() & 0x7FF) - 0x300;
                 } else {
                     y = (RngNext() & 0x7FF) + 0x300;
                 }
-                D_8007C2C0[i]->unk18 = y << 12;
-                D_8007C2C0[i]->sprite->unk4 = RngNext() & 0x7F;
+                D_8007C2C0[i]->y = y << 12;
+                D_8007C2C0[i]->sprite->scale = RngNext() & 0x7F;
             } else {
-                D_8007C2C0[i]->unk14 += (D_80077B88 >> 1) << 12;
+                D_8007C2C0[i]->x += (D_80077B88 >> 1) << 12;
                 if (D_8007D198[i] < 9) {
                     shade = D_8007D198[i] * 32 - 1;
                 } else if (D_8007D198[i] < 16) {
@@ -30,9 +30,9 @@ void func_8003C860(void) {
                     D_8007D198[i] = -(RngNext() & 0x3F);
                     shade = 0;
                 }
-                D_8007C2C0[i]->unkC.c.r = shade;
-                D_8007C2C0[i]->unkC.c.g = shade;
-                D_8007C2C0[i]->unkC.c.b = shade;
+                D_8007C2C0[i]->color.c.r = shade;
+                D_8007C2C0[i]->color.c.g = shade;
+                D_8007C2C0[i]->color.c.b = shade;
             }
         }
         D_8007D198[i]++;

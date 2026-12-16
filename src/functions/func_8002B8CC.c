@@ -3,6 +3,7 @@
 #include "functions.h"
 #include "globals.h"
 #include "camera.h"
+#include "actor.h"
 
 void func_8002B8CC(ScriptCtx* ctx) {
     s32 pos[4];
@@ -62,7 +63,7 @@ void func_8002B8CC(ScriptCtx* ctx) {
                 func_8001DA34(0, 8, 0xFF);
                 func_8001DA70(0, 0xF, 0x96);
                 for (n = objData->unkC; n != 0; n--) {
-                    func_80028F50(obj, 0x25, 7);
+                    ActorCreateAtParent(obj, 0x25, 7);
                 }
             } else {
                 func_8001DA34(0, 8, 0xA0);

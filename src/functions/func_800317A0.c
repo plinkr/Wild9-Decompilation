@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "particle.h"
 
 void func_800317A0(ScriptCtx* ctx) {
     s32 pos[3];
@@ -9,7 +10,7 @@ void func_800317A0(ScriptCtx* ctx) {
     s32 origin[3];
     Entity* ent;
     EntityData* data;
-    D_80077B14_Node* node;
+    Particle* node;
     Entity* link;
     EntityPoint* spot;
     func_800306DC_Desc* desc;
@@ -51,18 +52,18 @@ void func_800317A0(ScriptCtx* ctx) {
             vel[0] = vel[2] * cos;
             vel[2] = vel[2] * sin;
         }
-        node = func_80027B64(7, pos, vel, 0);
+        node = ParticleSpawn(7, pos, vel, 0);
         D_80077710 = node;
         if (node != NULL) {
-            node->unkC.c.r = 0x80;
-            node->unkC.c.unk6 = 0x1E;
-            node->unk44 = 0;
-            D_80077710->unkC.c.g = 0x80;
-            D_80077710->unkC.c.b = 0x80;
-            D_80077710->unkC.c.step[0] = 0;
-            D_80077710->unkC.c.step[1] = 0;
-            D_80077710->unkC.c.step[2] = 0;
-            D_80077710->sprite->unk4 = 0x100;
+            node->color.c.r = 0x80;
+            node->color.c.life = 0x1E;
+            node->scaleStep = 0;
+            D_80077710->color.c.g = 0x80;
+            D_80077710->color.c.b = 0x80;
+            D_80077710->color.c.step[0] = 0;
+            D_80077710->color.c.step[1] = 0;
+            D_80077710->color.c.step[2] = 0;
+            D_80077710->sprite->scale = 0x100;
         }
         break;
     case 1:
@@ -86,12 +87,9 @@ void func_800317A0(ScriptCtx* ctx) {
                 link = link->next;
             }
             if (link != NULL) {
-                D_80077710->unk14 =
-                    (link->matrix.t[0] << 12) + data->pathState.x;
-                D_80077710->unk18 =
-                    (link->matrix.t[1] << 12) + data->pathState.y;
-                D_80077710->unk1C =
-                    (link->matrix.t[2] << 12) + data->pathState.z;
+                D_80077710->x = (link->matrix.t[0] << 12) + data->pathState.x;
+                D_80077710->y = (link->matrix.t[1] << 12) + data->pathState.y;
+                D_80077710->z = (link->matrix.t[2] << 12) + data->pathState.z;
             }
         }
         break;
@@ -101,9 +99,9 @@ void func_800317A0(ScriptCtx* ctx) {
             id = ctx->unk8[5];
             for (j = 0; j < data->boxCounts[5]; j++, spot++) {
                 if (spot->id == id) {
-                    D_80077710->unk14 = spot->pos[0];
-                    D_80077710->unk18 = spot->pos[1];
-                    D_80077710->unk1C = spot->pos[2];
+                    D_80077710->x = spot->pos[0];
+                    D_80077710->y = spot->pos[1];
+                    D_80077710->z = spot->pos[2];
                     break;
                 }
             }

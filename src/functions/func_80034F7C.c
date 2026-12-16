@@ -41,7 +41,7 @@ s32 func_80034F7C(ScriptCtx* ctx) {
     case 0x1E:
         if (data->target.entity != NULL) {
             other = data->target.entity->data;
-            if (other->unk0 == data->target.generation) {
+            if (other->generation == data->target.generation) {
                 if ((other->props.unk45 == -1 && data->target.side == 1) ||
                     (other->props.unk45 == 1 && data->target.side == -1)) {
                     result = 1;

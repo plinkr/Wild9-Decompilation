@@ -19,7 +19,7 @@ s32 func_80037A08(ScriptCtx* ctx) {
     box.halfZ = box.halfX = func_8003BF24_inline();
     box.halfY = func_8003BF24_inline();
     data = ent->data;
-    if (data->unk4.half[0] & 0x200) {
+    if (data->unk4.half[0] & ENTITY_NEW) {
         return 1;
     }
     box.centerX.half =

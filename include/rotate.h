@@ -3,7 +3,7 @@
 // Rotations of a MATRIX's 3x3 part by an angle in 4096ths of a turn, through
 // the sine/cosine table D_8006FE08 (sine high, cosine low). They are brace
 // blocks, not do-while(0): the loop notes of a do-while change flow's use
-// counts and with them the registers func_8002639C gets.
+// counts and with them the registers EntityShadowsDraw gets.
 
 #ifndef WILD9_ROTATE_H
 #define WILD9_ROTATE_H

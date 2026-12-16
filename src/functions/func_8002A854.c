@@ -2,13 +2,13 @@
 
 #include "types.h"
 #include "functions.h"
-#include "globals.h"
 #include "decomp.h"
 #include "rng.h"
+#include "actor.h"
 
-// Picks one of the objects of list `list` (all 15 lists when -1) matching
-// `type` and `subtype` (unless negative) at random (RngRange).
-Entity* func_8002A854(s32 list, s32 type, s32 subtype) {
+// Picks one of the objects of list `list` (every list when -1) matching
+// `classId` and `variant` (unless negative) at random (RngRange).
+Entity* func_8002A854(s32 list, s32 classId, s32 variant) {
     Entity* other;
     EntityData* data;
     s32 count;
@@ -18,7 +18,7 @@ Entity* func_8002A854(s32 list, s32 type, s32 subtype) {
 
     if (list == -1) {
         i = 0;
-        end = 15;
+        end = ENTITY_LIST_COUNT;
     } else {
         i = list;
         end = list + 1;
@@ -27,10 +27,10 @@ Entity* func_8002A854(s32 list, s32 type, s32 subtype) {
     for (; i < end; i++) {
         for (other = g_EntityLists[i]; other != NULL; other = other->next) {
             data = other->data;
-            if (type >= 0 && data->unkA != type) {
+            if (classId >= 0 && data->classId != classId) {
                 continue;
             }
-            if (subtype >= 0 && subtype != data->unk9) {
+            if (variant >= 0 && variant != data->variant) {
                 continue;
             }
             count++;
@@ -41,7 +41,7 @@ Entity* func_8002A854(s32 list, s32 type, s32 subtype) {
     }
     if (list == -1) {
         i = 0;
-        end = 15;
+        end = ENTITY_LIST_COUNT;
     } else {
         i = list;
         end = list + 1;
@@ -55,10 +55,10 @@ Entity* func_8002A854(s32 list, s32 type, s32 subtype) {
     for (; i < end; i++) {
         for (other = g_EntityLists[i]; other != NULL; other = other->next) {
             data = other->data;
-            if (type >= 0 && data->unkA != type) {
+            if (classId >= 0 && data->classId != classId) {
                 continue;
             }
-            if (subtype >= 0 && subtype != data->unk9) {
+            if (variant >= 0 && variant != data->variant) {
                 continue;
             }
             if (count-- == 0) {

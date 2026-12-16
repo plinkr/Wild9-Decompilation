@@ -9,6 +9,7 @@
 #include "frame.h"
 #include "physics.h"
 #include "anim.h"
+#include "actor.h"
 
 // KxpsFrame mode (head.byte[0]): the part records frame f is posed from. A
 // value not listed is halfway from f - 1 to f + 1, except that mode 0 takes
@@ -227,5 +228,5 @@ void EntityListsAnimTick(void) {
 
         i++;
         p++;
-    } while (i < 15);
+    } while (i < ENTITY_LIST_COUNT);
 }

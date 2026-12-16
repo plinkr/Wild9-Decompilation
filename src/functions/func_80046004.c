@@ -3,6 +3,7 @@
 #include "functions.h"
 #include "globals.h"
 #include "heap.h"
+#include "actor.h"
 
 void func_80046004(void) {
     s32 i;
@@ -17,7 +18,7 @@ void func_80046004(void) {
     D_80077970 = NULL;
     D_80077884 = 0;
     for (i = 0; i < 15; i++) {
-        ent = func_80028B98(0x48, 0);
+        ent = ActorCreate(0x48, 0);
         data = ent->data;
         data->unk160[0] = i;
         data->unk4.half[0] |= 0x100;

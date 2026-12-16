@@ -30,7 +30,7 @@ typedef struct {
     s32 flags;           /* 0x18 */
 } LevelTableEntry;
 
-// Sprite and texture page SpriteFrameDraw allocates (0x1C bytes) and links in
+// SPRT and texture page SpriteFrameDraw allocates (0x1C bytes) and links in
 // the ordering table.
 typedef struct {
     SPRT sprt;      /* 0x00 */

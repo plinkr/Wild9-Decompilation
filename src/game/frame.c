@@ -7,6 +7,7 @@
 #include "globals.h"
 #include "prim.h"
 #include "frame.h"
+#include "sprite_table.h"
 
 s32 g_LogicFrameCount = 0;
 s8 g_DrawBufferIndex = 0;
@@ -102,12 +103,12 @@ void IrisTransitionTick(void) {
 }
 
 void IrisTransitionDraw(void) {
-    func_80026B20_Sheet* sheet;
-    func_80026B20_Frame* frame;
+    SpriteSheet* sheet;
+    SpriteFrame* frame;
     POLY_FT4* window;
     POLY_F4* mask;
 
-    sheet = D_8007C8C0[43].obj;
+    sheet = g_SpriteTable[43].sheet;
     if (sheet == NULL) {
         return;
     }

@@ -13,7 +13,7 @@ s32 func_800369E4(ScriptCtx* ctx) {
 
     if (data->target.entity != NULL) {
         other = data->target.entity->data;
-        if (other->unk0 != data->target.generation) {
+        if (other->generation != data->target.generation) {
             other = NULL;
         }
     } else {

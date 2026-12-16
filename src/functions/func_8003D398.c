@@ -3,6 +3,7 @@
 #include "functions.h"
 #include "globals.h"
 #include "gte.h"
+#include "actor.h"
 
 void func_8003D398(void) {
     SVECTOR rel;
@@ -20,7 +21,7 @@ void func_8003D398(void) {
         D_8007D3E0[0] = (D_8007BF40[0] + D_80077AA4 * 4) & ~0x7FF;
         D_8007D3E0[1] = D_8007BF40[1] - 100;
         D_8007D3E0[2] = (D_8007BF40[2] + D_80077A9C * 4) & ~0x7FF;
-        D_80077A60 = func_80028B98(0x25, D_800778BC + 13);
+        D_80077A60 = ActorCreate(0x25, D_800778BC + 13);
         if (D_80077A60 == NULL) {
             return;
         }
@@ -28,7 +29,8 @@ void func_8003D398(void) {
         data->unk4.half[0] |= 0x100;
         data->props.flags &= ~0x80;
     }
-    if (D_80077A60->sprite != NULL && (D_80077A60->sprite->sprite->unkC & 4)) {
+    if (D_80077A60->sprite != NULL &&
+        (D_80077A60->sprite->sprite->flags & SPRITE_SCREEN)) {
         D_80077A60 = NULL;
         D_800778BC = -1;
         return;

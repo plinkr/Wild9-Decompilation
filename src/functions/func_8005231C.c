@@ -1,24 +1,24 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "functions.h"
-#include "globals.h"
 #include "frame.h"
+#include "sprite_table.h"
 
 // Draws digits[1] and digits[2] (func_800538C8) right to left from (x, y)
 // with frame 0 of sheet 155, the digit value scrolling the texture; returns
 // the bytes used below `buf`.
 s32 func_8005231C(s32 x, s32 y, s32* digits, void* buf) {
-    func_80026B20_Frame* frame;
+    SpriteFrame* frame;
     func_800524A4_Quad* prim;
     s16 u[4];
     s16 v[2];
     u32* ot;
     s32 i;
 
-    if (D_8007C8C0[155].obj == NULL) {
+    if (g_SpriteTable[155].sheet == NULL) {
         return 0;
     }
-    frame = D_8007C8C0[155].obj->frames;
+    frame = g_SpriteTable[155].sheet->frames;
     prim = buf;
     for (i = 0; i < 2; i++) {
         prim->tpage = frame->tpage;
@@ -39,7 +39,7 @@ s32 func_8005231C(s32 x, s32 y, s32* digits, void* buf) {
         prim->xy2 = x | ((y + 8) << 16);
         prim->xy1 = (x + 6) | (y << 16);
         prim->xy3 = (x + 6) | ((y + 8) << 16);
-        if (frame->flags & 0x10) {
+        if (frame->flags & SPRITE_FRAME_SEMI_TRANS) {
             prim->rgbc.c.code = 0x3E;
         } else {
             prim->rgbc.c.code = 0x3C;

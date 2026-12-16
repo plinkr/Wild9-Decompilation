@@ -6,8 +6,7 @@
 #include "decomp.h"
 #include "camera.h"
 
-// Like func_80027D78, from the state's position (unk20, unk28) along its
-// angle unk34.
+// Like SignedDist2d, from the state's position to `pos` along its angle.
 s32 func_8002AA9C(PathState* state, s32* pos) {
     s32 dx = pos[0] - state->x;
     s32 dz = pos[2] - state->z;

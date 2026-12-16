@@ -3,6 +3,7 @@
 #include "types.h"
 #include "functions.h"
 #include "rng.h"
+#include "particle.h"
 
 void func_8004D810(Entity* ent, EntityData* data, EntityPoint* spot) {
     s32 vel[3];
@@ -11,6 +12,6 @@ void func_8004D810(Entity* ent, EntityData* data, EntityPoint* spot) {
         vel[2] = 0;
         vel[1] = 0;
         vel[0] = 0;
-        func_80027B64(4, spot->pos, vel, 0);
+        ParticleSpawn(4, spot->pos, vel, 0);
     }
 }

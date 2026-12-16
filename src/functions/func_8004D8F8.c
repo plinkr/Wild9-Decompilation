@@ -3,24 +3,25 @@
 #include "types.h"
 #include "functions.h"
 #include "rng.h"
+#include "particle.h"
 
 void func_8004D8F8(Entity* ent, EntityData* data, EntityPoint* spot) {
     s32 vel[3];
-    D_80077B14_Node* node;
+    Particle* node;
 
     if ((RngNext() & 0xFF) < 0x80) {
         vel[0] = 0;
         vel[1] = (RngNext() & 0x7F000) - 0xC0000;
         vel[2] = 0;
-        node = func_80027B64(1, spot->pos, vel, 0);
+        node = ParticleSpawn(1, spot->pos, vel, 0);
         if (node != NULL) {
-            node->unk30 = 0x4000;
-            node->unkC.c.r = -0x80 - (RngNext() & 0x1F);
-            node->unkC.c.g = -0x80 - (RngNext() & 0x1F);
-            node->unkC.c.b = -0x80 - (RngNext() & 0x1F);
-            node->unkC.c.step[0] = -(RngNext() & 7);
-            node->unkC.c.step[1] = -8 - (RngNext() & 7);
-            node->unkC.c.step[2] = -(RngNext() & 7);
+            node->accelY = 0x4000;
+            node->color.c.r = -0x80 - (RngNext() & 0x1F);
+            node->color.c.g = -0x80 - (RngNext() & 0x1F);
+            node->color.c.b = -0x80 - (RngNext() & 0x1F);
+            node->color.c.step[0] = -(RngNext() & 7);
+            node->color.c.step[1] = -8 - (RngNext() & 7);
+            node->color.c.step[2] = -(RngNext() & 7);
         }
     }
 }

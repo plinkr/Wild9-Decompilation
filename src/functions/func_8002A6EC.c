@@ -2,13 +2,14 @@
 
 #include "types.h"
 #include "functions.h"
-#include "globals.h"
 #include "decomp.h"
+#include "solid.h"
+#include "actor.h"
 
-// Nearest object to `ent` (func_80027CA8 on the 3D offset) in list `list`, or
-// in all 15 lists when `list` is -1, matching `type` and `subtype` unless
+// Nearest object to `ent` (ApproxDist3d on the 3D offset) in list `list`, or
+// in every list when `list` is -1, matching `classId` and `variant` unless
 // they are negative.
-Entity* func_8002A6EC(s32 list, s32 type, s32 subtype, Entity* ent) {
+Entity* func_8002A6EC(s32 list, s32 classId, s32 variant, Entity* ent) {
     s32 best = 0x7FFFFFFF;
     Entity* found = NULL;
     Entity* other;
@@ -19,7 +20,7 @@ Entity* func_8002A6EC(s32 list, s32 type, s32 subtype, Entity* ent) {
 
     if (list == -1) {
         i = 0;
-        end = 15;
+        end = ENTITY_LIST_COUNT;
     } else {
         i = list;
         end = list + 1;
@@ -28,16 +29,16 @@ Entity* func_8002A6EC(s32 list, s32 type, s32 subtype, Entity* ent) {
         for (other = g_EntityLists[i]; other != NULL; other = other->next) {
             EntityData* data = other->data;
 
-            if (type >= 0 && data->unkA != type) {
+            if (classId >= 0 && data->classId != classId) {
                 continue;
             }
-            if (subtype >= 0 && subtype != data->unk9) {
+            if (variant >= 0 && variant != data->variant) {
                 continue;
             }
             delta.vx = other->matrix.t[0] - ent->matrix.t[0];
             delta.vy = other->matrix.t[1] - ent->matrix.t[1];
             delta.vz = other->matrix.t[2] - ent->matrix.t[2];
-            dist = func_80027CA8(&delta);
+            dist = ApproxDist3d(&delta);
             if (dist < best) {
                 best = dist;
                 found = other;

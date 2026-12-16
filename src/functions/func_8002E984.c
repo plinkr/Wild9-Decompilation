@@ -3,11 +3,12 @@
 #include "functions.h"
 #include "globals.h"
 #include "rng.h"
+#include "particle.h"
 
 void func_8002E984(ScriptCtx* ctx) {
     s32 pos[3];
     s32 vel[3];
-    D_80077B14_Node* node;
+    Particle* node;
     s32 sc1;
     s32 sc2;
     s32 pitch;
@@ -34,19 +35,19 @@ void func_8002E984(ScriptCtx* ctx) {
     vel[0] += vel[0] * speed;
     vel[1] += vel[1] * speed;
     vel[2] += vel[2] * speed;
-    node = func_80027B64(0x1C, pos, vel, 0x24);
+    node = ParticleSpawn(0x1C, pos, vel, 0x24);
     if (node != NULL) {
-        node->unkC.c.unk6 = 0x78;
+        node->color.c.life = 0x78;
         // `value` is reused for the step, as in func_8002E0F4: a separate
         // local changes sched1's birth order.
         value = (RngNext() & 0x1F) + 0x60;
-        node->unkC.c.r = value;
-        node->unkC.c.g = value - 8;
-        node->unkC.c.b = value - 0x10;
+        node->color.c.r = value;
+        node->color.c.g = value - 8;
+        node->color.c.b = value - 0x10;
         value = RngRange(-12, -24);
-        node->unkC.c.step[0] = value;
-        node->unkC.c.step[1] = value;
-        node->unkC.c.step[2] = value;
-        node->sprite->unk4 = RngRange(0x180, 0x200);
+        node->color.c.step[0] = value;
+        node->color.c.step[1] = value;
+        node->color.c.step[2] = value;
+        node->sprite->scale = RngRange(0x180, 0x200);
     }
 }

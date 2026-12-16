@@ -5,12 +5,13 @@
 #include "frame.h"
 #include "rng.h"
 #include "collision_box.h"
+#include "particle.h"
 
 void func_8002EC74(ScriptCtx* ctx) {
     s32 pos[3];
     s32 vel[3];
     KxpsBox rec;
-    D_80077B14_Node* node;
+    Particle* node;
     s32 sc1;
     s32 sc2;
     s32 pitch;
@@ -41,25 +42,25 @@ void func_8002EC74(ScriptCtx* ctx) {
     vel[1] += (vel[1] * speed) >> 2;
     vel[2] += (vel[2] * speed) >> 2;
     if (!(g_LogicFrameCount & 3)) {
-        node = func_80027B64(0x3D, pos, vel, 0x24);
+        node = ParticleSpawn(0x3D, pos, vel, 0x24);
         if (node != NULL) {
             if (ctx->unk8[5] != 0) {
-                node->unk4C = func_8002EB3C;
+                node->update = func_8002EB3C;
             }
-            node->unkC.c.unk6 = 0x78;
-            node->unk44 = 0x19;
-            node->unkC.c.r = 0xC0;
-            node->unkC.c.g = 0xC0;
-            node->unkC.c.b = 0xC0;
-            node->unkC.c.step[0] = delta;
-            node->unkC.c.step[1] = delta;
-            node->unkC.c.step[2] = delta * 2;
-            node->unk30 = (node->unk24 >> 5) + (node->unk24 >> 3);
-            node->unk42 = (RngNext() & 0x1F) + 0x14;
+            node->color.c.life = 0x78;
+            node->scaleStep = 0x19;
+            node->color.c.r = 0xC0;
+            node->color.c.g = 0xC0;
+            node->color.c.b = 0xC0;
+            node->color.c.step[0] = delta;
+            node->color.c.step[1] = delta;
+            node->color.c.step[2] = delta * 2;
+            node->accelY = (node->velY >> 5) + (node->velY >> 3);
+            node->spinZ = (RngNext() & 0x1F) + 0x14;
             if (g_LogicFrameCount & 4) {
-                node->unk42 = -node->unk42;
+                node->spinZ = -node->spinZ;
             }
-            node->sprite->unk4 = RngRange(0x33, 0x80);
+            node->sprite->scale = RngRange(0x33, 0x80);
         }
     }
     if (data->props.flags & 0x40) {

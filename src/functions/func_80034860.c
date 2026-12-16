@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "solid.h"
 
 s32 func_80034860(ScriptCtx* ctx) {
     VECTOR delta;
@@ -11,7 +12,7 @@ s32 func_80034860(ScriptCtx* ctx) {
     delta.vx = (data->pathState.x - g_CameraPosition[0]) >> 12;
     delta.vy = (data->pathState.y - g_CameraPosition[1]) >> 12;
     delta.vz = (data->pathState.z - g_CameraPosition[2]) >> 12;
-    value = func_80027CA8(&delta) - 4000;
+    value = ApproxDist3d(&delta) - 4000;
     if (value < 0) {
         value = 0;
     }

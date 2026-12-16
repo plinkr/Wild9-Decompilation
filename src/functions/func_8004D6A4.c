@@ -4,10 +4,11 @@
 #include "functions.h"
 #include "camera.h"
 #include "rng.h"
+#include "particle.h"
 
 void func_8004D6A4(Entity* ent, EntityData* data, EntityPoint* spot) {
     s32 vel[3];
-    D_80077B14_Node* node;
+    Particle* node;
 
     vel[0] = RngRange(-500, 500);
     vel[1] = RngRange(-500, 500);
@@ -17,17 +18,17 @@ void func_8004D6A4(Entity* ent, EntityData* data, EntityPoint* spot) {
     vel[0] <<= 9;
     vel[1] <<= 9;
     vel[2] <<= 9;
-    node = func_80027B64(7, spot->pos, vel, 0x20);
+    node = ParticleSpawn(7, spot->pos, vel, 0x20);
     if (node != NULL) {
-        node->unk14 += RngRange(-100, 100) << 12;
-        node->unk18 += RngRange(-100, 100) << 12;
-        node->unk1C += RngRange(-100, 100) << 12;
-        node->unkC.c.r = 0x80;
-        node->unkC.c.g = 0x80;
-        node->unkC.c.b = 0x60;
-        node->unkC.c.step[0] = RngRange(-0x18, -0x10);
-        node->unkC.c.step[1] = RngRange(-0x20, -0x18);
-        node->unkC.c.step[2] = RngRange(-4, -2);
-        node->sprite->unk4 = RngRange(0x1C0, 0x280);
+        node->x += RngRange(-100, 100) << 12;
+        node->y += RngRange(-100, 100) << 12;
+        node->z += RngRange(-100, 100) << 12;
+        node->color.c.r = 0x80;
+        node->color.c.g = 0x80;
+        node->color.c.b = 0x60;
+        node->color.c.step[0] = RngRange(-0x18, -0x10);
+        node->color.c.step[1] = RngRange(-0x20, -0x18);
+        node->color.c.step[2] = RngRange(-4, -2);
+        node->sprite->scale = RngRange(0x1C0, 0x280);
     }
 }

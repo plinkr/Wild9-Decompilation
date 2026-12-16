@@ -2,11 +2,12 @@
 
 #include "functions.h"
 #include "rng.h"
+#include "particle.h"
 
 void func_8002E0F4(ScriptCtx* ctx) {
     s32 pos[3];
     s32 vel[3];
-    D_80077B14_Node* node;
+    Particle* node;
     s32 value;
     s32 i;
     s32 count;
@@ -25,20 +26,20 @@ void func_8002E0F4(ScriptCtx* ctx) {
         vel[0] = RngRange(100, 150) << 12;
         vel[1] = RngRange(80, 120) << 12;
         vel[2] = RngRange(-5, 5) << 12;
-        node = func_80027B64(id, pos, vel, 0x24);
+        node = ParticleSpawn(id, pos, vel, 0x24);
         if (node != NULL) {
-            node->unkC.c.unk6 = 0x78;
-            node->unkC.c.r = RngRange(0x40, 0x80);
-            node->unkC.c.g = RngRange(0x40, 0x80);
-            node->unkC.c.b = RngRange(0x40, 0x80);
+            node->color.c.life = 0x78;
+            node->color.c.r = RngRange(0x40, 0x80);
+            node->color.c.g = RngRange(0x40, 0x80);
+            node->color.c.b = RngRange(0x40, 0x80);
             value = RngRange(-3, -5);
-            node->unkC.c.step[0] = value;
-            node->unkC.c.step[1] = value;
-            node->unkC.c.step[2] = value;
-            node->unk2C = -vel[0] >> 5;
-            node->unk30 = 0x20000;
-            node->unk34 = -vel[0] >> 5;
-            node->sprite->unk4 = RngRange(0x400, 0x500);
+            node->color.c.step[0] = value;
+            node->color.c.step[1] = value;
+            node->color.c.step[2] = value;
+            node->accelX = -vel[0] >> 5;
+            node->accelY = 0x20000;
+            node->accelZ = -vel[0] >> 5;
+            node->sprite->scale = RngRange(0x400, 0x500);
         }
     }
 }

@@ -5,10 +5,11 @@
 #include "globals.h"
 #include "frame.h"
 #include "rng.h"
+#include "particle.h"
 
 void func_8004D44C(Entity* ent, EntityData* data, EntityPoint* spot) {
     s32 vel[3];
-    D_80077B14_Node* node;
+    Particle* node;
     EntityData* other;
 
     if (D_8007B350.vars.unk4E0 != 0) {
@@ -17,26 +18,26 @@ void func_8004D44C(Entity* ent, EntityData* data, EntityPoint* spot) {
             vel[0] = ((RngNext() & 0xF) - 8) << 12;
             vel[1] = -((RngNext() & 0xF) + 0x10) << 12;
             vel[2] = ((RngNext() & 0xF) - 8) << 12;
-            node = func_80027B64(7, spot->pos, vel, 0x24);
+            node = ParticleSpawn(7, spot->pos, vel, 0x24);
             if (node != NULL) {
-                node->unkC.c.unk6 = 0x40;
+                node->color.c.life = 0x40;
                 if (D_80077864 != NULL &&
                     ((other = D_80077864->data)->props.unk3A & 0x10)) {
-                    node->unkC.c.r = 0x18;
-                    node->unkC.c.g = 0x30;
-                    node->unkC.c.b = 0x20;
+                    node->color.c.r = 0x18;
+                    node->color.c.g = 0x30;
+                    node->color.c.b = 0x20;
                 } else if (D_8007B350.vars.unk2E8 != 0) {
-                    node->unkC.c.r = 0x30;
-                    node->unkC.c.g = 0x20;
-                    node->unkC.c.b = 0x18;
+                    node->color.c.r = 0x30;
+                    node->color.c.g = 0x20;
+                    node->color.c.b = 0x18;
                 } else {
-                    node->unkC.c.r = 0x18;
-                    node->unkC.c.g = 0x20;
-                    node->unkC.c.b = 0x30;
+                    node->color.c.r = 0x18;
+                    node->color.c.g = 0x20;
+                    node->color.c.b = 0x30;
                 }
-                node->unkC.c.step[0] = -1;
-                node->unkC.c.step[1] = -1;
-                node->unkC.c.step[2] = -1;
+                node->color.c.step[0] = -1;
+                node->color.c.step[1] = -1;
+                node->color.c.step[2] = -1;
             }
         }
     }

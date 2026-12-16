@@ -3,11 +3,12 @@
 #include "functions.h"
 #include "world.h"
 #include "rng.h"
+#include "particle.h"
 
 void func_80052108(void) {
     s32 pos[3];
     s32 vel[3];
-    D_80077B14_Node* node;
+    Particle* node;
 
     if (g_PlayerEntity == NULL) {
         return;
@@ -18,12 +19,12 @@ void func_80052108(void) {
     vel[0] = 0xF000;
     vel[1] = 0xE6000;
     vel[2] = 0;
-    node = func_80027B64(0x1C, pos, vel, 4);
+    node = ParticleSpawn(0x1C, pos, vel, 4);
     if (node != NULL) {
-        node->unkC.c.unk6 = 0x20;
-        node->unkC.c.r = 0x10;
-        node->unkC.c.g = 0x30;
-        node->unkC.c.b = 0;
-        node->sprite->unk4 = 0x20;
+        node->color.c.life = 0x20;
+        node->color.c.r = 0x10;
+        node->color.c.g = 0x30;
+        node->color.c.b = 0;
+        node->sprite->scale = 0x20;
     }
 }

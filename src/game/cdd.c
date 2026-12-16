@@ -14,7 +14,9 @@
 #include "heap.h"
 #include "path.h"
 #include "prim.h"
+#include "sprite_table.h"
 #include "vram.h"
+#include "actor.h"
 
 // Indexed by class id (ActorClass.id, the ENT2 chunk's class).
 static char s_ActorClassNames[ACTOR_CLASS_COUNT][32] = {
@@ -511,7 +513,7 @@ void CddChunkHandle(CddChunk* chunk, void* data) {
         //! @bug VramAlloc returns -1 when VRAM has no room: the error is
         //! counted, but the image is still uploaded, at (-1, -1).
         if (i == -1) {
-            D_80077558++;
+            g_ErrorCount++;
         }
         DAT_80077798.y = i >> 16;
         g_VdatRect.x = i;
@@ -521,15 +523,15 @@ void CddChunkHandle(CddChunk* chunk, void* data) {
         }
         break;
     case CDD_TAG('F', 'R', '2', 'D'): {
-        func_80026B20_Sheet* sheet = data;
+        SpriteSheet* sheet = data;
 
-        sheet->unk8 = g_VdatRect;
-        func_80026178(sheet);
-        func_800262F8(sheet);
+        sheet->vram = g_VdatRect;
+        SpriteSheetRelocate(sheet);
+        SpriteTableRegister(sheet);
         break;
     }
     case CDD_TAG('E', 'N', 'T', '2'):
-        s_CurActorClass = func_80028934(data);
+        s_CurActorClass = ActorClassCreate(data);
         s_ActorMeshSlot = 0;
         break;
     case CDD_TAG('M', 'E', 'S', '2'): {
@@ -544,7 +546,7 @@ void CddChunkHandle(CddChunk* chunk, void* data) {
         if (s_CurActorClass != NULL) {
             index = s_ActorMeshSlot;
             if (index >= 0) {
-                if (index < 32) {
+                if (index < ACTOR_CLASS_MESH_MAX) {
                     s_ActorMeshSlot = index + 1;
                     s_CurActorClass->meshes[index] = s_CurMesh;
                 }
@@ -823,7 +825,7 @@ void IrgbConvert(void) {
     }
 }
 
-// An id out of range gives class 0's name, as func_80028934 does.
+// An id out of range gives class 0's name, as ActorClassCreate does.
 char* ActorClassName(u32 index) {
     if (index >= ACTOR_CLASS_COUNT) {
         index = 0;

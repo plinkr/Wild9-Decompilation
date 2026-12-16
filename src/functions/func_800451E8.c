@@ -3,6 +3,7 @@
 #include "functions.h"
 #include "globals.h"
 #include "gte.h"
+#include "particle.h"
 
 void func_800451E8(ScriptCtx* ctx) {
     s16 sv[4];
@@ -10,7 +11,7 @@ void func_800451E8(ScriptCtx* ctx) {
     s32 pos[3];
     EntityData* data;
     D_8007BD18_Slot* slot;
-    D_80077B14_Node* part;
+    Particle* part;
     s32 sound;
     s32 diff;
     s32 angle;
@@ -110,12 +111,12 @@ void func_800451E8(ScriptCtx* ctx) {
             pos[1] = 0;
             pos[2] = 0;
             if (slot->unkC4[slot->unk20] == NULL) {
-                part = func_80027B64(7, pos, pos, 1);
+                part = ParticleSpawn(7, pos, pos, 1);
                 if (part != NULL) {
-                    part->unkC.c.r = 0x40;
-                    part->unkC.c.g = 0x40;
-                    part->unkC.c.b = 0x40;
-                    part->sprite->unk4 = 0x33;
+                    part->color.c.r = 0x40;
+                    part->color.c.g = 0x40;
+                    part->color.c.b = 0x40;
+                    part->sprite->scale = 0x33;
                 }
                 slot->unk24[slot->unk20][0] = slot->unk0 - D_8007BF40[0];
                 slot->unk24[slot->unk20][1] = slot->unk4 - D_8007BF40[1];
@@ -154,9 +155,9 @@ void func_800451E8(ScriptCtx* ctx) {
             gte_ldv0(slot->unk24[i]);
             gte_rtv0tr();
             gte_stlvl(out);
-            part->unk14 = (out[0] - 10) << 12;
-            part->unk18 = out[1] << 12;
-            part->unk1C = out[2] << 12;
+            part->x = (out[0] - 10) << 12;
+            part->y = out[1] << 12;
+            part->z = out[2] << 12;
         }
     }
 }

@@ -4,13 +4,15 @@
 #include "functions.h"
 #include "globals.h"
 #include "rng.h"
+#include "particle.h"
+#include "solid.h"
 
 void func_8002CD34(ScriptCtx* ctx) {
     s32 offset[3];
     VECTOR delta;
     Entity* ent = ctx->unk44;
     EntityData* data = ent->data;
-    D_80077B14_Node* node;
+    Particle* node;
     s32 value;
     s32 count;
     s32 type;
@@ -22,7 +24,7 @@ void func_8002CD34(ScriptCtx* ctx) {
         delta.vx = (D_800777E0->pathState.x - data->pathState.x) >> 12;
         delta.vy = (D_800777E0->pathState.y - data->pathState.y) >> 12;
         delta.vz = (D_800777E0->pathState.z - data->pathState.z) >> 12;
-        value = func_80027CA8(&delta);
+        value = ApproxDist3d(&delta);
         if (value < 1000) {
             value = 0x100;
         }
@@ -49,21 +51,21 @@ void func_8002CD34(ScriptCtx* ctx) {
         offset[0] = RngRange(-100, 100) << 12;
         offset[1] = (RngNext() & 0x7F000) - 0x40000;
         offset[2] = RngRange(-100, 100) << 12;
-        node = func_80027B64(type, ent->matrix.t, offset, 0);
+        node = ParticleSpawn(type, ent->matrix.t, offset, 0);
         if (node != NULL) {
-            node->unkB = RngNext() & 3;
-            node->unkC.c.r = RngRange(0x40, 0x80);
-            node->unkC.c.g = RngRange(0x40, 0x80);
-            node->unkC.c.b = RngRange(0x40, 0x80);
+            node->delay = RngNext() & 3;
+            node->color.c.r = RngRange(0x40, 0x80);
+            node->color.c.g = RngRange(0x40, 0x80);
+            node->color.c.b = RngRange(0x40, 0x80);
             if (type == 0x11) {
-                node->unkC.c.b = node->unkC.c.r = node->unkC.c.g >> 2;
+                node->color.c.b = node->color.c.r = node->color.c.g >> 2;
             }
-            node->unkC.c.step[0] = 0;
-            node->unkC.c.step[1] = 0;
-            node->unkC.c.step[2] = 0;
-            node->unk30 = 0x4000;
-            node->unk3C = RngNext();
-            node->sprite->unk4 = RngRange(0x200, 0x280);
+            node->color.c.step[0] = 0;
+            node->color.c.step[1] = 0;
+            node->color.c.step[2] = 0;
+            node->accelY = 0x4000;
+            node->rotZ = RngNext();
+            node->sprite->scale = RngRange(0x200, 0x280);
         }
     }
 }

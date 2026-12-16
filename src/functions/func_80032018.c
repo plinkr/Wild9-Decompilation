@@ -4,7 +4,7 @@
 #include "prim.h"
 #include "frame.h"
 
-void func_80032018(POLY_FT4* prim, func_80026B20_Frame* frame, s32 otz) {
+void func_80032018(POLY_FT4* prim, SpriteFrame* frame, s32 otz) {
     u32* ot;
 
     prim->x0 += frame->x0;

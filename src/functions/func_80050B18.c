@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "functions.h"
-#include "globals.h"
 #include "camera.h"
 #include "prim.h"
 #include "gte.h"
 #include "frame.h"
 #include "heap.h"
+#include "sprite_table.h"
 
 // Draws `arg->unk0` POLY_FT4s between two polylines from `pos` to `to`, each
 // displaced at random by func_800509E8.
@@ -18,7 +18,7 @@ void func_80050B18(s32* pos, s32* to, func_80050B18_Arg* arg) {
     s16 v[4];
     s32 otz;
     POLY_FT4* prim;
-    func_80026B20_Frame* frame;
+    SpriteFrame* frame;
     u16 clut;
     u16 tpage;
     s32 i;
@@ -31,7 +31,7 @@ void func_80050B18(s32* pos, s32* to, func_80050B18_Arg* arg) {
     SVECTOR* p1;
     SVECTOR* q1;
 
-    if (D_8007C8C0[arg->unk8].obj == NULL) {
+    if (g_SpriteTable[arg->unk8].sheet == NULL) {
         return;
     }
     prim = HeapAllocTop(arg->unk0 * sizeof(POLY_FT4));
@@ -57,7 +57,7 @@ void func_80050B18(s32* pos, s32* to, func_80050B18_Arg* arg) {
     q1->vy = (to[1] - pos[1]) >> 12;
     q1->vz = (to[2] - pos[2]) >> 12;
     func_800509E8(q, arg->unk2, 0, arg->unk0);
-    frame = &D_8007C8C0[arg->unk8].obj->frames[0];
+    frame = &g_SpriteTable[arg->unk8].sheet->frames[0];
     u[0] = frame->u0;
     u[1] = frame->u1;
     v[0] = frame->v0;
@@ -96,7 +96,7 @@ void func_80050B18(s32* pos, s32* to, func_80050B18_Arg* arg) {
             prim->u3 = u[1];
             prim->v3 = v[1];
             setRGBC0(prim, arg->unk4);
-            if (frame->flags & 0x10) {
+            if (frame->flags & SPRITE_FRAME_SEMI_TRANS) {
                 prim->code = 0x2E;
             } else {
                 prim->code = 0x2C;

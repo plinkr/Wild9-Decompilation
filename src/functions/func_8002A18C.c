@@ -2,12 +2,12 @@
 
 #include "types.h"
 #include "functions.h"
-#include "globals.h"
 #include "decomp.h"
 #include "camera.h"
+#include "actor.h"
 
-// Like func_8002A5A4, over all 15 lists.
-Entity* func_8002A18C(Entity* ent, s32 type, s32 subtype) {
+// Like func_8002A5A4, over every list.
+Entity* func_8002A18C(Entity* ent, s32 classId, s32 variant) {
     s32 best = 0x7FFFFFFF;
     Entity* found = NULL;
     Entity* other;
@@ -15,7 +15,7 @@ Entity* func_8002A18C(Entity* ent, s32 type, s32 subtype) {
     s32 dist;
     s32 i;
 
-    for (i = 0; i < 15; i++) {
+    for (i = 0; i < ENTITY_LIST_COUNT; i++) {
         for (other = g_EntityLists[i]; other != NULL; other = other->next) {
             EntityData* data;
             s32 dy;
@@ -28,10 +28,10 @@ Entity* func_8002A18C(Entity* ent, s32 type, s32 subtype) {
                 continue;
             }
             data = other->data;
-            if ((data->unk4.half[0] & 0x11) || data->unkA != type) {
+            if ((data->unk4.half[0] & 0x11) || data->classId != classId) {
                 continue;
             }
-            if (subtype >= 0 && subtype != data->unk9) {
+            if (variant >= 0 && variant != data->variant) {
                 continue;
             }
             delta.vx = other->matrix.t[0] - ent->matrix.t[0];

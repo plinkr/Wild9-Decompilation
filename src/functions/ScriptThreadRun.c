@@ -15,7 +15,7 @@ void ScriptThreadRun(ScriptCtx* ctx) {
     do {
         if (*g_ScriptPc >= 0xBC) {
             ctx->pc = NULL;
-            D_80077558++;
+            g_ErrorCount++;
             return;
         }
     } while (D_8006E8C8[*g_ScriptPc++].handler(ctx) && g_ScriptPc != NULL);

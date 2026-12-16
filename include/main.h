@@ -28,7 +28,7 @@ extern volatile s32 g_FrameReadyToSubmit;
 extern PathState* D_8007748C;
 extern FrameEnv* g_SubmitDrawEnv;
 extern u32* g_SubmitOt;
-extern s16 D_80077B18;
+extern s16 g_SpriteDrawCount;
 
 void func_80010000(void);
 void VSyncSubmitFrame(void);

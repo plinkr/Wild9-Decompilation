@@ -7,6 +7,7 @@
 #include "gte.h"
 #include "frame.h"
 #include "heap.h"
+#include "sprite_table.h"
 
 void func_8004C8F0(func_8004C8F0_Obj* arg0, s32 bright) {
     VECTOR col;
@@ -15,9 +16,9 @@ void func_8004C8F0(func_8004C8F0_Obj* arg0, s32 bright) {
     VECTOR pos;
     SVECTOR v[4];
     s32 otz;
-    func_80026B20_Sheet* map;
+    SpriteSheet* map;
     POLY_GT4* prim;
-    func_80026B20_Frame* tex;
+    SpriteFrame* tex;
     func_8004C8F0_Point* a;
     func_8004C8F0_Point* b;
     u32* ot;
@@ -31,7 +32,7 @@ void func_8004C8F0(func_8004C8F0_Obj* arg0, s32 bright) {
     if (count <= 0) {
         return;
     }
-    map = D_8007C8C0[arg0->unk2].obj;
+    map = g_SpriteTable[arg0->unk2].sheet;
     if (map == NULL) {
         return;
     }
@@ -64,7 +65,7 @@ void func_8004C8F0(func_8004C8F0_Obj* arg0, s32 bright) {
     for (n = arg0->unk1 - 1; n > 0; n--) {
         tex = &map->frames[k];
         k++;
-        if (k >= map->unk4) {
+        if (k >= map->frameCount) {
             k = 0;
         }
         idx = arg0->unk0 + n;

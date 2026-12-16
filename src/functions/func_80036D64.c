@@ -23,7 +23,7 @@ void func_80036D64(u8* data, u8 field, u8 op, s32 value) {
         current = *(s32*)var;
         break;
     default:
-        D_80077558++;
+        g_ErrorCount++;
         return;
     }
     switch (op) {

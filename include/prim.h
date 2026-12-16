@@ -8,7 +8,7 @@
 // Word and halfword stores over the byte members of a PsyQ primitive, whose
 // layout stays Sony's: the exception docs/STYLE.md makes to the typed-member
 // rule. Use these helpers, never the cast in a .c file. `src` has the same
-// u/v plus CLUT or texture page layout (func_80026B20_Frame).
+// u/v plus CLUT or texture page layout (SpriteFrame).
 #define copyUV0Clut(p, src) (*(u32*)&(p)->u0 = *(u32*)&(src)->u0)
 #define copyUV1TPage(p, src) (*(u32*)&(p)->u1 = *(u32*)&(src)->u1)
 #define copyUV3(p, uv) (*(u16*)&(p)->u3 = *(u16*)(uv))

@@ -20,8 +20,8 @@ void func_8004C334(Entity* ent) {
             D_8007768C->unk0++;
             node->unk4 = 0;
             node->unk8 = ent;
-            node->unkC = data->unkA;
-            node->unkE = data->unk9;
+            node->unkC = data->classId;
+            node->unkE = data->variant;
             node->unk10 = 9;
             node->unk18 = data->unk3E8;
             node->unk1A = data->unk3EA;

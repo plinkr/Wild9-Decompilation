@@ -3,13 +3,14 @@
 #include "functions.h"
 #include "globals.h"
 #include "rng.h"
+#include "actor.h"
 
 void func_80048D84(ScriptCtx* ctx) {
     Entity* ent;
     EntityData* obj;
     Entity* other;
     EntityData* otherObj;
-    D_80077B14_Node* node;
+    Particle* node;
     func_80045DF0_Rec* entry;
     s32 idx;
     s32 z;
@@ -62,7 +63,7 @@ void func_80048D84(ScriptCtx* ctx) {
             if (D_80077930 == 1 && D_80077784 == 0) {
                 entry = D_80077834[idx];
                 if (entry->unkC < 0 && entry->unk0 > 300) {
-                    other = func_80028B98(0x25, 0xF);
+                    other = ActorCreate(0x25, 0xF);
                     D_80077750[idx] = other;
                     if (other == NULL) {
                         D_80077784 = 15;
@@ -108,7 +109,7 @@ void func_80048D84(ScriptCtx* ctx) {
     if (other != NULL) {
         node = other->sprite;
         otherObj = other->data;
-        if (node != NULL && (node->sprite->unkC & 4)) {
+        if (node != NULL && (node->sprite->flags & SPRITE_SCREEN)) {
             otherObj->unk4.half[0] |= 0x10;
             D_80077750[idx] = NULL;
         } else {

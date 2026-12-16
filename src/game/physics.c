@@ -9,6 +9,7 @@
 #include "globals.h"
 #include "camera.h"
 #include "physics.h"
+#include "actor.h"
 
 static SurfacePhysics s_SurfacePhysics[SURFACE_COUNT] = {
     {0x10000, 0x10000, 0x3333, 0x4CCC, NULL},      // 0
@@ -84,8 +85,8 @@ void EntityPropsInit(EntityProps* props) {
     props->velocity[0].unk1C = 0;
     props->velocity[1].unk1C = 0;
     props->velocity[2].unk1C = 0;
-    props->unk138 = 0x200;
-    props->unk13A = 0x200;
+    props->shadowWidth = 0x200;
+    props->shadowLength = 0x200;
     props->unk11C = 0;
 }
 
@@ -121,7 +122,7 @@ void EntityInitFromVcib(EntityProps* props, VcibRecord* rec) {
     props->unk34 = rec->unk34;
     props->unk3A = rec->unkC;
     props->unk3C = rec->unkE;
-    props->unk3E = rec->unk10;
+    props->ignoreLists = rec->ignoreLists;
     EntityPropsInit(props);
 }
 
@@ -256,7 +257,7 @@ void EntityListsPropsTick(void) {
 
         i++;
         p++;
-    } while (i < 15);
+    } while (i < ENTITY_LIST_COUNT);
 }
 
 // With props flag 0x40000, pushes the x speed by `delta`, stopping at `limit`
@@ -575,5 +576,5 @@ void EntityListsUpdateVelocity(void) {
 
         i++;
         p++;
-    } while (i < 15);
+    } while (i < ENTITY_LIST_COUNT);
 }

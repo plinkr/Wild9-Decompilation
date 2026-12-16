@@ -17,10 +17,11 @@ void func_800458A8(ScriptCtx* ctx) {
     data = ent->data;
     slot = &D_8007BD18[data->unk160[0]];
     other = data->contact->data;
-    if (data->unk3DC->type != 1 || other->unk3DC->type != 3) {
+    if (data->contactBox->type != BOX_ATTACK ||
+        other->contactBox->type != BOX_HURT) {
         return;
     }
-    if (other->unkA == 0x10) {
+    if (other->classId == 0x10) {
         if (D_800779B8 > 0) {
             D_800779B8--;
             D_80077788 = 0x46;

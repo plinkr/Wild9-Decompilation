@@ -68,7 +68,7 @@ static inline s32 func_8003BF48_inline(void) {
 // inlined.
 static inline void func_8003BF84_inline(void) {
     if (*g_ScriptPc >= 0xBC) {
-        D_80077558++;
+        g_ErrorCount++;
         return;
     }
     g_ScriptPc += D_8006E8C8[*g_ScriptPc].size;

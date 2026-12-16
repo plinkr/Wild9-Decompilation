@@ -1,27 +1,27 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "functions.h"
-#include "globals.h"
 #include "frame.h"
+#include "sprite_table.h"
 
 // Draws digits[1] and digits[2] (func_800538C8) right to left from (x, y)
 // with frame 15 of sheet 115, 23 pixels each; returns the bytes used below
 // `buf`.
 s32 func_80053F80(s32 x, s32 y, s32* digits, void* buf) {
-    func_80026B20_Frame* frame;
+    SpriteFrame* frame;
     func_800524A4_Quad* prim;
     s16 u[4];
     s16 v[2];
     u32* ot;
     s32 i;
 
-    if (D_8007C8C0[115].obj == NULL) {
+    if (g_SpriteTable[115].sheet == NULL) {
         return 0;
     }
-    if (D_8007C8C0[115].obj->unk4 < 15) {
+    if (g_SpriteTable[115].sheet->frameCount < 15) {
         return 0;
     }
-    frame = &D_8007C8C0[115].obj->frames[15];
+    frame = &g_SpriteTable[115].sheet->frames[15];
     prim = buf;
     for (i = 0; i < 2; i++) {
         prim->tpage = frame->tpage;
@@ -38,7 +38,7 @@ s32 func_80053F80(s32 x, s32 y, s32* digits, void* buf) {
         prim->xy2 = x | ((y + 23) << 16);
         prim->xy1 = (x + 23) | (y << 16);
         prim->xy3 = (x + 23) | ((y + 23) << 16);
-        if (frame->flags & 0x10) {
+        if (frame->flags & SPRITE_FRAME_SEMI_TRANS) {
             prim->rgbc.c.code = 0x3F;
         } else {
             prim->rgbc.c.code = 0x3D;

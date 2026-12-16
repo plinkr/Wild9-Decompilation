@@ -3,6 +3,7 @@
 #include "types.h"
 #include "functions.h"
 #include "globals.h"
+#include "actor.h"
 
 void func_8002D0A4(ScriptCtx* ctx) {
     Entity* ent = ctx->unk44;
@@ -17,7 +18,7 @@ void func_8002D0A4(ScriptCtx* ctx) {
     if (words[entry->unk2] == 0) {
         return;
     }
-    D_80077760 = func_80028F50(ent, entry->unk0, 0);
+    D_80077760 = ActorCreateAtParent(ent, entry->unk0, 0);
     if (D_80077760 == NULL) {
         return;
     }

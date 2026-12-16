@@ -5,6 +5,7 @@
 #include "globals.h"
 #include "decomp.h"
 #include "camera.h"
+#include "actor.h"
 
 // Like func_8002A2F4, over the lists D_8006E4D8 names (up to -1), for the
 // objects with flag 0x40 of props.flags set and its sign bit clear, other than
@@ -31,7 +32,7 @@ Entity* func_8002A418(Entity* ent) {
                 continue;
             }
             data = other->data;
-            if ((data->unk4.half[0] & 0x11) || data->unkA == 0x89) {
+            if ((data->unk4.half[0] & 0x11) || data->classId == 0x89) {
                 continue;
             }
             if (!(data->props.flags & 0x40) || data->props.flags < 0) {

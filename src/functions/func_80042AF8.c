@@ -4,6 +4,7 @@
 #include "functions.h"
 #include "globals.h"
 #include "rng.h"
+#include "actor.h"
 
 void func_80042AF8(ScriptCtx* ctx) {
     Entity* self;
@@ -81,7 +82,7 @@ void func_80042AF8(ScriptCtx* ctx) {
                     D_80077A0C[slot] = 5;
                     func_8003DCC0(self);
                     D_80077B5C[slot] = D_80077AFC[slot].vy;
-                    spawn = func_80028B98(0xE, 0);
+                    spawn = ActorCreate(0xE, 0);
                     spawnData = spawn->data;
                     spawnData->unk160[1] = -1;
                     spawnData->unk160[2] = 2;
@@ -143,7 +144,7 @@ void func_80042AF8(ScriptCtx* ctx) {
                         }
                     } else if (v != 0x100) {
                         D_80077B5C[slot] = 0;
-                        spawn = func_80028B98(0xE, 0);
+                        spawn = ActorCreate(0xE, 0);
                         spawnData = spawn->data;
                         spawnData->unk160[0] = slot;
                         spawnData->unk160[1] = -1;

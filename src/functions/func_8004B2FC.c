@@ -3,6 +3,7 @@
 #include "functions.h"
 #include "globals.h"
 #include "heap.h"
+#include "actor.h"
 
 void func_8004B2FC(void) {
     D_8007768C_Node* saved = D_80077690;
@@ -15,7 +16,7 @@ void func_8004B2FC(void) {
 
     for (node = D_8007768C->unk10; node != NULL; node = node->next) {
         if (node->unk8 != NULL && node->unkC != 2) {
-            func_80029030(node->unk8);
+            ActorUnlinkAndFree(node->unk8);
             node->unk8 = NULL;
         }
         if (node->unk10 & 8) {
@@ -36,19 +37,19 @@ void func_8004B2FC(void) {
         *link = node;
         link = &node->next;
     }
-    for (i = 0; i < 15; i++) {
+    for (i = 0; i < ENTITY_LIST_COUNT; i++) {
         for (ent = g_EntityLists[i]; ent != NULL; ent = next) {
             data = ent->data;
             next = ent->next;
             // Separate tests: GCC folds `!= 2 && != 1` into one range check.
-            if (data->unkA == 2) {
+            if (data->classId == 2) {
                 continue;
             }
-            if (data->unkA == 1) {
+            if (data->classId == 1) {
                 continue;
             }
-            if (data->unkA != 0xB6 || data->unk9 == 0) {
-                func_80029030(ent);
+            if (data->classId != 0xB6 || data->variant == 0) {
+                ActorUnlinkAndFree(ent);
             }
         }
     }

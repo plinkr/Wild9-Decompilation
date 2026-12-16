@@ -4,13 +4,14 @@
 #include "functions.h"
 #include "globals.h"
 #include "frame.h"
+#include "particle.h"
 
 void func_8004E8C4(Entity* ent, EntityData* data, EntityPoint* spot) {
     s32 vel[3];
     s32 pos[3];
     s32 angle;
     s32 sc;
-    D_80077B14_Node* node;
+    Particle* node;
 
     vel[0] = 0;
     vel[1] = 0;
@@ -24,10 +25,10 @@ void func_8004E8C4(Entity* ent, EntityData* data, EntityPoint* spot) {
     pos[0] = spot->pos[0] + (sc >> 16) * 45;
     pos[1] = spot->pos[1] + (s16)sc * 45;
     pos[2] = spot->pos[2];
-    node = func_80027B64(0x38, pos, vel, 4);
+    node = ParticleSpawn(0x38, pos, vel, 4);
     if (node != NULL) {
-        node->unkC.c.unk6 = 1;
-        node->sprite->unk4 = 0x180;
-        node->unk3C = angle << 7;
+        node->color.c.life = 1;
+        node->sprite->scale = 0x180;
+        node->rotZ = angle << 7;
     }
 }

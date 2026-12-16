@@ -7,8 +7,8 @@ void func_8002E534(ScriptCtx* ctx) {
     s32 pos[3][3];
     EntityData* data = ctx->unk44->data;
     EntityData* otherData = data->contact->data;
-    CollisionBox* otherBox = otherData->unk3DC;
-    CollisionBox* box = data->unk3DC;
+    CollisionBox* otherBox = otherData->contactBox;
+    CollisionBox* box = data->contactBox;
     s32 value;
 
     pos[0][0] = (otherBox->bounds.min[0] + otherBox->bounds.max[0]) >> 13;

@@ -4,11 +4,12 @@
 #include "globals.h"
 #include "camera.h"
 #include "rng.h"
+#include "particle.h"
 
 void func_8003E46C(Entity* ent, s32* offset, s32 shade) {
     s32 vel[3];
     s32 pos[3];
-    D_80077B14_Node* node;
+    Particle* node;
 
     if ((D_80077838 + 2) & 1) {
         return;
@@ -26,14 +27,14 @@ void func_8003E46C(Entity* ent, s32* offset, s32 shade) {
     vel[0] = (RngRange(-4, 4) + (D_80077BC8 >> 5)) << 12;
     vel[1] = RngRange(-4, 4) << 12;
     vel[2] = -0x14000;
-    node = func_80027B64(6, pos, vel, 0);
+    node = ParticleSpawn(6, pos, vel, 0);
     if (node != NULL) {
-        node->unkC.c.r = shade;
-        node->unkC.c.g = shade;
-        node->unkC.c.b = shade;
-        node->unkC.c.step[0] = -3;
-        node->unkC.c.step[1] = -3;
-        node->unkC.c.step[2] = -3;
-        node->sprite->unk4 = 0x23;
+        node->color.c.r = shade;
+        node->color.c.g = shade;
+        node->color.c.b = shade;
+        node->color.c.step[0] = -3;
+        node->color.c.step[1] = -3;
+        node->color.c.step[2] = -3;
+        node->sprite->scale = 0x23;
     }
 }

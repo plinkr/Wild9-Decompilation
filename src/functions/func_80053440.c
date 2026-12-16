@@ -5,12 +5,14 @@
 #include "camera.h"
 #include "frame.h"
 #include "heap.h"
+#include "sprite_table.h"
+#include "sprite.h"
 
 // Draws the `digits` counter and sheets 98, 154 (rotated by `gauge->unk0`)
 // and 153; a sibling of func_80052ED4.
 void func_80053440(
     s32 arg0, s32* digits, func_800539C0_Gauge* gauge, s32 arg3) {
-    D_800278E0_Sprite obj;
+    Sprite obj;
     MATRIX m;
     MATRIX cam;
     MATRIX* saved;
@@ -35,9 +37,9 @@ void func_80053440(
     p -= func_8005231C(0x3A, 0x5C, digits, p);
     p += 0xC;
 
-    obj.unk4 = 0x100;
-    obj.unkC = 4;
-    obj.unkD = arg0;
+    obj.scale = 0x100;
+    obj.flags = SPRITE_SCREEN;
+    obj.frame = arg0;
     m.m[0][0] = 0x1000;
     m.m[1][0] = 0;
     m.m[2][0] = 0;
@@ -50,12 +52,12 @@ void func_80053440(
     m.t[2] = 1;
     m.t[0] = 0x35 - D_80081258.unk4;
     m.t[1] = 0x3D - D_80081258.unk6;
-    obj.unk8.c.r = 0x30;
-    obj.unk8.c.g = 0x30;
-    obj.unk8.c.b = 0x30;
-    obj.unkD = arg0 + 1;
-    obj.unk18 = D_8007C8C0[0x62].obj;
-    p -= func_80026B20(&obj, &m, (POLY_FT4*)p);
+    obj.color.c.r = 0x30;
+    obj.color.c.g = 0x30;
+    obj.color.c.b = 0x30;
+    obj.frame = arg0 + 1;
+    obj.sheet = g_SpriteTable[0x62].sheet;
+    p -= SpriteDraw(&obj, &m, (POLY_FT4*)p);
 
     t = (gauge->unk0 * 0x28000) / 359640 - 0x2E3;
     m.t[0] = 0x2E - D_80081258.unk4;
@@ -69,12 +71,12 @@ void func_80053440(
     m.m[0][2] = 0;
     m.m[1][2] = 0;
     m.m[2][2] = 0x1000;
-    obj.unk8.c.r = 0x80;
-    obj.unk8.c.g = 0x80;
-    obj.unk8.c.b = 0x80;
-    obj.unkD = arg0;
-    obj.unk18 = D_8007C8C0[0x9A].obj;
-    p -= func_80026B20(&obj, &m, (POLY_FT4*)p);
+    obj.color.c.r = 0x80;
+    obj.color.c.g = 0x80;
+    obj.color.c.b = 0x80;
+    obj.frame = arg0;
+    obj.sheet = g_SpriteTable[0x9A].sheet;
+    p -= SpriteDraw(&obj, &m, (POLY_FT4*)p);
 
     m.t[2] = 1;
     m.m[0][0] = 0x1000;
@@ -90,7 +92,7 @@ void func_80053440(
     m.t[1] = 0x57 - D_80081258.unk6;
     if (gauge->unk0 < 0x14E &&
         !((g_LogicFrameCount >> 1) & (gauge->unk0 / 111))) {
-        obj.unkD = arg0;
+        obj.frame = arg0;
     } else {
         t = g_LogicFrameCount & 0xF;
         if (t >= 8) {
@@ -98,13 +100,13 @@ void func_80053440(
         }
         t <<= 3;
         t += 0x80;
-        obj.unk8.c.r = t;
-        obj.unk8.c.g = t;
-        obj.unk8.c.b = t;
-        obj.unkD = arg0 + 1;
+        obj.color.c.r = t;
+        obj.color.c.g = t;
+        obj.color.c.b = t;
+        obj.frame = arg0 + 1;
     }
-    obj.unk18 = D_8007C8C0[0x99].obj;
-    p -= func_80026B20(&obj, &m, (POLY_FT4*)p);
+    obj.sheet = g_SpriteTable[0x99].sheet;
+    p -= SpriteDraw(&obj, &m, (POLY_FT4*)p);
 
     if (arg3 == 1) {
         t = g_LogicFrameCount & 0xF;
@@ -113,13 +115,13 @@ void func_80053440(
         }
         t <<= 3;
         t += 0x80;
-        obj.unk8.c.r = t;
-        obj.unk8.c.g = t;
-        obj.unk8.c.b = t;
+        obj.color.c.r = t;
+        obj.color.c.g = t;
+        obj.color.c.b = t;
     } else {
-        obj.unk8.c.r = 0x80;
-        obj.unk8.c.g = 0x80;
-        obj.unk8.c.b = 0x80;
+        obj.color.c.r = 0x80;
+        obj.color.c.g = 0x80;
+        obj.color.c.b = 0x80;
     }
     m.m[0][0] = 0x1000;
     m.m[1][0] = 0;
@@ -130,11 +132,11 @@ void func_80053440(
     m.m[0][2] = 0;
     m.m[1][2] = 0;
     m.m[2][2] = 0x1000;
-    obj.unkD = arg0;
+    obj.frame = arg0;
     m.t[0] = 0x35 - D_80081258.unk4;
     m.t[1] = 0x3D - D_80081258.unk6;
-    obj.unk18 = D_8007C8C0[0x62].obj;
-    p -= func_80026B20(&obj, &m, (POLY_FT4*)p);
+    obj.sheet = g_SpriteTable[0x62].sheet;
+    p -= SpriteDraw(&obj, &m, (POLY_FT4*)p);
 
     if (p == node + size - sizeof(POLY_FT4)) {
         HeapFree(node);

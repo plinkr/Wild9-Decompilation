@@ -11,6 +11,7 @@
 #include "world.h"
 #include "collision_box.h"
 #include "text.h"
+#include "actor.h"
 
 // Starts the entities' logic frame. unk3D8 to unk3EC are the flash colours
 // they add up for ScreenFlashDraw; unk4.half[1] keeps last frame's flags.
@@ -48,7 +49,7 @@ void EntityListsFrameReset(void) {
 
         i++;
         p++;
-    } while (i < 15);
+    } while (i < ENTITY_LIST_COUNT);
 }
 
 // Sets `box` from `rec` in world space (20.12). `ent`'s rotation must already
@@ -115,7 +116,7 @@ void CollisionAddModelBoxes(void) {
     u32 count;
     s32 i;
 
-    for (list = 0; list < 15; list++) {
+    for (list = 0; list < ENTITY_LIST_COUNT; list++) {
         // A while loop: the skip path's own `ent->next` gives ent the weight
         // that puts it in $s5 (a for loop's `continue` does not).
         ent = g_EntityLists[list];
@@ -131,7 +132,7 @@ void CollisionAddModelBoxes(void) {
             gte_SetRotMatrix(m);
             gte_SetTransMatrix(m);
             if (frame->head.byte[2] != 0 &&
-                (data->props.flags & PROPS_COLLIDABLE) && data->unk8 != 0xE) {
+                (data->props.flags & PROPS_COLLIDABLE) && data->list != 0xE) {
                 count = g_CollisionBoxCount + frame->head.byte[2];
                 if (count < COLLISION_POOL_SIZE) {
                     rec = frame->boxes;
@@ -185,7 +186,7 @@ CollisionBox* CollisionBoxAdd(EntityData* data, s32* pos, KxpsBox* rec) {
     CollisionBox* box;
 
     if (data == NULL) {
-        D_80077558++;
+        g_ErrorCount++;
         return NULL;
     }
     if (g_CollisionBoxCount >= COLLISION_POOL_SIZE) {

@@ -2,13 +2,13 @@
 
 #include "types.h"
 #include "functions.h"
-#include "globals.h"
 #include "decomp.h"
 #include "camera.h"
+#include "actor.h"
 
-// Like func_8002A2F4, for the objects of list `list` whose data has type
-// `type` and, unless `subtype` is negative, that subtype.
-Entity* func_8002A5A4(Entity* ent, s32 list, s32 type, s32 subtype) {
+// Like func_8002A2F4, for the objects of list `list` of class `classId` and,
+// unless `variant` is negative, that variant.
+Entity* func_8002A5A4(Entity* ent, s32 list, s32 classId, s32 variant) {
     s32 best = 0x7FFFFFFF;
     Entity* found = NULL;
     Entity* other;
@@ -27,10 +27,10 @@ Entity* func_8002A5A4(Entity* ent, s32 list, s32 type, s32 subtype) {
             continue;
         }
         data = other->data;
-        if (data->unkA != type || (data->unk4.half[0] & 0x11)) {
+        if (data->classId != classId || (data->unk4.half[0] & 0x11)) {
             continue;
         }
-        if (subtype >= 0 && subtype != data->unk9) {
+        if (variant >= 0 && variant != data->variant) {
             continue;
         }
         delta.vx = other->matrix.t[0] - ent->matrix.t[0];

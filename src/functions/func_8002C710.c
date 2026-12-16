@@ -59,7 +59,7 @@ void func_8002C710(ScriptCtx* ctx) {
     if (dist < 0) {
         absDist = -dist;
     }
-    box = data->unk3DC;
+    box = data->contactBox;
     width = (box->bounds.max[0] - box->bounds.min[0]) >> 13;
     width = width * sin >> 12;
     if (func_8002C710_hit(other, pos, limit, bottom)) {

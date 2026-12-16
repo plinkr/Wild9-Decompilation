@@ -4,6 +4,7 @@
 #include "globals.h"
 #include "gte.h"
 #include "rng.h"
+#include "actor.h"
 
 void func_8003EBBC(void) {
     SVECTOR sv;
@@ -121,7 +122,7 @@ void func_8003EBBC(void) {
         if ((RngNext() & 0xFFF) >= 0xE75) {
             if (D_80077A44->unk40 == 1 && D_800777C4 < 2 &&
                 (RngNext() & 3) == 1) {
-                ent = func_80028B98(0x51, 0);
+                ent = ActorCreate(0x51, 0);
                 if (ent != NULL) {
                     data = ent->data;
                     data->unk4.half[0] |= 0x100;

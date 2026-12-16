@@ -18,7 +18,7 @@ void func_8002C4C0(ScriptCtx* ctx) {
         return;
     }
     if (other->props.unk3A & 8) {
-        point = &trail->unk1C[data->unk3DC->unk5];
+        point = &trail->unk1C[data->contactBox->unk5];
         point->unk0 |= 1;
         point->unk1C[0] = 0;
         point->unk1C[1] = 0;

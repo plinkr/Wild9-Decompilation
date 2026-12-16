@@ -33,44 +33,12 @@ INCLUDE_ASM("asm/nonmatchings/main", func_800245B8);
 INCLUDE_UNIT("game/anim");
 INCLUDE_UNIT("game/collision_box");
 INCLUDE_UNIT("game/text");
-#include "functions/func_80026150.c"
-#include "functions/func_80026178.c"
-#include "functions/func_800262F8.c"
-#include "functions/func_80026338.c"
-#include "functions/func_80026340.c"
-#include "functions/func_8002639C.c"
-#include "functions/func_800268E0.c"
-#include "functions/func_80026B20.c"
-#include "functions/func_8002733C.c"
-#include "functions/func_80027790.c"
-#include "functions/func_80027810.c"
-#include "functions/func_800278E0.c"
-#include "functions/func_80027944.c"
-#include "functions/func_800279E8.c"
-#include "functions/func_80027A24.c"
-#include "functions/func_80027AD8.c"
-#include "functions/func_80027B64.c"
-#include "functions/func_80027C48.c"
-#include "functions/func_80027CA8.c"
-#include "functions/func_80027D78.c"
-#include "functions/func_80027E24.c"
-#include "functions/func_800286C4.c"
-#include "functions/func_80028754.c"
-#include "functions/func_80028840.c"
-#include "functions/func_80028934.c"
-#include "functions/func_80028A38.c"
-#include "functions/func_80028A8C.c"
-#include "functions/func_80028B28.c"
-#include "functions/func_80028B98.c"
-#include "functions/func_80028F50.c"
-#include "functions/func_80029030.c"
-#include "functions/func_8002905C.c"
-#include "functions/func_800290EC.c"
-#include "functions/func_80029178.c"
-#include "functions/func_800291EC.c"
-#include "functions/func_80029A24.c"
-#include "functions/func_80029BC0.c"
-#include "functions/func_80029E54.c"
+INCLUDE_UNIT("game/sprite_table");
+INCLUDE_UNIT("game/sprite");
+INCLUDE_UNIT("game/particle");
+INCLUDE_UNIT("game/solid");
+INCLUDE_UNIT("game/actor");
+INCLUDE_UNIT("game/collision");
 #include "functions/func_80029EF4.c"
 #include "functions/func_8002A0A8.c"
 #include "functions/func_8002A13C.c"

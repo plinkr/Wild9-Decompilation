@@ -1,21 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "functions.h"
-#include "globals.h"
 #include "frame.h"
+#include "sprite_table.h"
 
 // Draws frame 3 of sheet 102 as a 22x16 quad at (x, y), its texture scrolled
 // down by `scroll >> 8`.
 void func_800524A4(s32 x, s32 y, s32 scroll, void* buf) {
     func_800524A4_Quad* prim = buf;
-    func_80026B20_Sheet* sheet;
-    func_80026B20_Frame* frame;
+    SpriteSheet* sheet;
+    SpriteFrame* frame;
     s16 u[4];
     s16 v[2];
     u32* ot;
 
-    sheet = D_8007C8C0[102].obj;
-    if (sheet == NULL || sheet->unk4 < 4) {
+    sheet = g_SpriteTable[102].sheet;
+    if (sheet == NULL || sheet->frameCount < 4) {
         return;
     }
     frame = &sheet->frames[3];
@@ -37,7 +37,7 @@ void func_800524A4(s32 x, s32 y, s32 scroll, void* buf) {
     prim->xy2 = x | ((y + 16) << 16);
     prim->xy1 = (x + 22) | (y << 16);
     prim->xy3 = (x + 22) | ((y + 16) << 16);
-    if (frame->flags & 0x10) {
+    if (frame->flags & SPRITE_FRAME_SEMI_TRANS) {
         prim->rgbc.c.code = 0x3E;
     } else {
         prim->rgbc.c.code = 0x3C;

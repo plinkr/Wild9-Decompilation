@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "actor.h"
 
 // Runs the D_8006FCD8 handler of each spot of the objects in g_EntityLists.
 void func_8004E9A8(void) {
@@ -11,10 +12,10 @@ void func_8004E9A8(void) {
     s32 i;
     s32 list;
 
-    for (list = 0; list < 15; list++) {
+    for (list = 0; list < ENTITY_LIST_COUNT; list++) {
         for (ent = g_EntityLists[list]; ent != NULL; ent = ent->next) {
             data = ent->data;
-            if (data->unk4.half[0] & 0x200) {
+            if (data->unk4.half[0] & ENTITY_NEW) {
                 continue;
             }
             if (!(data->props.flags & 8)) {

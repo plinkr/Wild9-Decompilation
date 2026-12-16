@@ -15,7 +15,7 @@ s32 func_80033710(ScriptCtx* ctx) {
     result = 0;
     if (data->target.entity != NULL) {
         other = data->target.entity->data;
-        if (other->unk0 == data->target.generation) {
+        if (other->generation == data->target.generation) {
             switch (op) {
             case 0x10:
                 if (data->pathState.pathIndex == other->pathState.pathIndex) {

@@ -12,7 +12,7 @@ s32 func_80032A68(ScriptCtx* ctx) {
     if (other != NULL) {
         EntityData* otherData = other->data;
 
-        data->target.generation = otherData->unk0;
+        data->target.generation = otherData->generation;
         data->props.targetTimer = data->props.targetPeriod;
         PathStateMeasure(
             &data->pathState, &otherData->pathState, &data->target);

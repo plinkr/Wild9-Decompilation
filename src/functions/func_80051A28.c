@@ -5,6 +5,7 @@
 #include "prim.h"
 #include "frame.h"
 #include "heap.h"
+#include "sprite_table.h"
 
 // The angle in two parts: as one expression GCC moves the vertex offsets out
 // of the shifted part, which the ROM adds first.
@@ -21,7 +22,7 @@ void func_80051A28(s32* angle, s32* pos, s32* size) {
     s32 phase0[2];
     s32 phase[2];
     POLY_FT4* prim;
-    func_80026B20_Frame* frame;
+    SpriteFrame* frame;
     u16 clut;
     u16 tpage;
     s32 x;
@@ -29,7 +30,7 @@ void func_80051A28(s32* angle, s32* pos, s32* size) {
     s32 j;
     u32* ot;
 
-    if (D_8007C8C0[42].obj == NULL) {
+    if (g_SpriteTable[42].sheet == NULL) {
         return;
     }
     prim = HeapAllocTop(sizeof(POLY_FT4) * size[0] * size[1]);
@@ -37,7 +38,7 @@ void func_80051A28(s32* angle, s32* pos, s32* size) {
         return;
     }
     HeapFreeDeferred(prim);
-    frame = &D_8007C8C0[42].obj->frames[0];
+    frame = &g_SpriteTable[42].sheet->frames[0];
     tpage = frame->tpage;
     clut = frame->clut;
     phase0[0] = angle[0];

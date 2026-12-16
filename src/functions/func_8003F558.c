@@ -6,13 +6,15 @@
 #include "camera.h"
 #include "gte.h"
 #include "rng.h"
+#include "sprite.h"
+#include "particle.h"
 
 void func_8003F558(ScriptCtx* ctx) {
     s32 pos[4];
     s32 vel[4];
     Entity* ent;
     EntityData* obj;
-    D_80077B14_Node* part;
+    Particle* part;
     EntityPoint* pt;
     D_8007BD18_Slot* slot;
     s32 mode;
@@ -24,7 +26,7 @@ void func_8003F558(ScriptCtx* ctx) {
 
     ent = ctx->unk44;
     obj = ent->data;
-    if (obj->unkA == 2) {
+    if (obj->classId == 2) {
         if (obj->props.hitPoints >= 1000) {
             obj->props.hitPoints = 999;
         }
@@ -109,13 +111,13 @@ void func_8003F558(ScriptCtx* ctx) {
                 vel[0] = RngRange(-2, 2) << 12;
                 vel[1] = RngRange(-1, -4) << 12;
                 vel[2] = RngRange(-1, -4) << 12;
-                part = func_80027B64(7, pos, vel, 0);
+                part = ParticleSpawn(7, pos, vel, 0);
                 if (part != NULL) {
-                    part->unkC.c.r = 0x30;
-                    part->unkC.c.g = 0x30;
-                    part->unkC.c.b = 0x30;
-                    part->unk44 = -2;
-                    part->sprite->unk4 = RngRange(20, 25);
+                    part->color.c.r = 0x30;
+                    part->color.c.g = 0x30;
+                    part->color.c.b = 0x30;
+                    part->scaleStep = -2;
+                    part->sprite->scale = RngRange(20, 25);
                 }
                 if (obj->props.rot[0].angle < 0x3FC) {
                     if (obj->props.rot[0].angle < 0x2BC) {
@@ -206,19 +208,19 @@ void func_8003F558(ScriptCtx* ctx) {
                         pos[0] = obj->pathState.x;
                         pos[1] = obj->pathState.y + 0x64000;
                         pos[2] = obj->pathState.z;
-                        part = func_80027B64(9, pos, vel, 5);
+                        part = ParticleSpawn(9, pos, vel, 5);
                         if (part != NULL) {
-                            part->unk4C = func_8003D634;
-                            part->unkC.c.r = 0x54;
-                            part->unkC.c.g = 0x54;
-                            part->unkC.c.b = 0x94;
-                            part->unkC.c.step[0] = -4;
-                            part->unkC.c.step[1] = -4;
-                            part->unkC.c.step[2] = -10;
-                            part->unk38 = 0x400;
-                            part->unk44 = 2;
-                            part->unk3A = -(s16)D_80077808;
-                            part->sprite->unk4 = 25;
+                            part->update = func_8003D634;
+                            part->color.c.r = 0x54;
+                            part->color.c.g = 0x54;
+                            part->color.c.b = 0x94;
+                            part->color.c.step[0] = -4;
+                            part->color.c.step[1] = -4;
+                            part->color.c.step[2] = -10;
+                            part->rotX = 0x400;
+                            part->scaleStep = 2;
+                            part->rotY = -(s16)D_80077808;
+                            part->sprite->scale = 25;
                         }
                     }
                     D_8007796C -= 0x800;
@@ -432,7 +434,7 @@ void func_8003F558(ScriptCtx* ctx) {
                                     if (D_80077760 != NULL) {
                                         EntityData* other = D_80077760->data;
                                         other->unk160[0] = i;
-                                        if (other->unkA == 0x11 &&
+                                        if (other->classId == 0x11 &&
                                             D_80077A8C >= 16) {
                                             D_8007BD18[i].unk1C = 1;
                                             D_800777FC++;
@@ -635,19 +637,19 @@ void func_8003F558(ScriptCtx* ctx) {
                             break;
                         }
                         func_8004F5F4(j, 0x3FFF, 0x40, 1);
-                        part = func_80027AD8(0);
+                        part = ParticleCreate(0);
                         if (part != NULL) {
-                            func_800278E0(part->sprite, 0x35);
-                            part->unkC.c.r = 0x40;
-                            part->unkC.c.g = 0x40;
-                            part->unkC.c.b = 0x40;
-                            part->unk38 = 0x400;
-                            part->unk28 = -D_80077824 << 10;
-                            part->unk20 = D_80077B88 << 9;
-                            part->sprite->unk4 = 0xB3;
-                            part->unk14 = pt->pos[0];
-                            part->unk18 = pt->pos[1] - 0xA000;
-                            part->unk1C = pt->pos[2];
+                            SpriteInit(part->sprite, 0x35);
+                            part->color.c.r = 0x40;
+                            part->color.c.g = 0x40;
+                            part->color.c.b = 0x40;
+                            part->rotX = 0x400;
+                            part->velZ = -D_80077824 << 10;
+                            part->velX = D_80077B88 << 9;
+                            part->sprite->scale = 0xB3;
+                            part->x = pt->pos[0];
+                            part->y = pt->pos[1] - 0xA000;
+                            part->z = pt->pos[2];
                         }
                     }
                 }
@@ -681,13 +683,13 @@ void func_8003F558(ScriptCtx* ctx) {
                                     vel[0] = RngRange(-15, 15) << 12;
                                     vel[1] = RngRange(-0x42, 0) << 12;
                                     vel[2] = RngRange(-15, 15) << 12;
-                                    part = func_80027B64(0x11, pos, vel, 0);
+                                    part = ParticleSpawn(0x11, pos, vel, 0);
                                     if (part != NULL) {
-                                        part->unkC.c.g = 0x46;
-                                        part->unk30 = 0x3000;
-                                        part->unkC.c.r = 0;
-                                        part->unkC.c.b = 0;
-                                        part->sprite->unk4 = 25;
+                                        part->color.c.g = 0x46;
+                                        part->accelY = 0x3000;
+                                        part->color.c.r = 0;
+                                        part->color.c.b = 0;
+                                        part->sprite->scale = 25;
                                     }
                                 }
                             }
@@ -849,9 +851,9 @@ void func_8003F558(ScriptCtx* ctx) {
         for (j = 0, slot = D_8007BD18; j < 2; j++, slot++) {
             for (i = 0; i < 20; i++) {
                 part = slot->unkC4[i];
-                if (part != NULL && (part->sprite->unk0 >> 8) ==
-                                        part->sprite->unk18->unk4 - 1) {
-                    func_80027C48(part);
+                if (part != NULL && (part->sprite->framePos >> 8) ==
+                                        part->sprite->sheet->frameCount - 1) {
+                    ParticleFree(part);
                     slot->unkC4[i] = NULL;
                 }
             }

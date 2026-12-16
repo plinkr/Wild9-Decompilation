@@ -17,6 +17,6 @@ s32 func_80036C18(u8* data, u8 field) {
     case 4:
         return *(s32*)var;
     }
-    D_80077558++;
+    g_ErrorCount++;
     return 0;
 }

@@ -5,6 +5,8 @@
 #include "camera.h"
 #include "frame.h"
 #include "heap.h"
+#include "sprite_table.h"
+#include "sprite.h"
 
 // Rotation about z by `angle` at half scale, from the sine/cosine table.
 #define FUNC_80052604_ROTZ(mat, angle)                                         \
@@ -23,7 +25,7 @@
     }
 
 void func_80052604(void) {
-    D_800278E0_Sprite obj;
+    Sprite obj;
     MATRIX m;
     MATRIX cam;
     MATRIX* saved;
@@ -50,9 +52,9 @@ void func_80052604(void) {
     p -= func_8005231C(0x19, 0x1F, hud->unk30, p);
     p += sizeof(func_800524A4_Quad) - sizeof(POLY_FT4);
 
-    obj.unk4 = 0x100;
-    obj.unkC = 4;
-    obj.unkD = 0;
+    obj.scale = 0x100;
+    obj.flags = SPRITE_SCREEN;
+    obj.frame = 0;
     m.m[0][0] = 0x1000;
     m.m[1][0] = 0;
     m.m[2][0] = 0;
@@ -63,45 +65,45 @@ void func_80052604(void) {
     m.m[1][2] = 0;
     m.m[2][2] = 0x1000;
     m.t[2] = 1;
-    obj.unk8.c.r = 0x80;
-    obj.unk8.c.g = 0x80;
-    obj.unk8.c.b = 0x80;
-    obj.unkD = 2;
+    obj.color.c.r = 0x80;
+    obj.color.c.g = 0x80;
+    obj.color.c.b = 0x80;
+    obj.frame = 2;
     m.t[0] = 0x40 - D_80081258.unk4;
     m.t[1] = 0x22 - D_80081258.unk6;
-    obj.unk18 = D_8007C8C0[0x96].obj;
-    p -= func_80026B20(&obj, &m, (POLY_FT4*)p);
+    obj.sheet = g_SpriteTable[0x96].sheet;
+    p -= SpriteDraw(&obj, &m, (POLY_FT4*)p);
 
-    obj.unk8.c.r = 0x30;
-    obj.unk8.c.g = 0x30;
-    obj.unk8.c.b = 0x30;
-    obj.unkD = 0;
-    obj.unk18 = D_8007C8C0[0x97].obj;
-    p -= func_80026B20(&obj, &m, (POLY_FT4*)p);
+    obj.color.c.r = 0x30;
+    obj.color.c.g = 0x30;
+    obj.color.c.b = 0x30;
+    obj.frame = 0;
+    obj.sheet = g_SpriteTable[0x97].sheet;
+    p -= SpriteDraw(&obj, &m, (POLY_FT4*)p);
 
     if (D_8007B350.vars.unk2E8 != 0) {
-        obj.unkD = 1;
-        obj.unk18 = D_8007C8C0[0x98].obj;
-        p -= func_80026B20(&obj, &m, (POLY_FT4*)p);
+        obj.frame = 1;
+        obj.sheet = g_SpriteTable[0x98].sheet;
+        p -= SpriteDraw(&obj, &m, (POLY_FT4*)p);
     }
-    obj.unkD = 0;
-    obj.unk18 = D_8007C8C0[0x98].obj;
-    p -= func_80026B20(&obj, &m, (POLY_FT4*)p);
+    obj.frame = 0;
+    obj.sheet = g_SpriteTable[0x98].sheet;
+    p -= SpriteDraw(&obj, &m, (POLY_FT4*)p);
 
-    obj.unk8.c.r = 0x80;
-    obj.unk8.c.g = 0x80;
-    obj.unk8.c.b = 0x80;
+    obj.color.c.r = 0x80;
+    obj.color.c.g = 0x80;
+    obj.color.c.b = 0x80;
     m.t[1] = 0x22 - D_80081258.unk6;
     i = (hud->unk1C.unk0 * 0x28000) / 359640 - 0x2E3;
     FUNC_80052604_ROTZ(m, i);
-    obj.unk18 = D_8007C8C0[0x9A].obj;
-    p -= func_80026B20(&obj, &m, (POLY_FT4*)p);
+    obj.sheet = g_SpriteTable[0x9A].sheet;
+    p -= SpriteDraw(&obj, &m, (POLY_FT4*)p);
 
     m.t[1] = 0x22 - D_80081258.unk6;
     i = 0x6E3 - (hud->unk8.unk0 * 0x28000) / 360000;
     FUNC_80052604_ROTZ(m, i);
-    obj.unk18 = D_8007C8C0[0x9A].obj;
-    p -= func_80026B20(&obj, &m, (POLY_FT4*)p);
+    obj.sheet = g_SpriteTable[0x9A].sheet;
+    p -= SpriteDraw(&obj, &m, (POLY_FT4*)p);
 
     m.t[2] = 1;
     m.m[0][0] = 0x1000;
@@ -116,7 +118,7 @@ void func_80052604(void) {
     m.t[0] = 0x40 - D_80081258.unk4;
     m.t[1] = 0x22 - D_80081258.unk6;
     if (hud->unk0 < 0x14E && !((g_LogicFrameCount >> 1) & (hud->unk0 / 111))) {
-        obj.unkD = 0;
+        obj.frame = 0;
     } else {
         t = g_LogicFrameCount & 0xF;
         if (t >= 8) {
@@ -124,26 +126,26 @@ void func_80052604(void) {
         }
         t <<= 3;
         t += 0x80;
-        obj.unk8.c.r = t;
-        obj.unk8.c.g = t;
-        obj.unk8.c.b = t;
-        obj.unkD = 1;
+        obj.color.c.r = t;
+        obj.color.c.g = t;
+        obj.color.c.b = t;
+        obj.frame = 1;
     }
-    obj.unk18 = D_8007C8C0[0x99].obj;
-    p -= func_80026B20(&obj, &m, (POLY_FT4*)p);
+    obj.sheet = g_SpriteTable[0x99].sheet;
+    p -= SpriteDraw(&obj, &m, (POLY_FT4*)p);
 
-    obj.unkD = 1;
+    obj.frame = 1;
     if (D_8007B350.vars.unk2E8 != 0) {
-        obj.unkD = 3;
+        obj.frame = 3;
     }
     if (D_8007B350.vars.unk324 != 0) {
-        obj.unkD = 2;
+        obj.frame = 2;
     }
     if (hud->unk4 < 0x14E && g_LogicFrameCount % 8 >= hud->unk4 / 42) {
-        obj.unk8.c.r = 0x80;
-        obj.unk8.c.g = 0x80;
-        obj.unk8.c.b = 0x80;
-        obj.unkD = 0;
+        obj.color.c.r = 0x80;
+        obj.color.c.g = 0x80;
+        obj.color.c.b = 0x80;
+        obj.frame = 0;
     } else {
         t = g_LogicFrameCount & 0xF;
         if (t >= 8) {
@@ -151,23 +153,23 @@ void func_80052604(void) {
         }
         t <<= 3;
         t += 0x80;
-        obj.unk8.c.r = t;
-        obj.unk8.c.g = t;
-        obj.unk8.c.b = t;
+        obj.color.c.r = t;
+        obj.color.c.g = t;
+        obj.color.c.b = t;
     }
-    obj.unk18 = D_8007C8C0[0x9C].obj;
-    p -= func_80026B20(&obj, &m, (POLY_FT4*)p);
+    obj.sheet = g_SpriteTable[0x9C].sheet;
+    p -= SpriteDraw(&obj, &m, (POLY_FT4*)p);
 
-    obj.unk8.c.r = 0x80;
-    obj.unk8.c.g = 0x80;
-    obj.unk8.c.b = 0x80;
-    obj.unkD = 0;
-    obj.unk18 = D_8007C8C0[0x96].obj;
-    p -= func_80026B20(&obj, &m, (POLY_FT4*)p);
+    obj.color.c.r = 0x80;
+    obj.color.c.g = 0x80;
+    obj.color.c.b = 0x80;
+    obj.frame = 0;
+    obj.sheet = g_SpriteTable[0x96].sheet;
+    p -= SpriteDraw(&obj, &m, (POLY_FT4*)p);
 
-    obj.unkD = 1;
-    obj.unk18 = D_8007C8C0[0x96].obj;
-    p -= func_80026B20(&obj, &m, (POLY_FT4*)p);
+    obj.frame = 1;
+    obj.sheet = g_SpriteTable[0x96].sheet;
+    p -= SpriteDraw(&obj, &m, (POLY_FT4*)p);
 
     g_CameraMatrix = saved;
     if (p == node + size - sizeof(POLY_FT4)) {

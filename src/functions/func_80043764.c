@@ -4,6 +4,8 @@
 #include "globals.h"
 #include "gte.h"
 #include "rng.h"
+#include "sprite.h"
+#include "particle.h"
 
 void func_80043764(ScriptCtx* ctx) {
     s16 sv[4];
@@ -16,7 +18,7 @@ void func_80043764(ScriptCtx* ctx) {
     s32 anim;
     s32 speed;
     s32 i;
-    D_80077B14_Node* part;
+    Particle* part;
     EntityPoint* spot;
     s32 dz;
     s32 adx;
@@ -61,18 +63,18 @@ void func_80043764(ScriptCtx* ctx) {
                             break;
                         }
                         func_8004F5F4(sound, D_800779CC, 0x40, 1);
-                        part = func_80027AD8(0);
+                        part = ParticleCreate(0);
                         if (part != NULL) {
-                            func_800278E0(part->sprite, 0x35);
-                            part->unkC.c.r = 0x40;
-                            part->unkC.c.g = 0x40;
-                            part->unkC.c.b = 0x40;
-                            part->unk38 = 0x400;
-                            part->unk28 = -D_80077824 * 0x400;
-                            part->sprite->unk4 = 0xB3;
-                            part->unk14 = spot->pos[0];
-                            part->unk18 = spot->pos[1] - 0xA000;
-                            part->unk1C = spot->pos[2];
+                            SpriteInit(part->sprite, 0x35);
+                            part->color.c.r = 0x40;
+                            part->color.c.g = 0x40;
+                            part->color.c.b = 0x40;
+                            part->rotX = 0x400;
+                            part->velZ = -D_80077824 * 0x400;
+                            part->sprite->scale = 0xB3;
+                            part->x = spot->pos[0];
+                            part->y = spot->pos[1] - 0xA000;
+                            part->z = spot->pos[2];
                         }
                     }
                 }
@@ -100,7 +102,7 @@ void func_80043764(ScriptCtx* ctx) {
                 vel[0] = RngRange(-0x10, 0x10) << 12;
                 vel[1] = RngRange(-0x10, 0x10) << 12;
                 vel[2] = -0x10000;
-                part = func_80027B64(7, pos, vel, 0);
+                part = ParticleSpawn(7, pos, vel, 0);
                 if (part != NULL) {
                     half = D_80077A44->unk48 >> 1;
                     quarter = D_80077A44->unk48 >> 2;
@@ -113,14 +115,14 @@ void func_80043764(ScriptCtx* ctx) {
                     } else {
                         color = 0x30;
                     }
-                    part->unkC.c.step[0] = -3;
-                    part->unkC.c.step[1] = -3;
-                    part->unkC.c.step[2] = -3;
-                    part->unkC.c.r = color;
-                    part->unkC.c.g = color;
-                    part->unkC.c.b = color;
-                    part->unk44 = -5;
-                    part->sprite->unk4 = RngRange(0x64, 0x96);
+                    part->color.c.step[0] = -3;
+                    part->color.c.step[1] = -3;
+                    part->color.c.step[2] = -3;
+                    part->color.c.r = color;
+                    part->color.c.g = color;
+                    part->color.c.b = color;
+                    part->scaleStep = -5;
+                    part->sprite->scale = RngRange(0x64, 0x96);
                 }
             }
             if (D_800779B8 <= D_80077A44->unk48 - 3 && !(D_80077838 & 7)) {
@@ -133,16 +135,16 @@ void func_80043764(ScriptCtx* ctx) {
                 vel[0] = RngRange(-4, 4);
                 vel[1] = RngRange(-4, 4);
                 vel[2] = 0;
-                part = func_80027B64(1, pos, vel, 0);
+                part = ParticleSpawn(1, pos, vel, 0);
                 if (part != NULL) {
                     color = RngRange(0x40, 0x80);
-                    part->unkC.c.r = color;
-                    part->unkC.c.g = color;
-                    part->unkC.c.b = color;
-                    part->unkC.c.step[0] = -3;
-                    part->unkC.c.step[1] = -3;
-                    part->unkC.c.step[2] = -3;
-                    part->sprite->unk4 = RngRange(0x64, 0x96);
+                    part->color.c.r = color;
+                    part->color.c.g = color;
+                    part->color.c.b = color;
+                    part->color.c.step[0] = -3;
+                    part->color.c.step[1] = -3;
+                    part->color.c.step[2] = -3;
+                    part->sprite->scale = RngRange(0x64, 0x96);
                 }
             }
             D_800777A4 = (D_800777A4 - (D_80077870 >> 5)) & 0xFFF;
@@ -312,13 +314,13 @@ void func_80043764(ScriptCtx* ctx) {
                         vel[0] = RngRange(-0x32, 0x32) << 12;
                         vel[1] = RngRange(-0x40, 0) << 12;
                         vel[2] = RngRange(-0x32, 0x32) << 12;
-                        part = func_80027B64(0x11, pos, vel, 0);
+                        part = ParticleSpawn(0x11, pos, vel, 0);
                         if (part != NULL) {
-                            part->unkC.c.g = 0x64;
-                            part->unkC.c.r = 0;
-                            part->unkC.c.b = 0;
-                            part->unk30 = 0x4000;
-                            part->sprite->unk4 = RngRange(2, 0x4C);
+                            part->color.c.g = 0x64;
+                            part->color.c.r = 0;
+                            part->color.c.b = 0;
+                            part->accelY = 0x4000;
+                            part->sprite->scale = RngRange(2, 0x4C);
                         }
                     }
                 }

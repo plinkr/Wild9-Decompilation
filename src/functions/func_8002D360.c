@@ -33,7 +33,7 @@ void func_8002D360(ScriptCtx* ctx) {
         targetData = data->target.entity->data;
         state = &targetData->pathState;
         obj = &targetData->props;
-        if (targetData->unk0 != data->target.generation) {
+        if (targetData->generation != data->target.generation) {
             data->target.entity = NULL;
             return;
         }

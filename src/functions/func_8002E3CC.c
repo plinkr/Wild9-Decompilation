@@ -2,9 +2,9 @@
 
 #include "functions.h"
 
-void func_8002E3CC(D_80077B14_Node* node) {
-    node->sprite->unk4 += 0xC;
-    if (node->sprite->unk4 > 0x180) {
-        node->sprite->unk4 = 0x180;
+void func_8002E3CC(Particle* node) {
+    node->sprite->scale += 0xC;
+    if (node->sprite->scale > 0x180) {
+        node->sprite->scale = 0x180;
     }
 }

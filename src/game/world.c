@@ -15,6 +15,7 @@
 #include "world.h"
 #include "heap.h"
 #include "collision_box.h"
+#include "actor.h"
 
 s16 g_DbgPolyCounter;
 s16 g_DbgModelsOnScreen;
@@ -204,7 +205,7 @@ void EntityListDraw(Entity* ent, MATRIX* m) {
     MATRIX mat;
     SVECTOR origin;
     EntityData* obj;
-    D_800278E0_Sprite* sprite;
+    Sprite* sprite;
     u8 flags;
 
     for (; ent != NULL; ent = ent->next) {
@@ -214,28 +215,28 @@ void EntityListDraw(Entity* ent, MATRIX* m) {
         switch (ent->unkC.half[1]) {
         case 4:
             if (ent->sprite != NULL) {
-                if (!(ent->sprite->sprite->unkC & 4)) {
-                    ent->sprite->unk14 = ent->matrix.t[0];
-                    ent->sprite->unk18 = ent->matrix.t[1];
-                    ent->sprite->unk1C = ent->matrix.t[2];
+                if (!(ent->sprite->sprite->flags & SPRITE_SCREEN)) {
+                    ent->sprite->x = ent->matrix.t[0];
+                    ent->sprite->y = ent->matrix.t[1];
+                    ent->sprite->z = ent->matrix.t[2];
                 }
-                if (ent->sprite->sprite->unkC & 0x10) {
-                    ent->sprite->unk38 = data->props.rot[0].angle;
-                    ent->sprite->unk3A = data->props.rot[1].angle +
-                                         data->pathState.angle + 0x400;
-                    ent->sprite->unk3C = data->props.rot[2].angle;
+                if (ent->sprite->sprite->flags & SPRITE_ENTITY_ANGLES) {
+                    ent->sprite->rotX = data->props.rot[0].angle;
+                    ent->sprite->rotY = data->props.rot[1].angle +
+                                        data->pathState.angle + 0x400;
+                    ent->sprite->rotZ = data->props.rot[2].angle;
                 }
-                if (ent->sprite->sprite->unkC & 0x20) {
-                    ent->sprite->sprite->unk4 = data->props.scale;
+                if (ent->sprite->sprite->flags & SPRITE_ENTITY_SCALE) {
+                    ent->sprite->sprite->scale = data->props.scale;
                 }
                 if (data->props.unk45 == 1) {
                     sprite = ent->sprite->sprite;
-                    flags = sprite->unkC & ~1;
+                    flags = sprite->flags & ~SPRITE_FLIP_X;
                 } else {
                     sprite = ent->sprite->sprite;
-                    flags = sprite->unkC | 1;
+                    flags = sprite->flags | SPRITE_FLIP_X;
                 }
-                sprite->unkC = flags;
+                sprite->flags = flags;
             }
             break;
         case 5:
@@ -285,7 +286,7 @@ void EntityListsDraw(void) {
     MATRIX m = *g_CameraMatrix;
     s32 i;
 
-    for (i = 0; i < 15; i++) {
+    for (i = 0; i < ENTITY_LIST_COUNT; i++) {
         Entity* node = g_EntityLists[i];
 
         if (node != NULL) {
@@ -294,7 +295,7 @@ void EntityListsDraw(void) {
                 Entity* next = node->next;
 
                 if ((data->unk4.word & 0x90) == 0x10) {
-                    func_80029030(node);
+                    ActorUnlinkAndFree(node);
                 } else {
                     EntityUpdateTransform(node);
                 }
@@ -410,7 +411,7 @@ Entity* ScriptSelectEntity(Entity* ent, s32 which) {
         ent = data->target.entity;
         if (ent != NULL) {
             targetData = ent->data;
-            if (targetData->unk0 != data->target.generation) {
+            if (targetData->generation != data->target.generation) {
                 ent = NULL;
             }
         }

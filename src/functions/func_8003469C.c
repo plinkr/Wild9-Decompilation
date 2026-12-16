@@ -27,7 +27,7 @@ s32 func_8003469C(ScriptCtx* ctx) {
         node = node->next;
     }
     if (node == NULL) {
-        D_80077558++;
+        g_ErrorCount++;
         return 1;
     }
     if (flags & 1) {

@@ -3,6 +3,8 @@
 #include "types.h"
 #include "functions.h"
 #include "path.h"
+#include "particle.h"
+#include "actor.h"
 
 void func_8004D5D0(Entity* ent, EntityData* data, EntityPoint* spot) {
     s32 vel[3];
@@ -11,8 +13,8 @@ void func_8004D5D0(Entity* ent, EntityData* data, EntityPoint* spot) {
     vel[0] = 0;
     vel[1] = 0;
     vel[2] = 0;
-    func_80027B64(1, spot->pos, vel, data->props.unk45 == -1);
-    ent = func_80028B98(0x11, 1);
+    ParticleSpawn(1, spot->pos, vel, data->props.unk45 == -1);
+    ent = ActorCreate(0x11, 1);
     if (ent != NULL) {
         other = ent->data;
         PathStateCopy(&data->pathState, &other->pathState);

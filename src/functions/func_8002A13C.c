@@ -3,17 +3,17 @@
 #include "types.h"
 #include "functions.h"
 
-// Nearest-object search by list `arg1` and type `arg2`: a negative value
+// Nearest object to `ent` by list and class: a negative `list` or `classId`
 // means that argument is not used.
-Entity* func_8002A13C(Entity* arg0, s32 arg1, s32 arg2, s32 arg3) {
+Entity* func_8002A13C(Entity* ent, s32 list, s32 classId, s32 variant) {
     Entity* found;
 
-    if (arg1 < 0) {
-        found = func_8002A18C(arg0, arg2, arg3);
-    } else if (arg2 >= 0) {
-        found = func_8002A5A4(arg0, arg1, arg2, arg3);
+    if (list < 0) {
+        found = func_8002A18C(ent, classId, variant);
+    } else if (classId >= 0) {
+        found = func_8002A5A4(ent, list, classId, variant);
     } else {
-        found = func_8002A2F4(arg0, arg1);
+        found = func_8002A2F4(ent, list);
     }
     return found;
 }

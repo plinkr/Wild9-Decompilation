@@ -3,6 +3,7 @@
 #include "types.h"
 #include "functions.h"
 #include "script.h"
+#include "sprite.h"
 
 s32 func_80033270(ScriptCtx* ctx) {
     Entity* ent = ctx->unk44;
@@ -13,7 +14,7 @@ s32 func_80033270(ScriptCtx* ctx) {
     u16 index;
     u16 indirect;
     u16 slot;
-    D_80077B14_Node* node;
+    Particle* node;
 
     if (ent->unkC.half[1] != 4) {
         x = func_8003BEA8_inline();
@@ -57,9 +58,9 @@ s32 func_80033270(ScriptCtx* ctx) {
         }
         node = ent->sprite;
         if (node != NULL) {
-            func_800278E0(node->sprite, index);
-            node->unkA |= 4;
-            node->sprite->unk4 = data->props.scale;
+            SpriteInit(node->sprite, index);
+            node->flags |= PARTICLE_LOOP;
+            node->sprite->scale = data->props.scale;
         }
     }
     return 1;

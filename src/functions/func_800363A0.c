@@ -17,7 +17,7 @@ s32 func_800363A0(ScriptCtx* ctx) {
 
     ent = ctx->unk44;
     if (IS_BAD_PTR(ent) || IS_BAD_PTR(data = ent->data)) {
-        D_80077558 += 1;
+        g_ErrorCount += 1;
         return 1;
     }
     mode = func_8003BF08_inline();
@@ -34,14 +34,14 @@ s32 func_800363A0(ScriptCtx* ctx) {
             break;
         }
         other = target->data;
-        if (other->unk0 != data->target.generation) {
+        if (other->generation != data->target.generation) {
             data->target.entity = NULL;
             break;
         }
         if (IS_BAD_PTR(target)) {
             data->target.entity = NULL;
             data->target.generation = 0;
-            D_80077558 += 1;
+            g_ErrorCount += 1;
             break;
         }
         EntityTargetUpdateNow(data);
@@ -51,7 +51,7 @@ s32 func_800363A0(ScriptCtx* ctx) {
         if (target != NULL) {
             other = target->data;
             data->target.entity = target;
-            data->target.generation = other->unk0;
+            data->target.generation = other->generation;
             EntityTargetUpdateNow(data);
             return 1;
         }
@@ -62,7 +62,7 @@ s32 func_800363A0(ScriptCtx* ctx) {
         if (target != NULL) {
             other = target->data;
             data->target.entity = target;
-            data->target.generation = other->unk0;
+            data->target.generation = other->generation;
             EntityTargetUpdateNow(data);
             return 1;
         }
@@ -73,7 +73,7 @@ s32 func_800363A0(ScriptCtx* ctx) {
         if (target != NULL) {
             other = target->data;
             data->target.entity = target;
-            data->target.generation = other->unk0;
+            data->target.generation = other->generation;
             EntityTargetUpdateNow(data);
             return 1;
         }
@@ -84,7 +84,7 @@ s32 func_800363A0(ScriptCtx* ctx) {
         if (target != NULL) {
             other = target->data;
             data->target.entity = target;
-            data->target.generation = other->unk0;
+            data->target.generation = other->generation;
             EntityTargetUpdateNow(data);
             return 1;
         }
@@ -95,7 +95,7 @@ s32 func_800363A0(ScriptCtx* ctx) {
         if (target != NULL) {
             other = target->data;
             data->target.entity = target;
-            data->target.generation = other->unk0;
+            data->target.generation = other->generation;
             EntityTargetUpdateNow(data);
             return 1;
         }
@@ -105,19 +105,19 @@ s32 func_800363A0(ScriptCtx* ctx) {
         target = (Entity*)ctx->unk8[index];
         if (target != NULL) {
             other = target->data;
-            if (other->unk0 == 0 || (other->unk4.half[0] & 0x11)) {
+            if (other->generation == 0 || (other->unk4.half[0] & 0x11)) {
                 data->target.entity = NULL;
                 break;
             }
             data->target.entity = target;
-            data->target.generation = other->unk0;
+            data->target.generation = other->generation;
             EntityTargetUpdateNow(data);
             break;
         }
         data->target.entity = NULL;
         break;
     default:
-        D_80077558 += 1;
+        g_ErrorCount += 1;
         break;
     }
     return 1;

@@ -5,7 +5,7 @@
 
 void func_80032728(ScriptCtx* ctx, s32 index) {
     if (index < 0 || index >= 0x37) {
-        D_80077558++;
+        g_ErrorCount++;
         return;
     }
     D_8006E7EC[index](ctx);

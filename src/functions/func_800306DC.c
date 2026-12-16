@@ -4,6 +4,7 @@
 #include "globals.h"
 #include "world.h"
 #include "rng.h"
+#include "particle.h"
 
 // Sets `dst` (op `=` or `+=`) from params[i], randomised when bit i of
 // `random` is set.
@@ -194,85 +195,85 @@ void func_800306DC(
             pos[1] += origin[1];
             pos[2] += origin[2];
         }
-        D_80077710 = func_80027B64(desc->unk184, pos, vel, desc->unk180);
+        D_80077710 = ParticleSpawn(desc->unk184, pos, vel, desc->unk180);
         if (D_80077710 == NULL) {
             return;
         }
         if (enable & (1 << 12)) {
-            PARAM(D_80077710->unk2C, =, desc, random, 12)
+            PARAM(D_80077710->accelX, =, desc, random, 12)
         }
         if (enable & (1 << 13)) {
-            PARAM(D_80077710->unk30, =, desc, random, 13)
+            PARAM(D_80077710->accelY, =, desc, random, 13)
         }
         if (enable & (1 << 14)) {
-            PARAM(D_80077710->unk34, =, desc, random, 14)
+            PARAM(D_80077710->accelZ, =, desc, random, 14)
         }
         if (enable & (1 << 0)) {
-            PARAM(D_80077710->unkC.c.r, =, desc, random, 0)
+            PARAM(D_80077710->color.c.r, =, desc, random, 0)
         }
         if (enable & (1 << 1)) {
-            PARAM(D_80077710->unkC.c.g, =, desc, random, 1)
+            PARAM(D_80077710->color.c.g, =, desc, random, 1)
         }
         if (enable & (1 << 2)) {
-            PARAM(D_80077710->unkC.c.b, =, desc, random, 2)
+            PARAM(D_80077710->color.c.b, =, desc, random, 2)
         }
         if (enable & (1 << 3)) {
-            PARAM(D_80077710->unkC.c.step[0], =, desc, random, 3)
+            PARAM(D_80077710->color.c.step[0], =, desc, random, 3)
         }
         if (enable & (1 << 4)) {
-            PARAM(D_80077710->unkC.c.step[1], =, desc, random, 4)
+            PARAM(D_80077710->color.c.step[1], =, desc, random, 4)
         }
         if (enable & (1 << 5)) {
-            PARAM(D_80077710->unkC.c.step[2], =, desc, random, 5)
+            PARAM(D_80077710->color.c.step[2], =, desc, random, 5)
         }
         if (enable & (1 << 15)) {
-            PARAM(D_80077710->unk44, =, desc, random, 15)
+            PARAM(D_80077710->scaleStep, =, desc, random, 15)
         }
         if (enable & (1 << 16)) {
-            PARAM(D_80077710->unkC.c.unk6, =, desc, random, 16)
+            PARAM(D_80077710->color.c.life, =, desc, random, 16)
         }
         if (enable & (1 << 17)) {
-            PARAM(D_80077710->unk38, =, desc, random, 17)
+            PARAM(D_80077710->rotX, =, desc, random, 17)
         }
         if (enable & (1 << 18)) {
-            PARAM(D_80077710->unk3A, =, desc, random, 18)
+            PARAM(D_80077710->rotY, =, desc, random, 18)
         }
         if (enable & (1 << 19)) {
-            PARAM(D_80077710->unk3C, =, desc, random, 19)
+            PARAM(D_80077710->rotZ, =, desc, random, 19)
         }
         if (enable & (1 << 20)) {
-            PARAM(D_80077710->unk3E, =, desc, random, 20)
+            PARAM(D_80077710->spinX, =, desc, random, 20)
         }
         if (enable & (1 << 21)) {
-            PARAM(D_80077710->unk40, =, desc, random, 21)
+            PARAM(D_80077710->spinY, =, desc, random, 21)
         }
         if (enable & (1 << 22)) {
-            PARAM(D_80077710->unk42, =, desc, random, 22)
+            PARAM(D_80077710->spinZ, =, desc, random, 22)
         }
         if (enable & (1 << 23)) {
-            PARAM(D_80077710->sprite->unk4, =, desc, random, 23)
+            PARAM(D_80077710->sprite->scale, =, desc, random, 23)
         }
         if (enable & (1 << 24)) {
-            PARAM(D_80077710->sprite->unk2, =, desc, random, 24)
+            PARAM(D_80077710->sprite->frameStep, =, desc, random, 24)
         }
-        D_80077710->unk4C = D_8006E72C[desc->unk188];
-        D_80077710->sprite->unkC |= desc->unk189;
+        D_80077710->update = D_8006E72C[desc->unk188];
+        D_80077710->sprite->flags |= desc->unk189;
         switch (desc->unk180 & 0xFF00) {
         case 0x100:
-            D_80077710->unk50.ptr = ent;
+            D_80077710->arg.ptr = ent;
             break;
         case 0x200: {
             EntityData* owner = ent->data;
 
-            D_80077710->unk50.val =
+            D_80077710->arg.val =
                 owner->props.rot[1].angle + owner->pathState.angle + 0x400;
             break;
         }
         case 0x300:
-            D_80077710->unk50.ptr = (u8*)desc + desc->unk194;
+            D_80077710->arg.ptr = (u8*)desc + desc->unk194;
             break;
         default:
-            D_80077710->unk50.val = desc->unk194;
+            D_80077710->arg.val = desc->unk194;
             break;
         }
         count--;

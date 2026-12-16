@@ -3,6 +3,7 @@
 #include "types.h"
 #include "functions.h"
 #include "globals.h"
+#include "solid.h"
 
 void func_8002CB48(ScriptCtx* ctx) {
     Entity* ent = ctx->unk44;
@@ -15,7 +16,7 @@ void func_8002CB48(ScriptCtx* ctx) {
     switch (ctx->unk8[8]) {
     case 0:
     case 1:
-        func_800286C4(ent, data->contact);
+        EntitySolidFlat(ent, data->contact);
         break;
 
     case 2:

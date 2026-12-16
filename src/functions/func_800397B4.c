@@ -29,7 +29,7 @@ s32 func_800397B4(ScriptCtx* ctx) {
         value = D_8007C788[0].unkE;
         break;
     default:
-        D_80077558++;
+        g_ErrorCount++;
         return 1;
     }
     if (value > 0) {

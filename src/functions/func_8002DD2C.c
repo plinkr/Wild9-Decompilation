@@ -4,6 +4,7 @@
 #include "functions.h"
 #include "globals.h"
 #include "rng.h"
+#include "particle.h"
 
 void func_8002DD2C(ScriptCtx* ctx) {
     s32 offset[3];
@@ -12,52 +13,52 @@ void func_8002DD2C(ScriptCtx* ctx) {
     s32 count = ctx->unk8[4];
     s32 type = ctx->unk8[5];
     s32 step;
-    D_80077B14_Node* node;
+    Particle* node;
     s32 i;
 
     offset[1] = -0x140000;
     offset[0] = 0;
     offset[2] = 0;
     step = 0x1000 / count;
-    node = func_80027B64(type, ent->matrix.t, offset, 0);
+    node = ParticleSpawn(type, ent->matrix.t, offset, 0);
     if (node != NULL) {
-        node->unkC.c.r = RngRange(0x5A, 0x80);
-        node->unkC.c.g = RngRange(0x5A, 0x80);
-        node->unkC.c.b = RngRange(0x5A, 0x80);
-        node->unk30 = 0xF000;
-        node->sprite->unk4 = RngRange(0x380, 0x480);
+        node->color.c.r = RngRange(0x5A, 0x80);
+        node->color.c.g = RngRange(0x5A, 0x80);
+        node->color.c.b = RngRange(0x5A, 0x80);
+        node->accelY = 0xF000;
+        node->sprite->scale = RngRange(0x380, 0x480);
     }
     for (i = 0; i < count; i++, angle += step) {
         offset[0] = (D_8006FE08[angle & 0xFFF] >> 16) * 100;
         offset[1] = -0xC8000 - (RngRange(0x50, 0x78) << 12);
         offset[2] = (s16)D_8006FE08[angle & 0xFFF] * 100;
-        node = func_80027B64(type, ent->matrix.t, offset, 0);
+        node = ParticleSpawn(type, ent->matrix.t, offset, 0);
         if (node != NULL) {
-            node->unkC.c.r = RngRange(0x40, 0x80);
-            node->unkC.c.g = RngRange(0x40, 0x80);
-            node->unkC.c.b = RngRange(0x40, 0x80);
-            node->unk30 = 0x10000;
-            node->sprite->unk4 = RngRange(0x300, 0x400);
+            node->color.c.r = RngRange(0x40, 0x80);
+            node->color.c.g = RngRange(0x40, 0x80);
+            node->color.c.b = RngRange(0x40, 0x80);
+            node->accelY = 0x10000;
+            node->sprite->scale = RngRange(0x300, 0x400);
         }
         offset[0] = (D_8006FE08[angle & 0xFFF] >> 16) * 25;
         offset[1] = (RngNext() & 0x7FFF) - 0x64000;
         offset[2] = (s16)D_8006FE08[angle & 0xFFF] * 25;
-        node = func_80027B64(type, ent->matrix.t, offset, 0);
+        node = ParticleSpawn(type, ent->matrix.t, offset, 0);
         if (node != NULL) {
-            node->unkC.c.r = RngRange(0x40, 0x80);
-            node->unkC.c.g = RngRange(0x40, 0x80);
-            node->unkC.c.b = RngRange(0x40, 0x80);
-            node->sprite->unk4 = RngRange(0x300, 0x400);
+            node->color.c.r = RngRange(0x40, 0x80);
+            node->color.c.g = RngRange(0x40, 0x80);
+            node->color.c.b = RngRange(0x40, 0x80);
+            node->sprite->scale = RngRange(0x300, 0x400);
         }
         offset[0] = (D_8006FE08[angle & 0xFFF] >> 16) * 50;
         offset[1] = -0x19000;
         offset[2] = (s16)D_8006FE08[angle & 0xFFF] * 50;
-        node = func_80027B64(type, ent->matrix.t, offset, 0);
+        node = ParticleSpawn(type, ent->matrix.t, offset, 0);
         if (node != NULL) {
-            node->unkC.c.r = RngRange(0x40, 0x80);
-            node->unkC.c.g = RngRange(0x40, 0x80);
-            node->unkC.c.b = RngRange(0x40, 0x80);
-            node->sprite->unk4 = RngRange(0x300, 0x400);
+            node->color.c.r = RngRange(0x40, 0x80);
+            node->color.c.g = RngRange(0x40, 0x80);
+            node->color.c.b = RngRange(0x40, 0x80);
+            node->sprite->scale = RngRange(0x300, 0x400);
         }
     }
 }

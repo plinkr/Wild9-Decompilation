@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "functions.h"
-#include "globals.h"
 #include "camera.h"
 #include "prim.h"
 #include "gte.h"
 #include "frame.h"
 #include "heap.h"
 #include "rng.h"
+#include "sprite_table.h"
 
 void func_80051194(func_80051194_Obj* obj, s32* from, s32* to) {
     VECTOR pos;
@@ -18,7 +18,7 @@ void func_80051194(func_80051194_Obj* obj, s32* from, s32* to) {
     VECTOR dcol;
     s32 otz;
     POLY_FT4* prim;
-    func_80026B20_Frame* frame;
+    SpriteFrame* frame;
     u16 clut;
     u16 tpage;
     s32 i;
@@ -32,7 +32,7 @@ void func_80051194(func_80051194_Obj* obj, s32* from, s32* to) {
     SVECTOR* a1;
     SVECTOR* b1;
 
-    if (D_8007C8C0[16].obj == NULL) {
+    if (g_SpriteTable[16].sheet == NULL) {
         return;
     }
     prim = HeapAllocTop(0x280);
@@ -105,7 +105,7 @@ void func_80051194(func_80051194_Obj* obj, s32* from, s32* to) {
         tg++;
         vel++;
     }
-    frame = &D_8007C8C0[16].obj->frames[3];
+    frame = &g_SpriteTable[16].sheet->frames[3];
     u[0] = frame->u0;
     u[1] = frame->u1;
     v[0] = frame->v0;
@@ -158,7 +158,7 @@ void func_80051194(func_80051194_Obj* obj, s32* from, s32* to) {
             prim->u3 = u[1];
             prim->v3 = v[1];
             setRGBC0(prim, col.vx | (col.vy << 8) | (col.vz << 16));
-            if (frame->flags & 0x10) {
+            if (frame->flags & SPRITE_FRAME_SEMI_TRANS) {
                 prim->code = 0x2E;
             } else {
                 prim->code = 0x2C;

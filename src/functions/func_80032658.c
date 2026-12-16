@@ -19,7 +19,7 @@ void func_80032658(ScriptCtx* ctx) {
                 node->unk4 == id && node->unk8 != NULL) {
                 targetData = node->unk8->data;
                 data->target.entity = node->unk8;
-                data->target.generation = targetData->unk0;
+                data->target.generation = targetData->generation;
                 data->props.targetTimer = data->props.targetPeriod;
                 PathStateMeasure(
                     &data->pathState, &targetData->pathState, &data->target);

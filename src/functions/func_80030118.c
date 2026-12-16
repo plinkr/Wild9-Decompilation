@@ -2,9 +2,9 @@
 
 #include "functions.h"
 
-void func_80030118(D_80077B14_Node* node) {
-    if (node->unkC.c.unk6 == 1 && (node->unkC.color.word & 0xFFFFFF)) {
-        node->unkC.c.unk6 = 1000;
-        node->unk24 = -node->unk24 / 2;
+void func_80030118(Particle* node) {
+    if (node->color.c.life == 1 && (node->color.word.word & 0xFFFFFF)) {
+        node->color.c.life = 1000;
+        node->velY = -node->velY / 2;
     }
 }

@@ -22,6 +22,11 @@
 #include "anim.h"
 #include "collision_box.h"
 #include "text.h"
+#include "sprite_table.h"
+#include "sprite.h"
+#include "particle.h"
+#include "actor.h"
+#include "collision.h"
 
 static s32 s_FarColor[3] = {0, 0, 0};
 static LevelTableEntry s_LevelTable[LEVEL_COUNT] = {
@@ -80,14 +85,14 @@ static s32 s_FogScreenDist = 261;
 Entity* g_CameraEntity;
 
 void SpriteFrameDraw(s32 x, s32 y, u32 sheet, s32 index) {
-    func_80026B20_Sheet* obj;
-    func_80026B20_Frame* frame;
+    SpriteSheet* obj;
+    SpriteFrame* frame;
     SpritePrim* prim;
     u32* ot;
 
-    if (sheet < 160) {
-        obj = D_8007C8C0[sheet].obj;
-        if (obj != NULL && index < obj->unk4) {
+    if (sheet < SPRITE_TABLE_SIZE) {
+        obj = g_SpriteTable[sheet].sheet;
+        if (obj != NULL && index < obj->frameCount) {
             frame = &obj->frames[index];
             prim = HeapAlloc(sizeof(SpritePrim));
             if (prim != NULL) {
@@ -97,7 +102,7 @@ void SpriteFrameDraw(s32 x, s32 y, u32 sheet, s32 index) {
                 prim->sprt.w = frame->x1 - frame->x0;
                 prim->sprt.h = frame->y1 - frame->y0;
                 copyUV0Clut(&prim->sprt, frame);
-                if (frame->flags & 0x10) {
+                if (frame->flags & SPRITE_FRAME_SEMI_TRANS) {
                     setRGBC0(&prim->sprt, 0x66808080);
                 } else {
                     setRGBC0(&prim->sprt, 0x64808080);
@@ -133,16 +138,16 @@ s32 LevelLoadingScreen(void) {
     HeapReset();
     OrderingTablesAlloc();
     TexAnimsReset();
-    func_80028840(10);
+    EntityPoolInit(10);
     IrisOpenFromClosed();
     PauseCodesReset();
     CddLoadReset();
     func_8002AA78();
     PathsClear();
     func_8004B250();
-    func_80026150();
+    SpriteTableClear();
     func_80026338();
-    func_80027944(0x100);
+    ParticlePoolInit(0x100);
     SetDispMask(0);
     FrameBeginSwapOt();
     ScreenInit(320, 240, 16);
@@ -315,16 +320,16 @@ s32 LevelLoad(void) {
     HeapReset();
     OrderingTablesAlloc();
     TexAnimsReset();
-    func_80028840((level->flags & 0x20) ? 60 : 50);
+    EntityPoolInit((level->flags & 0x20) ? 60 : 50);
     IrisOpenFromClosed();
     PauseCodesReset();
     CddLoadReset();
     func_8002AA78();
     PathsClear();
     func_8004B250();
-    func_80026150();
+    SpriteTableClear();
     func_80026338();
-    func_80027944(0x100);
+    ParticlePoolInit(0x100);
     offsets = FileRead("\\W9.IDX;1", NULL, 0);
     while ((i = FileReadPoll()) == 0) {
     }
@@ -393,12 +398,12 @@ s32 LevelLoad(void) {
     }
     func_8001D878(buf);
     TextInit(500);
-    ent = func_80028B98(1, 0);
+    ent = ActorCreate(1, 0);
     if (ent != NULL) {
         func_8004B070(ent->data);
     }
     if (g_PlayerEntity == NULL) {
-        g_PlayerEntity = func_80028B98(2, 0);
+        g_PlayerEntity = ActorCreate(2, 0);
         if (g_PlayerEntity != NULL) {
             D_800777E0 = g_PlayerEntity->data;
             PathPlace(&D_800777E0->pathState, 0, 0, 0);
@@ -413,7 +418,7 @@ s32 LevelLoad(void) {
         func_80051EC0();
     }
     if (D_8007B350.vars.unkC8 & 4) {
-        func_80028B98(0x65, 0);
+        ActorCreate(0x65, 0);
     }
     if (D_800777E0 != NULL) {
         u8 unkC;
@@ -572,7 +577,7 @@ void func_8001608C(void) {
     s32 i = 0;
     Entity** p = g_EntityLists;
 
-    for (; i < 15; i++, p++) {
+    for (; i < ENTITY_LIST_COUNT; i++, p++) {
         Entity* node = *p;
 
         if (node == NULL) {
@@ -618,7 +623,7 @@ s32 LevelLogicFrame(void) {
         }
         if (g_PauseCodeMissiles[0] == 0) {
             g_PauseCodeMissiles[0] = 1;
-            obj = func_80028F50(g_PlayerEntity, 0x25, 1);
+            obj = ActorCreateAtParent(g_PlayerEntity, 0x25, 1);
             if (obj != NULL) {
                 D_8007B350.vars.unkF4 += 10;
                 objData = obj->data;
@@ -627,7 +632,7 @@ s32 LevelLogicFrame(void) {
         }
         if (g_PauseCodeGrenades[0] == 0) {
             g_PauseCodeGrenades[0] = 1;
-            obj = func_80028F50(g_PlayerEntity, 0x25, 2);
+            obj = ActorCreateAtParent(g_PlayerEntity, 0x25, 2);
             if (obj != NULL) {
                 D_8007B350.vars.unkF8 += 10;
                 objData = obj->data;
@@ -649,7 +654,7 @@ s32 LevelLogicFrame(void) {
                 if (actor == NULL) {
                     spawn = func_8004C414(100);
                     if (spawn != NULL) {
-                        actor = func_80028B98(spawn->unkC, spawn->unkE);
+                        actor = ActorCreate(spawn->unkC, spawn->unkE);
                         if (actor != NULL) {
                             spawn->unk8 = actor;
                             actorData = actor->data;
@@ -760,7 +765,7 @@ s32 LevelLogicFrame(void) {
         func_8004E9A8();
         D_80077BE4 = func_800551B8(D_80077BE4);
         D_8007781C = func_80055194();
-        func_800291EC();
+        CollisionPass();
         D_8007781C = func_800551B8(D_8007781C);
         D_80077874 = func_80055194();
         if (!(D_8007B350.vars.unkC8 & 0x20)) {
@@ -806,7 +811,7 @@ s32 LevelLogicFrame(void) {
     D_800779D8 = func_80055194();
     g_DbgPolyCounter = 0;
     EntityListsDraw();
-    func_8002639C();
+    EntityShadowsDraw();
     D_80077B30 = g_DbgPolyCounter;
     D_800779D8 = func_800551B8(D_800779D8);
     if (D_8007B350.vars.unk308 == 0) {

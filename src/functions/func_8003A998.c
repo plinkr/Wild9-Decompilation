@@ -4,6 +4,7 @@
 #include "functions.h"
 #include "camera.h"
 #include "script.h"
+#include "solid.h"
 
 s32 func_8003A998(ScriptCtx* ctx) {
     Entity* ent = ctx->unk44;
@@ -19,7 +20,7 @@ s32 func_8003A998(ScriptCtx* ctx) {
         d.vx = (ent->matrix.t[0] - g_ShakeSource[0]) >> 12;
         d.vy = (ent->matrix.t[1] - g_ShakeSource[1]) >> 12;
         d.vz = (ent->matrix.t[2] - g_ShakeSource[2]) >> 12;
-        dist = func_80027CA8(&d);
+        dist = ApproxDist3d(&d);
         if (dist < 10000) {
             value = 10000 - dist;
         }

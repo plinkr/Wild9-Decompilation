@@ -6,6 +6,7 @@
 #include "gte.h"
 #include "path.h"
 #include "heap.h"
+#include "actor.h"
 
 // MAC3 to a word, without the move to $t4.
 #define func_8004BB54_stlvnl2(r0)                                              \
@@ -86,7 +87,7 @@ void func_8004BB54(D_8007768C_List* arg0) {
             }
             if (obj != NULL && (obj->unk4.half[0] & 0x10)) {
                 func_80029EF4(obj, 8);
-                func_80029030(spawn);
+                ActorUnlinkAndFree(spawn);
                 node->unk8 = NULL;
                 if (obj->unk4.half[0] & 2) {
                     if ((node->unk10 & 8) && !(node[1].unk10 & 8)) {
@@ -118,7 +119,7 @@ void func_8004BB54(D_8007768C_List* arg0) {
                 (u32)z < (u32)(node->unk1E + 0x1000)) {
             activate:
                 if (node->unk8 == NULL) {
-                    spawn = func_80028B98(node->unkC, node->unkE);
+                    spawn = ActorCreate(node->unkC, node->unkE);
                     if (spawn != NULL) {
                         node->unk8 = spawn;
                         obj = spawn->data;

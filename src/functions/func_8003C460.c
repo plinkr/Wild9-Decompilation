@@ -33,9 +33,9 @@ void func_8003C460(void) {
         shade = 0;
     }
     for (i = 0; i < 6; i++) {
-        D_8007D3A8[i]->unk14 = pos.vx << 12;
-        D_8007D3A8[i]->unk18 = pos.vy << 12;
-        D_8007D3A8[i]->unk1C = pos.vz << 12;
+        D_8007D3A8[i]->x = pos.vx << 12;
+        D_8007D3A8[i]->y = pos.vy << 12;
+        D_8007D3A8[i]->z = pos.vz << 12;
         switch (i) {
         case 1:
             r = shade * 2;
@@ -69,9 +69,9 @@ void func_8003C460(void) {
             }
             break;
         }
-        D_8007D3A8[i]->unkC.c.r = r;
-        D_8007D3A8[i]->unkC.c.g = g;
-        D_8007D3A8[i]->unkC.c.b = b;
+        D_8007D3A8[i]->color.c.r = r;
+        D_8007D3A8[i]->color.c.g = g;
+        D_8007D3A8[i]->color.c.b = b;
         if (i != 1) {
             pos.vx -= step.vx;
             pos.vy -= step.vy;

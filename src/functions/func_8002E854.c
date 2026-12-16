@@ -3,11 +3,12 @@
 #include "functions.h"
 #include "frame.h"
 #include "rng.h"
+#include "particle.h"
 
 void func_8002E854(ScriptCtx* ctx) {
     s32 pos[3];
     s32 vel[3];
-    D_80077B14_Node* node;
+    Particle* node;
     Entity* ent;
     s32 value = RngNext() & 0xFF;
     s32 slot6 = ctx->unk8[6];
@@ -26,13 +27,13 @@ void func_8002E854(ScriptCtx* ctx) {
             slot6 = -slot6;
         }
         vel[2] = 0;
-        node = func_80027B64(0x52, pos, vel, 4);
+        node = ParticleSpawn(0x52, pos, vel, 4);
         if (node != NULL) {
-            node->unkC.c.unk6 = slot6;
-            node->sprite->unk4 = (RngNext() & 0x3F) + 0x20;
-            node->unkC.c.r = 0x40;
-            node->unkC.c.g = 0x40;
-            node->unkC.c.b = 0x37;
+            node->color.c.life = slot6;
+            node->sprite->scale = (RngNext() & 0x3F) + 0x20;
+            node->color.c.r = 0x40;
+            node->color.c.g = 0x40;
+            node->color.c.b = 0x37;
         }
     }
 }

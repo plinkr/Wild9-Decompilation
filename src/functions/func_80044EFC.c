@@ -20,7 +20,8 @@ void func_80044EFC(ScriptCtx* ctx) {
     data = ent->data;
     other = data->contact->data;
     index = data->unk160[0];
-    if (data->unk3DC->type != 1 || other->unk3DC->type != 3) {
+    if (data->contactBox->type != BOX_ATTACK ||
+        other->contactBox->type != BOX_HURT) {
         return;
     }
     state = D_80077A0C[other->unk160[0]];

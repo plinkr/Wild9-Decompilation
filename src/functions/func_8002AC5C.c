@@ -40,7 +40,7 @@ void func_8002AC5C(ScriptCtx* ctx) {
     ent = ctx->unk44;
     if (ent == NULL || (trail = (obj = ent->data)->unk3E4) == NULL ||
         obj->parent == NULL) {
-        D_80077558++;
+        g_ErrorCount++;
         return;
     }
     holder = obj->parent->data;

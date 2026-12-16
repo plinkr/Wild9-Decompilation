@@ -16,6 +16,7 @@
 #include "heap.h"
 #include "rng.h"
 #include "world.h"
+#include "solid.h"
 
 // The shake of an impact (only CameraShakeRequest sets it, and only the y),
 // and the camera tweak's offsets.
@@ -678,7 +679,7 @@ void CameraUpdate(Entity* camera) {
             delta.vx = (player->pathState.x - g_ShakeSource[0]) >> 12;
             delta.vy = (player->pathState.y - g_ShakeSource[1]) >> 12;
             delta.vz = (player->pathState.z - g_ShakeSource[2]) >> 12;
-            f = func_80027CA8(&delta);
+            f = ApproxDist3d(&delta);
             if (f < 2000) {
                 f = 0x1000;
             }
@@ -730,7 +731,7 @@ void CameraUpdate(Entity* camera) {
         g_CameraMatrix->t[0] += f;
         gte_SetLightMatrix(g_CameraMatrix);
     } else {
-        D_80077558 += 1;
+        g_ErrorCount += 1;
     }
 }
 
@@ -846,7 +847,7 @@ void CameraOffsetsUpdate(CameraEntityData* cam, Entity* player) {
         return;
     }
     playerData = player->data;
-    if (D_80077864 != NULL && (held = D_80077864->data)->unkA == 0xE4) {
+    if (D_80077864 != NULL && (held = D_80077864->data)->classId == 0xE4) {
         cam->offsetTarget[0] = 0;
         cam->offsetTarget[2] = 10000;
         cam->offsetTarget[1] = cam->offset[2] / 7 + 250;

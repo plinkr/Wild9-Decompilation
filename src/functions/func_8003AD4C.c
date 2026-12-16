@@ -9,7 +9,7 @@ s32 func_8003AD4C(ScriptCtx* ctx) {
     s32 index = func_8003BE8C_inline();
     EntityData* data = ctx->unk44->data;
     EntityData* target = (which & 0x80) ? data->contact->data : data;
-    CollisionBox* box = target->unk3DC;
+    CollisionBox* box = target->contactBox;
     s32 value;
 
     switch (which & 0x7F) {

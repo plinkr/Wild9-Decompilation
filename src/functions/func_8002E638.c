@@ -2,11 +2,12 @@
 
 #include "functions.h"
 #include "rng.h"
+#include "particle.h"
 
 void func_8002E638(ScriptCtx* ctx) {
     s32 pos[3];
     s32 vel[3];
-    D_80077B14_Node* node;
+    Particle* node;
     s32 i;
     s32 count = ctx->unk8[4];
     s32 id = ctx->unk8[5];
@@ -21,15 +22,15 @@ void func_8002E638(ScriptCtx* ctx) {
         vel[0] = RngRange(-value, value) << 12;
         vel[1] = -RngBelow(value) << 12;
         vel[2] = RngRange(-value, value) << 12;
-        node = func_80027B64(id, pos, vel, 0);
+        node = ParticleSpawn(id, pos, vel, 0);
         if (node == NULL) {
             return;
         }
         if (id == 0x11) {
-            node->unkC.c.r = 0x20;
-            node->unkC.c.b = 0x20;
+            node->color.c.r = 0x20;
+            node->color.c.b = 0x20;
         }
-        node->unk30 = 0x8000;
-        node->sprite->unk4 = 0x200;
+        node->accelY = 0x8000;
+        node->sprite->scale = 0x200;
     }
 }

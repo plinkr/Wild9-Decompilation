@@ -4,6 +4,8 @@
 #include "functions.h"
 #include "globals.h"
 #include "world.h"
+#include "solid.h"
+#include "actor.h"
 
 s32 func_8003A6F0(ScriptCtx* ctx) {
     Entity* ent = ctx->unk44;
@@ -47,11 +49,11 @@ s32 func_8003A6F0(ScriptCtx* ctx) {
         v.vx = data->props.velocity[0].unk14;
         v.vy = data->props.velocity[1].unk14;
         v.vz = data->props.velocity[2].unk14;
-        if (func_80027CA8(&v) > 0x190000) {
+        if (ApproxDist3d(&v) > 0x190000) {
             otherData->props.flags |= 0x10;
             if (func_8002A0A8(otherData, -0x14D - data->props.unk3C) == 0) {
                 for (n = otherData->unkC; n != 0; n--) {
-                    func_80028F50(other, 0x25, 7);
+                    ActorCreateAtParent(other, 0x25, 7);
                 }
             }
         }

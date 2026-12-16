@@ -4,7 +4,7 @@
 
 void func_8002E754(ScriptCtx* ctx) {
     EntityData* data = ctx->unk44->data;
-    CollisionBox* box = data->unk3DC;
+    CollisionBox* box = data->contactBox;
     Entity* other = data->contact;
     EntityData* otherData = other->data;
     s32 height = box->bounds.max[1] - box->bounds.min[1];

@@ -4,9 +4,11 @@
 #include "globals.h"
 #include "camera.h"
 #include "heap.h"
+#include "sprite_table.h"
+#include "sprite.h"
 
 void func_80052C68(void) {
-    D_800278E0_Sprite obj;
+    Sprite obj;
     MATRIX m;
     MATRIX cam;
     MATRIX* saved;
@@ -26,9 +28,9 @@ void func_80052C68(void) {
     saved = g_CameraMatrix;
     g_CameraMatrix = &cam;
     cam = *saved;
-    obj.unk4 = 0x100;
-    obj.unkC = 4;
-    obj.unkD = 0;
+    obj.scale = 0x100;
+    obj.flags = SPRITE_SCREEN;
+    obj.frame = 0;
     m.m[0][0] = 0x1000;
     m.m[1][0] = 0;
     m.m[2][0] = 0;
@@ -46,24 +48,24 @@ void func_80052C68(void) {
         p = node + 0x79C;
         p -= func_8005231C(0x23, 0xD7, hud->unk48, p);
         p += 0xC;
-        obj.unk8.c.r = 0x40;
-        obj.unk8.c.g = 0x40;
-        obj.unk8.c.b = 0x40;
-        obj.unkD = 2;
-        obj.unk18 = D_8007C8C0[102].obj;
-        p -= func_80026B20(&obj, &m, (POLY_FT4*)p);
+        obj.color.c.r = 0x40;
+        obj.color.c.g = 0x40;
+        obj.color.c.b = 0x40;
+        obj.frame = 2;
+        obj.sheet = g_SpriteTable[102].sheet;
+        p -= SpriteDraw(&obj, &m, (POLY_FT4*)p);
         p -= 0xC;
-        obj.unk8.c.r = 0x80;
-        obj.unk8.c.g = 0x80;
-        obj.unk8.c.b = 0x80;
+        obj.color.c.r = 0x80;
+        obj.color.c.g = 0x80;
+        obj.color.c.b = 0x80;
         func_800524A4(0x18, 0xC2, hud->unk54, p);
         p -= 0x28;
-        obj.unkD = 1;
-        obj.unk18 = D_8007C8C0[102].obj;
-        p -= func_80026B20(&obj, &m, (POLY_FT4*)p);
-        obj.unkD = 0;
-        obj.unk18 = D_8007C8C0[102].obj;
-        p -= func_80026B20(&obj, &m, (POLY_FT4*)p);
+        obj.frame = 1;
+        obj.sheet = g_SpriteTable[102].sheet;
+        p -= SpriteDraw(&obj, &m, (POLY_FT4*)p);
+        obj.frame = 0;
+        obj.sheet = g_SpriteTable[102].sheet;
+        p -= SpriteDraw(&obj, &m, (POLY_FT4*)p);
     }
     g_CameraMatrix = saved;
     if (p == node + size - sizeof(POLY_FT4)) {

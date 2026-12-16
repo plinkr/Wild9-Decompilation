@@ -149,7 +149,7 @@ Nothing in the image names the game's modules. `scripts/module_bounds.py` derive
 .venv/bin/python scripts/module_bounds.py constraints  # every constraint and its evidence
 .venv/bin/python scripts/module_bounds.py check        # validate config/game_modules.txt
 .venv/bin/python scripts/module_bounds.py test         # build each module as a temporary unit, make match-unit
-.venv/bin/python scripts/module_bounds.py candidate func_80026150 func_80026340  # print such a unit
+.venv/bin/python scripts/module_bounds.py candidate func_80029EF4 func_8002AA08  # print such a unit
 .venv/bin/python scripts/module_bounds.py sdk          # library padding and data per object
 ```
 
@@ -257,7 +257,7 @@ Sony shipped the library prebuilt. Its compiler fills branch delay slots itself 
 
 ### Naming
 
-A symbol keeps its placeholder until there is evidence for a name ([docs/STYLE.md](docs/STYLE.md), "Naming"): `func_XXXXXXXX` for a function or an entry point, `D_XXXXXXXX` for a data object, a type named after its global or function (`D_80077B14_Node`), `unkXX` for a member. The Sony library functions carry their PsyQ names.
+A symbol keeps its placeholder until there is evidence for a name ([docs/STYLE.md](docs/STYLE.md), "Naming"): `func_XXXXXXXX` for a function or an entry point, `D_XXXXXXXX` for a data object, a type named after its global or function (`D_8007BD18_Slot`), `unkXX` for a member. The Sony library functions carry their PsyQ names.
 
 `symbols/slus_004.25.txt` holds every name the image has, and splat writes them into the disassembly. A function is `type:func`, an entry point inside a function `type:label`, and a data object or a bss symbol has no type (splat accepts no data type there):
 

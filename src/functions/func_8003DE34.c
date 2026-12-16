@@ -2,11 +2,12 @@
 
 #include "functions.h"
 #include "rng.h"
+#include "particle.h"
 
 void func_8003DE34(Entity* ent, s32* offset, s32 arg2, s32 arg3) {
     s32 pos[3];
     s32 vel[3];
-    D_80077B14_Node* node;
+    Particle* node;
     s32 shade;
     s32 i;
 
@@ -31,21 +32,21 @@ void func_8003DE34(Entity* ent, s32* offset, s32 arg2, s32 arg3) {
             vel[0] >>= 1;
             vel[1] >>= 1;
         }
-        node = func_80027B64(1, pos, vel, 0);
+        node = ParticleSpawn(1, pos, vel, 0);
         if (node != NULL) {
             shade = RngRange(0x40, 0x80);
-            node->unkC.c.r = shade;
-            node->unkC.c.g = shade;
-            node->unkC.c.b = shade;
-            node->unkC.c.step[0] = -3;
-            node->unkC.c.step[1] = -3;
-            node->unkC.c.step[2] = -3;
-            node->unk30 = 0x8000;
+            node->color.c.r = shade;
+            node->color.c.g = shade;
+            node->color.c.b = shade;
+            node->color.c.step[0] = -3;
+            node->color.c.step[1] = -3;
+            node->color.c.step[2] = -3;
+            node->accelY = 0x8000;
             if (arg3 < 0) {
-                node->sprite->unk4 = RngRange(3, 5);
+                node->sprite->scale = RngRange(3, 5);
                 i = 20;
             } else {
-                node->sprite->unk4 = RngRange(3, 5);
+                node->sprite->scale = RngRange(3, 5);
             }
         }
     }

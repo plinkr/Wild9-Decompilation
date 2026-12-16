@@ -14,8 +14,8 @@ void func_8004AC80(ScriptCtx* ctx) {
     if (D_8007F630.unk64 != 0 || D_8007F630.unk68 != 0) {
         return;
     }
-    box = data->unk3DC;
-    if (box->type != 1 || other->unk3DC->type != 3) {
+    box = data->contactBox;
+    if (box->type != BOX_ATTACK || other->contactBox->type != BOX_HURT) {
         return;
     }
     if (box->unk5 != 4) {
@@ -25,24 +25,28 @@ void func_8004AC80(ScriptCtx* ctx) {
     }
     D_80077944 = 1;
     dir = 0;
-    if (other->unk3DC->bounds.min[0] > 0) {
-        if (other->unk3DC->bounds.min[0] < data->unk3DC->bounds.min[0]) {
+    if (other->contactBox->bounds.min[0] > 0) {
+        if (other->contactBox->bounds.min[0] <
+            data->contactBox->bounds.min[0]) {
             dir |= 2;
         } else {
             dir |= 1;
         }
-    } else if (data->unk3DC->bounds.min[0] < other->unk3DC->bounds.min[0]) {
+    } else if (
+        data->contactBox->bounds.min[0] < other->contactBox->bounds.min[0]) {
         dir |= 1;
     } else {
         dir |= 2;
     }
-    if (other->unk3DC->bounds.min[1] > 0) {
-        if (other->unk3DC->bounds.min[1] < data->unk3DC->bounds.min[1]) {
+    if (other->contactBox->bounds.min[1] > 0) {
+        if (other->contactBox->bounds.min[1] <
+            data->contactBox->bounds.min[1]) {
             dir |= 8;
         } else {
             dir |= 4;
         }
-    } else if (data->unk3DC->bounds.min[1] < other->unk3DC->bounds.min[1]) {
+    } else if (
+        data->contactBox->bounds.min[1] < other->contactBox->bounds.min[1]) {
         dir |= 4;
     } else {
         dir |= 8;

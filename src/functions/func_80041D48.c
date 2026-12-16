@@ -4,6 +4,8 @@
 #include "functions.h"
 #include "globals.h"
 #include "rng.h"
+#include "particle.h"
+#include "actor.h"
 
 void func_80041D48(ScriptCtx* ctx) {
     s32 pos[3];
@@ -21,15 +23,15 @@ void func_80041D48(ScriptCtx* ctx) {
     s16 kind2;
     s32 pan;
     s32 i;
-    D_80077B14_Node* fx;
+    Particle* fx;
 
     ent = ctx->unk44;
     obj = ent->data;
     other = obj->contact;
-    flag = obj->unk3DC->type;
+    flag = obj->contactBox->type;
     target = other->data;
     if (flag == 1 && D_80077A94 == 0 && D_80077888 == 0) {
-        state = target->unkA;
+        state = target->classId;
         D_80077888 = flag;
         dx = (obj->pathState.x - target->pathState.x) >> 12;
         dist = ABS(dx);
@@ -172,7 +174,7 @@ void func_80041D48(ScriptCtx* ctx) {
                         func_8004F5F4(0x42, 0x3FFF, 0x40, 1);
                         func_8004F5F4(0x36, 0x3FFF, 0x40, 1);
                         if (D_80077A44 == &D_8006FB84) {
-                            ent = func_80028B98(0xE, 0);
+                            ent = ActorCreate(0xE, 0);
                             obj = ent->data;
                             obj->unk160[0] = target->unk160[0];
                             obj->unk160[1] = -1;
@@ -277,13 +279,13 @@ void func_80041D48(ScriptCtx* ctx) {
                         vel[0] = RngRange(-0x32, 0x32) << 12;
                         vel[1] = RngRange(-0x20, 0x20) << 12;
                         vel[2] = RngRange(-0x32, 0x32) << 12;
-                        fx = func_80027B64(0x11, pos, vel, 0);
+                        fx = ParticleSpawn(0x11, pos, vel, 0);
                         if (fx != NULL) {
-                            fx->unkC.c.g = 0x96;
-                            fx->unkC.c.r = 0;
-                            fx->unkC.c.b = 0;
-                            fx->unk30 = 0x4000;
-                            fx->sprite->unk4 = RngRange(2, 0x4C);
+                            fx->color.c.g = 0x96;
+                            fx->color.c.r = 0;
+                            fx->color.c.b = 0;
+                            fx->accelY = 0x4000;
+                            fx->sprite->scale = RngRange(2, 0x4C);
                         }
                     }
                 } else if (D_80077910 != idx) {

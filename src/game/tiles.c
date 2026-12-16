@@ -12,6 +12,7 @@
 #include "level.h"
 #include "heap.h"
 #include "rng.h"
+#include "sprite_table.h"
 
 static LayerFlash s_LayerFlash[3] = {{0, 0, 0x20}, {0, 0, 0x20}, {0, 0, 0x20}};
 static u16 s_StripX[6] = {0, 160, 0, 80, 240, 0};
@@ -80,8 +81,8 @@ void LayerFlashTick(s32 index, BgLayer* layer) {
 }
 
 void StripLayerDraw(BgLayer* layer) {
-    func_80026B20_Sheet* sheet;
-    func_80026B20_Frame* frame;
+    SpriteSheet* sheet;
+    SpriteFrame* frame;
     LayerStrip* strip;
     POLY_FT4* prim;
     s32 i;
@@ -95,7 +96,7 @@ void StripLayerDraw(BgLayer* layer) {
     s32 value;
 
     strip = g_LayerStrips;
-    sheet = D_8007C8C0[layer->sheetIndex].obj;
+    sheet = g_SpriteTable[layer->sheetIndex].sheet;
     if (sheet == NULL) {
         return;
     }
@@ -151,7 +152,7 @@ void StripLayerDraw(BgLayer* layer) {
         prim->clut = frame->clut;
         value = strip->shade;
         rgbc = value | (value << 8) | (value << 16) | 0x2C000000;
-        if (frame->flags & 0x10) {
+        if (frame->flags & SPRITE_FRAME_SEMI_TRANS) {
             rgbc |= 0x02000000;
         }
         setRGBC0(prim, rgbc);
@@ -164,7 +165,7 @@ void StripLayerDraw(BgLayer* layer) {
 }
 
 void StripLayerInit(BgLayer* layer) {
-    func_80026B20_Frame* frame = D_8007C8C0[layer->sheetIndex].obj->frames;
+    SpriteFrame* frame = g_SpriteTable[layer->sheetIndex].sheet->frames;
     LayerStrip* strip = g_LayerStrips;
     s32 i;
 
@@ -189,9 +190,9 @@ void StripLayerInit(BgLayer* layer) {
 }
 
 void TiledLayerDraw(BgLayer* layer) {
-    func_80026B20_Sheet* sheet;
-    func_80026B20_Frame* rowFrames;
-    func_80026B20_Frame* frame;
+    SpriteSheet* sheet;
+    SpriteFrame* rowFrames;
+    SpriteFrame* frame;
     SpritePrim* prim;
     s32 scrollX;
     s32 scrollY;
@@ -208,20 +209,21 @@ void TiledLayerDraw(BgLayer* layer) {
 
     scrollX = layer->scrollX;
     scrollY = layer->scrollY;
-    sheet = D_8007C8C0[layer->sheetIndex].obj;
-    if (sheet == NULL || sheet->unk10 == 0 || sheet->unk12 == 0) {
+    sheet = g_SpriteTable[layer->sheetIndex].sheet;
+    if (sheet == NULL || sheet->use.layer.columns == 0 ||
+        sheet->use.layer.rows == 0) {
         SET_BG_COLOR();
         return;
     }
     g_CurDrawEnv->draw.isbg = 0;
     value = layer->brightness + 0x80;
     rgbc = value | (value << 8) | (value << 16) | 0x64000000;
-    if (sheet->frames[0].flags & 0x10) {
+    if (sheet->frames[0].flags & SPRITE_FRAME_SEMI_TRANS) {
         rgbc |= 0x02000000;
     }
     cols = ((D_80081258.unk0 + 31) >> 5) + 1;
-    if (sheet->unk10 + 1 < cols) {
-        cols = sheet->unk10;
+    if (sheet->use.layer.columns + 1 < cols) {
+        cols = sheet->use.layer.columns;
         scrollX--;
     }
     flag = 0;
@@ -229,18 +231,18 @@ void TiledLayerDraw(BgLayer* layer) {
         if (scrollY > 0) {
             flag = 1;
             rows = ((D_80081258.unk2 - scrollY + 31) >> 5) + 1;
-        } else if ((sheet->unk12 << 5) + scrollY >= D_80081258.unk2) {
+        } else if ((sheet->use.layer.rows << 5) + scrollY >= D_80081258.unk2) {
             rows = ((D_80081258.unk2 + 31) >> 5) + 1;
         } else {
-            rows = sheet->unk12 + (scrollY >> 5);
+            rows = sheet->use.layer.rows + (scrollY >> 5);
         }
         SET_BG_COLOR();
     } else {
         rows = ((D_80081258.unk2 + 31) >> 5) + 1;
     }
-    if (sheet->unk12 + 1 < rows) {
+    if (sheet->use.layer.rows + 1 < rows) {
         flag = 1;
-        rows = sheet->unk12;
+        rows = sheet->use.layer.rows;
         SET_BG_COLOR();
     }
     prim = HeapAlloc(cols * rows * sizeof(SpritePrim));
@@ -251,27 +253,27 @@ void TiledLayerDraw(BgLayer* layer) {
     HeapFreeDeferred(prim);
     for (row = 0; row < rows; row++) {
         if (flag) {
-            rowFrames = &sheet->frames[row * sheet->unk10];
+            rowFrames = &sheet->frames[row * sheet->use.layer.columns];
         } else {
             index = row - 1 - (scrollY >> 5);
             if (index >= 0) {
-                index %= sheet->unk12;
+                index %= sheet->use.layer.rows;
             } else {
-                index = -index % sheet->unk12;
+                index = -index % sheet->use.layer.rows;
                 if (index != 0) {
-                    index = sheet->unk12 - index;
+                    index = sheet->use.layer.rows - index;
                 }
             }
-            rowFrames = &sheet->frames[index * sheet->unk10];
+            rowFrames = &sheet->frames[index * sheet->use.layer.columns];
         }
         for (col = 0; col < cols; col++) {
             index = col - 1 - (scrollX >> 5);
             if (index >= 0) {
-                index %= sheet->unk10;
+                index %= sheet->use.layer.columns;
             } else {
-                index = -index % sheet->unk10;
+                index = -index % sheet->use.layer.columns;
                 if (index != 0) {
-                    index = sheet->unk10 - index;
+                    index = sheet->use.layer.columns - index;
                 }
             }
             prim->sprt.x0 = (scrollX & 0x1F) + col * 32 - 32;
@@ -301,13 +303,13 @@ void TiledLayerDraw(BgLayer* layer) {
 }
 
 void ReflectLayerDraw(BgLayer* layer) {
-    func_80026B20_Frame* rowFrames;
+    SpriteFrame* rowFrames;
     s32 rows;
     s32 height;
     s32 scrollY;
     s32 dim;
-    func_80026B20_Sheet* sheet;
-    func_80026B20_Frame* frame;
+    SpriteSheet* sheet;
+    SpriteFrame* frame;
     POLY_FT4* prim;
     s32 scrollX;
     s32 split;
@@ -328,9 +330,10 @@ void ReflectLayerDraw(BgLayer* layer) {
     scrollX = layer->scrollX;
     scrollY = layer->scrollY;
     split = layer->unkC;
-    sheet = D_8007C8C0[layer->sheetIndex].obj;
+    sheet = g_SpriteTable[layer->sheetIndex].sheet;
     dim = layer->unk10;
-    if (sheet == NULL || sheet->unk10 == 0 || sheet->unk12 == 0) {
+    if (sheet == NULL || sheet->use.layer.columns == 0 ||
+        sheet->use.layer.rows == 0) {
         SET_BG_COLOR();
         return;
     }
@@ -339,20 +342,20 @@ void ReflectLayerDraw(BgLayer* layer) {
     rgbc = value | (value << 8) | (value << 16) | 0x2C000000;
     value >>= 1;
     rgbcDim = value | (value << 8) | (value << 16) | 0x2C000000;
-    if (sheet->frames[0].flags & 0x10) {
+    if (sheet->frames[0].flags & SPRITE_FRAME_SEMI_TRANS) {
         rgbc |= 0x02000000;
         rgbcDim |= 0x02000000;
     }
     cols = ((D_80081258.unk0 + 31) >> 5) + 3;
     rows = ((D_80081258.unk2 + 31) >> 5) + 1;
-    if (sheet->unk10 + 1 < cols) {
-        cols = sheet->unk10;
+    if (sheet->use.layer.columns + 1 < cols) {
+        cols = sheet->use.layer.columns;
         scrollX--;
     }
     flag = 0;
-    if (sheet->unk12 + 1 < rows) {
+    if (sheet->use.layer.rows + 1 < rows) {
         flag = 1;
-        rows = sheet->unk12;
+        rows = sheet->use.layer.rows;
         SET_BG_COLOR();
     }
     prim = HeapAlloc(cols * 2 * rows * sizeof(POLY_FT4));
@@ -365,18 +368,18 @@ void ReflectLayerDraw(BgLayer* layer) {
     height = rows * 64;
     for (row = 0; row < rows; row++) {
         if (flag) {
-            rowFrames = &sheet->frames[row * sheet->unk10];
+            rowFrames = &sheet->frames[row * sheet->use.layer.columns];
         } else {
             index = row - 1 - (scrollY >> 5);
             if (index >= 0) {
-                index %= sheet->unk12;
+                index %= sheet->use.layer.rows;
             } else {
-                index = -index % sheet->unk12;
+                index = -index % sheet->use.layer.rows;
                 if (index != 0) {
-                    index = sheet->unk12 - index;
+                    index = sheet->use.layer.rows - index;
                 }
             }
-            rowFrames = &sheet->frames[index * sheet->unk10];
+            rowFrames = &sheet->frames[index * sheet->use.layer.columns];
         }
         wave = D_8006FE08[phase] >> 25;
         phase = (phase + 0x400) & 0xFFF;
@@ -385,11 +388,11 @@ void ReflectLayerDraw(BgLayer* layer) {
             index = col - 2 - (scrollX >> 5);
             x = (scrollX & 0x1F) + col * 32;
             if (index >= 0) {
-                index %= sheet->unk10;
+                index %= sheet->use.layer.columns;
             } else {
-                index = -index % sheet->unk10;
+                index = -index % sheet->use.layer.columns;
                 if (index != 0) {
-                    index = sheet->unk10 - index;
+                    index = sheet->use.layer.columns - index;
                 }
             }
             frame = &rowFrames[index];
@@ -461,9 +464,9 @@ void ReflectLayerDraw(BgLayer* layer) {
 }
 
 void WaveLayerDraw(BgLayer* layer) {
-    func_80026B20_Sheet* sheet;
-    func_80026B20_Frame* rowFrames;
-    func_80026B20_Frame* frame;
+    SpriteSheet* sheet;
+    SpriteFrame* rowFrames;
+    SpriteFrame* frame;
     POLY_FT4* prim;
     s32 scrollX;
     s32 scrollY;
@@ -483,27 +486,28 @@ void WaveLayerDraw(BgLayer* layer) {
 
     scrollX = layer->scrollX;
     scrollY = layer->scrollY;
-    sheet = D_8007C8C0[layer->sheetIndex].obj;
-    if (sheet == NULL || sheet->unk10 == 0 || sheet->unk12 == 0) {
+    sheet = g_SpriteTable[layer->sheetIndex].sheet;
+    if (sheet == NULL || sheet->use.layer.columns == 0 ||
+        sheet->use.layer.rows == 0) {
         SET_BG_COLOR();
         return;
     }
     g_CurDrawEnv->draw.isbg = 0;
     value = layer->brightness + 0x80;
     rgbc = value | (value << 8) | (value << 16) | 0x2C000000;
-    if (sheet->frames[0].flags & 0x10) {
+    if (sheet->frames[0].flags & SPRITE_FRAME_SEMI_TRANS) {
         rgbc |= 0x02000000;
     }
     cols = ((D_80081258.unk0 + 31) >> 5) + 3;
     rows = ((D_80081258.unk2 + 31) >> 5) + 1;
-    if (sheet->unk10 + 1 < cols) {
-        cols = sheet->unk10;
+    if (sheet->use.layer.columns + 1 < cols) {
+        cols = sheet->use.layer.columns;
         scrollX--;
     }
     flag = 0;
-    if (sheet->unk12 + 1 < rows) {
+    if (sheet->use.layer.rows + 1 < rows) {
         flag = 1;
-        rows = sheet->unk12;
+        rows = sheet->use.layer.rows;
         SET_BG_COLOR();
     }
     prim = HeapAlloc(cols * 2 * rows * sizeof(POLY_FT4));
@@ -515,18 +519,18 @@ void WaveLayerDraw(BgLayer* layer) {
     phase = s_WaveLayerPhase;
     for (row = 0; row < rows; row++) {
         if (flag) {
-            rowFrames = &sheet->frames[row * sheet->unk10];
+            rowFrames = &sheet->frames[row * sheet->use.layer.columns];
         } else {
             index = row - 1 - (scrollY >> 5);
             if (index >= 0) {
-                index %= sheet->unk12;
+                index %= sheet->use.layer.rows;
             } else {
-                index = -index % sheet->unk12;
+                index = -index % sheet->use.layer.rows;
                 if (index != 0) {
-                    index = sheet->unk12 - index;
+                    index = sheet->use.layer.rows - index;
                 }
             }
-            rowFrames = &sheet->frames[index * sheet->unk10];
+            rowFrames = &sheet->frames[index * sheet->use.layer.columns];
         }
         wave = D_8006FE08[phase] >> 25;
         if (row == 0) {
@@ -539,11 +543,11 @@ void WaveLayerDraw(BgLayer* layer) {
             index = col - (scrollX >> 5) - 2;
             x = (scrollX & 0x1F) + col * 32;
             if (index >= 0) {
-                index %= sheet->unk10;
+                index %= sheet->use.layer.columns;
             } else {
-                index = -index % sheet->unk10;
+                index = -index % sheet->use.layer.columns;
                 if (index != 0) {
-                    index = sheet->unk10 - index;
+                    index = sheet->use.layer.columns - index;
                 }
             }
             offset = wave - 0x40;
@@ -581,9 +585,9 @@ void WaveLayerDraw(BgLayer* layer) {
 #define WAVE_Y(phase) (D_8006FE08[(phase) & 0xFFF] >> 25)
 
 void WarpLayerDraw(BgLayer* layer) {
-    func_80026B20_Sheet* sheet;
-    func_80026B20_Frame* rowFrames;
-    func_80026B20_Frame* frame;
+    SpriteSheet* sheet;
+    SpriteFrame* rowFrames;
+    SpriteFrame* frame;
     POLY_FT4* prim;
     s32 rgbc;
     s32 value;
@@ -597,15 +601,16 @@ void WarpLayerDraw(BgLayer* layer) {
     s32 py;
     s32 xp;
 
-    sheet = D_8007C8C0[layer->sheetIndex].obj;
-    if (sheet == NULL || sheet->unk10 == 0 || sheet->unk12 == 0) {
+    sheet = g_SpriteTable[layer->sheetIndex].sheet;
+    if (sheet == NULL || sheet->use.layer.columns == 0 ||
+        sheet->use.layer.rows == 0) {
         SET_BG_COLOR();
         return;
     }
     SET_BG_COLOR();
     value = layer->brightness + 0x80;
     rgbc = value | (value << 8) | (value << 16) | 0x2C000000;
-    if (sheet->frames[0].flags & 0x10) {
+    if (sheet->frames[0].flags & SPRITE_FRAME_SEMI_TRANS) {
         rgbc |= 0x02000000;
     }
     cols = ((D_80081258.unk0 + 31) >> 5) + 1;

@@ -43,7 +43,7 @@ void func_80029EF4(EntityData* data, s32 arg1) {
         offset = data->unkF8.unk54->unk44;
         break;
     default:
-        D_80077558++;
+        g_ErrorCount++;
         offset = 0;
         break;
     }

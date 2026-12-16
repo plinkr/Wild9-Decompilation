@@ -68,7 +68,7 @@ MAIN_O := $(SRC_BUILD)/main.o
 FUNCTION ?=
 FUNCTION_C := src/functions/$(FUNCTION).c
 FUNCTION_SRC_DIR := src/functions
-PROTOTYPE_HEADERS := include/functions.h include/frame.h include/lines.h include/main.h include/tiles.h include/level.h include/physics.h include/path.h include/world.h include/cd.h include/music.h include/heap.h include/rng.h include/cdd.h include/vram.h include/camera.h include/anim.h include/collision_box.h include/text.h
+PROTOTYPE_HEADERS := include/functions.h include/frame.h include/lines.h include/main.h include/tiles.h include/level.h include/physics.h include/path.h include/world.h include/cd.h include/music.h include/heap.h include/rng.h include/cdd.h include/vram.h include/camera.h include/anim.h include/collision_box.h include/text.h include/sprite_table.h include/sprite.h include/particle.h include/solid.h include/actor.h include/collision.h
 FUNCTION_BIN := $(FUNCTION_BUILD)/$(FUNCTION).bin
 
 # Below 2.70 maspsx only uses $gp for offset 0 of an external small symbol,
@@ -690,7 +690,7 @@ check-prototypes:
 # inline assembly that emits instructions, which scripts/validate_source.py
 # reports: swl and swr at one offset (MemMove, in game/cdd) and a GTE
 # register store (the other two). A function stays accepted inside its unit.
-VALIDATE_ACCEPTED := MemMove func_80026B20 func_8004BB54
+VALIDATE_ACCEPTED := MemMove func_8004BB54
 
 validate:
 	@$(PY) scripts/validate_source.py --check \
@@ -974,7 +974,13 @@ UNITS ?= \
 	game/camera \
 	game/anim \
 	game/collision_box \
-	game/text
+	game/text \
+	game/sprite_table \
+	game/sprite \
+	game/particle \
+	game/solid \
+	game/actor \
+	game/collision
 UNIT_OBJS := $(patsubst %,$(UNIT_BUILD)/%.o,$(UNITS))
 UNIT_LABELS := config/unit_labels.txt
 UNIT_SCRIPT_FLAGS := \

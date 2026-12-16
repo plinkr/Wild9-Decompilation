@@ -14,6 +14,7 @@
 #include "path.h"
 #include "world.h"
 #include "heap.h"
+#include "actor.h"
 
 s32 g_PathCount;
 u8* g_InstanceColors;
@@ -104,7 +105,7 @@ void PathMove(PathState* state, s32 dist, s32 margin) {
 
     if (state != NULL) {
         if (IS_BAD_PTR(state)) {
-            D_80077558 += 1;
+            g_ErrorCount += 1;
             return;
         }
         rest = dist >> 12;
@@ -307,7 +308,7 @@ void EntityListsApplyMotion(void) {
 
         i++;
         p++;
-    } while (i < 15);
+    } while (i < ENTITY_LIST_COUNT);
 }
 
 // Sets the state's position, distance, angles and ceiling from its point and
@@ -423,11 +424,11 @@ void PathStateInit(PathState* state, PathHeader* paths) {
 
 void PathStateCopy(PathState* src, PathState* dst) {
     if (IS_BAD_PTR(src)) {
-        D_80077558 += 1;
+        g_ErrorCount += 1;
         return;
     }
     if (IS_BAD_PTR(dst)) {
-        D_80077558 += 1;
+        g_ErrorCount += 1;
         return;
     }
     dst->paths = src->paths;
@@ -495,12 +496,12 @@ void EntityListsTargetTick(void) {
             do {
                 EntityData* data = node->data;
 
-                if (!(data->unk4.half[0] & 0x200) &&
+                if (!(data->unk4.half[0] & ENTITY_NEW) &&
                     data->target.entity != NULL) {
                     EntityTarget* target = &data->target;
                     EntityData* other = target->entity->data;
 
-                    if (other->unk0 != target->generation) {
+                    if (other->generation != target->generation) {
                         target->entity = NULL;
                     } else if (--data->props.targetTimer <= 0) {
                         data->props.targetTimer = data->props.targetPeriod;
@@ -514,12 +515,12 @@ void EntityListsTargetTick(void) {
 
         i++;
         p++;
-    } while (i < 15);
+    } while (i < ENTITY_LIST_COUNT);
 }
 
 void EntityTargetUpdateNow(EntityData* data) {
     if (IS_BAD_PTR(data)) {
-        D_80077558 += 1;
+        g_ErrorCount += 1;
         return;
     }
     data->props.targetTimer = 0;
@@ -530,7 +531,7 @@ void EntityTargetUpdate(EntityData* data) {
     EntityData* other;
 
     if (IS_BAD_PTR(data)) {
-        D_80077558 += 1;
+        g_ErrorCount += 1;
         return;
     }
     if (data->target.entity == NULL) {
@@ -544,12 +545,12 @@ void EntityTargetUpdate(EntityData* data) {
     if (other == NULL) {
         return;
     }
-    if (other->unk0 != data->target.generation) {
+    if (other->generation != data->target.generation) {
         data->target.entity = NULL;
         return;
     }
     if (IS_BAD_PTR(other)) {
-        D_80077558 += 1;
+        g_ErrorCount += 1;
         return;
     }
     PathStateMeasure(&data->pathState, &other->pathState, &data->target);

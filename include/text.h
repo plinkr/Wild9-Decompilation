@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // The text module (src/game/text.c): strings queued during a frame and drawn
-// with a font sheet of D_8007C8C0, one POLY_GT4 per character.
+// with a font sheet of g_SpriteTable, one POLY_GT4 per character.
 
 #ifndef WILD9_TEXT_H
 #define WILD9_TEXT_H
@@ -19,7 +19,7 @@ typedef struct {
 } TextColor;
 
 // A string queued for TextDraw. `str` is its copy in the frame's character
-// buffer, `color` an index into g_TextColors, `font` a slot of D_8007C8C0.
+// buffer, `color` an index into g_TextColors, `font` a slot of g_SpriteTable.
 typedef struct {
     u8* str;   /* 0x00 */
     s32 x;     /* 0x04 */

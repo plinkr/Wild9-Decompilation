@@ -14,7 +14,8 @@ s32 func_80035648(ScriptCtx* ctx) {
     s32 result = 0;
 
     if (data->target.entity != NULL &&
-        (other = data->target.entity->data)->unk0 == data->target.generation) {
+        (other = data->target.entity->data)->generation ==
+            data->target.generation) {
         switch (op) {
         case 0:
             if (data->target.entity == NULL) {
@@ -57,32 +58,32 @@ s32 func_80035648(ScriptCtx* ctx) {
             }
             break;
         case 14:
-            if (other->unk8 == value) {
+            if (other->list == value) {
                 result = 1;
             }
             break;
         case 22:
-            if (other->unk8 != value) {
+            if (other->list != value) {
                 result = 1;
             }
             break;
         case 15:
-            if (other->unkA == value) {
+            if (other->classId == value) {
                 result = 1;
             }
             break;
         case 23:
-            if (other->unkA != value) {
+            if (other->classId != value) {
                 result = 1;
             }
             break;
         case 27:
-            if (other->unk9 == value) {
+            if (other->variant == value) {
                 result = 1;
             }
             break;
         case 28:
-            if (other->unk9 != value) {
+            if (other->variant != value) {
                 result = 1;
             }
             break;

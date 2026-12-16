@@ -6,12 +6,14 @@
 #include "functions.h"
 #include "globals.h"
 #include "heap.h"
+#include "particle.h"
+#include "actor.h"
 
 void func_8003D1C4(void) {
     s32 sp10[3];
     s32 sp20[3];
     s32 i;
-    D_80077B14_Node** node;
+    Particle** node;
     Entity* ent;
     EntityData* data;
 
@@ -37,7 +39,7 @@ void func_8003D1C4(void) {
 
     node = D_8007C160;
     for (i = 0; i < 35; i++, node++) {
-        ent = func_80028B98(0xE, 0);
+        ent = ActorCreate(0xE, 0);
         data = ent->data;
         data->unk160[0] = -1;
         data->unk160[1] = -1;
@@ -47,10 +49,10 @@ void func_8003D1C4(void) {
         func_8003C104(ent);
 
         if (D_80077A44->unk40 == 1) {
-            *node = func_80027B64(0x65, sp20, sp10, 1);
-            (*node)->unk38 = 0x400;
-            (*node)->unk3A = -D_80077808;
-            (*node)->sprite->unk4 = 0x80;
+            *node = ParticleSpawn(0x65, sp20, sp10, 1);
+            (*node)->rotX = 0x400;
+            (*node)->rotY = -D_80077808;
+            (*node)->sprite->scale = 0x80;
         }
     }
 }

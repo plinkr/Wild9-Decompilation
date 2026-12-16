@@ -2,13 +2,13 @@
 
 #include "types.h"
 #include "functions.h"
-#include "globals.h"
 #include "decomp.h"
 #include "camera.h"
+#include "actor.h"
 
 // Nearest object of list `list` in the xz plane (ApproxDist2d), skipping
 // `ent`, objects more than 0xFA0000 away in y, those with flag 0x11 and those
-// of the same unkA as `ent`'s unkE.
+// whose class is `ent`'s unkE.
 Entity* func_8002A2F4(Entity* ent, s32 list) {
     Entity* other = g_EntityLists[list];
     s32 best = 0x7FFFFFFF;
@@ -33,7 +33,7 @@ Entity* func_8002A2F4(Entity* ent, s32 list) {
         if (otherData->unk4.half[0] & 0x11) {
             continue;
         }
-        if (otherData->unkA == type) {
+        if (otherData->classId == type) {
             continue;
         }
         delta.vx = other->matrix.t[0] - ent->matrix.t[0];

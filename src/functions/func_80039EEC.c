@@ -4,6 +4,7 @@
 #include "functions.h"
 #include "script.h"
 #include "rng.h"
+#include "particle.h"
 
 s32 func_80039EEC(ScriptCtx* ctx) {
     Entity* ent = ctx->unk44;
@@ -14,7 +15,7 @@ s32 func_80039EEC(ScriptCtx* ctx) {
     s32 count;
     s32 type;
     s32 i;
-    D_80077B14_Node* node;
+    Particle* node;
 
     off[0] = func_8003BF24_inline() << 12;
     off[1] = func_8003BF24_inline() << 12;
@@ -33,15 +34,15 @@ s32 func_80039EEC(ScriptCtx* ctx) {
     vel[1] = 0;
     vel[2] = 0;
     for (i = 0; i < count; i++) {
-        node = func_80027B64(type, pos, vel, 0x24);
+        node = ParticleSpawn(type, pos, vel, 0x24);
         if (node != NULL) {
-            node->unkC.c.unk6 = 30;
-            node->unkC.c.r = 0x80;
-            node->unkC.c.g = 0x80;
-            node->unkC.c.b = 0x80;
-            node->unkC.c.step[0] = -8;
-            node->unkC.c.step[1] = -8;
-            node->unkC.c.step[2] = -8;
+            node->color.c.life = 30;
+            node->color.c.r = 0x80;
+            node->color.c.g = 0x80;
+            node->color.c.b = 0x80;
+            node->color.c.step[0] = -8;
+            node->color.c.step[1] = -8;
+            node->color.c.step[2] = -8;
         }
     }
     return 1;

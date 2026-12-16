@@ -4,19 +4,18 @@
 #include "types.h"
 #include "decomp.h"
 #include "functions.h"
-#include "globals.h"
 #include "frame.h"
 #include "heap.h"
 #include "prim.h"
+#include "sprite_table.h"
 #include "text.h"
 
 // The strings a frame can queue. Each character buffer holds g_TextMaxChars
 // characters and a terminator for each string.
 #define TEXT_STRING_MAX 50
 
-// Flag of a font sheet's unk12: each character advances by its frame's width
-// instead of by unk10 (8 when that is 0). A tile layer's sheet uses unk10 and
-// unk12 as its column and row counts.
+// Flag of a font sheet's `use.font.flags`: each character advances by its
+// frame's width instead of by `use.font.advance`.
 #define FONT_PROPORTIONAL 1
 
 TextColor g_TextColors[TEXT_COLOR_COUNT] = {
@@ -135,7 +134,7 @@ u8 TextCharFrame(u8 c) {
 
 // The width of `str` in the font of slot `font`, as TextCharDraw advances.
 s32 TextWidth(u8* str, s32 font) {
-    func_80026B20_Sheet* sheet = D_8007C8C0[font].obj;
+    SpriteSheet* sheet = g_SpriteTable[font].sheet;
     s32 width;
     s8 c;
 
@@ -145,12 +144,13 @@ s32 TextWidth(u8* str, s32 font) {
     width = 0;
     while ((c = *str++) != 0) {
         c = TextCharFrame(c);
-        if ((sheet->unk12 & FONT_PROPORTIONAL) && c > 0 && c < sheet->unk4) {
-            func_80026B20_Frame* frame = &sheet->frames[c];
+        if ((sheet->use.font.flags & FONT_PROPORTIONAL) && c > 0 &&
+            c < sheet->frameCount) {
+            SpriteFrame* frame = &sheet->frames[c];
 
             width += frame->u1 - frame->u0 + 1;
-        } else if (sheet->unk10 != 0) {
-            width += sheet->unk10;
+        } else if (sheet->use.font.advance != 0) {
+            width += sheet->use.font.advance;
         } else {
             width += 8;
         }
@@ -161,18 +161,18 @@ s32 TextWidth(u8* str, s32 font) {
 // Adds character `c` in the font of slot `font` at (x, y) as the frame's next
 // glyph and returns how far it advances.
 s32 TextCharDraw(u8 c, s32 x, s32 y, TextColor* colors, s32 font) {
-    func_80026B20_Sheet* sheet;
-    func_80026B20_Frame* frame;
+    SpriteSheet* sheet;
+    SpriteFrame* frame;
 
     if (g_TextCharCount >= g_TextMaxChars) {
         return 0;
     }
-    sheet = D_8007C8C0[font].obj;
+    sheet = g_SpriteTable[font].sheet;
     if (sheet == NULL) {
         return 8;
     }
     c = TextCharFrame(c);
-    if (c != 0 && c < sheet->unk4) {
+    if (c != 0 && c < sheet->frameCount) {
         frame = &sheet->frames[c];
         copyUV0Clut(g_TextPrimNext, frame);
         copyUV1TPage(g_TextPrimNext, frame);
@@ -192,7 +192,7 @@ s32 TextCharDraw(u8 c, s32 x, s32 y, TextColor* colors, s32 font) {
         } else {
             addPrimLen(&g_CurOt[1], g_TextPrimNext, 12);
         }
-        if (!(sheet->unk12 & FONT_PROPORTIONAL)) {
+        if (!(sheet->use.font.flags & FONT_PROPORTIONAL)) {
             g_TextPrimNext->x0 = frame->x0 + x;
             g_TextPrimNext->y0 = frame->y0 + y;
             g_TextPrimNext->x1 = frame->x1 + x;
@@ -213,12 +213,12 @@ s32 TextCharDraw(u8 c, s32 x, s32 y, TextColor* colors, s32 font) {
         }
         g_TextPrimNext++;
         g_TextCharCount++;
-        if (sheet->unk12 & FONT_PROPORTIONAL) {
+        if (sheet->use.font.flags & FONT_PROPORTIONAL) {
             return frame->u1 - frame->u0 + 1;
         }
     }
-    if (sheet->unk10 != 0) {
-        return sheet->unk10;
+    if (sheet->use.font.advance != 0) {
+        return sheet->use.font.advance;
     }
     return 8;
 }
@@ -226,7 +226,7 @@ s32 TextCharDraw(u8 c, s32 x, s32 y, TextColor* colors, s32 font) {
 void TextDraw(void) {
     s32 i;
 
-    if (D_8007C8C0[0].obj == NULL) {
+    if (g_SpriteTable[0].sheet == NULL) {
         return;
     }
     for (i = 0; i < g_TextStringCount; i++) {
@@ -236,7 +236,7 @@ void TextDraw(void) {
         TextColor* colors = &g_TextColors[g_TextStrings[i].color];
         s32 font = g_TextStrings[i].font;
 
-        if (D_8007C8C0[font].obj != NULL) {
+        if (g_SpriteTable[font].sheet != NULL) {
             while (*str != 0) {
                 x += TextCharDraw(*str++, x, y, colors, font);
             }
@@ -257,7 +257,7 @@ void TextReset(void) {
 // Queues a copy of `str` for TextDraw, cut short when the frame's character
 // buffer is full.
 void TextQueue(u8* str, s32 x, s32 y, u32 color, s32 font) {
-    if (color < TEXT_COLOR_COUNT && D_8007C8C0[font].obj != NULL &&
+    if (color < TEXT_COLOR_COUNT && g_SpriteTable[font].sheet != NULL &&
         g_TextStringCount < TEXT_STRING_MAX &&
         g_TextBufferUsed < g_TextMaxChars + TEXT_STRING_MAX - 1) {
         g_TextStrings[g_TextStringCount].str = g_TextBuffer + g_TextBufferUsed;

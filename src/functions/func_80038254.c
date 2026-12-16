@@ -49,7 +49,7 @@ s32 func_80038254(ScriptCtx* ctx) {
                 child = child->next;
             }
             if (child == NULL) {
-                D_80077558++;
+                g_ErrorCount++;
                 return 1;
             }
             mtx = &child->matrix;

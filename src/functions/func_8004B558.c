@@ -5,6 +5,7 @@
 #include "path.h"
 #include "world.h"
 #include "heap.h"
+#include "actor.h"
 
 void func_8004B558(D_8007768C_List* list) {
     PathState state;
@@ -38,7 +39,7 @@ void func_8004B558(D_8007768C_List* list) {
         if (node->unk10 & 2) {
             continue;
         }
-        rec = func_80028B28(node->unkC, node->unkE);
+        rec = ActorClassVcibEntry(node->unkC, node->unkE);
         if (rec == NULL) {
             continue;
         }
@@ -87,7 +88,7 @@ void func_8004B558(D_8007768C_List* list) {
         if (node->unkC == 2) {
             node->next = NULL;
             if (g_PlayerEntity == NULL) {
-                node->unk8 = func_80028B98(node->unkC, 0);
+                node->unk8 = ActorCreate(node->unkC, 0);
                 if (node->unk8 != NULL) {
                     ent = node->unk8;
                     data = ent->data;
@@ -106,7 +107,7 @@ void func_8004B558(D_8007768C_List* list) {
             }
         } else if (node->unkC == 0x95) {
             node->next = NULL;
-            node->unk8 = func_80028B98(node->unkC, 0);
+            node->unk8 = ActorCreate(node->unkC, 0);
             if (node->unk8 != NULL) {
                 ent = node->unk8;
                 ent->unkC.half[0] |= 4;

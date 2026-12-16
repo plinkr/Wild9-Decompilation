@@ -5,10 +5,10 @@
 
 s32 func_8003783C(ScriptCtx* ctx) {
     Entity* ent = ctx->unk44;
-    D_80077B14_Node* node = ent->sprite;
+    Particle* node = ent->sprite;
     u8 mode = func_8003BE8C_inline();
     s32 value = func_8003BF48_inline();
-    func_80026B20_Sheet* sheet;
+    SpriteSheet* sheet;
 
     // The ROM tests the node twice: once as read before the stream bytes,
     // once re-read after them (the stores make CSE keep both).
@@ -18,51 +18,51 @@ s32 func_8003783C(ScriptCtx* ctx) {
         }
         switch (mode & 0x7F) {
         case 0:
-            ent->sprite->sprite->unkC = value;
+            ent->sprite->sprite->flags = value;
             break;
         case 1:
-            ent->sprite->unk38 = value;
+            ent->sprite->rotX = value;
             break;
         case 2:
-            ent->sprite->unk3A = value;
+            ent->sprite->rotY = value;
             break;
         case 3:
-            ent->sprite->unk3C = value;
+            ent->sprite->rotZ = value;
             break;
         case 4:
-            ent->sprite->sprite->unk4 = value;
+            ent->sprite->sprite->scale = value;
             break;
         case 5:
-            ent->sprite->sprite->unk6 = value;
+            ent->sprite->sprite->scaleY = value;
             break;
         case 6:
-            ent->sprite->unkC.c.r = value;
+            ent->sprite->color.c.r = value;
             break;
         case 7:
-            ent->sprite->unkC.c.g = value;
+            ent->sprite->color.c.g = value;
             break;
         case 8:
-            ent->sprite->unkC.c.b = value;
+            ent->sprite->color.c.b = value;
             break;
         case 9:
-            ent->sprite->sprite->unk2 = value;
+            ent->sprite->sprite->frameStep = value;
             break;
         case 10:
-            ent->sprite->unk14 = value << 12;
+            ent->sprite->x = value << 12;
             break;
         case 11:
-            ent->sprite->unk18 = value << 12;
+            ent->sprite->y = value << 12;
             break;
         case 12:
-            ent->sprite->unk1C = value << 12;
+            ent->sprite->z = value << 12;
             break;
         case 13:
-            sheet = ent->sprite->sprite->unk18;
-            if (sheet != NULL && value >= sheet->unk4) {
-                value = sheet->unk4 - 1;
+            sheet = ent->sprite->sprite->sheet;
+            if (sheet != NULL && value >= sheet->frameCount) {
+                value = sheet->frameCount - 1;
             }
-            ent->sprite->sprite->unkD = value;
-            ent->sprite->sprite->unk0 = value << 8;
+            ent->sprite->sprite->frame = value;
+            ent->sprite->sprite->framePos = value << 8;
             break;
         }
     }

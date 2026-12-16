@@ -20,6 +20,10 @@
 #include "rng.h"
 #include "cdd.h"
 #include "text.h"
+#include "sprite_table.h"
+#include "sprite.h"
+#include "particle.h"
+#include "actor.h"
 
 s32 g_ScreenFeedbackColor[3] = {64, 64, 64};
 
@@ -77,7 +81,7 @@ s32 D_800779B4;
 s32 g_FrameStartHcount;
 s32 g_ScreenFeedbackBlend;
 s32 D_80077A84;
-s16 D_80077B18;
+s16 g_SpriteDrawCount;
 s32 g_FrameHblanks;
 s32 D_80077B94;
 s32 g_DrawSyncWait;
@@ -369,7 +373,7 @@ void func_80010334(void) {
                 g_DbgModelsOnScreen = 0;
                 g_DbgModelsProcessed = 0;
                 g_DbgActorsProcessed = 0;
-                D_80077B18 = 0;
+                g_SpriteDrawCount = 0;
 
                 D_80077958 = func_80055194();
                 HeapFlushDeferred();
@@ -378,7 +382,7 @@ void func_80010334(void) {
                 TextReset();
                 D_800777B4 = func_800551B8(D_800777B4);
                 D_800779B4 = func_80055194();
-                func_80026340();
+                SpriteTableTickFrames();
                 D_800779B4 = func_800551B8(D_800779B4);
                 D_8007788C = func_80055194();
                 CollisionPoolReset();
@@ -401,9 +405,9 @@ void func_80010334(void) {
 
                 if (object->unk308 == 0) {
                     D_80077BB0 = func_80055194();
-                    func_80027790();
+                    ParticlesTickFrames();
                 }
-                func_8002733C();
+                ParticlesUpdateDraw();
                 if (object->unk308 == 0) {
                     D_80077BB0 = func_800551B8(D_80077BB0);
                 }
@@ -450,7 +454,7 @@ void func_80010334(void) {
         CdMusicStop();
         spSave = spSave + 1;
         spSave = *(s32**)spSave;
-        func_800279E8();
+        ParticlePoolFree();
 
         if (object->unk48 == one) {
             object->unkC = 4;
@@ -1345,7 +1349,7 @@ void DebugOverlayDraw(void) {
     sprintf(D_8007C7A8, "MODELS ON SCREEN: %d", g_DbgModelsOnScreen);
     TextPrint(D_8007C7A8, row, 0x3C, 2);
     sprintf(D_8007C7A8, "ACTORS PROCESSED: %d/%ld", g_DbgActorsProcessed,
-            D_800778AC);
+            g_EntityPoolSize);
     TextPrint(D_8007C7A8, row, 0x50, 2);
     sprintf(D_8007C7A8, "ACTOR POLYS ON SCREEN: %d", D_80077B30);
     TextPrint(D_8007C7A8, row, 0x64, 2);

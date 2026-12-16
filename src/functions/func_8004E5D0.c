@@ -6,12 +6,13 @@
 #include "types.h"
 #include "frame.h"
 #include "rng.h"
+#include "particle.h"
 
 void func_8004E5D0(Entity* ent, EntityData* data, EntityPoint* spot) {
     s32 vel[3];
     SVECTOR dir;
     s32 angle;
-    D_80077B14_Node* node;
+    Particle* node;
 
     if (!(g_LogicFrameCount & 1)) {
         angle = RngRange(-0xC0, 0xC0) + 0x100;
@@ -26,11 +27,11 @@ void func_8004E5D0(Entity* ent, EntityData* data, EntityPoint* spot) {
         vel[0] <<= 11;
         vel[1] <<= 11;
         vel[2] <<= 11;
-        node = func_80027B64(0x35, spot->pos, vel, 0);
+        node = ParticleSpawn(0x35, spot->pos, vel, 0);
         if (node != NULL) {
-            node->unkC.c.unk6 = 0x1E;
-            node->unkC.c.b = 0;
-            node->sprite->unk4 = RngRange(0x166, 0x200);
+            node->color.c.life = 0x1E;
+            node->color.c.b = 0;
+            node->sprite->scale = RngRange(0x166, 0x200);
         }
     }
 }

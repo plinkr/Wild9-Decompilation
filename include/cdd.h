@@ -14,9 +14,6 @@
 // "TADV" for VDAT).
 #define CDD_TAG(a, b, c, d) ((a) << 24 | (b) << 16 | (c) << 8 | (d))
 
-// Actor class ids (ENT2) run below this.
-#define ACTOR_CLASS_COUNT 240
-
 // Header of a level chunk (CddChunkHandle): the tag is four ASCII characters
 // ("MES2", "FAC2", ...) and `count` the number of records that follow.
 typedef struct {

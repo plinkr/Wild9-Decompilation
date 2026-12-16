@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "particle.h"
 
 void func_8003C67C(void) {
     s32 vel[3];
@@ -16,15 +17,15 @@ void func_8003C67C(void) {
     vel[2] = 0;
     for (i = 0; i < 6; i++) {
         if (D_80077A44 == &D_8006FA94) {
-            D_8007D3A8[i] = func_80027B64(i < 2 ? 0x4D : 0x4E, pos, vel, 1);
+            D_8007D3A8[i] = ParticleSpawn(i < 2 ? 0x4D : 0x4E, pos, vel, 1);
         } else {
-            D_8007D3A8[i] = func_80027B64(i == 1 ? 0x4D : 0x4E, pos, vel, 1);
+            D_8007D3A8[i] = ParticleSpawn(i == 1 ? 0x4D : 0x4E, pos, vel, 1);
         }
-        D_8007D3A8[i]->sprite->unk2 = 0;
+        D_8007D3A8[i]->sprite->frameStep = 0;
         if (D_80077A44 == &D_8006FA94 && i == 0) {
-            D_8007D3A8[0]->sprite->unk0 = 0x100;
+            D_8007D3A8[0]->sprite->framePos = 0x100;
         } else {
-            D_8007D3A8[i]->sprite->unk0 = 0;
+            D_8007D3A8[i]->sprite->framePos = 0;
         }
     }
     func_8003C460();

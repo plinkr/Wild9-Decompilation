@@ -18,7 +18,7 @@ void func_80033F90(Entity* ent, u8 which, s16 value) {
         axis = &data->props.rot[2];
         break;
     default:
-        D_80077558++;
+        g_ErrorCount++;
         return;
     }
     axis->flags &= ~1;

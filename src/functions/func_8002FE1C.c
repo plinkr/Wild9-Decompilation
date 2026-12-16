@@ -1,38 +1,38 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include "functions.h"
-#include "globals.h"
 #include "frame.h"
 #include "rng.h"
+#include "sprite_table.h"
 
-void func_8002FE1C(D_80077B14_Node* node) {
+void func_8002FE1C(Particle* node) {
     if (!(g_LogicFrameCount & 0xF)) {
-        node->unk2C = (RngNext() & 1) ? -0x2000 : 0x2000;
-        node->unk34 = (RngNext() & 1) ? -0x2000 : 0x2000;
+        node->accelX = (RngNext() & 1) ? -0x2000 : 0x2000;
+        node->accelZ = (RngNext() & 1) ? -0x2000 : 0x2000;
     }
-    if (node->unk20 > 0x19000 && node->unk2C > 0) {
-        node->unk2C = -0x2000;
+    if (node->velX > 0x19000 && node->accelX > 0) {
+        node->accelX = -0x2000;
     }
-    if (node->unk20 < -0x19000 && node->unk2C < 0) {
-        node->unk2C = 0x2000;
+    if (node->velX < -0x19000 && node->accelX < 0) {
+        node->accelX = 0x2000;
     }
-    if (node->unk28 > 0x19000 && node->unk34 > 0) {
-        node->unk34 = -0x2000;
+    if (node->velZ > 0x19000 && node->accelZ > 0) {
+        node->accelZ = -0x2000;
     }
-    if (node->unk28 < -0x19000 && node->unk34 < 0) {
-        node->unk34 = 0x2000;
+    if (node->velZ < -0x19000 && node->accelZ < 0) {
+        node->accelZ = 0x2000;
     }
-    if (node->unkC.c.unk6 == 1) {
-        if ((node->sprite->unk18 = D_8007C8C0[17].obj) != NULL) {
-            node->unkA = 0;
-            node->sprite->unk4 = 0x100;
-            node->sprite->unk0 = 0;
-            node->sprite->unk2 = 0x200;
-            node->unkC.c.r = 0x30;
-            node->unkC.c.g = 0x30;
-            node->unkC.c.b = 0x40;
-            node->unkC.c.unk6 = 100;
-            node->unk4C = NULL;
+    if (node->color.c.life == 1) {
+        if ((node->sprite->sheet = g_SpriteTable[17].sheet) != NULL) {
+            node->flags = 0;
+            node->sprite->scale = 0x100;
+            node->sprite->framePos = 0;
+            node->sprite->frameStep = 0x200;
+            node->color.c.r = 0x30;
+            node->color.c.g = 0x30;
+            node->color.c.b = 0x40;
+            node->color.c.life = 100;
+            node->update = NULL;
         }
     }
 }

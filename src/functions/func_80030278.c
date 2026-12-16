@@ -2,100 +2,101 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "sprite_table.h"
 
 // Sets the member `field` selects of the particle node D_80077710 or of its
 // sprite.
 void func_80030278(s32 field, s32 value) {
     switch (field) {
     case 0:
-        D_80077710->unkC.c.r = value;
+        D_80077710->color.c.r = value;
         break;
     case 1:
-        D_80077710->unkC.c.g = value;
+        D_80077710->color.c.g = value;
         break;
     case 2:
-        D_80077710->unkC.c.b = value;
+        D_80077710->color.c.b = value;
         break;
     case 3:
-        D_80077710->unkC.c.step[0] = value;
+        D_80077710->color.c.step[0] = value;
         break;
     case 4:
-        D_80077710->unkC.c.step[1] = value;
+        D_80077710->color.c.step[1] = value;
         break;
     case 5:
-        D_80077710->unkC.c.step[2] = value;
+        D_80077710->color.c.step[2] = value;
         break;
     case 6:
-        D_80077710->unk14 = value;
+        D_80077710->x = value;
         break;
     case 7:
-        D_80077710->unk18 = value;
+        D_80077710->y = value;
         break;
     case 8:
-        D_80077710->unk1C = value;
+        D_80077710->z = value;
         break;
     case 9:
-        D_80077710->unk20 = value;
+        D_80077710->velX = value;
         break;
     case 10:
-        D_80077710->unk24 = value;
+        D_80077710->velY = value;
         break;
     case 11:
-        D_80077710->unk28 = value;
+        D_80077710->velZ = value;
         break;
     case 12:
-        D_80077710->unk2C = value;
+        D_80077710->accelX = value;
         break;
     case 13:
-        D_80077710->unk30 = value;
+        D_80077710->accelY = value;
         break;
     case 14:
-        D_80077710->unk34 = value;
+        D_80077710->accelZ = value;
         break;
     case 15:
-        D_80077710->unk44 = value;
+        D_80077710->scaleStep = value;
         break;
     case 16:
-        D_80077710->unkC.c.unk6 = value;
+        D_80077710->color.c.life = value;
         break;
     case 17:
-        D_80077710->unk38 = value;
+        D_80077710->rotX = value;
         break;
     case 18:
-        D_80077710->unk3A = value;
+        D_80077710->rotY = value;
         break;
     case 19:
-        D_80077710->unk3C = value;
+        D_80077710->rotZ = value;
         break;
     case 20:
-        D_80077710->unk3E = value;
+        D_80077710->spinX = value;
         break;
     case 21:
-        D_80077710->unk40 = value;
+        D_80077710->spinY = value;
         break;
     case 22:
-        D_80077710->unk42 = value;
+        D_80077710->spinZ = value;
         break;
     case 32:
-        D_80077710->unkA = value;
+        D_80077710->flags = value;
         break;
     case 33:
-        D_80077710->sprite->unk18 = D_8007C8C0[value].obj;
+        D_80077710->sprite->sheet = g_SpriteTable[value].sheet;
         break;
     case 23:
-        D_80077710->sprite->unk4 = value;
+        D_80077710->sprite->scale = value;
         break;
     case 24:
-        D_80077710->sprite->unk2 = value;
+        D_80077710->sprite->frameStep = value;
         break;
     case 39:
-        D_80077710->sprite->unk0 = value;
+        D_80077710->sprite->framePos = value;
         break;
     case 36:
-        D_80077710->unk4C = D_8006E72C[value];
+        D_80077710->update = D_8006E72C[value];
         break;
     case 40:
-        D_80077710->sprite->unkC = value;
+        D_80077710->sprite->flags = value;
         break;
     }
 }

@@ -5,7 +5,7 @@
 // Skips the instruction at the g_ScriptPc stream.
 void func_8003BF84(void) {
     if (*g_ScriptPc >= 0xBC) {
-        D_80077558++;
+        g_ErrorCount++;
         return;
     }
     g_ScriptPc += D_8006E8C8[*g_ScriptPc].size;

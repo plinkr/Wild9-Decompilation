@@ -2,6 +2,7 @@
 
 #include "types.h"
 #include "functions.h"
+#include "particle.h"
 
 void func_8004D0A4(Entity* ent, EntityData* data, EntityPoint* spot) {
     s32 vel[3];
@@ -9,5 +10,5 @@ void func_8004D0A4(Entity* ent, EntityData* data, EntityPoint* spot) {
     vel[2] = 0;
     vel[1] = 0;
     vel[0] = 0;
-    func_80027B64(1, spot->pos, vel, data->props.unk45 == -1);
+    ParticleSpawn(1, spot->pos, vel, data->props.unk45 == -1);
 }

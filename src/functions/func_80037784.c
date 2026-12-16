@@ -3,16 +3,17 @@
 #include "types.h"
 #include "functions.h"
 #include "script.h"
+#include "particle.h"
 
 s32 func_80037784(ScriptCtx* ctx) {
     Entity* ent = ctx->unk44;
-    D_80077B14_Node* node;
+    Particle* node;
 
     switch (func_8003BE8C_inline()) {
     case 0:
         ent->unkC.half[1] = 5;
         if (ent->sprite != NULL) {
-            func_80027C48(ent->sprite);
+            ParticleFree(ent->sprite);
             ent->sprite = NULL;
         }
         break;
@@ -20,9 +21,9 @@ s32 func_80037784(ScriptCtx* ctx) {
         if (ent->sprite != NULL) {
             ent->unkC.half[1] = 4;
         } else {
-            node = func_80027AD8(0x80);
+            node = ParticleCreate(0x80);
             if (node != NULL) {
-                node->unkA |= 1;
+                node->flags |= PARTICLE_NO_LIFE;
                 ent->unkC.half[1] = 4;
                 ent->sprite = node;
             }

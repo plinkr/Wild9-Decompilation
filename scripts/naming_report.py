@@ -3,7 +3,7 @@
 
 A symbol is unnamed while it keeps its placeholder (docs/STYLE.md, "Naming"):
 `func_XXXXXXXX`, `D_XXXXXXXX` or `DAT_XXXXXXXX`, a type named after an address
-(`D_80077B14_Node`), a member `unkXX`. Padding (`padXX`) is not counted.
+(`D_8007BD18_Slot`), a member `unkXX`. Padding (`padXX`) is not counted.
 Types and members come from decomp.h and the game unit headers.
 
 `--json` prints the figures as JSON.

@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "actor.h"
 
 void func_80046288(s32 idx) {
     func_80045DF0_Rec* rec = D_80077834[idx];
@@ -13,7 +14,7 @@ void func_80046288(s32 idx) {
     if (type < 0 || type > 16) {
         type = 0;
     }
-    ent = func_80028B98(D_8006FC74[type], 0);
+    ent = ActorCreate(D_8006FC74[type], 0);
     if (ent != NULL) {
         data = ent->data;
         data->unk160[0] = idx;
