@@ -11,7 +11,7 @@ void func_8003E950(ScriptCtx* ctx) {
 
     ent = ctx->unk44;
     data = ent->data;
-    if (data->classId == 2) {
+    if (data->classId == ACTOR_CLASS_WEX) {
         D_80077BF8 = ent;
         switch (D_8007B350.vars.unk300) {
         case 1:
@@ -61,7 +61,7 @@ void func_8003E950(ScriptCtx* ctx) {
         D_80077C00 = ActorCreate(0xB6, 2);
         data = D_80077C00->data;
         data->props.flags &= ~0xC0;
-        data->unk4.half[0] |= 0x100;
+        data->flags.half[0] |= 0x100;
     } else {
         data->props.flags &= ~0xC0;
     }

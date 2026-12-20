@@ -4,10 +4,11 @@
 #include "types.h"
 #include "decomp.h"
 #include "functions.h"
-#include "globals.h"
 #include "world.h"
 #include "actor.h"
 #include "collision.h"
+#include "entity_event.h"
+#include "script_native.h"
 
 void CollisionPass(void) {
     CollisionTestLists(BOX_ATTACK, 0, BOX_TOUCH, 2);
@@ -124,7 +125,7 @@ void CollisionTestLists(s32 type, s32 list, s32 otherType, s32 otherList) {
         EntityData* data = ent->data;
 
         if (!(data->props.flags & PROPS_COLLIDABLE) ||
-            (data->unk4.half[0] & ENTITY_NEW) ||
+            (data->flags.half[0] & ENTITY_NEW) ||
             ((data->props.ignoreLists >> otherList) & 1)) {
             continue;
         }
@@ -137,8 +138,8 @@ void CollisionTestLists(s32 type, s32 list, s32 otherType, s32 otherList) {
             }
             //! @bug Never true: CollisionPass, the one caller, passes only
             //! BOX_TOUCH, BOX_HURT and BOX_BODY as `otherType`, so the player
-            //! and the actor the Rig holds (D_80077864) are never skipped.
-            if (ent == g_PlayerEntity && other == D_80077864 &&
+            //! and the actor the Rig holds (g_RigHeldActor) are never skipped.
+            if (ent == g_PlayerEntity && other == g_RigHeldActor &&
                 otherType == BOX_ATTACK) {
                 continue;
             }
@@ -146,7 +147,7 @@ void CollisionTestLists(s32 type, s32 list, s32 otherType, s32 otherList) {
             //! @bug Tests `data`'s ENTITY_NEW again instead of `otherData`'s,
             //! so a new entity is still tested as `other`.
             if (!(otherData->props.flags & PROPS_COLLIDABLE) ||
-                (data->unk4.half[0] & ENTITY_NEW) ||
+                (data->flags.half[0] & ENTITY_NEW) ||
                 ((otherData->props.ignoreLists >> list) & 1)) {
                 continue;
             }
@@ -156,7 +157,7 @@ void CollisionTestLists(s32 type, s32 list, s32 otherType, s32 otherList) {
 }
 
 // For each pair of boxes that overlap, fires on each entity the event of its
-// own box type (func_80029EF4).
+// own box type (EntityFireEvent).
 void CollisionTestEntityPair(
     s32 type, Entity* ent, s32 otherType, Entity* other) {
     CollisionBox body;
@@ -235,8 +236,8 @@ void CollisionTestEntityPair(
                 otherData->contactBox = otherBox;
                 data->contact = other;
                 otherData->contact = ent;
-                func_80029EF4(data, type);
-                func_80029EF4(otherData, otherType);
+                EntityFireEvent(data, type);
+                EntityFireEvent(otherData, otherType);
             }
         }
     }

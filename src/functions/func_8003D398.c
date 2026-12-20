@@ -26,7 +26,7 @@ void func_8003D398(void) {
             return;
         }
         data = D_80077A60->data;
-        data->unk4.half[0] |= 0x100;
+        data->flags.half[0] |= 0x100;
         data->props.flags &= ~0x80;
     }
     if (D_80077A60->sprite != NULL &&
@@ -56,6 +56,6 @@ void func_8003D398(void) {
     if (pos.vz < 0 || D_80077924 > 0) {
         D_80077A60 = NULL;
         D_800778BC = -1;
-        data->unk4.half[0] |= 0x10;
+        data->flags.half[0] |= ENTITY_REMOVE;
     }
 }

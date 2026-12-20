@@ -3,6 +3,7 @@
 #include "functions.h"
 #include "globals.h"
 #include "rng.h"
+#include "entity_event.h"
 
 void func_800498C0(ScriptCtx* ctx) {
     Entity* ent;
@@ -126,7 +127,9 @@ void func_800498C0(ScriptCtx* ctx) {
                     obj->props.hitPoints = 999;
                     obj->props.flags |= 0x40;
                     D_80077944 = 0;
-                    D_80077868 = D_8007B350.vars.unk24 == 0 ? 0x80 : 0x40;
+                    D_80077868 = D_8007B350.vars.difficulty == DIFFICULTY_EASY
+                                     ? 0x80
+                                     : 0x40;
                     D_80077804 = -1;
                     func_800460F4(&D_8007F630);
                     D_8007F630.unk34 = 1;
@@ -166,7 +169,7 @@ void func_800498C0(ScriptCtx* ctx) {
                 D_8007C828.unk68 == 0 && D_8007F630.unk24 > 300) {
                 if (D_8007F630.unk6C > 0 || D_8007F630.unk48 >= 25) {
                     if (D_8007F630.unk6C > 0) {
-                        func_8002A0A8(obj, -150);
+                        EntityApplyDamage(obj, -150);
                         func_80045A68(ent, &D_8007F630);
                         switch (RngNext() & 3) {
                         case 1:
@@ -196,7 +199,9 @@ void func_800498C0(ScriptCtx* ctx) {
                     D_8007F630.unk6C = 0;
                     D_8007F630.unk48 = 0;
                     D_8007F630.unk70 = 20;
-                    D_80077868 = D_8007B350.vars.unk24 == 0 ? 0x80 : 0x40;
+                    D_80077868 = D_8007B350.vars.difficulty == DIFFICULTY_EASY
+                                     ? 0x80
+                                     : 0x40;
                     if (D_8007F630.unk0 > 0) {
                         D_8007F630.unk50 = 2;
                         D_8007F630.unk60 = -0x100;
@@ -206,7 +211,7 @@ void func_800498C0(ScriptCtx* ctx) {
                     }
                 } else {
                     if (D_80077B28 == 2) {
-                        func_8002A0A8(obj, -5);
+                        EntityApplyDamage(obj, -5);
                         if (!(D_80077838 & 7)) {
                             func_80045A68(ent, &D_8007F630);
                         }
@@ -250,7 +255,7 @@ void func_800498C0(ScriptCtx* ctx) {
             func_80045CF8(ent, D_80077834[value]->unk16,
                           D_80077834[value]->unk18, D_80077834[value]->unk1A);
             if (D_8007C828.unk68 == 0 && D_8007F630.unk68 == 0) {
-                func_8002A0A8(obj, -150);
+                EntityApplyDamage(obj, -150);
             }
             if (D_80077B28 != 0) {
                 if (D_80077B28 == 1) {
@@ -304,15 +309,18 @@ void func_800498C0(ScriptCtx* ctx) {
                         } else {
                             D_80077868--;
                             if (D_80077868 < -0x40) {
-                                D_80077868 =
-                                    D_8007B350.vars.unk24 == 0 ? 0x80 : 0x40;
+                                D_80077868 = D_8007B350.vars.difficulty ==
+                                                     DIFFICULTY_EASY
+                                                 ? 0x80
+                                                 : 0x40;
                             }
                             if (ABS(D_8007F630.unk4 - D_8007C828.unk4) < 150) {
                                 if (D_8007F630.unk0 > D_8007C828.unk0) {
                                     if (D_8007F630.unk7C != 1) {
                                         if (D_8007F630.unk7C == 2) {
                                             D_80077868 =
-                                                D_8007B350.vars.unk24 == 0
+                                                D_8007B350.vars.difficulty ==
+                                                        DIFFICULTY_EASY
                                                     ? 0x80
                                                     : 0x40;
                                         } else {
@@ -328,7 +336,8 @@ void func_800498C0(ScriptCtx* ctx) {
                                     if (D_8007F630.unk7C != 2) {
                                         if (D_8007F630.unk7C == 1) {
                                             D_80077868 =
-                                                D_8007B350.vars.unk24 == 0
+                                                D_8007B350.vars.difficulty ==
+                                                        DIFFICULTY_EASY
                                                     ? 0x80
                                                     : 0x40;
                                         } else {

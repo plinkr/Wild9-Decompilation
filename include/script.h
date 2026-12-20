@@ -1,77 +1,238 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+// The script module (src/game/script.c): the opcode handlers of the entity
+// scripts (D_8006E8C8 by opcode) and ScriptThreadRun, which runs a thread
+// until a handler returns 0. The handlers read their operands from the
+// stream at g_ScriptPc with the readers func_8003BE8C to func_8003BF48 (the
+// natives call three of them) and skip an instruction with func_8003BF84.
+// The prototypes are in ROM order: GCC emits the readers' copies in the order
+// of their first declaration.
+
 #ifndef WILD9_SCRIPT_H
 #define WILD9_SCRIPT_H
 
 #include "types.h"
-#include "globals.h"
+#include "decomp.h"
 
-// Reads the next byte of the script stream into `dst`. The byte stays a u8
-// until it is used, which leaves the ROM's second `andi 0xFF` at the use.
-#define SCRIPT_READ8(dst) ((dst) = *g_ScriptPc, g_ScriptPc++)
+extern Entity* D_80077664;
+extern s32 D_80077668;
+extern s32 D_8007766C;
+extern s8 D_80077670;
+extern Entity* D_80077760;
+extern s32 D_800778A8;
 
-// The stream readers func_8003BE8C, func_8003BF08, func_8003BEA8,
-// func_8003BECC, func_8003BF24 and func_8003BF48, as the opcode handlers have
-// them inlined. func_8003BE8C widens the byte on return, so its `andi 0xFF`
-// comes right after the read instead of at the use. func_8003BF08 widens a
-// signed byte: a u8 that receives it keeps the ROM's `lb` then `andi 0xFF`.
-// func_8003BEA8 widens a u16 the same way; the mask folds away, but the copy
-// it leaves is the second register func_80036040 holds its offset in.
-static inline s32 func_8003BE8C_inline(void) {
-    u8 value = *g_ScriptPc;
-
-    g_ScriptPc++;
-    return value;
-}
-
-static inline s32 func_8003BF08_inline(void) {
-    s32 value = (s8)*g_ScriptPc;
-    g_ScriptPc++;
-    return value;
-}
-
-static inline s32 func_8003BEA8_inline(void) {
-    u8* cursor = g_ScriptPc;
-    u16 value = cursor[0] | (cursor[1] << 8);
-
-    g_ScriptPc = cursor + 2;
-    return value;
-}
-
-static inline u32 func_8003BECC_inline(void) {
-    u8* cursor = g_ScriptPc;
-    u32 value =
-        cursor[0] | (cursor[1] << 8) | (cursor[2] << 16) | (cursor[3] << 24);
-
-    g_ScriptPc = cursor + 4;
-    return value;
-}
-
-static inline s32 func_8003BF24_inline(void) {
-    s32 lo = g_ScriptPc[0];
-    s32 hi = (s8)g_ScriptPc[1];
-
-    g_ScriptPc += 2;
-    return lo | (hi << 8);
-}
-
-static inline s32 func_8003BF48_inline(void) {
-    u8* cursor = g_ScriptPc;
-    s32 value =
-        cursor[0] | (cursor[1] << 8) | (cursor[2] << 16) | (cursor[3] << 24);
-
-    g_ScriptPc = cursor + 4;
-    return value;
-}
-
-// The instruction skip func_8003BF84, as the conditional handlers have it
-// inlined.
-static inline void func_8003BF84_inline(void) {
-    if (*g_ScriptPc >= 0xBC) {
-        g_ErrorCount++;
-        return;
-    }
-    g_ScriptPc += D_8006E8C8[*g_ScriptPc].size;
-}
+s32 func_80032788(ScriptCtx* ctx);
+s32 func_80032840(ScriptCtx* ctx);
+s32 func_800328F8(ScriptCtx* ctx);
+s32 func_800329B0(ScriptCtx* ctx);
+s32 func_80032A68(ScriptCtx* ctx);
+s32 func_80032AC8(ScriptCtx* ctx);
+s32 func_80032AF4(ScriptCtx* ctx);
+s32 func_80032C30(ScriptCtx* ctx);
+s32 func_80032C38(ScriptCtx* ctx);
+s32 func_80032DB8(ScriptCtx* ctx);
+s32 func_80032DEC(ScriptCtx* ctx);
+s32 func_80032E20(ScriptCtx* ctx);
+s32 func_80033004(ScriptCtx* ctx);
+s32 func_800331D4(ScriptCtx* ctx);
+s32 func_80033270(ScriptCtx* ctx);
+s32 func_8003346C(ScriptCtx* ctx);
+s32 func_80033534(ScriptCtx* ctx);
+s32 func_800335B0(Entity* ent, s32 arg1, s32 arg2);
+s32 func_800335F0(ScriptCtx* ctx);
+s32 func_80033710(ScriptCtx* ctx);
+s32 func_80033814(ScriptCtx* ctx);
+s32 func_8003384C(ScriptCtx* ctx);
+s32 func_80033898(ScriptCtx* ctx);
+s32 func_800338D0(ScriptCtx* ctx);
+void func_80033908(EntityProps* arg0, s32 arg1);
+s32 func_8003395C(ScriptCtx* ctx);
+s32 func_800339A0(ScriptCtx* ctx);
+s32 func_800339E8(ScriptCtx* ctx);
+s32 func_80033A44(ScriptCtx* ctx);
+s32 func_80033A9C(ScriptCtx* ctx);
+s32 func_80033AEC(ScriptCtx* ctx);
+s32 func_80033B44(ScriptCtx* ctx);
+void func_80033C3C(Entity* ent, u8 which, s16 value);
+s32 func_80033CBC(ScriptCtx* ctx);
+s32 func_80033D08(ScriptCtx* ctx);
+void func_80033D58(Entity* ent, u8 which, s16 value);
+s32 func_80033DDC(ScriptCtx* ctx);
+s32 func_80033E28(ScriptCtx* ctx);
+void func_80033E78(Entity* ent, u8 which, s16 value);
+s32 func_80033EF4(ScriptCtx* ctx);
+s32 func_80033F40(ScriptCtx* ctx);
+void func_80033F90(Entity* ent, u8 which, s16 value);
+s32 func_8003400C(ScriptCtx* ctx);
+s32 func_80034058(ScriptCtx* ctx);
+s32 func_800340A8(ScriptCtx* ctx);
+s32 func_80034128(ScriptCtx* ctx);
+s32 func_80034180(ScriptCtx* ctx);
+s32 func_800341B4(ScriptCtx* ctx);
+s32 func_8003420C(ScriptCtx* ctx);
+s32 func_80034234(ScriptCtx* ctx);
+s32 func_80034264(ScriptCtx* ctx);
+s32 func_80034294(ScriptCtx* ctx);
+s32 func_800342C8(ScriptCtx* ctx);
+s32 func_800342FC(ScriptCtx* ctx);
+s32 func_80034334(ScriptCtx* ctx);
+s32 func_800343CC(ScriptCtx* ctx);
+s32 func_80034400(ScriptCtx* ctx);
+s32 func_80034434(ScriptCtx* ctx);
+s32 func_80034468(ScriptCtx* ctx);
+s32 func_80034578(ScriptCtx* ctx);
+s32 func_8003469C(ScriptCtx* ctx);
+s32 func_80034788(ScriptCtx* ctx);
+s32 func_8003482C(ScriptCtx* ctx);
+s32 func_80034860(ScriptCtx* ctx);
+s32 func_80034920(ScriptCtx* ctx);
+s32 func_8003496C(ScriptCtx* ctx);
+s32 func_80034AA0(ScriptCtx* ctx);
+s32 func_80034BE8(ScriptCtx* ctx);
+s32 func_80034DA8(ScriptCtx* ctx);
+s32 func_80034DFC(ScriptCtx* ctx);
+s32 func_80034F7C(ScriptCtx* ctx);
+s32 func_8003510C(ScriptCtx* ctx);
+s32 func_80035130(ScriptCtx* ctx);
+s32 func_80035188(ScriptCtx* ctx);
+s32 func_800351D4(ScriptCtx* ctx);
+s32 func_800352E8(ScriptCtx* ctx);
+s32 func_8003549C(ScriptCtx* ctx);
+s32 func_80035648(ScriptCtx* ctx);
+s32 func_800358AC(ScriptCtx* ctx);
+s32 func_800358D0(ScriptCtx* ctx);
+s32 func_80035924(ScriptCtx* ctx);
+s32 func_800359BC(ScriptCtx* ctx);
+s32 func_800359F4(ScriptCtx* ctx);
+s32 func_80035A44(ScriptCtx* ctx);
+s32 func_80035A98(ScriptCtx* ctx);
+s32 func_80035AF0(ScriptCtx* ctx);
+s32 func_80035B4C(ScriptCtx* ctx);
+s32 func_80035B84(ScriptCtx* ctx);
+s32 func_80035BBC(ScriptCtx* ctx);
+s32 func_80035C88(ScriptCtx* ctx);
+s32 func_80035E08(ScriptCtx* ctx);
+s32 func_80035E40(ScriptCtx* ctx);
+s32 func_80035E78(ScriptCtx* ctx);
+s32 func_80036040(ScriptCtx* ctx);
+s32 func_8003611C(ScriptCtx* ctx);
+s32 func_80036200(ScriptCtx* ctx);
+s32 func_800362B8(ScriptCtx* ctx);
+s32 func_800363A0(ScriptCtx* ctx);
+s32 func_80036638(ScriptCtx* ctx);
+s32 func_80036784(ScriptCtx* ctx);
+s32 func_800367FC(ScriptCtx* ctx);
+s32 func_8003689C(ScriptCtx* ctx);
+s32 func_800369E4(ScriptCtx* ctx);
+s32 func_80036B50(ScriptCtx* ctx);
+void func_80036B9C(u8* data, u8 field, s32 value);
+s32 func_80036C18(u8* data, u8 field);
+void func_80036CC4(u8* data, u8 field, s32 value);
+void func_80036D64(u8* data, u8 field, u8 op, s32 value);
+s32 func_80036E88(ScriptCtx* ctx);
+s32 func_80036F20(ScriptCtx* ctx);
+s32 func_80036FBC(ScriptCtx* ctx);
+s32 func_80037048(ScriptCtx* ctx);
+s32 func_800370E4(ScriptCtx* ctx);
+s32 func_80037170(ScriptCtx* ctx);
+s32 func_80037228(ScriptCtx* ctx);
+s32 func_800372D0(ScriptCtx* ctx);
+s32 func_80037488(ScriptCtx* ctx);
+s32 func_80037630(ScriptCtx* ctx);
+s32 func_80037784(ScriptCtx* ctx);
+s32 func_8003783C(ScriptCtx* ctx);
+s32 func_80037A08(ScriptCtx* ctx);
+s32 func_80037BC4(ScriptCtx* ctx);
+s32 func_80037C24(ScriptCtx* ctx);
+s32 func_80037CD0(ScriptCtx* ctx);
+s32 func_80037DD4(s32 a, u8 op, s32 b);
+s32 func_80037E70(ScriptCtx* ctx);
+s32 func_80037F9C(ScriptCtx* ctx);
+s32 func_80038138(ScriptCtx* ctx);
+s32 func_80038254(ScriptCtx* ctx);
+s32 func_80038748(ScriptCtx* ctx);
+s32 func_80038790(ScriptCtx* ctx);
+s32 func_800387EC(ScriptCtx* ctx);
+s32 func_8003883C(ScriptCtx* ctx);
+s32 func_800388A0(ScriptCtx* ctx);
+s32 func_800388F0(ScriptCtx* ctx);
+s32 func_80038954(ScriptCtx* ctx);
+s32 func_800389A4(ScriptCtx* ctx);
+s32 func_80038A08(ScriptCtx* ctx);
+s32 func_80038A58(ScriptCtx* ctx);
+s32 func_80038ABC(ScriptCtx* ctx);
+s32 func_80038B0C(ScriptCtx* ctx);
+s32 func_80038B70(ScriptCtx* ctx);
+s32 func_80038BA8(ScriptCtx* ctx);
+s32 func_80038BE0(ScriptCtx* ctx);
+s32 func_80038C50(ScriptCtx* ctx);
+s32 func_80038CD4(ScriptCtx* ctx);
+s32 func_80038D2C(ScriptCtx* ctx);
+s32 func_80038D94(ScriptCtx* ctx);
+s32 func_80038E10(ScriptCtx* ctx);
+s32 func_80038E9C(ScriptCtx* ctx);
+s32 func_80038F18(ScriptCtx* ctx);
+s32 func_80038FA4(ScriptCtx* ctx);
+s32 func_80038FF4(ScriptCtx* ctx);
+s32 func_80039038(ScriptCtx* ctx);
+s32 func_80039088(ScriptCtx* ctx);
+s32 func_800390CC(ScriptCtx* ctx);
+s32 func_8003912C(ScriptCtx* ctx);
+s32 func_800391B4(ScriptCtx* ctx);
+s32 func_80039284(ScriptCtx* ctx);
+s32 func_80039364(ScriptCtx* ctx);
+s32 func_800393B8(ScriptCtx* ctx);
+s32 func_8003947C(ScriptCtx* ctx);
+s32 func_8003966C(ScriptCtx* ctx);
+s32 func_80039718(ScriptCtx* ctx);
+s32 func_800397B4(ScriptCtx* ctx);
+s32 func_80039944(ScriptCtx* ctx);
+s32 func_80039AB4(ScriptCtx* ctx);
+Entity* func_80039B08(void);
+s32 func_80039B80(ScriptCtx* ctx);
+s32 func_80039C48(ScriptCtx* ctx);
+s32 func_80039CB4(ScriptCtx* ctx);
+void func_80039CEC(s32 count);
+void func_80039D4C(void);
+s32 func_80039EEC(ScriptCtx* ctx);
+s32 func_8003A0DC(ScriptCtx* ctx);
+s32 func_8003A3F8(ScriptCtx* ctx);
+s32 func_8003A5F8(ScriptCtx* ctx);
+s32 func_8003A610(ScriptCtx* ctx);
+s32 func_8003A638(ScriptCtx* ctx);
+s32 func_8003A670(ScriptCtx* ctx);
+s32 func_8003A6F0(ScriptCtx* ctx);
+s32 func_8003A8FC(ScriptCtx* ctx);
+s32 func_8003A998(ScriptCtx* ctx);
+s32 func_8003AA80(ScriptCtx* ctx);
+s32 func_8003AAD4(ScriptCtx* ctx);
+s32 func_8003ABA8(ScriptCtx* ctx);
+s32 func_8003ABC8(ScriptCtx* ctx);
+s32 func_8003ABF4(ScriptCtx* ctx);
+s32 func_8003AD4C(ScriptCtx* ctx);
+s32 func_8003AE34(ScriptCtx* ctx);
+s32 func_8003AF18(ScriptCtx* ctx);
+s32 func_8003B014(ScriptCtx* ctx);
+s32 func_8003B268(ScriptCtx* ctx);
+s32 func_8003B2D0(ScriptCtx* ctx);
+s32 func_8003B47C(ScriptCtx* ctx);
+s32 func_8003B4B0(ScriptCtx* ctx);
+s32 func_8003B5A4(ScriptCtx* ctx);
+s32 func_8003B634(ScriptCtx* ctx);
+s32 func_8003B9B4(ScriptCtx* ctx);
+s32 func_8003B9E8(ScriptCtx* ctx);
+void func_8003BA2C(Entity* ent);
+s32 func_8003BA74(ScriptCtx* ctx);
+s32 func_8003BBA0(ScriptCtx* ctx);
+s32 func_8003BCAC(ScriptCtx* ctx);
+s32 func_8003BD5C(ScriptCtx* ctx);
+void ScriptThreadRun(ScriptCtx* ctx);
+s32 func_8003BE8C(void);
+s32 func_8003BEA8(void);
+u32 func_8003BECC(void);
+s32 func_8003BF08(void);
+s32 func_8003BF24(void);
+s32 func_8003BF48(void);
+void func_8003BF84(void);
 
 #endif

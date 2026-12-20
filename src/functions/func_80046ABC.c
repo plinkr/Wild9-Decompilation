@@ -3,6 +3,7 @@
 #include "functions.h"
 #include "globals.h"
 #include "rng.h"
+#include "entity_event.h"
 
 void func_80046ABC(ScriptCtx* ctx) {
     Entity* ent;
@@ -20,7 +21,7 @@ void func_80046ABC(ScriptCtx* ctx) {
             if (D_80077C00 != NULL) {
                 // `obj` is reused and reloaded, as in func_8003F558.
                 obj = D_80077C00->data;
-                obj->unk4.half[0] |= 0x10;
+                obj->flags.half[0] |= ENTITY_REMOVE;
                 obj = ent->data;
             }
             func_8004EC68();
@@ -50,7 +51,8 @@ void func_80046ABC(ScriptCtx* ctx) {
             D_8007C828.unk74 = 200;
             D_8007F630.unk74 = 1400;
         }
-        D_80077868 = D_8007B350.vars.unk24 == 0 ? 0x80 : 0x40;
+        D_80077868 =
+            D_8007B350.vars.difficulty == DIFFICULTY_EASY ? 0x80 : 0x40;
     }
 
     if (D_8007C828.unk64 == 0) {
@@ -112,11 +114,13 @@ void func_80046ABC(ScriptCtx* ctx) {
         case 3:
             D_80077AF4++;
             if (D_8007F630.unk24 < 300) {
-                D_80077868 = D_8007B350.vars.unk24 == 0 ? 0x80 : 0x40;
+                D_80077868 =
+                    D_8007B350.vars.difficulty == DIFFICULTY_EASY ? 0x80 : 0x40;
                 D_80077B28 = 0;
                 D_80077AF4 = 1000;
             } else if (D_80077AF4 >= 36) {
-                D_80077868 = D_8007B350.vars.unk24 == 0 ? 0x80 : 0x40;
+                D_80077868 =
+                    D_8007B350.vars.difficulty == DIFFICULTY_EASY ? 0x80 : 0x40;
                 D_8007C828.unk6C = 100;
                 D_80077B28 = 0;
                 D_8007F630.unk10 = -D_8007F630.unk10 >> 2;
@@ -268,7 +272,8 @@ void func_80046ABC(ScriptCtx* ctx) {
             if (D_80077B28 == 1) {
                 D_80077B28 = 0;
                 D_8007F630.unk70 = 20;
-                D_80077868 = D_8007B350.vars.unk24 == 0 ? 0x80 : 0x40;
+                D_80077868 =
+                    D_8007B350.vars.difficulty == DIFFICULTY_EASY ? 0x80 : 0x40;
             }
             if (!(D_8007C788[0].unk4 & 0x40)) {
                 D_80077B20 = 0;
@@ -356,7 +361,7 @@ void func_80046ABC(ScriptCtx* ctx) {
                 if (D_80077B28 == 0 || D_80077B28 == 3) {
                     if (D_8007C828.unk6C > 0 || D_8007C828.unk48 >= 25) {
                         if (D_8007C828.unk6C > 0) {
-                            func_8002A0A8(obj, -150);
+                            EntityApplyDamage(obj, -150);
                             func_80045A68(ent, &D_8007C828);
                             func_8004F5F4(0xB9, 0x3FFF, 0x40, 1);
                             func_8004F5F4(0xBA, 0x3FFF, 0x40, 1);
@@ -381,7 +386,7 @@ void func_80046ABC(ScriptCtx* ctx) {
                         }
                     } else {
                         if (D_80077B28 == 3 && D_8007C828.unk68 == 0) {
-                            func_8002A0A8(obj, -5);
+                            EntityApplyDamage(obj, -5);
                             if (!(D_80077838 & 7)) {
                                 func_80045A68(ent, &D_8007C828);
                             }
@@ -446,7 +451,7 @@ void func_80046ABC(ScriptCtx* ctx) {
                 D_80077AF4 = 1000;
             }
             if (D_8007C828.unk68 == 0 && D_8007F630.unk68 == 0) {
-                func_8002A0A8(obj, -150);
+                EntityApplyDamage(obj, -150);
             }
         } else {
             ENTITY_SET_UNKB8(obj, 9);

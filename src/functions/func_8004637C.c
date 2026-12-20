@@ -14,7 +14,7 @@ void func_8004637C(void) {
     data->props.unk45 = 0;
     D_80077924 = 0;
     data->props.flags |= 0x40;
-    data->unk4.half[0] &= ~4;
+    data->flags.half[0] &= ~4;
     memset(D_8007D3C0, 0, 0xC);
     memset(&D_8007F618, 0, sizeof(D_8007F618));
     memset(D_8007AFA8, 0, 0xC);

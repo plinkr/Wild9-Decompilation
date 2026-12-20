@@ -15,6 +15,7 @@
 #include "world.h"
 #include "heap.h"
 #include "actor.h"
+#include "script_native.h"
 
 s32 g_PathCount;
 u8* g_InstanceColors;
@@ -208,37 +209,38 @@ void EntityMoveOnPath(Entity* ent, EntityData* data) {
     } else {
         data->props.unkAC = 0;
     }
-    if (data->props.flags & 0x80000) {
+    if (data->props.flags & PROPS_ON_SOLID) {
         data->props.unkAC = 0;
     }
     flags = data->props.flags;
-    data->props.flags = flags & ~0x280000;
+    data->props.flags = flags & ~(PROPS_CEILING | PROPS_ON_SOLID);
     diff = data->pathState.groundY - data->pathState.y;
     gravity = (data->props.gravityScale * g_Gravity) >> 8;
     if (data->pathState.surface == SURFACE_DEATH_FALL) {
         if (diff > 0x100000) {
-            data->props.flags &= ~0x140000;
-        } else if (!(data->props.flags & 0x40000)) {
-            data->props.flags |= 0x140000;
+            data->props.flags &= ~(0x100000 | PROPS_ON_GROUND);
+        } else if (!(data->props.flags & PROPS_ON_GROUND)) {
+            data->props.flags |= 0x100000 | PROPS_ON_GROUND;
         } else {
-            data->props.flags = (data->props.flags | 0x40000) & ~0x100000;
+            data->props.flags =
+                (data->props.flags | PROPS_ON_GROUND) & ~0x100000;
         }
     } else if (!(flags & 0x100) || diff > 0x100000) {
-        data->props.flags &= ~0x140000;
+        data->props.flags &= ~(0x100000 | PROPS_ON_GROUND);
     } else if (diff > 0) {
-        if (data->props.flags & 0x40000) {
+        if (data->props.flags & PROPS_ON_GROUND) {
             data->props.flags &= ~0x100000;
             data->props.unkAC = 0;
         }
     } else {
-        if (!(data->props.flags & 0x40000)) {
-            data->props.flags |= 0x140000;
+        if (!(data->props.flags & PROPS_ON_GROUND)) {
+            data->props.flags |= 0x100000 | PROPS_ON_GROUND;
         } else {
             data->props.flags &= ~0x100000;
             data->props.unkAC = 0;
         }
         data->pathState.y = data->pathState.groundY;
-        if (dy > 0 && ent != D_80077864) {
+        if (dy > 0 && ent != g_RigHeldActor) {
             if ((data->props.flags & 0x100000) && data->props.unk30 != 0) {
                 dy = func_80024300(dy, data->props.unk30, 8);
                 if (-gravity * 2 < dy) {
@@ -257,7 +259,7 @@ void EntityMoveOnPath(Entity* ent, EntityData* data) {
            data->props.velocity[1].unk1C;
     if (data->pathState.y < minY && !(data->pathState.flags.half[0] & 0x20)) {
         data->pathState.y = minY;
-        data->props.flags |= 0x200000;
+        data->props.flags |= PROPS_CEILING;
         if (data->props.velocity[1].speed < 0) {
             data->props.velocity[1].speed = 0;
         }
@@ -496,7 +498,7 @@ void EntityListsTargetTick(void) {
             do {
                 EntityData* data = node->data;
 
-                if (!(data->unk4.half[0] & ENTITY_NEW) &&
+                if (!(data->flags.half[0] & ENTITY_NEW) &&
                     data->target.entity != NULL) {
                     EntityTarget* target = &data->target;
                     EntityData* other = target->entity->data;

@@ -42,7 +42,7 @@ void func_8004B2FC(void) {
             data = ent->data;
             next = ent->next;
             // Separate tests: GCC folds `!= 2 && != 1` into one range check.
-            if (data->classId == 2) {
+            if (data->classId == ACTOR_CLASS_WEX) {
                 continue;
             }
             if (data->classId == 1) {

@@ -23,5 +23,5 @@ void func_80046560(ScriptCtx* ctx) {
     D_80077C00 = ActorCreate(0xB6, 2);
     data = D_80077C00->data;
     data->props.flags &= ~0xC0;
-    data->unk4.half[0] |= 0x100;
+    data->flags.half[0] |= 0x100;
 }

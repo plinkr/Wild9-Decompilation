@@ -17,6 +17,8 @@
 #include "rng.h"
 #include "world.h"
 #include "solid.h"
+#include "script_native.h"
+#include "script.h"
 
 // The shake of an impact (only CameraShakeRequest sets it, and only the y),
 // and the camera tweak's offsets.
@@ -847,14 +849,15 @@ void CameraOffsetsUpdate(CameraEntityData* cam, Entity* player) {
         return;
     }
     playerData = player->data;
-    if (D_80077864 != NULL && (held = D_80077864->data)->classId == 0xE4) {
+    if (g_RigHeldActor != NULL &&
+        (held = g_RigHeldActor->data)->classId == 0xE4) {
         cam->offsetTarget[0] = 0;
         cam->offsetTarget[2] = 10000;
         cam->offsetTarget[1] = cam->offset[2] / 7 + 250;
     } else if (D_80077664 != NULL) {
         cam->offsetTarget[0] = 0;
         D_800775B0 = D_80077664;
-    } else if (D_80077864 != NULL) {
+    } else if (g_RigHeldActor != NULL) {
         cam->offsetTarget[0] = 0;
         cam->offsetTarget[2] = 2000;
     } else if (cam->flags & 9) {

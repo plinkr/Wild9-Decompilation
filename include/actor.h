@@ -13,6 +13,9 @@
 #define ACTOR_CLASS_COUNT 240
 #define ENTITY_LIST_COUNT 15
 
+// The actor class of Wex, the player.
+#define ACTOR_CLASS_WEX 2
+
 // ENT2 chunk record, 12 bytes (Map-Exporter).
 typedef struct {
     u8 meshCount; /* 0x00 */

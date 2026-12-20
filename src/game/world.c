@@ -16,6 +16,7 @@
 #include "heap.h"
 #include "collision_box.h"
 #include "actor.h"
+#include "script.h"
 
 s16 g_DbgPolyCounter;
 s16 g_DbgModelsOnScreen;
@@ -274,7 +275,7 @@ void EntityListDraw(Entity* ent, MATRIX* m) {
             EntityBoxesDraw(ent);
         }
         if (ent->parts != NULL && ent->unkC.half[1] == 5 &&
-            !(data->unk4.half[0] & 4)) {
+            !(data->flags.half[0] & 4)) {
             EntityPartsDraw(ent->parts, &mat);
         }
     }
@@ -294,7 +295,7 @@ void EntityListsDraw(void) {
                 EntityData* data = node->data;
                 Entity* next = node->next;
 
-                if ((data->unk4.word & 0x90) == 0x10) {
+                if ((data->flags.word & 0x90) == 0x10) {
                     ActorUnlinkAndFree(node);
                 } else {
                     EntityUpdateTransform(node);

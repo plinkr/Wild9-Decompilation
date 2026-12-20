@@ -9,7 +9,7 @@
 #include "heap.h"
 #include "sprite_table.h"
 
-void func_8004C8F0(func_8004C8F0_Obj* arg0, s32 bright) {
+void func_8004C8F0(BeamTrail* arg0, s32 bright) {
     VECTOR col;
     VECTOR next;
     VECTOR dcol;
@@ -19,8 +19,8 @@ void func_8004C8F0(func_8004C8F0_Obj* arg0, s32 bright) {
     SpriteSheet* map;
     POLY_GT4* prim;
     SpriteFrame* tex;
-    func_8004C8F0_Point* a;
-    func_8004C8F0_Point* b;
+    BeamTrailPoint* a;
+    BeamTrailPoint* b;
     u32* ot;
     s32 count;
     s32 i;
@@ -28,11 +28,11 @@ void func_8004C8F0(func_8004C8F0_Obj* arg0, s32 bright) {
     s32 idx;
     s16 k;
 
-    count = arg0->unk1;
+    count = arg0->count;
     if (count <= 0) {
         return;
     }
-    map = g_SpriteTable[arg0->unk2].sheet;
+    map = g_SpriteTable[arg0->spriteSlot].sheet;
     if (map == NULL) {
         return;
     }
@@ -41,9 +41,9 @@ void func_8004C8F0(func_8004C8F0_Obj* arg0, s32 bright) {
         return;
     }
     HeapFreeDeferred(prim);
-    pos.vx = arg0->unk4[0] >> 12;
-    pos.vy = arg0->unk4[1] >> 12;
-    pos.vz = arg0->unk4[2] >> 12;
+    pos.vx = arg0->origin[0] >> 12;
+    pos.vy = arg0->origin[1] >> 12;
+    pos.vz = arg0->origin[2] >> 12;
     gte_SetRotMatrix(g_CameraMatrix);
     func_80024240(&pos, &pos);
     pos.vx += g_CameraMatrix->t[0];
@@ -53,7 +53,7 @@ void func_8004C8F0(func_8004C8F0_Obj* arg0, s32 bright) {
     col.vx = bright;
     col.vy = bright;
     col.vz = bright;
-    if (D_8007B350.vars.unk2E8 != 0) {
+    if (D_8007B350.vars.rigRedBeam != 0) {
         dcol.vx = -bright / 64;
     } else {
         dcol.vx = 0;
@@ -62,15 +62,15 @@ void func_8004C8F0(func_8004C8F0_Obj* arg0, s32 bright) {
     dcol.vz = -col.vz / 32;
     i = 0;
     k = 0;
-    for (n = arg0->unk1 - 1; n > 0; n--) {
+    for (n = arg0->count - 1; n > 0; n--) {
         tex = &map->frames[k];
         k++;
         if (k >= map->frameCount) {
             k = 0;
         }
-        idx = arg0->unk0 + n;
-        a = &arg0->unk1C[idx & 0x1F];
-        b = &arg0->unk1C[(idx + 1) & 0x1F];
+        idx = arg0->first + n;
+        a = &arg0->points[idx & 0x1F];
+        b = &arg0->points[(idx + 1) & 0x1F];
         if (i >= 16) {
             next.vx = col.vx - (col.vx >> 2);
             next.vy = col.vy - (col.vy >> 2);
@@ -89,18 +89,18 @@ void func_8004C8F0(func_8004C8F0_Obj* arg0, s32 bright) {
             next.vy = col.vy + dcol.vy;
             next.vz = col.vz + dcol.vz;
         }
-        v[0].vx = (a->unk4[0] - arg0->unk4[0] + a->unk10[0]) >> 12;
-        v[0].vy = (a->unk4[1] - arg0->unk4[1] + a->unk10[1]) >> 12;
-        v[0].vz = (a->unk4[2] - arg0->unk4[2] + a->unk10[2]) >> 12;
-        v[1].vx = (b->unk4[0] - arg0->unk4[0] + b->unk10[0]) >> 12;
-        v[1].vy = (b->unk4[1] - arg0->unk4[1] + b->unk10[1]) >> 12;
-        v[1].vz = (b->unk4[2] - arg0->unk4[2] + b->unk10[2]) >> 12;
-        v[2].vx = (a->unk4[0] - arg0->unk4[0] - a->unk10[0]) >> 12;
-        v[2].vy = (a->unk4[1] - arg0->unk4[1] - a->unk10[1]) >> 12;
-        v[2].vz = (a->unk4[2] - arg0->unk4[2] - a->unk10[2]) >> 12;
-        v[3].vx = (b->unk4[0] - arg0->unk4[0] - b->unk10[0]) >> 12;
-        v[3].vy = (b->unk4[1] - arg0->unk4[1] - b->unk10[1]) >> 12;
-        v[3].vz = (b->unk4[2] - arg0->unk4[2] - b->unk10[2]) >> 12;
+        v[0].vx = (a->unk4[0] - arg0->origin[0] + a->unk10[0]) >> 12;
+        v[0].vy = (a->unk4[1] - arg0->origin[1] + a->unk10[1]) >> 12;
+        v[0].vz = (a->unk4[2] - arg0->origin[2] + a->unk10[2]) >> 12;
+        v[1].vx = (b->unk4[0] - arg0->origin[0] + b->unk10[0]) >> 12;
+        v[1].vy = (b->unk4[1] - arg0->origin[1] + b->unk10[1]) >> 12;
+        v[1].vz = (b->unk4[2] - arg0->origin[2] + b->unk10[2]) >> 12;
+        v[2].vx = (a->unk4[0] - arg0->origin[0] - a->unk10[0]) >> 12;
+        v[2].vy = (a->unk4[1] - arg0->origin[1] - a->unk10[1]) >> 12;
+        v[2].vz = (a->unk4[2] - arg0->origin[2] - a->unk10[2]) >> 12;
+        v[3].vx = (b->unk4[0] - arg0->origin[0] - b->unk10[0]) >> 12;
+        v[3].vy = (b->unk4[1] - arg0->origin[1] - b->unk10[1]) >> 12;
+        v[3].vz = (b->unk4[2] - arg0->origin[2] - b->unk10[2]) >> 12;
         gte_ldv3(&v[0], &v[1], &v[2]);
         gte_rtpt();
         prim->code = 0x3E;

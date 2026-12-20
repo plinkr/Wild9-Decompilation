@@ -6,6 +6,7 @@
 #include "rng.h"
 #include "sprite.h"
 #include "particle.h"
+#include "script.h"
 
 void func_8004D1E0(Entity* ent, EntityData* data, EntityPoint* spot) {
     D_8007B350_Type* state = &D_8007B350.vars;
@@ -22,7 +23,7 @@ void func_8004D1E0(Entity* ent, EntityData* data, EntityPoint* spot) {
     // A separate `base`: the ROM adds 3 to the index before the level offset.
     base = index + 3;
     sound = base + state->unk3F0 * 4;
-    func_8004F5F4(sound, 0x3FFF, func_80034920(&data->unkF8), 1);
+    func_8004F5F4(sound, 0x3FFF, func_80034920(&data->mainThread), 1);
     node = ParticleCreate(0);
     if (node != NULL) {
         SpriteInit(node->sprite, 0x35);

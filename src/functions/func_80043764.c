@@ -185,7 +185,7 @@ void func_80043764(ScriptCtx* ctx) {
             if (dz >= 0x47D1 || (adx = ABS(sv[0])) >= 0x2711 ||
                 D_80077BBC > 0x80) {
                 D_800777A4 = D_80077808;
-                data->unk4.half[0] |= 4;
+                data->flags.half[0] |= 4;
                 data->props.flags &= ~0x40;
                 D_80077BBC = 0;
                 D_80077A8C = 0;
@@ -206,7 +206,7 @@ void func_80043764(ScriptCtx* ctx) {
             } else if (adx > dz + D_80077A44->unk84) {
                 D_80077BBC++;
                 D_800777A4 = D_80077808;
-                data->unk4.half[0] |= 4;
+                data->flags.half[0] |= 4;
                 data->props.flags &= ~0x40;
                 D_80077A8C = 0;
                 D_80077870 = 0;
@@ -224,7 +224,7 @@ void func_80043764(ScriptCtx* ctx) {
                 } else {
                     D_80077BBC = 0;
                     D_80077A8C++;
-                    data->unk4.half[0] &= ~4;
+                    data->flags.half[0] &= ~4;
                     data->props.flags |= 0x40;
                     if (data->props.unkB8 == 0 && D_80077A08 != 0 &&
                         D_80077B70 == 0) {
@@ -267,10 +267,10 @@ void func_80043764(ScriptCtx* ctx) {
                 }
             } else {
                 if (dz > 0x4000) {
-                    data->unk4.half[0] |= 4;
+                    data->flags.half[0] |= 4;
                     data->props.flags &= ~0x40;
                 } else {
-                    data->unk4.half[0] &= ~4;
+                    data->flags.half[0] &= ~4;
                     data->props.flags |= 0x40;
                 }
                 D_80077BBC = 0;
@@ -283,7 +283,7 @@ void func_80043764(ScriptCtx* ctx) {
                     speed = D_800778B8 - 0x14;
                 }
             }
-            if (D_8007B350.vars.unk24 == 0) {
+            if (D_8007B350.vars.difficulty == DIFFICULTY_EASY) {
                 D_800778B8 = D_80077A44->unk30;
             } else {
                 D_800778B8 = D_80077A44->unk2C;
@@ -512,7 +512,8 @@ void func_80043764(ScriptCtx* ctx) {
         }
         if (data->animFlags & 0x80) {
             if (D_80077A44->unk40 == 1) {
-                if ((D_8007B350.vars.unk24 == 0 && D_800777B8 != 3) ||
+                if ((D_8007B350.vars.difficulty == DIFFICULTY_EASY &&
+                     D_800777B8 != 3) ||
                     (data->pathState.z >> 12) - D_80077C08[2] > 0x7D0 ||
                     data->props.unkB8 == 0xF || D_800779B8 <= 0) {
                     D_800777B8++;

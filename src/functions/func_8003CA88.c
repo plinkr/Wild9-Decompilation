@@ -8,7 +8,7 @@ void func_8003CA88(void) {
     EntityData* data = D_800778E4->data;
 
     data->props.hitPoints = 999;
-    data->unk4.half[0] |= 0x100;
+    data->flags.half[0] |= 0x100;
     data->props.flags &= ~0x80;
     D_80077AEC = RngRange(0x10, 0x40);
     D_800779B8 = D_80077A44->unk48;
@@ -52,7 +52,7 @@ void func_8003CA88(void) {
     }
     if (D_80077A44->unk4C == 1) {
         data = D_80077928->data;
-        data->unk4.half[0] |= 0x100;
+        data->flags.half[0] |= 0x100;
         data->props.flags &= ~0xC0;
         data->pathState.x = D_80077C08[0] << 12;
         data->pathState.y = D_80077C08[1] << 12;

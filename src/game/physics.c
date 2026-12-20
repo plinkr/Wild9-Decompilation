@@ -119,8 +119,8 @@ void EntityInitFromVcib(EntityProps* props, VcibRecord* rec) {
     props->height = rec->unk2E * rec->scale >> 8;
     props->unk38 = rec->unk36;
     props->hitPoints = rec->hitPoints;
-    props->unk34 = rec->unk34;
-    props->unk3A = rec->unkC;
+    props->attack = rec->attack;
+    props->grabFlags = rec->unkC;
     props->unk3C = rec->unkE;
     props->ignoreLists = rec->ignoreLists;
     EntityPropsInit(props);
@@ -205,7 +205,7 @@ void EntityPropsTick(Entity* ent) {
 
     data->pathState.flags.half[1] = data->pathState.flags.half[0];
     data->pathState.flags.half[0] &= ~3;
-    data->props.unk4 = data->props.flags;
+    data->props.prevFlags = data->props.flags;
     data->props.unk11C &= ~0xF2;
     for (i = 0; i < 3; i++) {
         if (data->props.oscAmplitude[i] != 0) {
@@ -260,13 +260,13 @@ void EntityListsPropsTick(void) {
     } while (i < ENTITY_LIST_COUNT);
 }
 
-// With props flag 0x40000, pushes the x speed by `delta`, stopping at `limit`
+// With PROPS_ON_GROUND, pushes the x speed by `delta`, stopping at `limit`
 // in the direction of the push.
 void func_8001719C(EntityData* data, s32 delta, s32 limit) {
     s32 value;
     s32 over;
 
-    if (data->props.flags & 0x40000) {
+    if (data->props.flags & PROPS_ON_GROUND) {
         value = data->props.velocity[0].speed + delta;
         data->props.velocity[0].speed = value;
         if (delta < 0) {
@@ -301,7 +301,7 @@ void func_80017224(EntityData* data) {
     s32 angle;
     register s32 result asm("a0");
 
-    if ((data->props.flags & 0x40000) && (data->props.unk44 != 0x1B)) {
+    if ((data->props.flags & PROPS_ON_GROUND) && (data->props.unk44 != 0x1B)) {
         angle = data->pathState.slope;
         if (angle > 0x800) {
             angle -= 0x1000;
@@ -421,7 +421,7 @@ void PhysicsVelocityPath(EntityData* data) {
     s32 z;
     s32 gravity;
 
-    if (!(data->props.flags & 0x80000)) {
+    if (!(data->props.flags & PROPS_ON_SOLID)) {
         data->props.slope = data->pathState.slope;
     }
     if ((data->props.flags & 3) == 3) {
@@ -444,7 +444,7 @@ void PhysicsVelocityPath(EntityData* data) {
     }
 
     if (data->props.flags & 0xC0000) {
-        if ((data->props.flags & 0x80000) ||
+        if ((data->props.flags & PROPS_ON_SOLID) ||
             data->pathState.surface >= SURFACE_COUNT) {
             entry = s_SurfacePhysics;
         } else {
@@ -530,7 +530,7 @@ void PhysicsVelocityPath(EntityData* data) {
     gravity = (data->props.gravityScale * g_Gravity) >> 8;
     if ((data->pathState.groundY - data->pathState.y > 0 ||
          data->pathState.surface == SURFACE_DEATH_FALL) &&
-        !(data->props.flags & 0x80000)) {
+        !(data->props.flags & PROPS_ON_SOLID)) {
         y += gravity;
     }
 

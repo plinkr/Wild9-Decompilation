@@ -25,7 +25,7 @@
 // color $16-$20. Matrices use the MATRIX layout (3x3 s16, then 3 s32).
 
 // One statement per instruction: the extra insns lengthen the lives that
-// cross it, which global-alloc's order needs (func_8003B2D0, func_8002EF38).
+// cross it, which global-alloc's order needs (func_8003B2D0, LightConeBuild).
 #define gte_SetRotMatrix(r0)                                                   \
     {                                                                          \
         GTE_MOVE_T4(r0);                                                       \
@@ -90,7 +90,7 @@
         : "$12", "$13", "$14", "$15")
 
 // Translation from a VECTOR (offset 0), one statement per instruction as
-// gte_SetRotMatrix (func_8002EF38 needs both).
+// gte_SetRotMatrix (LightConeBuild needs both).
 #define gte_SetTransVector(r0)                                                 \
     {                                                                          \
         GTE_MOVE_T4(r0);                                                       \
@@ -138,7 +138,7 @@
 // The three moves are separate statements: the compiler schedules the
 // address computations between them. A brace block, not a do-while: the
 // phony loop makes CSE forget the addresses before the next store macro
-// (func_8002F384 reuses them for gte_stsxy3).
+// (LightConeDraw reuses them for gte_stsxy3).
 #define gte_ldv3(r0, r1, r2)                                                   \
     {                                                                          \
         GTE_MOVE_T4(r0);                                                       \

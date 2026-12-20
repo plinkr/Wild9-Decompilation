@@ -20,7 +20,7 @@ void func_800451E8(ScriptCtx* ctx) {
     data = ctx->unk44->data;
     slot = &D_8007BD18[data->unk160[0]];
     if (D_80077924 >= 20) {
-        data->unk4.half[0] |= 0x10;
+        data->flags.half[0] |= ENTITY_REMOVE;
     }
     switch (slot->unk14) {
     case 1:
@@ -139,7 +139,7 @@ void func_800451E8(ScriptCtx* ctx) {
         data->pathState.z = out[2] << 12;
         if (out[2] < -6000 || out[2] > 8192) {
             D_80077A08 = 1;
-            data->unk4.half[0] |= 0x10;
+            data->flags.half[0] |= ENTITY_REMOVE;
             slot->unk14 = 0;
         }
         break;

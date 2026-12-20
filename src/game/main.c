@@ -24,6 +24,8 @@
 #include "sprite.h"
 #include "particle.h"
 #include "actor.h"
+#include "script_native.h"
+#include "script.h"
 
 s32 g_ScreenFeedbackColor[3] = {64, 64, 64};
 
@@ -1151,7 +1153,7 @@ check_state:
 
     mode = D_8007B350.vars.unk44;
     if (mode == 2) {
-        func_80032120(0x19, 0x3C, 0x10E, 0x42, 2);
+        TextBoxDraw(0x19, 0x3C, 0x10E, 0x42, 2);
         switch (D_8007B350.vars.language) {
         case 0:
             TextQueue(
@@ -1187,7 +1189,7 @@ check_state:
             break;
         }
     } else if (mode == 3) {
-        func_80032120(0x19, 0x3C, 0x10E, 0x42, 2);
+        TextBoxDraw(0x19, 0x3C, 0x10E, 0x42, 2);
         switch (D_8007B350.vars.language) {
         case 0:
             TextQueue("NESSUN CONTROLLER RILEVATO", 0x23, 0x46, 8, 0x56);
@@ -1232,7 +1234,7 @@ check_state:
             }
         }
         if (s_ScreenshotDelay == 0) {
-            func_80032120(0x78, 0x28, 0x5A, 0x64, 2);
+            TextBoxDraw(0x78, 0x28, 0x5A, 0x64, 2);
         }
         switch (s_PauseMenuState) {
         case 0:

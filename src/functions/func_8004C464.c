@@ -3,17 +3,17 @@
 #include "functions.h"
 #include "heap.h"
 
-func_8004C8F0_Obj* func_8004C464(s32* pos) {
-    func_8004C8F0_Obj* trail;
+BeamTrail* func_8004C464(s32* pos) {
+    BeamTrail* trail;
 
-    trail = HeapAllocTop(sizeof(func_8004C8F0_Obj));
+    trail = HeapAllocTop(sizeof(BeamTrail));
     if (trail != NULL) {
-        trail->unk1 = -1;
-        trail->unk0 = 0;
-        trail->unk2 = 0x1E;
-        trail->unk4[0] = pos[0] >> 12;
-        trail->unk4[1] = pos[1] >> 12;
-        trail->unk4[2] = pos[2] >> 12;
+        trail->count = -1;
+        trail->first = 0;
+        trail->spriteSlot = 0x1E;
+        trail->origin[0] = pos[0] >> 12;
+        trail->origin[1] = pos[1] >> 12;
+        trail->origin[2] = pos[2] >> 12;
     }
     return trail;
 }

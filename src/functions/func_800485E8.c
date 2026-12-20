@@ -3,6 +3,7 @@
 #include "functions.h"
 #include "globals.h"
 #include "rng.h"
+#include "entity_event.h"
 
 void func_800485E8(ScriptCtx* ctx) {
     EntityData* obj;
@@ -86,7 +87,7 @@ void func_800485E8(ScriptCtx* ctx) {
                     D_800779F8 = 3;
                 }
                 func_8004F5F4(sound, 0x3FFF, 0x40, 1);
-                func_8002A0A8(obj, -0x4B);
+                EntityApplyDamage(obj, -0x4B);
                 D_8007C828.unk10 = 0x190;
                 D_8007C828.unk6C = 100;
                 return;

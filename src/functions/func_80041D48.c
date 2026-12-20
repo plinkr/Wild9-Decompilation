@@ -6,6 +6,7 @@
 #include "rng.h"
 #include "particle.h"
 #include "actor.h"
+#include "entity_event.h"
 
 void func_80041D48(ScriptCtx* ctx) {
     s32 pos[3];
@@ -49,7 +50,7 @@ void func_80041D48(ScriptCtx* ctx) {
                         D_80077A00 = 0xC8;
                         D_800779F8 = 3;
                     }
-                    func_8002A0A8(obj, -0x96);
+                    EntityApplyDamage(obj, -0x96);
                     if (obj->props.hitPoints == 0) {
                         ENTITY_SET_UNKB8(obj, 0x11);
                         func_8004F5F4(0x86, 0x3FFF, 0x40, 1);
@@ -116,7 +117,7 @@ void func_80041D48(ScriptCtx* ctx) {
                 }
             } else if (kind == 2 && D_800777E8 < 0x14 && D_800779B8 > 0 &&
                        D_80077964 == 0) {
-                func_8002A0A8(obj, -0x96);
+                EntityApplyDamage(obj, -0x96);
                 D_80077964 = 0x3C;
                 obj->animTime = 0;
                 obj->animFlags &= 0x7F;
@@ -143,8 +144,9 @@ void func_80041D48(ScriptCtx* ctx) {
             } else if (D_80077A44->unk40 == 0) {
                 if (dist < 0xFA) {
                     if (D_80077824 >= 0xC9 &&
-                        (D_8007B350.vars.unk24 == 0 ? dist < 0x32
-                                                    : dist < 0x78) &&
+                        (D_8007B350.vars.difficulty == DIFFICULTY_EASY
+                             ? dist < 0x32
+                             : dist < 0x78) &&
                         (D_80077984 == 0 || D_80077910 == target->unk160[0]) &&
                         D_800779B8 > 0) {
                         D_80077910 = target->unk160[0];
@@ -179,7 +181,7 @@ void func_80041D48(ScriptCtx* ctx) {
                             obj->unk160[0] = target->unk160[0];
                             obj->unk160[1] = -1;
                             obj->unk160[2] = 2;
-                            obj->unk4.half[0] |= 0x100;
+                            obj->flags.half[0] |= 0x100;
                             obj->props.flags &= ~0x80;
                             obj->pathState.x =
                                 D_8007792C[target->unk160[0]].vx << 12;
@@ -270,7 +272,7 @@ void func_80041D48(ScriptCtx* ctx) {
                     }
                     func_8004F5F4(RngNext() & 1 ? 0x89 : 0x8A, 0x3FFF, 0x40, 1);
                     D_80077A0C[target->unk160[0]] = 0;
-                    target->unk4.half[0] |= 0x10;
+                    target->flags.half[0] |= ENTITY_REMOVE;
                     pos[0] = other->matrix.t[0];
                     pos[1] = other->matrix.t[1];
                     D_800777C4--;
@@ -303,7 +305,7 @@ void func_80041D48(ScriptCtx* ctx) {
                         func_8004F5F4(
                             RngNext() != 0 ? 0x79 : 0x7A, 0x3FFF, 0x40, 1);
                         if (D_80077964 == 0) {
-                            func_8002A0A8(obj, -0x96);
+                            EntityApplyDamage(obj, -0x96);
                             D_80077964 = 0x3C;
                             ENTITY_SET_UNKB8(obj, 0x11);
                             func_8004F5F4(0x86, 0x3FFF, 0x40, 1);

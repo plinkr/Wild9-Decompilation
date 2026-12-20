@@ -8,6 +8,10 @@
 #include "rng.h"
 #include "sprite.h"
 #include "particle.h"
+#include "actor.h"
+#include "entity_event.h"
+#include "script_native.h"
+#include "script.h"
 
 void func_8003F558(ScriptCtx* ctx) {
     s32 pos[4];
@@ -26,7 +30,7 @@ void func_8003F558(ScriptCtx* ctx) {
 
     ent = ctx->unk44;
     obj = ent->data;
-    if (obj->classId == 2) {
+    if (obj->classId == ACTOR_CLASS_WEX) {
         if (obj->props.hitPoints >= 1000) {
             obj->props.hitPoints = 999;
         }
@@ -41,7 +45,7 @@ void func_8003F558(ScriptCtx* ctx) {
             if (D_80077924 >= 51) {
                 if (D_80077C00 != NULL) {
                     obj = D_80077C00->data;
-                    obj->unk4.half[0] |= 0x10;
+                    obj->flags.half[0] |= ENTITY_REMOVE;
                     obj = D_80077BF8->data;
                 }
                 func_8004EC68();
@@ -69,7 +73,7 @@ void func_8003F558(ScriptCtx* ctx) {
             D_80077B74--;
             func_8003F3C0(ent, D_80077B74);
             if (D_80077B74 >= 31) {
-                func_8002A0A8(obj, -3);
+                EntityApplyDamage(obj, -3);
                 if (D_800779FC < 128) {
                     D_800779FC = 127;
                     D_800779F4 = 1;
@@ -94,7 +98,7 @@ void func_8003F558(ScriptCtx* ctx) {
             D_80077B90 = 3;
         }
         if (D_80077A94 != 0) {
-            func_8002A0A8(obj, -obj->props.hitPoints);
+            EntityApplyDamage(obj, -obj->props.hitPoints);
             D_80077B88 = 0;
             D_80077BC8 = 0;
             D_800777F0 = 0;
@@ -430,7 +434,7 @@ void func_8003F558(ScriptCtx* ctx) {
                                     i = 1;
                                 }
                                 if (i >= 0) {
-                                    func_8002D0A4(ctx);
+                                    WeaponFire(ctx);
                                     if (D_80077760 != NULL) {
                                         EntityData* other = D_80077760->data;
                                         other->unk160[0] = i;
@@ -896,7 +900,7 @@ void func_8003F558(ScriptCtx* ctx) {
             obj->pathState.y -= D_8006FE08[D_80077BEC] >> 13;
             obj->props.rot[1].angle -= D_80077BC8;
             if (D_80077A94 != 0) {
-                obj->unk4.half[0] |= 4;
+                obj->flags.half[0] |= 4;
             }
             if (D_80077B90 == 3) {
                 func_8003C174(ent, -1, 0x15);

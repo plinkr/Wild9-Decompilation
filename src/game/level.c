@@ -27,6 +27,9 @@
 #include "particle.h"
 #include "actor.h"
 #include "collision.h"
+#include "entity_event.h"
+#include "script_native.h"
+#include "script.h"
 
 static s32 s_FarColor[3] = {0, 0, 0};
 static LevelTableEntry s_LevelTable[LEVEL_COUNT] = {
@@ -142,7 +145,7 @@ s32 LevelLoadingScreen(void) {
     IrisOpenFromClosed();
     PauseCodesReset();
     CddLoadReset();
-    func_8002AA78();
+    EntityPointersClear();
     PathsClear();
     func_8004B250();
     SpriteTableClear();
@@ -324,7 +327,7 @@ s32 LevelLoad(void) {
     IrisOpenFromClosed();
     PauseCodesReset();
     CddLoadReset();
-    func_8002AA78();
+    EntityPointersClear();
     PathsClear();
     func_8004B250();
     SpriteTableClear();
@@ -403,7 +406,7 @@ s32 LevelLoad(void) {
         func_8004B070(ent->data);
     }
     if (g_PlayerEntity == NULL) {
-        g_PlayerEntity = ActorCreate(2, 0);
+        g_PlayerEntity = ActorCreate(ACTOR_CLASS_WEX, 0);
         if (g_PlayerEntity != NULL) {
             D_800777E0 = g_PlayerEntity->data;
             PathPlace(&D_800777E0->pathState, 0, 0, 0);
@@ -429,9 +432,9 @@ s32 LevelLoad(void) {
         unkC = D_800777E0->pathState.pathIndex;
         unkE = D_800777E0->pathState.point;
         unk10 = D_800777E0->pathState.step;
-        D_8007789C[0] = unkC;
-        D_80077B10[0] = unkE;
-        D_80077918[0] = unk10;
+        g_CheckpointPath[0] = unkC;
+        g_CheckpointPoint[0] = unkE;
+        g_CheckpointStep[0] = unk10;
     }
     func_800521DC();
     g_CameraEntity = CameraCreate();
@@ -587,7 +590,7 @@ void func_8001608C(void) {
         do {
             EntityData* data = node->data;
 
-            if ((data->unk4.half[0] & 0x211) == 0) {
+            if ((data->flags.half[0] & 0x211) == 0) {
                 void (*fn)(Entity*) = data->unk400;
 
                 if (fn != NULL) {
@@ -650,7 +653,7 @@ s32 LevelLogicFrame(void) {
         if (g_PauseCodeSpawnRescue[0] == 0) {
             g_PauseCodeSpawnRescue[0] = 1;
             if (D_800777E0 != NULL) {
-                actor = func_8002AA08(5, 100, 0);
+                actor = EntityListFindClass(5, 100, 0);
                 if (actor == NULL) {
                     spawn = func_8004C414(100);
                     if (spawn != NULL) {
@@ -659,7 +662,7 @@ s32 LevelLogicFrame(void) {
                             spawn->unk8 = actor;
                             actorData = actor->data;
                             actorData->unk3E0 = spawn;
-                            actorData->unk4.half[0] |= 0x80;
+                            actorData->flags.half[0] |= 0x80;
                             actorData->unk3E8 = spawn->unk18;
                             actorData->unk3EA = spawn->unk1A;
                             actorData->unk3EC = spawn->unk1C;
@@ -710,7 +713,7 @@ s32 LevelLogicFrame(void) {
                 state = g_CameraEntity->data;
                 flags = D_8007F6B0.flags;
                 state->flags = flags;
-                if (player->unk4.half[0] & 0x20) {
+                if (player->flags.half[0] & 0x20) {
                     state->flags = flags | 1;
                 }
                 state->unkC = D_8007F6B0.unk4 << 12;
@@ -736,7 +739,7 @@ s32 LevelLogicFrame(void) {
         D_800777E4 = func_80055194();
         func_8004BB54(D_8007768C);
         D_800777E4 = func_800551B8(D_800777E4);
-        D_8007B350.vars.unkE8 = D_80077864;
+        D_8007B350.vars.unkE8 = g_RigHeldActor;
         D_80077878 = func_80055194();
         EntityListsFrameReset();
         D_80077878 = func_800551B8(D_80077878);

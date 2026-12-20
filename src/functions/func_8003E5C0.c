@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "script_native.h"
 
 void func_8003E5C0(void) {
     EntityData* data = D_80077BF8->data;
@@ -14,7 +15,7 @@ void func_8003E5C0(void) {
     data->props.unkBA = 0;
     data->props.unkBC = 0;
     data->animTime = 0;
-    data->unk4.half[0] |= 0x100;
+    data->flags.half[0] |= 0x100;
     data->props.flags &= ~0x80;
     data->animFlags &= 0x7F;
     first = data->texAnims;
@@ -64,7 +65,7 @@ void func_8003E5C0(void) {
     D_80077858 = 0;
     D_80077AD8 = 0;
     D_80077BCC = 0;
-    if (D_8007B350.vars.unk24 == 0) {
+    if (D_8007B350.vars.difficulty == DIFFICULTY_EASY) {
         D_800778B8 = D_80077A44->unk30;
     } else {
         D_800778B8 = D_80077A44->unk2C;
@@ -86,7 +87,7 @@ void func_8003E5C0(void) {
         D_8007B350.vars.unk30C = 0;
         D_8007B350.vars.unk310 = 0;
     }
-    func_8002CFAC(data, -1);
+    WeaponSelect(data, -1);
     if (D_80077A44->unk20 == 1) {
         func_8003C398();
     }

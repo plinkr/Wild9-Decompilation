@@ -15,9 +15,9 @@ void func_80046164(void) {
     data->props.unk45 = 0;
     D_80077944 = 0;
     data->props.flags |= 0x40;
-    data->unk4.half[0] &= ~4;
+    data->flags.half[0] &= ~4;
     state = &D_8007B350.vars;
-    D_80077868 = state->unk24 == 0 ? 0x80 : 0x40;
+    D_80077868 = state->difficulty == 0 ? 0x80 : 0x40;
     D_80077804 = -1;
     func_800460F4(&D_8007F630);
     D_8007F630.unk34 = 1;

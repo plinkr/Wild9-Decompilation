@@ -29,8 +29,8 @@ void DrawBox(SVECTOR* a, SVECTOR* b, u32 color) {
     s32 i;
 
     //! @bug The bound is one too high: g_TextColors has 9 entries (TextQueue
-    //! checks 9), so colour 9 reads the first word of D_8006E4E4. No caller
-    //! passes it.
+    //! checks 9), so colour 9 reads the first word of s_RigAimFacingLeft. No
+    //! caller passes it.
     if (color < 10) {
         color = g_TextColors[color].rgb[3];
     }

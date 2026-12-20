@@ -7,6 +7,7 @@
 #include "path.h"
 #include "heap.h"
 #include "actor.h"
+#include "entity_event.h"
 
 // MAC3 to a word, without the move to $t4.
 #define func_8004BB54_stlvnl2(r0)                                              \
@@ -85,11 +86,11 @@ void func_8004BB54(D_8007768C_List* arg0) {
             if (spawn != NULL) {
                 obj = spawn->data;
             }
-            if (obj != NULL && (obj->unk4.half[0] & 0x10)) {
-                func_80029EF4(obj, 8);
+            if (obj != NULL && (obj->flags.half[0] & ENTITY_REMOVE)) {
+                EntityFireEvent(obj, ENTITY_EVENT_REMOVE);
                 ActorUnlinkAndFree(spawn);
                 node->unk8 = NULL;
-                if (obj->unk4.half[0] & 2) {
+                if (obj->flags.half[0] & 2) {
                     if ((node->unk10 & 8) && !(node[1].unk10 & 8)) {
                         list->unk0--;
                         HeapFree(node);
@@ -124,7 +125,7 @@ void func_8004BB54(D_8007768C_List* arg0) {
                         node->unk8 = spawn;
                         obj = spawn->data;
                         obj->unk3E0 = node;
-                        obj->unk4.half[0] |= 0x80;
+                        obj->flags.half[0] |= 0x80;
                         obj->unk3E8 = node->unk18;
                         obj->unk3EA = node->unk1A;
                         obj->unk3EC = node->unk1C;
@@ -151,9 +152,9 @@ void func_8004BB54(D_8007768C_List* arg0) {
                     }
                 }
             } else if (obj != NULL) {
-                if (!(obj->unk4.half[0] & 0x140) &&
+                if (!(obj->flags.half[0] & 0x140) &&
                     (D_8007B350.vars.unk2FC == 0 ||
-                     !(obj->unk4.half[0] & 0x400)) &&
+                     !(obj->flags.half[0] & 0x400)) &&
                     !(obj->props.flags & 0x01000000)) {
                     func_8004BB54_PROJECT(
                         spawn->matrix.t[0] >> 12, spawn->matrix.t[1] >> 12,
@@ -165,7 +166,7 @@ void func_8004BB54(D_8007768C_List* arg0) {
                         (u32)sy >=
                             (u32)(height + (obj->unk3EC - obj->unk3EA)) ||
                         (u32)z >= (u32)obj->unk3EE) {
-                        obj->unk4.half[0] |= 0x10;
+                        obj->flags.half[0] |= ENTITY_REMOVE;
                     }
                 }
             }

@@ -40,7 +40,7 @@ void func_80042AF8(ScriptCtx* ctx) {
                         ? D_80077B5C[slot]
                         : 0;
             }
-            data->unk4.half[0] &= ~4;
+            data->flags.half[0] &= ~4;
             data->props.flags |= 0x40;
             if (D_80077A44->unk18 == 1) {
                 v = D_80077A0C[slot];
@@ -86,7 +86,7 @@ void func_80042AF8(ScriptCtx* ctx) {
                     spawnData = spawn->data;
                     spawnData->unk160[1] = -1;
                     spawnData->unk160[2] = 2;
-                    spawnData->unk4.half[0] |= 0x100;
+                    spawnData->flags.half[0] |= 0x100;
                     spawnData->unk160[0] = slot;
                     spawnData->unk160[3] = 0x1E;
                     spawnData->props.flags &= ~0x80;
@@ -153,7 +153,7 @@ void func_80042AF8(ScriptCtx* ctx) {
                         } else {
                             n = 2;
                         }
-                        spawnData->unk4.half[0] |= 0x100;
+                        spawnData->flags.half[0] |= 0x100;
                         spawnData->unk160[2] = n;
                         spawnData->props.flags &= ~0x80;
                         spawnData->pathState.x = D_8007792C[slot].vx << 12;
@@ -189,14 +189,14 @@ void func_80042AF8(ScriptCtx* ctx) {
                 }
             }
         } else {
-            data->unk4.half[0] |= 4;
+            data->flags.half[0] |= 4;
             data->props.flags &= ~0x40;
         }
         data->unk160[0] = slot;
         return;
     }
     if (D_80077924 >= 20) {
-        data->unk4.half[0] |= 0x10;
+        data->flags.half[0] |= ENTITY_REMOVE;
     }
     func_8003C104(self);
     angle = -D_80077808;
@@ -210,7 +210,7 @@ void func_80042AF8(ScriptCtx* ctx) {
         if (data->unk160[3] == 0) {
             data->pathState.y = D_80077B5C[slot] << 12;
             if ((D_80077B5C[slot] -= 100) < -3000) {
-                data->unk4.half[0] |= 0x10;
+                data->flags.half[0] |= ENTITY_REMOVE;
             }
         } else if (--data->unk160[3] == 0) {
             func_8004F5F4(0x57, 0xFFF, 0x40, 1);
@@ -225,7 +225,7 @@ void func_80042AF8(ScriptCtx* ctx) {
                 (data->props.rot[1].angle + D_80077B60[slot]) & 0xFFF;
         }
         if (D_80077848[slot] == 0 || D_80077A0C[slot] != 0x100) {
-            data->unk4.half[0] |= 0x10;
+            data->flags.half[0] |= ENTITY_REMOVE;
         }
         if (data->pathState.z > 0x1838000) {
             func_8003C174(self, 0, -1);

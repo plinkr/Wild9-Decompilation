@@ -81,7 +81,7 @@ void func_80052604(void) {
     obj.sheet = g_SpriteTable[0x97].sheet;
     p -= SpriteDraw(&obj, &m, (POLY_FT4*)p);
 
-    if (D_8007B350.vars.unk2E8 != 0) {
+    if (D_8007B350.vars.rigRedBeam != 0) {
         obj.frame = 1;
         obj.sheet = g_SpriteTable[0x98].sheet;
         p -= SpriteDraw(&obj, &m, (POLY_FT4*)p);
@@ -135,7 +135,7 @@ void func_80052604(void) {
     p -= SpriteDraw(&obj, &m, (POLY_FT4*)p);
 
     obj.frame = 1;
-    if (D_8007B350.vars.unk2E8 != 0) {
+    if (D_8007B350.vars.rigRedBeam != 0) {
         obj.frame = 3;
     }
     if (D_8007B350.vars.unk324 != 0) {

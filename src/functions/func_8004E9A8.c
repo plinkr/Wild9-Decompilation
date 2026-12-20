@@ -15,7 +15,7 @@ void func_8004E9A8(void) {
     for (list = 0; list < ENTITY_LIST_COUNT; list++) {
         for (ent = g_EntityLists[list]; ent != NULL; ent = ent->next) {
             data = ent->data;
-            if (data->unk4.half[0] & ENTITY_NEW) {
+            if (data->flags.half[0] & ENTITY_NEW) {
                 continue;
             }
             if (!(data->props.flags & 8)) {

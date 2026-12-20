@@ -2,6 +2,7 @@
 
 #include "functions.h"
 #include "globals.h"
+#include "script_native.h"
 
 void func_80053C40(void) {
     D_8007B2F0_Type* hud;
@@ -13,7 +14,7 @@ void func_80053C40(void) {
     if (D_8007B350.vars.unk4E8 != 0) {
         func_800522A4(D_8007B350.vars.unk4E8 * 8);
         func_80052258(D_8007B350.vars.unk4E8 * 8);
-        if (D_8007B350.vars.unk24 == 0) {
+        if (D_8007B350.vars.difficulty == DIFFICULTY_EASY) {
             func_800522A4(D_8007B350.vars.unk4E8 * 8);
             func_80052258(D_8007B350.vars.unk4E8 * 8);
         }
@@ -44,8 +45,8 @@ void func_80053C40(void) {
             hud->unk4 = D_8007B350.vars.unk2E0;
         }
     }
-    if (D_8007B350.words[D_8006E524[D_800777E0->unk160[0]].unk2] == 0) {
-        func_8002CFAC(D_800777E0, -1);
+    if (D_8007B350.words[g_Weapons[D_800777E0->unk160[0]].ammoVar] == 0) {
+        WeaponSelect(D_800777E0, -1);
     }
     func_800538C8(hud->unk3C, D_8007B350.vars.unk100, 5);
     func_800538C8(hud->unk30, D_8007B350.vars.unkC - 1, 5);

@@ -6,6 +6,7 @@
 #include "heap.h"
 #include "sprite_table.h"
 #include "sprite.h"
+#include "script_native.h"
 
 void func_80052C68(void) {
     Sprite obj;
@@ -43,8 +44,8 @@ void func_80052C68(void) {
     m.t[0] = 0x23 - D_80081258.unk4;
     m.t[1] = 0xCD - D_80081258.unk6;
     hud = &D_8007B2F0;
-    if (D_8007B350.words[D_8006E524[D_8007B350.vars.unkE4].unk2] != 0 ||
-        D_8007B350.vars.unkE4 == 4) {
+    if (D_8007B350.words[g_Weapons[D_8007B350.vars.weapon].ammoVar] != 0 ||
+        D_8007B350.vars.weapon == 4) {
         p = node + 0x79C;
         p -= func_8005231C(0x23, 0xD7, hud->unk48, p);
         p += 0xC;

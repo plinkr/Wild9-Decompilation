@@ -30,7 +30,7 @@ void func_800495A8(ScriptCtx* ctx) {
             D_8006FE08[(data->props.rot[2].angle + 0xB00) & 0xFFF] >> 24;
     }
     if (D_80077B58 == index && z > D_80077820[14] - 0x320) {
-        data->unk4.half[0] |= 0x10;
+        data->flags.half[0] |= ENTITY_REMOVE;
     } else {
         data->props.rot[2].angle += D_80077834[index]->unk14;
         data->pathState.x = (D_80077C08[0] + D_8007BF40[0] + D_80077A6C) << 12;

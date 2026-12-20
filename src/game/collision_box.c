@@ -14,7 +14,7 @@
 #include "actor.h"
 
 // Starts the entities' logic frame. unk3D8 to unk3EC are the flash colours
-// they add up for ScreenFlashDraw; unk4.half[1] keeps last frame's flags.
+// they add up for ScreenFlashDraw; flags.half[1] keeps last frame's flags.
 void EntityListsFrameReset(void) {
     s32 i = 0;
     Entity** p = g_EntityLists;
@@ -42,7 +42,7 @@ void EntityListsFrameReset(void) {
                 data->boxCounts[3] = 0;
                 data->boxLists[4] = NULL;
                 data->boxCounts[4] = 0;
-                data->unk4.half[1] = data->unk4.half[0];
+                data->flags.half[1] = data->flags.half[0];
                 node = node->next;
             } while (node != NULL);
         }

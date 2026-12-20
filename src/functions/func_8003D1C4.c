@@ -44,7 +44,7 @@ void func_8003D1C4(void) {
         data->unk160[0] = -1;
         data->unk160[1] = -1;
         data->unk160[2] = 0;
-        data->unk4.half[0] |= 0x104;
+        data->flags.half[0] |= 0x104;
         data->props.flags &= ~0xC0;
         func_8003C104(ent);
 

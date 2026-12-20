@@ -9,7 +9,7 @@ void func_80045F5C(void) {
     for (i = 0; i < 15; i++) {
         if (D_80077750[i] != NULL) {
             data = D_80077750[i]->data;
-            data->unk4.half[0] |= 0x14;
+            data->flags.half[0] |= 0x14;
         }
         D_80077750[i] = NULL;
         D_80077820[i] = i * 0x540;

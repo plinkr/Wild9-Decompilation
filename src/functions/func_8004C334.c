@@ -14,7 +14,7 @@ void func_8004C334(Entity* ent) {
         node = HeapAlloc(sizeof(D_8007768C_Node) * 2);
         if (node != NULL) {
             data->unk3E0 = node;
-            data->unk4.half[0] |= 0x80;
+            data->flags.half[0] |= 0x80;
             node->next = D_8007768C->unk10;
             D_8007768C->unk10 = node;
             D_8007768C->unk0++;

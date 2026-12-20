@@ -77,7 +77,9 @@ void func_8004672C(D_8007C828_Type* data, s32 arg1) {
             if (data == &D_8007C828) {
                 if (D_8007F630.unk70 >= 2) {
                     D_8007F630.unk70 = 1;
-                    D_80077868 = D_8007B350.vars.unk24 == 0 ? 0x80 : 0x40;
+                    D_80077868 = D_8007B350.vars.difficulty == DIFFICULTY_EASY
+                                     ? 0x80
+                                     : 0x40;
                 }
             } else if (D_8007C828.unk70 >= 2) {
                 D_8007C828.unk70 = 1;

@@ -4,14 +4,14 @@
 #include "globals.h"
 #include "path.h"
 
-void func_8004C4DC(func_8004C8F0_Obj* trail, s32* src) {
-    func_8004C8F0_Point* pt;
+void func_8004C4DC(BeamTrail* trail, s32* src) {
+    BeamTrailPoint* pt;
     s32 i;
     // One variable for both branches: the ROM keeps it in a1 in each.
     s32 cosine;
 
-    for (i = trail->unk1 - 1; i > 0; i--) {
-        pt = &trail->unk1C[(trail->unk0 + i) & 0x1F];
+    for (i = trail->count - 1; i > 0; i--) {
+        pt = &trail->points[(trail->first + i) & 0x1F];
         if (!(pt->unk0 & 2)) {
             s32 sc;
             s32 sine;
@@ -42,16 +42,16 @@ void func_8004C4DC(func_8004C8F0_Obj* trail, s32* src) {
             pt->unk10[2] =
                 (-sine * (pt->unk3C >> 6) + cosine * (pt->unk34 >> 6)) >> 6;
         } else {
-            if (trail->unk18 != 0x7FFF && i < 20) {
+            if (trail->heldAngle != 0x7FFF && i < 20) {
                 s32 sc;
                 s32 sine;
 
-                sc = D_8006FE08[trail->unk18 & 0xFFF];
+                sc = D_8006FE08[trail->heldAngle & 0xFFF];
                 sine = sc >> 16;
                 cosine = (s16)sc;
-                pt->unk4[0] -= ((trail->unk10 >> 6) * sine) >> 6;
-                pt->unk4[1] += trail->unk14;
-                pt->unk4[2] -= ((trail->unk10 >> 6) * cosine) >> 6;
+                pt->unk4[0] -= ((trail->heldSpeed >> 6) * sine) >> 6;
+                pt->unk4[1] += trail->heldSpeedY;
+                pt->unk4[2] -= ((trail->heldSpeed >> 6) * cosine) >> 6;
             }
             pt->unk4[0] += pt->unk1C[0];
             pt->unk4[1] += pt->unk1C[1];
@@ -66,13 +66,13 @@ void func_8004C4DC(func_8004C8F0_Obj* trail, s32* src) {
         pt->unk1C[1] -= pt->unk1C[1] >> 4;
         pt->unk1C[2] -= pt->unk1C[2] >> 4;
     }
-    if (trail->unk1 < 31) {
-        trail->unk1++;
+    if (trail->count < 31) {
+        trail->count++;
     } else {
-        trail->unk0++;
+        trail->first++;
     }
-    i = (trail->unk0 + trail->unk1) & 0x1F;
-    pt = &trail->unk1C[i];
+    i = (trail->first + trail->count) & 0x1F;
+    pt = &trail->points[i];
     PathStateCopy(&D_800777E0->pathState, &pt->unk40);
     pt->unk4[0] = src[0];
     pt->unk4[1] = src[1];

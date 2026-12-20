@@ -611,7 +611,15 @@ def main() -> int:
                         tail = data_bytes(args.data, section)[
                             covered_until - label_address :
                         ]
-                        run += [f"        BYTE(0x{b:02X});" for b in tail]
+                        tail_lines = [f"        BYTE(0x{b:02X});" for b in tail]
+                        if not run and lines[-1] == "    }":
+                            # Right after a unit's section whose last literal
+                            # ends unaligned ("R" in script_native's .sdata):
+                            # a new output section would start aligned and
+                            # move everything after it.
+                            lines[-1:-1] = tail_lines
+                        else:
+                            run += tail_lines
                     covered_until = end
                 continue
             covered_until = 0

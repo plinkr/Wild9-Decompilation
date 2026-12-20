@@ -21,7 +21,7 @@ void func_80046004(void) {
         ent = ActorCreate(0x48, 0);
         data = ent->data;
         data->unk160[0] = i;
-        data->unk4.half[0] |= 0x100;
+        data->flags.half[0] |= 0x100;
         data->props.flags &= ~0xC0;
         data->pathState.x = D_80077C08[0] << 12;
         data->pathState.y = (D_80077C08[1] - 400) << 12;

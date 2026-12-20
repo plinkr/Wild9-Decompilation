@@ -125,7 +125,7 @@ void func_8003EBBC(void) {
                 ent = ActorCreate(0x51, 0);
                 if (ent != NULL) {
                     data = ent->data;
-                    data->unk4.half[0] |= 0x100;
+                    data->flags.half[0] |= 0x100;
                     data->unk160[0] = i;
                     data->props.flags &= ~0x80;
                     data->pathState.x = D_8007792C[i].vx << 12;

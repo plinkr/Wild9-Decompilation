@@ -10,6 +10,7 @@
 #include "world.h"
 #include "path.h"
 #include "solid.h"
+#include "script_native.h"
 
 // Approximate length of `v`: its largest absolute component plus 5/16 of the
 // middle one and 1/4 of the smallest.
@@ -122,7 +123,7 @@ s32 EntitySolidCollide(Entity* solid, Entity* other, s32 top, s32 bottom) {
     // The actor the Rig holds is sorted by its centre less its own and the
     // solid's motion this frame, and pushed out by the whole overlap instead
     // of half.
-    if (other == D_80077864) {
+    if (other == g_RigHeldActor) {
         otherPrev.vx =
             ((otherBox->bounds.max[0] >> 1) + (otherBox->bounds.min[0] >> 1)) -
             otherData->props.velocity[0].unk14 - data->props.velocity[0].unk14;
@@ -141,21 +142,21 @@ s32 EntitySolidCollide(Entity* solid, Entity* other, s32 top, s32 bottom) {
     if (dist + (otherSize.vx >> 2) <= (size.vx >> 1) &&
         dist - (otherSize.vx >> 2) >= (-size.vx >> 1) &&
         ((top >= (limit = otherBox->bounds.max[1] - (otherSize.vy >> 2)) &&
-          ((otherData->props.unk4 & 0x80000) ||
+          ((otherData->props.prevFlags & PROPS_ON_SOLID) ||
            otherData->props.velocity[1].speed >=
                data->props.velocity[1].speed)) ||
          (limit - otherData->props.velocity[1].unk14 <=
               top - data->props.velocity[1].unk14 &&
           otherData->props.velocity[1].speed >=
               data->props.velocity[1].speed))) {
-        data->props.flags |= 0x01000000;
+        data->props.flags |= PROPS_CONTACT_ABOVE;
         if (other == g_PlayerEntity) {
             data->props.flags |= 0x80000000;
         }
         if (otherData->props.flags & 0x1000) {
             return 0;
         }
-        otherData->props.flags |= 0x02080000;
+        otherData->props.flags |= PROPS_CONTACT_BELOW | PROPS_ON_SOLID;
         landY = top + g_Gravity * 2;
         otherData->props.velocity[1].unk10 +=
             (landY - otherBox->bounds.max[1]) >> 1;
@@ -212,15 +213,15 @@ s32 EntitySolidCollide(Entity* solid, Entity* other, s32 top, s32 bottom) {
           limit - otherData->props.velocity[1].unk14 <
               bottom - data->props.velocity[1].unk14) &&
         otherData->props.velocity[1].speed <= data->props.velocity[1].speed) {
-        data->props.flags |= 0x02000000;
-        otherData->props.flags |= 0x01000000;
+        data->props.flags |= PROPS_CONTACT_BELOW;
+        otherData->props.flags |= PROPS_CONTACT_ABOVE;
         if (data->props.velocity[1].speed > 0x40000) {
             otherData->props.flags |= 0x04000000;
         }
         if (otherData->props.flags & 0xC1000) {
             return 0;
         }
-        if (otherData->props.unk4 & 0x80000) {
+        if (otherData->props.prevFlags & PROPS_ON_SOLID) {
             return 0;
         }
         otherData->props.velocity[1].unk10 += bottom - otherBox->bounds.min[1];
@@ -232,8 +233,8 @@ s32 EntitySolidCollide(Entity* solid, Entity* other, s32 top, s32 bottom) {
     }
 
     if (dist2 <= 0) {
-        data->props.flags |= 0x400000;
-        otherData->props.flags |= 0x800000;
+        data->props.flags |= PROPS_CONTACT_BEHIND;
+        otherData->props.flags |= PROPS_CONTACT_AHEAD;
         if ((otherData->props.unk120 == solid ||
              !(otherData->props.unk11C & 1)) &&
             (data->props.unk11C & 4)) {
@@ -242,14 +243,15 @@ s32 EntitySolidCollide(Entity* solid, Entity* other, s32 top, s32 bottom) {
             otherData->props.unk128 = 1;
             otherData->props.unk11C |= 0x42;
         } else {
-            if ((otherData->props.flags | otherData->props.unk4) & 0x1000) {
+            if ((otherData->props.flags | otherData->props.prevFlags) &
+                0x1000) {
                 return 0;
             }
             if (data->props.flags & 0x8000) {
                 return 0;
             }
             if (-dist < (size.vx + otherSize.vx) >> 1) {
-                if (other == D_80077864) {
+                if (other == g_RigHeldActor) {
                     otherData->props.velocity[0].unk10 -=
                         (otherSize.vx >> 1) + (size.vx >> 1) + dist;
                 } else {
@@ -259,8 +261,8 @@ s32 EntitySolidCollide(Entity* solid, Entity* other, s32 top, s32 bottom) {
             }
         }
     } else {
-        data->props.flags |= 0x800000;
-        otherData->props.flags |= 0x400000;
+        data->props.flags |= PROPS_CONTACT_AHEAD;
+        otherData->props.flags |= PROPS_CONTACT_BEHIND;
         if ((otherData->props.unk120 == solid ||
              !(otherData->props.unk11C & 1)) &&
             (data->props.unk11C & 8)) {
@@ -269,14 +271,15 @@ s32 EntitySolidCollide(Entity* solid, Entity* other, s32 top, s32 bottom) {
             otherData->props.unk128 = -1;
             otherData->props.unk11C |= 0x82;
         } else {
-            if ((otherData->props.flags | otherData->props.unk4) & 0x1000) {
+            if ((otherData->props.flags | otherData->props.prevFlags) &
+                0x1000) {
                 return 0;
             }
             if (data->props.flags & 0x8000) {
                 return 0;
             }
             if (dist < (size.vx + otherSize.vx) >> 1) {
-                if (other == D_80077864) {
+                if (other == g_RigHeldActor) {
                     otherData->props.velocity[0].unk10 +=
                         (otherSize.vx >> 1) + (size.vx >> 1) - dist;
                 } else {

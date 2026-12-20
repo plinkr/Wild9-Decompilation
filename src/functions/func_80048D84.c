@@ -37,7 +37,7 @@ void func_80048D84(ScriptCtx* ctx) {
         other = D_80077750[idx];
         if (other != NULL) {
             otherObj = other->data;
-            otherObj->unk4.half[0] |= 0x10;
+            otherObj->flags.half[0] |= ENTITY_REMOVE;
             D_80077750[idx] = NULL;
         }
         if (D_80077834[idx]->unkC >= 0) {
@@ -80,7 +80,7 @@ void func_80048D84(ScriptCtx* ctx) {
                     otherObj->props.axisScaleTarget[0] = 0x30;
                     otherObj->props.axisScaleTarget[1] = 0x30;
                     otherObj->props.axisScaleTarget[2] = 0x30;
-                    otherObj->unk4.half[0] |= 0x100;
+                    otherObj->flags.half[0] |= 0x100;
                     otherObj->props.flags &= ~0x80;
                 }
             }
@@ -110,7 +110,7 @@ void func_80048D84(ScriptCtx* ctx) {
         node = other->sprite;
         otherObj = other->data;
         if (node != NULL && (node->sprite->flags & SPRITE_SCREEN)) {
-            otherObj->unk4.half[0] |= 0x10;
+            otherObj->flags.half[0] |= ENTITY_REMOVE;
             D_80077750[idx] = NULL;
         } else {
             otherObj->pathState.x = (D_80077C08[0] + D_8007BF40[0] +
@@ -153,8 +153,8 @@ void func_80048D84(ScriptCtx* ctx) {
         D_80077AF0[idx] = D_80077834[idx]->unk2;
     }
     if (D_80077834[idx]->unk2 < 0) {
-        obj->unk4.half[0] |= 4;
+        obj->flags.half[0] |= 4;
     } else {
-        obj->unk4.half[0] &= ~4;
+        obj->flags.half[0] &= ~4;
     }
 }

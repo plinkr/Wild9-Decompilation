@@ -4,19 +4,19 @@
 #include "rng.h"
 #include "particle.h"
 
-void func_8004CEF8(func_8004C8F0_Obj* trail, s32 type, s32 range, s32* from) {
+void func_8004CEF8(BeamTrail* trail, s32 type, s32 range, s32* from) {
     s32 pos[3];
     s32 offset[3];
-    func_8004C8F0_Point* point;
+    BeamTrailPoint* point;
     Particle* node;
 
-    if (trail->unk1 > 0) {
+    if (trail->count > 0) {
         if (from != NULL) {
             pos[0] = from[0];
             pos[1] = from[1];
             pos[2] = from[2];
         } else {
-            point = &trail->unk1C[trail->unk0 & 0x1F];
+            point = &trail->points[trail->first & 0x1F];
             pos[0] = point->unk4[0];
             pos[1] = point->unk4[1];
             pos[2] = point->unk4[2];

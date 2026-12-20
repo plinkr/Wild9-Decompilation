@@ -13,7 +13,7 @@ void func_800435F4(ScriptCtx* ctx) {
     data = ent->data;
     index = data->unk160[0];
     if (D_80077848[index] == 0 || D_80077924 > 0) {
-        data->unk4.half[0] |= 0x10;
+        data->flags.half[0] |= ENTITY_REMOVE;
         D_800777C4--;
     }
     if (data->pathState.z > 0x1838000) {

@@ -1,0 +1,3702 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The script_native module (EntityPointersClear to ScriptNativeDispatch): see
+// script_native.h.
+
+#include "types.h"
+#include "decomp.h"
+#include "functions.h"
+#include "globals.h"
+#include "gte.h"
+#include "prim.h"
+#include "frame.h"
+#include "heap.h"
+#include "music.h"
+#include "camera.h"
+#include "rng.h"
+#include "path.h"
+#include "world.h"
+#include "collision_box.h"
+#include "text.h"
+#include "sprite_table.h"
+#include "particle.h"
+#include "solid.h"
+#include "actor.h"
+#include "entity_event.h"
+#include "script_native.h"
+#include "script.h"
+
+static Particle* s_LastParticle;
+Entity* g_RigHeldActor;
+u8 g_CheckpointPath[1];
+s16 g_CheckpointStep[1];
+s32 g_RigCableTarget;
+s16 g_CheckpointPoint[1];
+
+// The beam's aim (4096 a turn, 0 straight up) for the D-pad bits of
+// D_8007C788[0] (1 up, 2 down, 4 left, 8 right), with Wex facing left
+// (props.unk45 -1) or right.
+static s16 s_RigAimFacingLeft[16] = {
+    -0x400, 0x0,   -0x600, -0x400, -0x400, -0x200, -0x600, -0x400,
+    0x400,  0x200, 0x600,  0x400,  0x0,    0x0,    -0x600, -0x400};
+
+static s16 s_RigAimFacingRight[16] = {
+    0x400, 0x0,   0x600, 0x400, -0x400, -0x200, -0x600, 0x400,
+    0x400, 0x200, 0x600, 0x400, 0x0,    0x0,    0x600,  0x400};
+
+// WEAPON1 (the missiles) and BEAMBOX (the grenades); MISSILE1 and WEAPON1
+// again with the ammo words (vars.unk310, unk30C) that the vehicle setup
+// func_8003E5C0 clears; two entries with no class.
+Weapon g_Weapons[WEAPON_COUNT] = {
+    {0x13, 0x48, 0x3D, 0x10}, {0x2F, 0x47, 0x3E, 0x0}, {0x11, 0x47, 0xC4, 0x10},
+    {0x13, 0x48, 0xC3, 0x0},  {0x0, 0x47, 0xF1, 0x20}, {0x0, 0x47, 0xF2, 0x0},
+};
+
+static s32 s_ParticleJitter[16] = {
+    0x2800, -0x1400, 0xC00,   0x1C00, -0x2C00, 0x400,  -0x1400, 0x2000,
+    0x1400, -0x2000, -0x3000, 0x800,  0x2400,  -0x800, 0x1000,  0x800};
+
+// Two particles of slot 6 that fade to black (PARTICLE_FADE_END), with a
+// random red, z angle, size and launch.
+static ParticleEmitter s_EndBurstEmitter = {
+    {{{0x0, 0x64, 0x1},   {0x0, 0x0, 0x1},      {0x0, 0x0, 0x1},
+      {-0x6, 0x0, 0x1},   {-0x8, 0x0, 0x1},     {0x0, 0x0, 0x1},
+      {0x0, 0x0, 0x1},    {0x0, 0x0, 0x1},      {0x0, 0x0, 0x1},
+      {0x0, 0x0, 0x1},    {0x0, 0x0, 0x1},      {0x0, 0x0, 0x1},
+      {0x0, 0x0, 0x1},    {0xA000, 0x0, 0x1},   {0x0, 0x0, 0x1},
+      {0x8, 0x0, 0x1},    {0x10, 0x0, 0x1},     {0x0, 0x0, 0x1},
+      {0x0, 0x0, 0x1},    {-0x200, 0x400, 0x1}, {0x0, 0x0, 0x1},
+      {0x0, 0x0, 0x1},    {0x0, 0x0, 0x1},      {0x100, 0x80, 0x1},
+      {0x80, 0x0, 0x1},   {0x64, 0x5, 0x1},     {0x300, 0x100, 0x1},
+      {0x0, 0x1000, 0x1}, {0x400, 0x0, 0x1},    {-0x400, 0x0, 0x1},
+      {0x5, 0x0, 0x1},    {0x2, 0x0, 0x1}}},
+    0x20,
+    6,
+    -1,
+    -1,
+    0,
+    0,
+    {0, 0},
+    -0x765FE3,
+    0xE880001,
+    0x0};
+
+// The ROM reaches these small strings through lui/%lo, not $gp: an extern
+// with no size before each definition reproduces that.
+extern char g_HexFormat[];
+extern char g_DecimalFormat[];
+char g_HexFormat[] = "$%08lX";
+char g_DecimalFormat[] = "%ld";
+
+// ParticleUpdateCycleColor returns the old red only for the match (see it).
+static void (*s_ParticleUpdates[12])(Particle*) = {
+    NULL,
+    ParticleUpdateGrow,
+    func_8002EB3C,
+    ParticleUpdateFadeOut,
+    func_8002FE1C,
+    (void (*)(Particle*))ParticleUpdateCycleColor,
+    func_8002FFD4,
+    ParticleUpdateFlicker,
+    ParticleUpdateBounce,
+    func_80030160,
+    ParticleUpdateBurstOnEnd,
+    ParticleUpdateEmitOnEnd};
+
+// The names of the parameters EMIT_R to EMIT_REF. Nothing reads them: they
+// label NativeParticle's compiled out dump. The tables come before the Rig's
+// functions because GCC emits an initializer's strings where the table is
+// defined, and the ROM has the long ones before RigBeamStateUpdate's jump
+// table.
+static char* s_ParticleParamNames[EMIT_UPDATE] = {
+    "R",         "G",          "B",          "RFADE",    "GFADE",
+    "BFADE",     "X",          "Y",          "Z",        "VX",
+    "VY",        "VZ",         "AX",         "AY",       "AZ",
+    "SCALE_ADJ", "LIFESPAN",   "ROTX",       "ROTY",     "ROTZ",
+    "ROTINCX",   "ROTINCY",    "ROTINCZ",    "SCALE",    "ANIMSPEED",
+    "LAUNCHVEL", "LAUNCHXROT", "LAUNCHZROT", "CONEXROT", "CONEZROT",
+    "CONESIZE",  "NUM",        "FLAGS",      "ANIM",     "PART",
+    "REF"};
+
+// LevelLoad and LevelLoadingScreen call it right after EntityPoolInit
+// rebuilds the entity pool: these would point into the old one.
+void EntityPointersClear(void) {
+    g_RigHeldActor = NULL;
+    D_80077664 = NULL;
+    g_PlayerEntity = NULL;
+    D_800777E0 = NULL;
+}
+
+// The measure of SignedDist2d (solid.c), from the state's position to `pos`
+// along the state's angle: negative when `pos` is behind.
+s32 PathSignedDistance(PathState* state, s32* pos) {
+    s32 dx = pos[0] - state->x;
+    s32 dz = pos[2] - state->z;
+    s32 dist = ApproxDist2d(dx, dz);
+    s32 sc = D_8006FE08[state->angle & 0xFFF];
+
+    dx >>= 12;
+    dz >>= 12;
+    if (dx * -(sc >> 16) + dz * -(s16)sc < 0) {
+        dist = -dist;
+    }
+    return dist;
+}
+
+// The natives of the Rig's grabber keep their state in its thread's registers
+// (ctx->unk8): [4] the beam's stage (0 new, 1 out, 2 out but grabbing no
+// more, 3 fading, 4 gone; RigBeamStateInit leaves it alone), [5] the D-pad
+// bits of the last frame, [6] the frames the D-pad stayed released (kept
+// through the next press), [7] the frames the same bits have been held, [8]
+// the beam's aim and [9] its turn speed, [10] the phase of the wobble on the
+// swing's aim (unk160[4]), [11] the beam's brightness and [12] its step.
+void RigBeamStateInit(ScriptCtx* ctx) {
+    EntityData* data = ctx->unk44->data;
+    EntityData* holder;
+    s32 aim;
+
+    data->unk160[2] = 1;
+    data->unk160[3] = 1;
+    g_RigHeldActor = NULL;
+    data->unk160[0] = 0;
+    data->props.rot[0].flags |= 0x4000;
+    holder = data->parent->data;
+    holder->unk160[8] = 0;
+    data->target.entity = holder->target.entity;
+    PathStateCopy(&holder->pathState, &data->pathState);
+    data->beamTrail = func_8004C464(&data->pathState.x);
+    if (data->beamTrail == NULL) {
+        data->flags.half[0] |= ENTITY_REMOVE;
+        return;
+    }
+    if (holder->props.unk45 == -1) {
+        aim = s_RigAimFacingLeft[D_8007C788[0].unk0 & 0xF];
+    } else {
+        aim = s_RigAimFacingRight[D_8007C788[0].unk0 & 0xF];
+    }
+    data->unk160[4] = aim;
+    ctx->unk8[8] = aim;
+    ctx->unk8[11] = 0x80;
+    ctx->unk8[5] = 0;
+    ctx->unk8[6] = 0;
+    ctx->unk8[7] = 0;
+    ctx->unk8[9] = 0;
+    ctx->unk8[10] = 0;
+    ctx->unk8[12] = 8;
+}
+
+// Raises `limit` to |a - b| >> shift, in the function's goal, cur, d and tmp:
+// with locals of its own the registers change.
+#define RAISE_TO_DIFF(limit, a, b, shift)                                      \
+    do {                                                                       \
+        goal = (a);                                                            \
+        cur = (b);                                                             \
+        d = goal - cur;                                                        \
+        if (d < 0) {                                                           \
+            d = cur - goal;                                                    \
+        }                                                                      \
+        tmp = d >> (shift);                                                    \
+        if (tmp > (limit)) {                                                   \
+            (limit) = tmp;                                                     \
+        }                                                                      \
+    } while (0)
+
+void RigBeamStateUpdate(ScriptCtx* ctx) {
+    s32 vec[9];
+    s32 target[3];
+    s32 a[3];
+    s32 b[3];
+    Entity* ent;
+    EntityData* data;
+    BeamTrail* trail;
+    EntityData* holder;
+    Entity* heldEnt;
+    EntityData* held;
+    BeamTrailPoint* pt;
+    s32 i;
+    s32 energy;
+    s32 delta;
+    s32 turn;
+    s32 limit;
+    s32 angle;
+    // One scratch for the random table index and the scaled distances: the
+    // ROM keeps both in one register.
+    s32 tmp;
+    s32 radius;
+    s32 step;
+    s32 range;
+    s32 d;
+    s32 goal;
+    s32 cur;
+    s32 sound;
+
+    D_8007B350.vars.rigSparkTimer = 0xF;
+    ent = ctx->unk44;
+    if (ent == NULL || (trail = (data = ent->data)->beamTrail) == NULL ||
+        data->parent == NULL) {
+        g_ErrorCount++;
+        return;
+    }
+    holder = data->parent->data;
+    for (i = 0; i < 8; i++) {
+        if (holder->points[i].id == 9) {
+            trail->origin[0] = holder->points[i].pos[0];
+            trail->origin[1] = holder->points[i].pos[1];
+            trail->origin[2] = holder->points[i].pos[2];
+            break;
+        }
+    }
+    if (D_8007B350.vars.rigRedBeam != 0) {
+        trail->spriteSlot = 0x2E;
+    } else {
+        trail->spriteSlot = 0x1E;
+    }
+    heldEnt = data->held;
+    held = NULL;
+    if (heldEnt != NULL) {
+        held = heldEnt->data;
+        vec[0] = heldEnt->matrix.t[0] - RngBelow(held->props.width << 12) +
+                 (held->props.width << 11);
+        vec[1] = heldEnt->matrix.t[1] - RngBelow(held->props.height << 12);
+        vec[2] = heldEnt->matrix.t[2] - RngBelow(held->props.width << 12) +
+                 (held->props.width << 11);
+        if (D_8007B350.vars.rigRedBeam && !(held->props.grabFlags & 0x30)) {
+            func_8004CEF8(trail, 1, 0x80, vec);
+        } else {
+            trail->spriteSlot = 0x1E;
+            if (!(g_LogicFrameCount & 3)) {
+                func_8004CEF8(trail, 6, 0x80, vec);
+            }
+        }
+        if (held->props.grabFlags & GRAB_SWING) {
+            energy = func_80052258(-1);
+            trail->spriteSlot = 0x3A;
+        } else {
+            PathStateCopy(&holder->pathState, &data->pathState);
+            energy = func_80052258(-2);
+        }
+        // Bit 31: Wex stands on it (EntitySolidCollide).
+        if ((held->flags.half[0] & (ENTITY_DEAD | ENTITY_REMOVE)) ||
+            (held->props.grabFlags & GRAB_IMMUNE) || held->props.flags < 0) {
+            RigBeamReleaseHeld(ctx);
+            heldEnt = NULL;
+            held = NULL;
+        }
+    } else {
+        holder->unk160[8] = 1;
+        PathStateCopy(&holder->pathState, &data->pathState);
+        energy = func_80052258(-2);
+    }
+    if ((energy <= 0 || ctx->unk8[4] >= 3) && !(RngNext() & 3)) {
+        vec[0] = trail->origin[0];
+        vec[1] = trail->origin[1];
+        vec[2] = trail->origin[2];
+        func_80050F60(vec, 0x32, 0x80);
+        if (energy <= 0 && !(g_LogicFrameCount & 3)) {
+            sound = func_80034860(ctx);
+            func_8004F5F4(1, sound, func_80034920(&data->mainThread), 1);
+        }
+    }
+    if (energy <= 0 && ctx->unk8[4] < 3) {
+        ctx->unk8[4] = 3;
+    }
+    if (ctx->unk8[4] >= 3) {
+        ctx->unk8[9] = 0;
+    }
+    if (holder->props.unk45 == -1) {
+        delta = s_RigAimFacingLeft[D_8007C788[0].unk0 & 0xF] - ctx->unk8[8];
+    } else {
+        delta = s_RigAimFacingRight[D_8007C788[0].unk0 & 0xF] - ctx->unk8[8];
+    }
+    turn = 0x100;
+    limit = 0x40;
+    if (delta < -turn) {
+        delta = -turn;
+    } else if (delta > turn) {
+        delta = turn;
+    }
+    delta -= ctx->unk8[9];
+    if (delta < -limit) {
+        delta = -limit;
+    } else if (delta > limit) {
+        delta = limit;
+    }
+    ctx->unk8[9] += delta;
+    ctx->unk8[8] += ctx->unk8[9];
+    angle = (RngNext() & 0xFF) - 0x80;
+    angle += ctx->unk8[8];
+    angle &= 0xFFF;
+    radius = data->props.unk8;
+    radius >>= 12;
+    radius += RngNext() & 0x3F;
+    vec[6] = (D_8006FE08_HI(angle) * radius) >> 12;
+    vec[7] = -((s16)D_8006FE08[angle] * radius) >> 12;
+    vec[8] = RngRange(-0x20, 0x20);
+    vec[0] = trail->origin[0];
+    vec[1] = trail->origin[1];
+    vec[2] = trail->origin[2];
+    vec[3] = vec[7] << 11;
+    vec[4] = vec[6] << 11;
+    vec[5] = RngRange(-0x10, 0x10) << 12;
+    vec[6] <<= 12;
+    vec[7] <<= 12;
+    vec[8] <<= 12;
+    func_8004C4DC(trail, vec);
+    energy = (energy >> 3) + 0x40;
+    switch (ctx->unk8[4]) {
+    case 0:
+        ctx->unk8[4] = 1;
+        ctx->unk8[11] = energy;
+        trail->heldAngle = 0x7FFF;
+        break;
+    case 1:
+    case 2:
+        ctx->unk8[11] += ctx->unk8[12];
+        if (ctx->unk8[11] < energy - 0x20) {
+            ctx->unk8[11] = energy - 0x20;
+            if (ctx->unk8[12] < 0) {
+                ctx->unk8[12] = -ctx->unk8[12];
+            }
+        } else if (ctx->unk8[11] > energy + 0x20) {
+            ctx->unk8[11] = energy + 0x20;
+            if (ctx->unk8[12] > 0) {
+                ctx->unk8[12] = -ctx->unk8[12];
+            }
+        }
+        break;
+    case 3:
+    case 4:
+        ctx->unk8[11] -= 0x10;
+        if (ctx->unk8[11] < 0) {
+            ctx->unk8[4] = 4;
+            ctx->unk8[11] = 0;
+        }
+        break;
+    }
+    if (ctx->unk8[4] < 4) {
+        func_8004C8F0(trail, ctx->unk8[11]);
+        data->unk400 = func_8004C8C0;
+        RigBeamAddCollisionBoxes(ctx);
+    }
+    // The trail's free points (flag 2) follow no carried actor's motion
+    // (func_8004C4DC) unless RigCarrySpring sets it below.
+    trail->heldAngle = 0x7FFF;
+    if (ctx->unk8[4] >= 3 || held == NULL) {
+        return;
+    }
+    if (held->props.grabFlags & GRAB_SWING) {
+        RigSwingCableUpdate(ctx, ent, heldEnt);
+    } else {
+        RigCarrySpring(ctx);
+    }
+    if (D_8007B350.vars.rigCableDist > 0x1770000 && ctx->unk8[4] < 4) {
+        ctx->unk8[4] = 3;
+    }
+    step = 0x28000;
+    target[0] = held->props.unk12C;
+    range = 0xC8000;
+    target[1] = held->props.unk130;
+    target[2] = held->props.unk134;
+    for (i = 0; i < trail->count; i++) {
+        pt = &trail->points[(trail->first + trail->count - i) & 0x1F];
+        if (!(pt->unk0 & 2)) {
+            pt->unk0 |= 2;
+            a[0] = 0;
+            a[2] = pt->unk1C[2];
+            VectorRotateY(a, pt->unk40.angle + 0x400);
+            b[0] = pt->unk1C[0];
+            b[2] = 0;
+            VectorRotateY(b, pt->unk40.angle);
+            pt->unk1C[0] = b[0] + a[0];
+            pt->unk1C[2] = b[2] + a[2];
+        }
+        if (i == 12) {
+            pt->unk4[0] = target[0];
+            pt->unk4[1] = target[1];
+            pt->unk4[2] = target[2];
+            step = 0;
+            range = 0;
+        } else if (i == 13) {
+            tmp = (RngNext() << 6) & 0xFC0;
+            pt->unk1C[0] = D_8006FE08_HI(tmp) * 400;
+            radius = ((s16)D_8006FE08[tmp] * 25) >> 8;
+            tmp = (RngNext() << 6) & 0xFC0;
+            pt->unk1C[1] = radius * D_8006FE08_HI(tmp);
+            pt->unk1C[2] = radius * (s16)D_8006FE08[tmp];
+            pt->unk4[0] = target[0];
+            pt->unk4[1] = target[1];
+            pt->unk4[2] = target[2];
+            range = 0x3E8000;
+        } else if (i >= 14) {
+            step = 0x28000;
+        } else if (i >= 8) {
+            step = 0xC8000;
+            RAISE_TO_DIFF(step, target[0], pt->unk4[0], 1);
+            RAISE_TO_DIFF(step, target[1], pt->unk4[1], 1);
+            RAISE_TO_DIFF(step, target[2], pt->unk4[2], 1);
+            range = 0x190000;
+            RAISE_TO_DIFF(range, target[0], pt->unk4[0], 2);
+            RAISE_TO_DIFF(range, target[1], pt->unk4[1], 2);
+            RAISE_TO_DIFF(range, target[2], pt->unk4[2], 2);
+        } else {
+            step += 0x14000;
+            range += 0x1E000;
+        }
+        if (pt->unk4[0] < target[0]) {
+            pt->unk1C[0] += step;
+        } else {
+            pt->unk1C[0] -= step;
+        }
+        if (pt->unk4[1] < target[1]) {
+            pt->unk1C[1] += step;
+        } else {
+            pt->unk1C[1] -= step;
+        }
+        if (pt->unk4[2] < target[2]) {
+            pt->unk1C[2] += step;
+        } else {
+            pt->unk1C[2] -= step;
+        }
+        if (pt->unk1C[0] > range) {
+            pt->unk1C[0] = range;
+        } else if (pt->unk1C[0] < -range) {
+            pt->unk1C[0] = -range;
+        }
+        if (pt->unk1C[1] > range) {
+            pt->unk1C[1] = range;
+        } else if (pt->unk1C[1] < -range) {
+            pt->unk1C[1] = -range;
+        }
+        if (pt->unk1C[2] > range) {
+            pt->unk1C[2] = range;
+        } else if (pt->unk1C[2] < -range) {
+            pt->unk1C[2] = -range;
+        }
+    }
+}
+
+// Every second point behind the newest, over at most 18 points, gets an
+// attack box, except those stopped at a GRAB_STOPS_BEAM entity (flag 1). Each
+// box carries its point's slot for RigBeamOnHitGrab.
+void RigBeamAddCollisionBoxes(ScriptCtx* ctx) {
+    EntityData* data = ctx->unk44->data;
+    BeamTrail* trail = data->beamTrail;
+    KxpsBox arg;
+    s32 pos[3];
+    s32 count;
+    s32 index;
+    s32 slot;
+    s32 n;
+
+    pos[0] = trail->origin[0];
+    pos[1] = trail->origin[1];
+    pos[2] = trail->origin[2];
+    arg.type = BOX_ATTACK;
+    arg.unk1 = 100;
+    arg.halfX = 300;
+    arg.halfY = 300;
+    arg.halfZ = 300;
+    count = trail->count;
+    if (count < 2) {
+        return;
+    }
+    index = trail->first;
+    if (count >= 0x13) {
+        index += count - 0x12;
+        count = 0x12;
+    }
+    index += count & 1;
+    for (n = count & ~1; n > 0; n -= 2, index += 2) {
+        BeamTrailPoint* point;
+        CollisionBox* box;
+
+        slot = index & 0x1F;
+        point = &trail->points[slot];
+        if (point->unk0 & 1) {
+            continue;
+        }
+        arg.centerX.half = (point->unk4[0] - pos[0]) >> 12;
+        arg.centerY.half = (point->unk4[1] - pos[1]) >> 12;
+        arg.centerZ.half = (point->unk4[2] - pos[2]) >> 12;
+        box = CollisionBoxAdd(data, pos, &arg);
+        if (box != NULL) {
+            box->unk5 = slot;
+        }
+    }
+}
+
+// Swings the held actor around Wex toward the aim the D-pad gives and sets its
+// velocity. It also pushes the actor toward 3000..3250 units from the beam's
+// origin, unless it has grab flag 2, or 1 while the beam is not red.
+void RigCarrySpring(ScriptCtx* ctx) {
+    s32 pos[4];
+    s32 base[4];
+    s32 delta[4];
+    EntityData* data;
+    Entity* heldEnt;
+    EntityData* held;
+    BeamTrail* trail;
+    EntityData* holder;
+    s32 v;
+    s32 n;
+    s32 push;
+    s32 pad;
+    s32 prev;
+    s32 d;
+    s32 angle;
+    s32 aim;
+    s32 k;
+    s32 m;
+    s32 r1;
+    s32 r2;
+    s32 t;
+    s32 sine;
+    s32 cosine;
+    u16 grab;
+
+    data = ctx->unk44->data;
+    heldEnt = data->held;
+    held = heldEnt->data;
+    trail = data->beamTrail;
+    holder = data->parent->data;
+    if (held->props.flags & 0x1000) {
+        RigBeamReleaseHeld(ctx);
+        return;
+    }
+    // A contact new this frame (ground, a solid, an end of the path, or another
+    // entity: 0x40000000, func_8003A6F0) reverses the swing at half speed. A
+    // fast swing also shakes the camera and deals 200 (0 with vars.unk12C over
+    // 8).
+    if (((held->props.flags & (PROPS_ON_GROUND | PROPS_ON_SOLID)) &&
+         !(held->props.prevFlags & (PROPS_ON_GROUND | PROPS_ON_SOLID))) ||
+        ((held->pathState.flags.word & 0x20002) == 2) ||
+        ((held->pathState.flags.half[0] & 1) &&
+         !(held->pathState.flags.half[1] & 1)) ||
+        ((held->props.flags & 0x40000000) &&
+         !(held->props.prevFlags & 0x40000000))) {
+        v = data->unk160[0];
+        n = ABS(v) >> 1;
+        if (n > 30) {
+            if (n > 200) {
+                n = 200;
+            }
+            CameraShakeRequest(&heldEnt->matrix.t[0], -n * 2, 0);
+            held->props.flags |= 0x10;
+            n = 200;
+            if (D_8007B350.vars.unk12C > 8) {
+                n = 0;
+            }
+            if (EntityApplyDamage(held, -n) == 0) {
+                func_8001DA34(0, 8, 0xFF);
+                func_8001DA70(0, 0xF, 0x96);
+                for (n = held->unkC; n != 0; n--) {
+                    ActorCreateAtParent(heldEnt, 0x25, 7);
+                }
+            } else {
+                func_8001DA34(0, 8, 0xA0);
+                func_8001DA70(0, 0xF, 0x82);
+            }
+        }
+        data->unk160[0] = (data->unk160[0] >> 1) - data->unk160[0];
+    } else if (held->props.flags & (PROPS_ON_GROUND | PROPS_ON_SOLID)) {
+        v = data->unk160[0];
+        if (ABS(v) > 32) {
+            data->unk160[0] = 0;
+        }
+    }
+    base[0] = PathSignedDistance(&holder->pathState, &held->props.unk12C);
+    base[1] = held->props.unk130 - trail->origin[1];
+    D_8007B350.vars.rigCableDist = ApproxDist2d(base[0], base[1]);
+    pos[0] = base[0];
+    pos[1] = base[1];
+    angle = -Atan2(base[0] >> 9, base[1] >> 9) + 0x800;
+    grab = held->props.grabFlags;
+    if (!(grab & 2) && (D_8007B350.vars.rigRedBeam != 0 || !(grab & 1))) {
+        d = D_8007B350.vars.rigCableDist >> 12;
+        push = 0;
+        if (d < 3000) {
+            push = (3000 - d) >> 1;
+        } else if (D_8007B350.vars.rigCableDist > 0xCB2000) {
+            push = (0xCB2 - d) >> 1;
+        }
+        if (push > 250) {
+            push = 250;
+        }
+        if (push < -250) {
+            push = -250;
+        }
+        if (push != 0) {
+            t = D_8006FE08[angle & 0xFFF];
+            sine = t >> 16;
+            cosine = (s16)t;
+            delta[0] = push * sine;
+            delta[1] = push * cosine;
+            if ((delta[0] < 0 && (held->pathState.flags.half[0] & 2)) ||
+                (delta[0] > 0 && (held->pathState.flags.half[0] & 1))) {
+                delta[1] = 0;
+            }
+            if (delta[1] < 0 && (held->props.flags & PROPS_CEILING)) {
+                delta[0] = 0;
+            }
+            pos[0] += delta[0];
+            pos[1] -= delta[1];
+        }
+    }
+    pad = D_8007C788[0].unk0;
+    if (pad & 0xF) {
+        prev = ctx->unk8[5] & 0xF;
+        if (prev & pad) {
+            if (ctx->unk8[5] != (pad & 0xF)) {
+                ctx->unk8[7] = 0;
+                ctx->unk8[6] = 0;
+            } else if (++ctx->unk8[7] >= 16) {
+                if (ctx->unk8[5] == 4 || ctx->unk8[5] == 8) {
+                    holder->unk160[8] = 1;
+                }
+            }
+        } else {
+            ctx->unk8[7] = 0;
+            holder->unk160[8] = 0;
+            if (ctx->unk8[6] >= 2) {
+                if (angle <= 0 && (D_8007C788[0].unk0 & 4)) {
+                    holder->unk160[8] = 1;
+                }
+                if (angle >= 0 && (D_8007C788[0].unk0 & 8)) {
+                    holder->unk160[8] = 1;
+                }
+            }
+        }
+        ctx->unk8[5] = D_8007C788[0].unk0 & 0xF;
+        data->unk160[2] = 0x200;
+        data->unk160[3] = 0x40;
+        if (holder->unk160[8] == 0) {
+            if (holder->props.unk45 == -1) {
+                data->unk160[4] = s_RigAimFacingLeft[D_8007C788[0].unk0 & 0xF];
+            } else {
+                data->unk160[4] = s_RigAimFacingRight[D_8007C788[0].unk0 & 0xF];
+            }
+            if (ctx->unk8[6] >= 3 && ctx->unk8[7] < 8) {
+                data->unk160[2] = 0x100;
+                data->unk160[3] = 0x20;
+            }
+        }
+        if (ctx->unk8[7] >= 21) {
+            data->unk160[2] = 0x100;
+            data->unk160[3] = 0x20;
+            data->unk160[0] = (data->unk160[0] * 0xED4) >> 12;
+        }
+    } else {
+        holder->unk160[8] = 0;
+        data->unk160[2] = 0x100;
+        data->unk160[3] = 0x20;
+        if (ctx->unk8[5] != 0) {
+            data->unk160[4] = angle;
+            ctx->unk8[5] = 0;
+            ctx->unk8[6] = 0;
+        } else {
+            ctx->unk8[6]++;
+        }
+        data->unk160[0] = (data->unk160[0] * 0xF38) >> 12;
+    }
+    aim = data->unk160[4];
+    ctx->unk8[10] += 0x100;
+    aim += D_8006FE08[ctx->unk8[10] & 0xFFF] >> 24;
+    // The share of the swing the actor takes (0x100 - k): none with grab flag
+    // 2, none with 1 unless the beam is red, most on the red beam without 0x20.
+    // The goto shares the red beam's block as the ROM does: an else-if testing
+    // the red beam once changes the function's registers, and so does reading
+    // `grab` there instead of grabFlags again.
+    grab = held->props.grabFlags;
+    if (grab & 2) {
+        k = 0x100;
+    } else {
+        if (grab & 1) {
+            if (D_8007B350.vars.rigRedBeam != 0) {
+                goto redBeam;
+            }
+            k = 0x100;
+        } else {
+            k = 0x96;
+            if (D_8007B350.vars.rigRedBeam != 0) {
+            redBeam:
+                k = 0x96;
+                if (!(held->props.grabFlags & 0x20)) {
+                    k = 0x80;
+                }
+            }
+        }
+    }
+    m = 0x100 - k;
+    r1 = (data->unk160[2] * m) >> 8;
+    r2 = (data->unk160[3] * m) >> 8;
+    data->unk160[1] = angle;
+    v = angle;
+    if (v < 0) {
+        v = -v;
+    }
+    angle = aim - angle;
+    if (v > 0x51C) {
+        angle &= 0xFFF;
+        if (angle > 0x800) {
+            angle -= 0x1000;
+        }
+    }
+    if (angle < -r1) {
+        angle = -r1;
+    } else if (angle > r1) {
+        angle = r1;
+    }
+    angle -= data->unk160[0];
+    if (angle < -r2) {
+        angle = -r2;
+    } else if (angle > r2) {
+        angle = r2;
+    }
+    data->unk160[0] += angle;
+    t = D_8006FE08[data->unk160[0] & 0xFFF];
+    sine = t >> 16;
+    cosine = (s16)t;
+    delta[0] = func_80024300(pos[0], cosine, 12) -
+               func_80024300(pos[1], sine, 12) - base[0];
+    delta[1] = func_80024300(pos[0], sine, 12) +
+               func_80024300(pos[1], cosine, 12) - base[1];
+    if ((delta[0] < 0 && (held->props.flags & PROPS_CONTACT_BEHIND)) ||
+        (delta[0] > 0 && (held->props.flags & PROPS_CONTACT_AHEAD))) {
+        held->props.velocity[0].speed = 0;
+        held->props.velocity[0].targetSpeed = 0;
+    } else {
+        held->props.velocity[0].targetSpeed = held->props.velocity[0].speed =
+            delta[0];
+    }
+    if ((delta[1] < 0 && (held->props.flags & PROPS_CONTACT_ABOVE)) ||
+        (delta[1] > 0 && (held->props.flags & PROPS_CONTACT_BELOW))) {
+        held->props.velocity[1].speed = 0;
+        held->props.velocity[1].targetSpeed = 0;
+    } else {
+        held->props.velocity[1].targetSpeed = held->props.velocity[1].speed =
+            delta[1];
+    }
+    trail->heldSpeed = held->props.velocity[0].speed;
+    trail->heldSpeedY = held->props.velocity[1].speed;
+    trail->heldAngle = held->pathState.angle & 0xFFF;
+}
+
+// While the held actor is a GRAB_SWING one, Wex hangs from it on the beam:
+// the D-pad's up and down set the cable's target length (g_RigCableTarget,
+// which rigCableDist follows), left and right swing it, and Wex moves to the
+// cable's end.
+void RigSwingCableUpdate(ScriptCtx* ctx, Entity* grabber, Entity* heldEnt) {
+    s32 base[3];
+    EntityData* data = grabber->data;
+    EntityData* held = heldEnt->data;
+    EntityData* holder = data->parent->data;
+    s32 value;
+    s32 delta;
+
+    // The else-if hangs from the whole test: with both held, up and down
+    // cancel unless up reaches the clamp.
+    if ((D_8007C788[0].unk0 & 1) && (g_RigCableTarget -= 0x64000) < 0x7D0000) {
+        g_RigCableTarget = 0x7D0000;
+    } else if (
+        (D_8007C788[0].unk0 & 2) && (g_RigCableTarget += 0x64000) > 0xFA0000) {
+        g_RigCableTarget = 0xFA0000;
+    }
+    if (D_8007B350.vars.rigCableDist > g_RigCableTarget &&
+        (D_8007B350.vars.rigCableDist -= 0x96000) < g_RigCableTarget) {
+        D_8007B350.vars.rigCableDist = g_RigCableTarget;
+    } else if (D_8007B350.vars.rigCableDist < g_RigCableTarget &&
+               (D_8007B350.vars.rigCableDist += 0x96000) > g_RigCableTarget) {
+        D_8007B350.vars.rigCableDist = g_RigCableTarget;
+    }
+    base[0] =
+        -func_80024300(D_8007B350.vars.rigCableDist,
+                       D_8006FE08[data->props.rot[0].angle & 0xFFF] >> 16, 12);
+    base[1] =
+        func_80024300(D_8007B350.vars.rigCableDist,
+                      (s16)D_8006FE08[data->props.rot[0].angle & 0xFFF], 12);
+    base[0] -= PathSignedDistance(&held->pathState, &data->pathState.x);
+    base[1] = held->pathState.y + base[1] - data->pathState.y;
+    PathMove(&data->pathState, base[0], data->props.width);
+    data->pathState.y += base[1];
+    if (data->pathState.y >= data->pathState.groundY) {
+        data->pathState.y = data->pathState.groundY;
+    }
+    if (D_8007C788[0].unk0 & 8) {
+        data->props.rot[0].speed -= 8;
+    } else if (D_8007C788[0].unk0 & 4) {
+        data->props.rot[0].speed += 8;
+    }
+    if (data->props.rot[0].speed < 0) {
+        holder->unk160[8] = 1;
+    } else if (data->props.rot[0].speed > 0) {
+        holder->unk160[8] = -1;
+    } else if (data->props.rot[0].angle == data->props.rot[0].target) {
+        holder->unk160[8] = 0;
+    }
+    if (holder->props.unk44 != 0xC && holder->props.unk44 != 0x1F) {
+        holder->props.unk44 = 0x1F;
+        func_8004F5F4(2, 0x3FFF, func_80034920(&holder->mainThread), 1);
+    }
+    value = PathSignedDistance(&holder->pathState, &data->pathState.x);
+    holder->props.velocity[0].speed = value;
+    holder->props.velocity[0].targetSpeed = value;
+    delta = data->pathState.y - holder->pathState.y;
+    holder->props.velocity[2].speed = 0;
+    holder->props.velocity[2].targetSpeed = 0;
+    holder->props.velocity[0].unkC = 0;
+    holder->props.velocity[1].unkC = 0;
+    holder->props.velocity[2].unkC = 0;
+    holder->props.velocity[0].unk10 = 0;
+    holder->props.velocity[1].unk10 = 0;
+    holder->props.velocity[2].unk10 = 0;
+    holder->props.unkAC = 0;
+    holder->props.velocity[1].speed = delta;
+    holder->props.velocity[1].targetSpeed = delta;
+    holder->props.flags &= 0xE7FFFFFF;
+}
+
+// The native of the grabber's BOX_ATTACK event (a box of its beam met another
+// entity's). The beam's point stops at a GRAB_STOPS_BEAM entity. Otherwise,
+// in stage 0 or 1, it grabs the entity unless it is immune, dead or leaving,
+// or Wex stands on it (props.flags bit 31, from EntitySolidCollide).
+void RigBeamOnHitGrab(ScriptCtx* ctx) {
+    s32 base[3];
+    EntityData* data = ctx->unk44->data;
+    BeamTrail* trail = data->beamTrail;
+    Entity* contact = data->contact;
+    EntityData* other = contact->data;
+    EntityData* holder;
+    BeamTrailPoint* point;
+
+    if (data->held != NULL) {
+        return;
+    }
+    if (other->props.grabFlags & GRAB_STOPS_BEAM) {
+        point = &trail->points[data->contactBox->unk5];
+        point->unk0 |= 1;
+        point->unk1C[0] = 0;
+        point->unk1C[1] = 0;
+        point->unk1C[2] = 0;
+        return;
+    }
+    if (ctx->unk8[4] < 2 && !(other->props.grabFlags & GRAB_IMMUNE) &&
+        other->props.flags >= 0 &&
+        !(other->flags.half[0] & (ENTITY_DEAD | ENTITY_REMOVE))) {
+        data->held = contact;
+        other->props.flags |= PROPS_HELD;
+        other->flags.half[0] |= ENTITY_HELD;
+        data->unk160[0] = 0;
+        holder = data->parent->data;
+        g_RigHeldActor = contact;
+        base[0] = PathSignedDistance(&holder->pathState, &other->pathState.x);
+        base[1] = other->pathState.y - trail->origin[1];
+        D_8007B350.vars.rigCableDist = ApproxDist2d(base[0], base[1]);
+        holder->unk160[8] = 0;
+        data->props.rot[0].accel = 0x11;
+        data->props.rot[0].maxSpeed = 0x93;
+        data->props.rot[0].target = 0;
+        data->props.rot[0].speed = 0;
+        data->props.rot[0].damping = 0xF5C;
+        data->props.rot[0].flags = (data->props.rot[0].flags | 0xC) & ~1;
+        g_RigCableTarget = 0xBB8000;
+        data->props.rot[0].angle = -Atan2(base[0], base[1]) + 0x800;
+    }
+}
+
+// An actor that is not a GRAB_SWING one keeps a quarter of its x and y speed.
+// Either way Wex leaves the swing (props.unk44 0xC or 0x1F to 0x10).
+void RigBeamReleaseHeld(ScriptCtx* ctx) {
+    EntityData* data = ctx->unk44->data;
+    EntityData* holder = data->parent->data;
+    EntityData* held;
+
+    if (data->held == NULL) {
+        return;
+    }
+    g_RigHeldActor = NULL;
+    held = data->held->data;
+    held->props.flags &= ~PROPS_HELD;
+    held->flags.half[0] &= ~ENTITY_HELD;
+    data->held = NULL;
+    if (!(held->props.grabFlags & GRAB_SWING)) {
+        held->props.velocity[0].targetSpeed >>= 2;
+        held->props.velocity[0].speed >>= 2;
+        held->props.velocity[1].targetSpeed >>= 2;
+        held->props.velocity[1].speed >>= 2;
+    }
+    if (holder->props.unk44 == 0xC || holder->props.unk44 == 0x1F) {
+        holder->props.unk44 = 0x10;
+    }
+}
+
+// !FAKE: a do-while (0) statement macro in the original? Its loop notes give
+// `hit` the weight that ranks it first in global-alloc (hit $a0, other $a1,
+// dist $a2).
+#define SET_TRUE(x)                                                            \
+    do {                                                                       \
+        (x) = 1;                                                               \
+    } while (0)
+
+// Whether `other`, falling, reaches the top at height `pos` this tick, or
+// already stood on a solid.
+static inline s32 TiltContactLands(
+    EntityData* other, s32 pos, s32 limit, s32 bottom) {
+    s32 hit = 0;
+
+    if (other->props.velocity[1].speed <= 0) {
+        return hit;
+    }
+    if ((pos >= limit && other->pathState.y >= pos && pos >= bottom) ||
+        (other->props.prevFlags & PROPS_ON_SOLID)) {
+        SET_TRUE(hit);
+    }
+    if (other->pathState.y - other->props.velocity[1].unk14 < pos &&
+        other->pathState.y >= pos) {
+        SET_TRUE(hit);
+    }
+    return hit;
+}
+
+// Native 0: the owner, a platform, tilts about z (props.rot[2]) toward where
+// its contact stands on it, pushed by the contact's landing, and carries the
+// contact on its tilted top; one that comes from below is held under it.
+// NativeTiltSettle levels it again.
+void NativeTiltOnContact(ScriptCtx* ctx) {
+    EntityData* data = ctx->unk44->data;
+    s32 pos = data->pathState.y;
+    s16 angle = data->props.rot[2].angle + 0x400;
+    s32 sc = D_8006FE08[angle & 0xFFF];
+    s32 sin = sc >> 16;
+    s32 cos = (s16)sc;
+    EntityData* other = data->contact->data;
+    s32 dist =
+        PathStateMeasure(&data->pathState, &other->pathState, &data->target) >>
+        12;
+    s32 raised;
+    s32 top;
+    s32 bottom;
+    s32 limit;
+    s32 absDist;
+    s32 width;
+    CollisionBox* box;
+
+    pos -= cos * dist;
+    raised = pos + 0x1F4000;
+    top = other->pathState.y - (other->props.height << 12);
+    bottom = other->pathState.y - (other->props.height << 11);
+    limit = bottom - other->props.velocity[1].unk14;
+    absDist = dist;
+    if (dist < 0) {
+        absDist = -dist;
+    }
+    box = data->contactBox;
+    width = (box->bounds.max[0] - box->bounds.min[0]) >> 13;
+    width = width * sin >> 12;
+    if (TiltContactLands(other, pos, limit, bottom)) {
+        if (absDist < width) {
+            data->props.rot[2].target = dist * 284 / width;
+            other->props.slope = data->props.rot[2].angle;
+            //! @bug `&=` where a test was meant (here and below): the contact
+            //! loses its other prevFlags bits for the rest of the tick.
+            other->props.prevFlags &= PROPS_ON_SOLID;
+            if (other->props.prevFlags == 0) {
+                if (dist < 0) {
+                    data->props.rot[2].speed +=
+                        -other->props.velocity[1].speed >> 18;
+                } else {
+                    data->props.rot[2].speed +=
+                        other->props.velocity[1].speed >> 18;
+                }
+            }
+            data->props.flags |= PROPS_CONTACT_ABOVE;
+            other->pathState.y = pos;
+            other->props.flags |= PROPS_CONTACT_BELOW | PROPS_ON_SOLID;
+            other->props.velocity[1].speed =
+                other->props.velocity[1].speed * other->props.unk30 >> 8;
+        }
+    } else if (top < raised && raised < bottom) {
+        other->props.flags |= PROPS_CONTACT_ABOVE;
+        other->pathState.y = raised + (other->props.height << 12);
+        if (other->pathState.groundY < other->pathState.y) {
+            other->pathState.y = other->pathState.groundY;
+            data->props.rot[2].speed = -data->props.rot[2].speed;
+        } else {
+            other->props.prevFlags &= PROPS_CONTACT_ABOVE;
+            if (other->props.prevFlags == 0) {
+                if (dist < 0) {
+                    data->props.rot[2].speed +=
+                        -other->props.velocity[1].speed >> 15;
+                } else {
+                    data->props.rot[2].speed +=
+                        other->props.velocity[1].speed >> 15;
+                }
+            }
+        }
+        other->props.velocity[1].speed >>= 1;
+    }
+}
+
+// Native 1: with nothing on it, the platform of NativeTiltOnContact springs
+// back to level; it bounces off +-0x200 at half speed.
+void NativeTiltSettle(ScriptCtx* ctx) {
+    EntityData* data = ctx->unk44->data;
+
+    if (!(data->props.flags & PROPS_CONTACT_ABOVE)) {
+        data->props.rot[2].target = 0;
+    }
+    data->props.rot[2].flags |= 4;
+    if (data->props.rot[2].angle < -0x200) {
+        data->props.rot[2].angle = -0x200;
+        data->props.rot[2].speed = -data->props.rot[2].speed >> 1;
+    } else if (data->props.rot[2].angle > 0x200) {
+        data->props.rot[2].angle = 0x200;
+        data->props.rot[2].speed = -data->props.rot[2].speed >> 1;
+    }
+    data->props.rot[2].accel = 1;
+    data->props.rot[2].maxSpeed = 0x20;
+    data->props.rot[2].damping = 0xCCC;
+    data->props.rot[2].flags &= ~1;
+}
+
+// Native 6, the checkpoints' (class 30): Wex comes back to life at the
+// owner's place on its path (script op 0x78, func_80039C48).
+void NativeSaveCheckpoint(ScriptCtx* ctx) {
+    EntityData* data = ctx->unk44->data;
+    u8 path = data->pathState.pathIndex;
+    s16 point = data->pathState.point;
+    s16 step = data->pathState.step;
+
+    g_CheckpointPath[0] = path;
+    g_CheckpointPoint[0] = point;
+    g_CheckpointStep[0] = step;
+    func_80055058();
+    func_8004B494();
+}
+
+// Native 7: the owner is a flat solid for what touched it.
+void NativeSolidFlat(ScriptCtx* ctx) {
+    Entity* ent = ctx->unk44;
+    EntityData* data = ent->data;
+
+    EntitySolidFlat(ent, data->contact);
+}
+
+// Native 11: what touched the owner is a flat solid for it.
+void NativeContactSolidFlat(ScriptCtx* ctx) {
+    Entity* ent = ctx->unk44;
+    EntityData* data = ent->data;
+
+    EntitySolidFlat(data->contact, ent);
+}
+
+// Native 8: NativeSolidFlat while register 8 is 0 or 1; at 2 the owner and
+// its contact (twice as fast) are thrown up, or off the slope with flag
+// 0x200. Any other value does nothing.
+void NativeSolidFlatLaunch(ScriptCtx* ctx) {
+    Entity* ent = ctx->unk44;
+    EntityData* data = ent->data;
+    EntityData* other = data->contact->data;
+    s32 sc;
+    s32 sine;
+    s32 cosine;
+
+    switch (ctx->unk8[8]) {
+    case 0:
+    case 1:
+        EntitySolidFlat(ent, data->contact);
+        break;
+
+    case 2:
+        if (data->props.flags & 0x200) {
+            sc = D_8006FE08[data->pathState.slope & 0xFFF];
+            sine = sc >> 16;
+            cosine = (s16)sc;
+            data->props.velocity[0].speed += sine * 150;
+            data->props.velocity[1].speed = -(cosine * 300);
+            other->props.velocity[1].speed = -(cosine * 600);
+            other->props.velocity[0].speed += sine * 400;
+        } else {
+            data->props.velocity[1].speed = -300 * 4096;
+            other->props.velocity[1].speed = -600 * 4096;
+        }
+        break;
+    }
+}
+
+// Native 9, the same as NativeSolidFlat.
+void func_8002CC6C(ScriptCtx* ctx) {
+    Entity* ent = ctx->unk44;
+    EntityData* data = ent->data;
+
+    EntitySolidFlat(ent, data->contact);
+}
+
+// Native 10: the owner is a solid with a rounded top for what touched it.
+void NativeSolidDome(ScriptCtx* ctx) {
+    Entity* ent = ctx->unk44;
+    EntityData* data = ent->data;
+
+    EntitySolidDome(ent, data->contact);
+}
+
+// Native 28, the same as NativeSolidDome.
+void func_8002CCD4(ScriptCtx* ctx) {
+    Entity* ent = ctx->unk44;
+    EntityData* data = ent->data;
+
+    EntitySolidDome(ent, data->contact);
+}
+
+// Native 12: the camera quakes at least as hard as register 4.
+void NativeCameraQuake(ScriptCtx* ctx) {
+    // Reading the global first keeps the ROM's load order.
+    s32 current = g_QuakeStrength;
+    s32 value = ctx->unk8[4];
+
+    if (current < value) {
+        g_QuakeStrength = value;
+    }
+}
+
+// Native 13, run by the rockets and spears where they hit: rumbles pad 0 by
+// how near Wex is and how hard the owner hits (props.attack), and scatters
+// register 4 particles of slot register 5.
+void NativeImpactEffect(ScriptCtx* ctx) {
+    s32 vel[3];
+    VECTOR delta;
+    Entity* ent = ctx->unk44;
+    EntityData* data = ent->data;
+    Particle* node;
+    s32 rumble;
+    s32 count;
+    s32 slot;
+    s32 i;
+
+    if (D_800777E0 == NULL) {
+        rumble = 0x100;
+    } else {
+        delta.vx = (D_800777E0->pathState.x - data->pathState.x) >> 12;
+        delta.vy = (D_800777E0->pathState.y - data->pathState.y) >> 12;
+        delta.vz = (D_800777E0->pathState.z - data->pathState.z) >> 12;
+        rumble = ApproxDist3d(&delta);
+        //! @bug No else: the near case's 0x100 then goes through the formula
+        //! below as a distance (311), not as the full strength it is above.
+        if (rumble < 1000) {
+            rumble = 0x100;
+        }
+        if (rumble > 9000) {
+            rumble = 0;
+        } else {
+            rumble = ((10000 - rumble) << 8) / 8000;
+        }
+    }
+    rumble = rumble * data->props.attack / 333;
+    if (rumble > 10) {
+        if (rumble > 255) {
+            rumble = 255;
+        }
+        func_8001DA34(0, 12, rumble);
+        if (rumble > 200) {
+            rumble = 200;
+        }
+        func_8001DA70(0, 20, rumble);
+    }
+    count = ctx->unk8[4];
+    slot = ctx->unk8[5];
+    for (i = 0; i < count; i++) {
+        vel[0] = RngRange(-100, 100) << 12;
+        vel[1] = (RngNext() & 0x7F000) - 0x40000;
+        vel[2] = RngRange(-100, 100) << 12;
+        node = ParticleSpawn(slot, ent->matrix.t, vel, 0);
+        if (node != NULL) {
+            node->delay = RngNext() & 3;
+            node->color.c.r = RngRange(0x40, 0x80);
+            node->color.c.g = RngRange(0x40, 0x80);
+            node->color.c.b = RngRange(0x40, 0x80);
+            if (slot == 0x11) {
+                node->color.c.b = node->color.c.r = node->color.c.g >> 2;
+            }
+            node->color.c.step[0] = 0;
+            node->color.c.step[1] = 0;
+            node->color.c.step[2] = 0;
+            node->accelY = 0x4000;
+            node->rotZ = RngNext();
+            node->sprite->scale = RngRange(0x200, 0x280);
+        }
+    }
+}
+
+// Selects Wex's (`data`) weapon g_Weapons[index] if it has ammo, or with a
+// negative index the first that has; weapon 4 stays while vars.unk3C0 is set.
+void WeaponSelect(EntityData* data, s8 index) {
+    Weapon* entry;
+    s32 i;
+
+    if (D_8007B350.vars.unk3C0 == 0 || data->unk160[0] != 4) {
+        if (index >= 0) {
+            if (index < WEAPON_COUNT) {
+                entry = &g_Weapons[index];
+                if (D_8007B350.words[entry->ammoVar] != 0) {
+                    data->unk160[0] = index;
+                }
+            }
+        } else {
+            for (i = 0; i < WEAPON_COUNT; i++) {
+                if (D_8007B350.words[g_Weapons[i].ammoVar] != 0) {
+                    data->unk160[0] = i;
+                    break;
+                }
+            }
+        }
+    }
+    D_8007B350.vars.weapon = data->unk160[0];
+}
+
+// Native 14.
+void NativeWeaponSelect(ScriptCtx* ctx) {
+    WeaponSelect(ctx->unk44->data, ctx->unk8[4]);
+}
+
+// Native 15, and Wex's fire button (func_8003F558): if the selected weapon
+// has ammo, spawns its class at the owner (the new actor in D_80077760, NULL
+// when none) and uses one, then selects another when it runs out. Register 4
+// says whether it fired.
+void WeaponFire(ScriptCtx* ctx) {
+    Entity* ent = ctx->unk44;
+    EntityData* data = ent->data;
+    Weapon* entry;
+    s32* words;
+
+    ctx->unk8[4] = 0;
+    entry = &g_Weapons[data->unk160[0]];
+    words = D_8007B350.words;
+    D_80077760 = NULL;
+    if (words[entry->ammoVar] == 0) {
+        return;
+    }
+    D_80077760 = ActorCreateAtParent(ent, entry->classId, 0);
+    if (D_80077760 == NULL) {
+        return;
+    }
+    ctx->unk8[4] = 1;
+    D_8007B350.vars.firedWeapon = data->unk160[0];
+    words[entry->ammoVar]--;
+    if (words[entry->ammoVar] == 0) {
+        WeaponSelect(data, -1);
+    }
+}
+
+// Native 16: on the ground or a solid the owner rolls: its slope (and the
+// camera's roll) sets its speed along its facing, and it turns about x as a
+// wheel of diameter props.height would (12867 is pi in 4.12).
+void NativeRollDownSlope(ScriptCtx* ctx) {
+    EntityData* data = ctx->unk44->data;
+    s32 angle;
+    s32 speed;
+    s32 circumference;
+    s32 spin;
+
+    if (!(data->props.flags & (PROPS_ON_GROUND | PROPS_ON_SOLID))) {
+        return;
+    }
+    if (data->props.flags & PROPS_ON_GROUND) {
+        if (data->pathState.slope > 0x800) {
+            angle = data->pathState.slope - 0x1000;
+        } else {
+            angle = data->pathState.slope;
+        }
+    } else {
+        angle = 0;
+    }
+    speed = (angle * data->props.unk8) >> 9;
+    if (g_CameraData->roll != 0) {
+        speed += func_80024300(g_CameraData->roll, data->props.unk8, 7);
+        data->props.flags |= 0x8000000;
+        if (data->props.unk45 == 1) {
+            data->props.velocity[0].targetSpeed = speed;
+        } else {
+            data->props.velocity[0].targetSpeed = -speed;
+        }
+    } else if (speed < -0x13FFF || speed > 0x13FFF) {
+        data->props.flags |= 0x8000000;
+        if (data->props.unk45 == 1) {
+            data->props.velocity[0].targetSpeed = speed;
+        } else {
+            data->props.velocity[0].targetSpeed = -speed;
+        }
+    } else {
+        data->props.flags &= ~0x8000000;
+    }
+    circumference = (data->props.height * 12867) >> 12;
+    spin = data->props.velocity[0].speed / circumference;
+    data->props.rot[0].flags |= 1;
+    data->props.rot[0].speed = spin;
+    data->props.rot[0].target = spin;
+    if (!(data->props.prevFlags & (PROPS_ON_GROUND | PROPS_ON_SOLID))) {
+        data->props.rot[0].speed += RngNext() & 0x3F;
+    }
+}
+
+// Native 17: points the owner at the middle of its target. One on a path
+// turns props.rot[0] 0x5B a call toward it and moves at props.unk8 that way.
+// Any other gets the pitch and yaw to it as the targets of props.rot[0] and
+// rot[1] (RotAxisStep turns it there), and props.unk8 as its speed along the
+// -z axis of the matrix built here from its current angles (whose translation
+// is left 0 until EntityApplyMotion rewrites it).
+void NativeAimAtTarget(ScriptCtx* ctx) {
+    Entity* ent = ctx->unk44;
+    EntityData* data = ent->data;
+    Entity* target;
+    EntityData* targetData;
+    PathState* state;
+    EntityProps* props;
+    s16 heading;
+    s32 diff;
+    s16 angle;
+    s32 dx;
+    s32 dy;
+    s32 dz;
+    s32 scale;
+    s32 pitch;
+    s32 yaw;
+    s32 x;
+    s32 y;
+
+    data->props.unk46 = 0;
+    data->props.unkB0 = 0;
+    if (data->target.entity == NULL) {
+        return;
+    }
+    if (data->props.flags & PROPS_ON_PATH) {
+        targetData = data->target.entity->data;
+        state = &targetData->pathState;
+        props = &targetData->props;
+        if (targetData->generation != data->target.generation) {
+            data->target.entity = NULL;
+            return;
+        }
+        x = state->x;
+        dx = (x - data->pathState.x) >> 12;
+        y = state->y - (props->height << 11);
+        dy = (y - data->pathState.y) >> 12;
+        heading = -Atan2(dx, dy);
+        diff = (data->props.rot[0].angle - heading) & 0xFFF;
+        if (diff != 0) {
+            if (diff > 0x800) {
+                diff = 0x5B;
+            } else {
+                diff = -0x5B;
+            }
+        }
+        angle = (data->props.rot[0].angle + diff) & 0xFFF;
+        data->props.rot[0].angle = angle;
+        data->props.velocity[0].targetSpeed = data->props.velocity[0].speed =
+            func_80024300((s16)D_8006FE08[angle], data->props.unk8, 12);
+        data->props.velocity[1].targetSpeed = data->props.velocity[1].speed =
+            func_80024300(D_8006FE08_HI(angle), data->props.unk8, 12);
+        return;
+    }
+    data->props.flags &= ~0x20;
+    target = data->target.entity;
+    data->props.unk46 = 0;
+    data->props.unkB0 = 0;
+    targetData = target->data;
+    x = target->matrix.t[0];
+    dx = x - ent->matrix.t[0];
+    dz = target->matrix.t[2] - ent->matrix.t[2];
+    y = target->matrix.t[1] - (targetData->props.height << 11);
+    dy = y - ent->matrix.t[1];
+    pitch = ratan2(dy >> 12, ApproxDist2d(dx, dz) >> 12);
+    yaw = ratan2(dx >> 12, dz >> 12);
+    data->props.rot[0].target = ((pitch + 0x800) & 0xFFF) - 0x800;
+    data->props.rot[1].target = ((yaw + 0x1000) & 0xFFF) - 0x800;
+    data->props.rot[0].angle =
+        ((data->props.rot[0].angle + 0x800) & 0xFFF) - 0x800;
+    data->props.rot[1].angle =
+        ((data->props.rot[1].angle + 0x800) & 0xFFF) - 0x800;
+    ent->matrix.m[0][0] = data->props.axisScale[0] << 4;
+    ent->matrix.m[1][0] = 0;
+    ent->matrix.m[2][0] = 0;
+    ent->matrix.m[0][1] = 0;
+    ent->matrix.m[1][1] = data->props.axisScale[1] << 4;
+    ent->matrix.m[2][1] = 0;
+    ent->matrix.m[0][2] = 0;
+    ent->matrix.m[1][2] = 0;
+    ent->matrix.m[2][2] = data->props.axisScale[2] << 4;
+    ent->matrix.pad = 0;
+    ent->matrix.t[0] = 0;
+    ent->matrix.t[1] = 0;
+    ent->matrix.t[2] = 0;
+    {
+        s32 ang;
+        s32 sc;
+        s32 s;
+        s32 c;
+        s32 t;
+
+        ang = data->props.rot[0].angle & 0xFFF;
+        if (ang != 0) {
+            sc = D_8006FE08[ang];
+            s = sc >> 16;
+            c = (s16)sc;
+            t = ent->matrix.m[1][0];
+            ent->matrix.m[1][0] = (t * c - ent->matrix.m[2][0] * s) >> 12;
+            ent->matrix.m[2][0] = (t * s + ent->matrix.m[2][0] * c) >> 12;
+            t = ent->matrix.m[1][1];
+            ent->matrix.m[1][1] = (t * c - ent->matrix.m[2][1] * s) >> 12;
+            ent->matrix.m[2][1] = (t * s + ent->matrix.m[2][1] * c) >> 12;
+            t = ent->matrix.m[1][2];
+            ent->matrix.m[1][2] = (t * c - ent->matrix.m[2][2] * s) >> 12;
+            ent->matrix.m[2][2] = (t * s + ent->matrix.m[2][2] * c) >> 12;
+        }
+    }
+    {
+        s32 ang;
+        s32 sc;
+        s32 s;
+        s32 c;
+        s32 t;
+
+        ang = data->props.rot[1].angle & 0xFFF;
+        if (ang != 0) {
+            sc = D_8006FE08[ang];
+            s = sc >> 16;
+            c = (s16)sc;
+            t = ent->matrix.m[0][0];
+            ent->matrix.m[0][0] = (t * c + ent->matrix.m[2][0] * s) >> 12;
+            ent->matrix.m[2][0] = (ent->matrix.m[2][0] * c - t * s) >> 12;
+            t = ent->matrix.m[0][1];
+            ent->matrix.m[0][1] = (t * c + ent->matrix.m[2][1] * s) >> 12;
+            ent->matrix.m[2][1] = (ent->matrix.m[2][1] * c - t * s) >> 12;
+            t = ent->matrix.m[0][2];
+            ent->matrix.m[0][2] = (t * c + ent->matrix.m[2][2] * s) >> 12;
+            ent->matrix.m[2][2] = (ent->matrix.m[2][2] * c - t * s) >> 12;
+        }
+    }
+    scale = (data->props.unk8 >> 4) / data->props.axisScale[0];
+    data->props.velocity[0].targetSpeed = data->props.velocity[0].speed =
+        -ent->matrix.m[0][2] * scale;
+    data->props.velocity[1].targetSpeed = data->props.velocity[1].speed =
+        -ent->matrix.m[1][2] * scale;
+    data->props.velocity[2].targetSpeed = data->props.velocity[2].speed =
+        -ent->matrix.m[2][2] * scale;
+}
+
+// Native 18: the entity register 5 picks (ScriptSelectEntity) takes the
+// place of the one register 4 picks.
+void NativeCopyTransform(ScriptCtx* ctx) {
+    Entity* ent = ctx->unk44;
+    Entity* first = ScriptSelectEntity(ent, ctx->unk8[4]);
+    Entity* second = ScriptSelectEntity(ent, ctx->unk8[5]);
+
+    if (first != NULL && second != NULL) {
+        EntityCopyTransform(first, second, 0);
+    }
+}
+
+// Native 37: the entity register 5 picks goes to the frame point of id
+// register 6 of the one register 4 picks (moved along its path when it is on
+// one), or to that entity when it has no such point.
+//! @bug It reads both entities' data before testing them for NULL (a harmless
+//! load from low RAM on the PlayStation), and on a path it sets the owner's
+//! matrix y, not `second`'s: they differ when register 5 picks another entity.
+void NativePlaceAtPoint(ScriptCtx* ctx) {
+    Entity* ent = ctx->unk44;
+    Entity* first = ScriptSelectEntity(ent, ctx->unk8[4]);
+    EntityData* data = first->data;
+    Entity* second = ScriptSelectEntity(ent, ctx->unk8[5]);
+    EntityData* secondData = second->data;
+    EntityPoint* spot;
+    PathState* state;
+    s32 kind;
+    s32 dx;
+    s32 dz;
+    s32 dist;
+    s32 angle;
+    s32 value;
+    s32 i;
+
+    if (first == NULL || second == NULL) {
+        return;
+    }
+    if (!(secondData->props.flags & PROPS_ON_PATH)) {
+        second->matrix.t[0] = secondData->pathState.x = data->pathState.x;
+        second->matrix.t[1] = secondData->pathState.y = data->pathState.y;
+        second->matrix.t[2] = secondData->pathState.z = data->pathState.z;
+    } else {
+        EntityCopyTransform(first, second, 0);
+    }
+    spot = data->points;
+    kind = ctx->unk8[6];
+    for (i = 0; i < data->boxCounts[5]; i++, spot++) {
+        if (spot->id == kind) {
+            if (!(secondData->props.flags & PROPS_ON_PATH)) {
+                second->matrix.t[0] = secondData->pathState.x = spot->pos[0];
+                second->matrix.t[1] = secondData->pathState.y = spot->pos[1];
+                second->matrix.t[2] = secondData->pathState.z = spot->pos[2];
+                return;
+            }
+            state = &secondData->pathState;
+            value = data->pathState.angle;
+            dx = spot->pos[0] - state->x;
+            dz = spot->pos[2] - state->z;
+            dist = ApproxDist2d(dx, dz);
+            angle = Atan2(dx, dz) - value;
+            angle = ABS(angle);
+            if (angle < 0x400) {
+                dist = -dist;
+            }
+            PathMove(state, dist, 0);
+            state->y = spot->pos[1];
+            ent->matrix.t[1] = spot->pos[1];
+            return;
+        }
+    }
+}
+
+// Native 50: the entity register 5 picks goes to the one register 4 picks,
+// then along its path to the middle of that one's first box of list
+// register 6 and kind register 7.
+//! @bug It sets the owner's matrix y, not `second`'s, as NativePlaceAtPoint.
+void NativePlaceAtBox(ScriptCtx* ctx) {
+    s32 mid[3];
+    Entity* ent = ctx->unk44;
+    Entity* first = ScriptSelectEntity(ent, ctx->unk8[4]);
+    Entity* second = ScriptSelectEntity(ent, ctx->unk8[5]);
+    s32 list = ctx->unk8[6];
+    s32 kind = ctx->unk8[7];
+    EntityData* data;
+    EntityData* secondData;
+    PathState* state;
+    CollisionBox* box;
+    s32 dx;
+    s32 dz;
+    s32 dist;
+    s32 angle;
+    s32 value;
+    s32 i;
+
+    if (list >= 8 || first == NULL || second == NULL) {
+        return;
+    }
+    EntityCopyTransform(first, second, 0);
+    data = first->data;
+    box = data->boxLists[list];
+    for (i = 0; i < data->boxCounts[list]; i++, box = box->next) {
+        if (box->unk5 == kind) {
+            mid[0] = (box->bounds.min[0] + box->bounds.max[0]) >> 1;
+            mid[1] = (box->bounds.min[1] + box->bounds.max[1]) >> 1;
+            mid[2] = (box->bounds.min[2] + box->bounds.max[2]) >> 1;
+            secondData = second->data;
+            state = &secondData->pathState;
+            value = data->pathState.angle;
+            dx = mid[0] - state->x;
+            dz = mid[2] - state->z;
+            dist = ApproxDist2d(dx, dz);
+            angle = Atan2(dx, dz) - value;
+            angle = ABS(angle);
+            if (angle < 0x400) {
+                dist = -dist;
+            }
+            PathMove(state, dist, 0);
+            state->y = mid[1];
+            ent->matrix.t[1] = mid[1];
+            return;
+        }
+    }
+}
+
+// Native 38: runs the frame point handler D_8006FCD8[register 6] on the point
+// of id register 5 of the entity register 4 picks, as func_8004E9A8 runs each
+// point's own.
+void NativeRunPointHandler(ScriptCtx* ctx) {
+    Entity* ent = ScriptSelectEntity(ctx->unk44, ctx->unk8[4]);
+    EntityData* data;
+    EntityPoint* spot;
+    s32 kind;
+    s32 handler;
+    s32 i;
+
+    if (ent == NULL) {
+        return;
+    }
+    data = ent->data;
+    kind = ctx->unk8[5];
+    handler = ctx->unk8[6];
+    spot = data->points;
+    for (i = 0; i < data->boxCounts[5]; i++, spot++) {
+        if (spot->id == kind) {
+            D_8006FCD8[handler](ent, data, spot);
+            return;
+        }
+    }
+}
+
+// Native 19: a burst of particles of slot register 5: one up from the owner
+// and register 4 times three outward in a ring, at 100, 25 and 50.
+void NativeParticleRing(ScriptCtx* ctx) {
+    s32 vel[3];
+    s32 angle = 0;
+    Entity* ent = ctx->unk44;
+    s32 count = ctx->unk8[4];
+    s32 slot = ctx->unk8[5];
+    s32 step;
+    Particle* node;
+    s32 i;
+
+    vel[1] = -0x140000;
+    vel[0] = 0;
+    vel[2] = 0;
+    step = 0x1000 / count;
+    node = ParticleSpawn(slot, ent->matrix.t, vel, 0);
+    if (node != NULL) {
+        node->color.c.r = RngRange(0x5A, 0x80);
+        node->color.c.g = RngRange(0x5A, 0x80);
+        node->color.c.b = RngRange(0x5A, 0x80);
+        node->accelY = 0xF000;
+        node->sprite->scale = RngRange(0x380, 0x480);
+    }
+    for (i = 0; i < count; i++, angle += step) {
+        vel[0] = (D_8006FE08[angle & 0xFFF] >> 16) * 100;
+        vel[1] = -0xC8000 - (RngRange(0x50, 0x78) << 12);
+        vel[2] = (s16)D_8006FE08[angle & 0xFFF] * 100;
+        node = ParticleSpawn(slot, ent->matrix.t, vel, 0);
+        if (node != NULL) {
+            node->color.c.r = RngRange(0x40, 0x80);
+            node->color.c.g = RngRange(0x40, 0x80);
+            node->color.c.b = RngRange(0x40, 0x80);
+            node->accelY = 0x10000;
+            node->sprite->scale = RngRange(0x300, 0x400);
+        }
+        vel[0] = (D_8006FE08[angle & 0xFFF] >> 16) * 25;
+        vel[1] = (RngNext() & 0x7FFF) - 0x64000;
+        vel[2] = (s16)D_8006FE08[angle & 0xFFF] * 25;
+        node = ParticleSpawn(slot, ent->matrix.t, vel, 0);
+        if (node != NULL) {
+            node->color.c.r = RngRange(0x40, 0x80);
+            node->color.c.g = RngRange(0x40, 0x80);
+            node->color.c.b = RngRange(0x40, 0x80);
+            node->sprite->scale = RngRange(0x300, 0x400);
+        }
+        vel[0] = (D_8006FE08[angle & 0xFFF] >> 16) * 50;
+        vel[1] = -0x19000;
+        vel[2] = (s16)D_8006FE08[angle & 0xFFF] * 50;
+        node = ParticleSpawn(slot, ent->matrix.t, vel, 0);
+        if (node != NULL) {
+            node->color.c.r = RngRange(0x40, 0x80);
+            node->color.c.g = RngRange(0x40, 0x80);
+            node->color.c.b = RngRange(0x40, 0x80);
+            node->sprite->scale = RngRange(0x300, 0x400);
+        }
+    }
+}
+
+// Native 21: adds blue to this frame's screen flash (ScreenFlashDraw), more
+// as the owner's props.rot[1] turns.
+void NativeScreenFlashBlue(ScriptCtx* ctx) {
+    EntityData* data = ctx->unk44->data;
+
+    D_8007B350.vars.unk3E0 += 10 + ((data->props.rot[1].angle & 0x7FF) >> 6);
+}
+
+// Native 20: shakes the camera (CameraShakeRequest) from the owner's place by
+// register 4.
+void NativeCameraShake(ScriptCtx* ctx) {
+    Entity* ent = ctx->unk44;
+
+    CameraShakeRequest(&ent->matrix.t[0], ctx->unk8[4], 1);
+}
+
+// Native 22: one call in eight at random, register 4 particles of slot
+// register 5
+// around the owner, thrown sideways (x) and down, slowing, fading.
+void func_8002E0F4(ScriptCtx* ctx) {
+    s32 pos[3];
+    s32 vel[3];
+    Particle* node;
+    s32 value;
+    s32 i;
+    s32 count;
+    s32 slot;
+    Entity* ent = ctx->unk44;
+
+    if (RngNext() & 7) {
+        return;
+    }
+    count = ctx->unk8[4];
+    slot = ctx->unk8[5];
+    for (i = 0; i < count; i++) {
+        pos[0] = ent->matrix.t[0] + (RngRange(-100, 100) << 12);
+        pos[1] = ent->matrix.t[1] + (RngRange(-100, 100) << 12);
+        pos[2] = ent->matrix.t[2] + (RngRange(-100, 100) << 12);
+        vel[0] = RngRange(100, 150) << 12;
+        vel[1] = RngRange(80, 120) << 12;
+        vel[2] = RngRange(-5, 5) << 12;
+        node = ParticleSpawn(slot, pos, vel, PARTICLE_LOOP | PARTICLE_FADE_END);
+        if (node != NULL) {
+            node->color.c.life = 0x78;
+            node->color.c.r = RngRange(0x40, 0x80);
+            node->color.c.g = RngRange(0x40, 0x80);
+            node->color.c.b = RngRange(0x40, 0x80);
+            value = RngRange(-3, -5);
+            node->color.c.step[0] = value;
+            node->color.c.step[1] = value;
+            node->color.c.step[2] = value;
+            node->accelX = -vel[0] >> 5;
+            node->accelY = 0x20000;
+            //! @bug The z drag takes the x speed (vel[0]), not vel[2].
+            node->accelZ = -vel[0] >> 5;
+            node->sprite->scale = RngRange(0x400, 0x500);
+        }
+    }
+}
+
+// Native 34: one still particle of slot 0xF at the owner, whose fade, life,
+// size and growth (sizes in percent) follow the native's index in the script.
+void func_8002E2A8(ScriptCtx* ctx) {
+    s32 pos[3];
+    s32 vel[3];
+    Particle* node;
+    Entity* ent;
+    s32 fade = func_8003BF08();
+    s32 life = func_8003BE8C();
+    u32 scale = (func_8003BE8C() << 8) / 100U;
+    u32 scaleStep = (func_8003BE8C() << 8) / 100U;
+
+    ent = ctx->unk44;
+    pos[0] = ent->matrix.t[0];
+    pos[1] = ent->matrix.t[1];
+    pos[2] = ent->matrix.t[2];
+    vel[0] = 0;
+    vel[1] = 0;
+    vel[2] = 0;
+    node = ParticleSpawn(0xF, pos, vel, PARTICLE_LOOP | PARTICLE_FADE_END);
+    if (node != NULL) {
+        node->scaleStep = scaleStep;
+        node->color.c.r = 0x30;
+        node->color.c.g = 0x30;
+        node->color.c.b = 0x40;
+        node->color.c.step[0] = fade * 3 / 8;
+        node->color.c.step[1] = fade * 3 / 8;
+        node->color.c.step[2] = fade / 2;
+        node->color.c.life = life * 2;
+        node->sprite->scale = scale;
+        node->rotX = 0x400;
+    }
+}
+
+// Particle update 1.
+void ParticleUpdateGrow(Particle* node) {
+    node->sprite->scale += 0xC;
+    if (node->sprite->scale > 0x180) {
+        node->sprite->scale = 0x180;
+    }
+}
+
+// Native 23: one particle of slot 0xF shot along the owner's -z axis, turned
+// to its path and spinning, that grows as it fades.
+void func_8002E40C(ScriptCtx* ctx) {
+    s32 pos[3];
+    s32 vel[3];
+    Particle* node;
+    Entity* ent = ctx->unk44;
+    EntityData* data = ent->data;
+
+    pos[0] = ent->matrix.t[0];
+    pos[1] = ent->matrix.t[1];
+    pos[2] = ent->matrix.t[2];
+    vel[0] = func_80024300(ent->matrix.m[0][2], -0xC8000, 12);
+    vel[1] = func_80024300(ent->matrix.m[1][2], -0xC8000, 12);
+    vel[2] = func_80024300(ent->matrix.m[2][2], -0xC8000, 12);
+    node = ParticleSpawn(0xF, pos, vel, PARTICLE_LOOP | PARTICLE_FADE_END);
+    if (node != NULL) {
+        node->color.c.r = 0x40;
+        node->color.c.g = 0x80;
+        node->color.c.b = 0x80;
+        node->color.c.step[0] = -2;
+        node->color.c.step[1] = -4;
+        node->color.c.step[2] = -8;
+        node->update = ParticleUpdateGrow;
+        node->color.c.life = 0x20;
+        node->sprite->flags |= SPRITE_ORIENTED;
+        node->sprite->scale = 0x26;
+        node->rotY = data->pathState.angle - 0x400;
+        node->spinX = 0x71;
+        node->spinY = 0xAA;
+    }
+}
+
+// Native 24: what touched the owner's box is sent back toward its middle (in
+// x and z) once it is less than 500 from its side.
+void NativePullContactToCenter(ScriptCtx* ctx) {
+    s32 pos[3][3];
+    EntityData* data = ctx->unk44->data;
+    EntityData* otherData = data->contact->data;
+    CollisionBox* otherBox = otherData->contactBox;
+    CollisionBox* box = data->contactBox;
+    s32 dist;
+
+    pos[0][0] = (otherBox->bounds.min[0] + otherBox->bounds.max[0]) >> 13;
+    pos[0][2] = (otherBox->bounds.min[2] + otherBox->bounds.max[2]) >> 13;
+    pos[1][0] = (box->bounds.min[0] + box->bounds.max[0]) >> 13;
+    pos[1][2] = (box->bounds.min[2] + box->bounds.max[2]) >> 13;
+    pos[2][0] = pos[0][0] - pos[1][0];
+    pos[2][2] = pos[0][2] - pos[1][2];
+    dist = ApproxDist2d(pos[2][0], pos[2][2]);
+    if ((box->bounds.max[0] >> 12) - pos[1][0] - 500 < dist) {
+        otherData->props.velocity[0].speed = -pos[2][0] << 8;
+        otherData->props.velocity[2].speed = -pos[2][2] << 8;
+    }
+}
+
+// Native 25: register 4 particles of slot register 5 burst from what touched
+// the owner, at up to register 6 in x and z and upward.
+void NativeParticlesAtContact(ScriptCtx* ctx) {
+    s32 pos[3];
+    s32 vel[3];
+    Particle* node;
+    s32 i;
+    s32 count = ctx->unk8[4];
+    s32 slot = ctx->unk8[5];
+    s32 spread = ctx->unk8[6];
+    EntityData* data = ctx->unk44->data;
+    Entity* other = data->contact;
+
+    pos[0] = other->matrix.t[0];
+    pos[1] = other->matrix.t[1];
+    pos[2] = other->matrix.t[2];
+    for (i = 0; i < count; i++) {
+        vel[0] = RngRange(-spread, spread) << 12;
+        vel[1] = -RngBelow(spread) << 12;
+        vel[2] = RngRange(-spread, spread) << 12;
+        node = ParticleSpawn(slot, pos, vel, 0);
+        if (node == NULL) {
+            return;
+        }
+        if (slot == 0x11) {
+            node->color.c.r = 0x20;
+            node->color.c.b = 0x20;
+        }
+        node->accelY = 0x8000;
+        node->sprite->scale = 0x200;
+    }
+}
+
+// Native 26: lifts what touched the owner's box: 70 a tick in its lower half
+// (or enough to halve a fast fall near its bottom), down to 35 at its top.
+void NativeLiftContact(ScriptCtx* ctx) {
+    EntityData* data = ctx->unk44->data;
+    CollisionBox* box = data->contactBox;
+    Entity* other = data->contact;
+    EntityData* otherData = other->data;
+    s32 height = box->bounds.max[1] - box->bounds.min[1];
+    s32 top = height >> 12;
+    s32 y = (other->matrix.t[1] - box->bounds.min[1]) >> 12;
+    s32 half = height >> 13;
+    s32 speed;
+
+    if (y < half) {
+        speed = ((y * -35) / half - 35) << 12;
+    } else if (top - (height >> 16) < y &&
+               -(otherData->props.velocity[1].unk14 >> 1) < -0x46000) {
+        speed = -otherData->props.velocity[1].unk14 >> 1;
+    } else {
+        speed = -0x46000;
+    }
+    otherData->props.unkAC = 0;
+    otherData->props.velocity[1].unkC += speed;
+    if (!(otherData->props.flags & PROPS_ON_GROUND)) {
+        otherData->props.unk44 = 0x1A;
+    }
+}
+
+// Native 27: now and then (every 32 frames, or when a random byte is below
+// register 5) one particle of slot 0x52 within register 4 of the owner,
+// rising for register 6 ticks (falling when it is negative).
+void func_8002E854(ScriptCtx* ctx) {
+    s32 pos[3];
+    s32 vel[3];
+    Particle* node;
+    Entity* ent;
+    s32 chance = RngNext() & 0xFF;
+    s32 life = ctx->unk8[6];
+    s32 spread = ctx->unk8[4];
+    s32 rate = ctx->unk8[5];
+
+    if (!(g_LogicFrameCount & 0x1F) || chance < rate) {
+        ent = ctx->unk44;
+        pos[0] = ent->matrix.t[0] + (RngRange(-spread, spread) << 12);
+        pos[1] = ent->matrix.t[1];
+        pos[2] = ent->matrix.t[2] + (RngRange(-spread, spread) << 12);
+        vel[0] = 0;
+        vel[1] = -0xC8000 - (RngBelow(100) << 12);
+        if (life < 0) {
+            vel[1] = -vel[1];
+            life = -life;
+        }
+        vel[2] = 0;
+        node = ParticleSpawn(0x52, pos, vel, PARTICLE_LOOP);
+        if (node != NULL) {
+            node->color.c.life = life;
+            node->sprite->scale = (RngNext() & 0x3F) + 0x20;
+            node->color.c.r = 0x40;
+            node->color.c.g = 0x40;
+            node->color.c.b = 0x37;
+        }
+    }
+}
+
+// Native 29: one particle of slot 0x1C launched along the owner's pitch and
+// yaw at register 4 (+-0x20, random), fading fast.
+void func_8002E984(ScriptCtx* ctx) {
+    s32 pos[3];
+    s32 vel[3];
+    Particle* node;
+    s32 sc1;
+    s32 sc2;
+    s32 pitch;
+    s32 yaw;
+    s32 speed;
+    s32 value;
+    Entity* ent = ctx->unk44;
+    EntityData* data = ent->data;
+
+    pos[0] = ent->matrix.t[0];
+    pos[1] = ent->matrix.t[1];
+    pos[2] = ent->matrix.t[2];
+    value = RngNext();
+    pitch = data->props.rot[0].angle;
+    speed = ctx->unk8[4] - 0x20;
+    yaw = data->props.rot[1].angle;
+    sc1 = D_8006FE08[pitch & 0xFFF];
+    vel[1] = sc1 >> 16;
+    vel[2] = (s16)sc1;
+    sc2 = D_8006FE08[yaw & 0xFFF];
+    vel[0] = (vel[2] * (sc2 >> 16)) >> 12;
+    vel[2] = (vel[2] * (s16)sc2) >> 12;
+    speed += value & 0x3F;
+    vel[0] += vel[0] * speed;
+    vel[1] += vel[1] * speed;
+    vel[2] += vel[2] * speed;
+    node = ParticleSpawn(0x1C, pos, vel, PARTICLE_LOOP | PARTICLE_FADE_END);
+    if (node != NULL) {
+        node->color.c.life = 0x78;
+        // `value` is reused for the step, as in func_8002E0F4: a separate
+        // local changes sched1's birth order.
+        value = (RngNext() & 0x1F) + 0x60;
+        node->color.c.r = value;
+        node->color.c.g = value - 8;
+        node->color.c.b = value - 0x10;
+        value = RngRange(-12, -24);
+        node->color.c.step[0] = value;
+        node->color.c.step[1] = value;
+        node->color.c.step[2] = value;
+        node->sprite->scale = RngRange(0x180, 0x200);
+    }
+}
+
+// Particle update 3.
+void ParticleUpdateFadeOut(Particle* node) {
+    if (node->color.c.r >= 0xE0) {
+        node->color.c.step[0] = -0x10;
+        node->color.c.step[1] = -0x10;
+        node->color.c.step[2] = -0x10;
+        node->update = NULL;
+    }
+}
+
+// Particle update 2, of native 30's particles: once faded to dark the
+// particle becomes slot 63 (if loaded), brightening, drifting and slowing,
+// then ParticleUpdateFadeOut.
+void func_8002EB3C(Particle* node) {
+    s32 value;
+
+    if (node->color.c.r <= 0x14) {
+        if ((node->sprite->sheet = g_SpriteTable[63].sheet) == NULL) {
+            node->color.c.life = 1;
+        } else {
+            node->sprite->frameStep = 0;
+            node->color.c.life = 0x1E;
+            node->color.c.r = 0x40;
+            node->color.c.g = 0x40;
+            node->color.c.b = 0x40;
+            node->color.c.step[0] = 0x18;
+            node->color.c.step[1] = 0x18;
+            node->color.c.step[2] = 0x18;
+            value = RngNext();
+            if (value & 0x100) {
+                value = (value & 0x3F) + 0x10;
+            } else {
+                value = -(value & 0x3F) - 0x10;
+            }
+            node->accelX = value << 7;
+            node->velX -= value << 12;
+            value = RngNext();
+            if (value & 0x100) {
+                value = (value & 0x3F) + 0x10;
+            } else {
+                value = -(value & 0x3F) - 0x10;
+            }
+            node->accelZ = value << 7;
+            node->velZ -= value << 12;
+            node->y -= node->velY;
+            node->velY >>= 1;
+            node->accelY = -node->velY >> 5;
+        }
+        node->update = ParticleUpdateFadeOut;
+        node->scaleStep = 0;
+    }
+}
+
+// Native 30: every fourth frame a particle of slot 0x3D along the owner's
+// pitch and yaw at about a quarter of register 4, fading by register 7 a tick
+// (its update is func_8002EB3C when register 5 is set), and while the owner
+// is PROPS_COLLIDABLE four growing attack boxes along that line.
+void func_8002EC74(ScriptCtx* ctx) {
+    s32 pos[3];
+    s32 vel[3];
+    KxpsBox rec;
+    Particle* node;
+    s32 sc1;
+    s32 sc2;
+    s32 pitch;
+    s32 yaw;
+    s32 speed;
+    s32 value;
+    s32 fade;
+    s32 i;
+    Entity* ent = ctx->unk44;
+    EntityData* data = ent->data;
+
+    pos[0] = ent->matrix.t[0];
+    pos[1] = ent->matrix.t[1];
+    pos[2] = ent->matrix.t[2];
+    value = RngNext();
+    pitch = data->props.rot[0].angle;
+    speed = ctx->unk8[4] - 0x20;
+    yaw = data->props.rot[1].angle;
+    fade = -ctx->unk8[7];
+    sc1 = D_8006FE08[pitch & 0xFFF];
+    vel[1] = sc1 >> 16;
+    vel[2] = (s16)sc1;
+    sc2 = D_8006FE08[yaw & 0xFFF];
+    vel[0] = (vel[2] * (sc2 >> 16)) >> 12;
+    vel[2] = (vel[2] * (s16)sc2) >> 12;
+    speed += value & 0x3F;
+    vel[0] += (vel[0] * speed) >> 2;
+    vel[1] += (vel[1] * speed) >> 2;
+    vel[2] += (vel[2] * speed) >> 2;
+    if (!(g_LogicFrameCount & 3)) {
+        node = ParticleSpawn(0x3D, pos, vel, PARTICLE_LOOP | PARTICLE_FADE_END);
+        if (node != NULL) {
+            if (ctx->unk8[5] != 0) {
+                node->update = func_8002EB3C;
+            }
+            node->color.c.life = 0x78;
+            node->scaleStep = 0x19;
+            node->color.c.r = 0xC0;
+            node->color.c.g = 0xC0;
+            node->color.c.b = 0xC0;
+            node->color.c.step[0] = fade;
+            node->color.c.step[1] = fade;
+            node->color.c.step[2] = fade * 2;
+            node->accelY = (node->velY >> 5) + (node->velY >> 3);
+            node->spinZ = (RngNext() & 0x1F) + 0x14;
+            if (g_LogicFrameCount & 4) {
+                node->spinZ = -node->spinZ;
+            }
+            node->sprite->scale = RngRange(0x33, 0x80);
+        }
+    }
+    if (data->props.flags & PROPS_COLLIDABLE) {
+        rec.type = BOX_ATTACK;
+        rec.unk1 = 100;
+        rec.halfX = 0xC0;
+        rec.halfY = 0xC0;
+        rec.halfZ = 0xC0;
+        rec.centerX.half = 0;
+        rec.centerY.half = 0;
+        rec.centerZ.half = 0;
+        for (i = 4; i != 0; i--) {
+            CollisionBoxAdd(data, ent->matrix.t, &rec);
+            rec.centerX.half += vel[0] >> 9;
+            rec.centerY.half += vel[1] >> 9;
+            rec.centerZ.half += vel[2] >> 9;
+            rec.halfX += 0xC8;
+            rec.halfY += 0xC8;
+            rec.halfZ += 0xC8;
+        }
+    }
+}
+
+// The 12 points of the light cone, as offsets from the owner in world axes,
+// with the GTE left ready to project them (the camera's rotation, the owner's
+// place in view space): a ring of 6 at register 5's radius, register 4 below,
+// and a ring of 6 at register 6's, 0x2000 below, pulled in to stop at the
+// ground; both tilt with props.rot[0] and turn with the path.
+void LightConeBuild(
+    ScriptCtx* ctx, Entity* ent, EntityData* data, LightConePoint* points) {
+    VECTOR pos;
+    VECTOR v;
+    s32 height;
+    s32 radius;
+    s32 groundRadius;
+    s32 angle;
+    s32 step;
+    s32 limit;
+    s32 over;
+    s32 i;
+
+    height = ctx->unk8[4];
+    radius = ctx->unk8[5];
+    groundRadius = ctx->unk8[6];
+    pos.vx = ent->matrix.t[0] >> 12;
+    pos.vy = ent->matrix.t[1] >> 12;
+    pos.vz = ent->matrix.t[2] >> 12;
+    gte_SetRotMatrix(g_CameraMatrix);
+    func_80024240(&pos, &pos);
+    pos.vx += g_CameraMatrix->t[0];
+    pos.vy += g_CameraMatrix->t[1];
+    pos.vz += g_CameraMatrix->t[2];
+    gte_SetTransVector(&pos);
+    angle = 0;
+    step = -0x1000 / 6;
+    limit = (data->pathState.groundY - data->pathState.y) >> 12;
+    for (i = 0; i < 6; i++) {
+        v.vx = ((D_8006FE08[angle & 0xFFF] >> 16) * radius) >> 12;
+        v.vy = height;
+        v.vz = ((s16)D_8006FE08[angle & 0xFFF] * radius) >> 12;
+        VectorRotateX(&v.vx, data->props.rot[0].angle);
+        VectorRotateY(&v.vx, data->pathState.angle);
+        angle += step;
+        points->v.vx = v.vx;
+        points->v.vy = v.vy;
+        points->v.vz = v.vz;
+        points++;
+    }
+    angle = 0;
+    step = -0x1000 / 6;
+    for (i = 0; i < 6; i++) {
+        v.vx = ((D_8006FE08[angle & 0xFFF] >> 16) * groundRadius) >> 12;
+        v.vy = 0x2000;
+        v.vz = ((s16)D_8006FE08[angle & 0xFFF] * groundRadius) >> 12;
+        VectorRotateX(&v.vx, data->props.rot[0].angle);
+        VectorRotateY(&v.vx, data->pathState.angle);
+        over = v.vy - limit;
+        if (over > 0) {
+            points->v.vx = ((0x2000 - over) * v.vx) >> 13;
+            points->v.vy = limit;
+            points->v.vz = ((0x2000 - over) * v.vz) >> 13;
+        } else {
+            points->v.vx = v.vx;
+            points->v.vy = v.vy;
+            points->v.vz = v.vz;
+        }
+        angle += step;
+        points++;
+    }
+}
+
+// The cone's touch boxes: one at its foot (the middle of points 6 and 9, as
+// wide as the ring) and one half as wide halfway up.
+void LightConeAddBoxes(Entity* ent, EntityData* data, LightConePoint* points) {
+    KxpsBox arg;
+    s32 x;
+    s32 z;
+    s32 size;
+
+    arg.type = BOX_TOUCH;
+    arg.unk1 = 100;
+    arg.centerX.half = x = (points[6].v.vx + points[9].v.vx) >> 1;
+    arg.centerY.half = (points[6].v.vy + points[9].v.vy) >> 1;
+    arg.centerZ.half = z = (points[6].v.vz + points[9].v.vz) >> 1;
+    size = ApproxDist2d(points[6].v.vx - x, points[6].v.vz - z);
+    arg.halfY = 0x400;
+    arg.halfX = arg.halfZ = size;
+    CollisionBoxAdd(data, ent->matrix.t, &arg);
+    arg.centerX.half = ((points[6].v.vx + points[9].v.vx) +
+                        (points[0].v.vx + points[3].v.vx)) >>
+                       2;
+    arg.centerZ.half = ((points[6].v.vz + points[9].v.vz) +
+                        (points[0].v.vz + points[3].v.vz)) >>
+                       2;
+    arg.centerY.half = (points[6].v.vy + points[0].v.vy) >> 1;
+    arg.halfY = 0x200;
+    arg.halfX = arg.halfZ = size - (size >> 1);
+    CollisionBoxAdd(data, ent->matrix.t, &arg);
+}
+
+// Projects the 12 points (RTPT, three at a time) and draws the six sides,
+// pale blue (0x50, 0x68, 0x80) at the top ring and dark at the ground, added
+// to the screen (texture page 0x20: semi-transparency mode 1).
+void LightConeDraw(LightConePoint* points) {
+    LightConeStyle style;
+    LightConeQuad* prim;
+    LightConePoint* p;
+    s32 i;
+
+    prim = HeapAllocTop(6 * sizeof(LightConeQuad));
+    if (prim == NULL) {
+        return;
+    }
+    HeapFreeDeferred(prim);
+    for (p = points, i = 0; i < 12; i += 3, p += 3) {
+        gte_ldv3(&p[0], &p[1], &p[2]);
+        gte_rtpt();
+        gte_stsxy3(&p[0], &p[1], &p[2]);
+        gte_stsz3(&p[0].screen.sz, &p[1].screen.sz, &p[2].screen.sz);
+    }
+    style.tpage = 0x20;
+    style.rgb[0] = 0x806850;
+    style.rgb[1] = 0x806850;
+    style.rgb[2] = 0x101010;
+    style.rgb[3] = 0x101010;
+    LightConeQuadDraw(
+        &points[0], &points[1], &points[6], &points[7], prim, &style);
+    prim++;
+    LightConeQuadDraw(
+        &points[1], &points[2], &points[7], &points[8], prim, &style);
+    prim++;
+    LightConeQuadDraw(
+        &points[2], &points[3], &points[8], &points[9], prim, &style);
+    prim++;
+    LightConeQuadDraw(
+        &points[3], &points[4], &points[9], &points[10], prim, &style);
+    prim++;
+    LightConeQuadDraw(
+        &points[4], &points[5], &points[10], &points[11], prim, &style);
+    prim++;
+    LightConeQuadDraw(
+        &points[5], &points[0], &points[11], &points[6], prim, &style);
+}
+
+// The cone's unk400 hook, which func_8001608C runs while the game is paused:
+// the owner's main thread holds the registers.
+void LightConeDrawHook(Entity* ent) {
+    LightConePoint points[12];
+    EntityData* data = ent->data;
+
+    LightConeBuild(&data->mainThread, ent, data, points);
+    LightConeDraw(points);
+}
+
+// Native 31: a cone of light under the owner (CRYSTAL_LIGHT1 to 3 in the
+// demo), which touches what stands in it.
+void NativeLightCone(ScriptCtx* ctx) {
+    LightConePoint points[12];
+    Entity* ent = ctx->unk44;
+    EntityData* data = ent->data;
+
+    data->unk400 = LightConeDrawHook;
+    LightConeBuild(ctx, ent, data, points);
+    LightConeAddBoxes(ent, data, points);
+    LightConeDraw(points);
+}
+
+// Draws one side when it faces the camera (NCLIP) and its depth is in the
+// ordering table's range. Its draw mode is linked after it, so the GPU runs
+// it first.
+void LightConeQuadDraw(
+    LightConePoint* p0, LightConePoint* p1, LightConePoint* p2,
+    LightConePoint* p3, LightConeQuad* prim, LightConeStyle* style) {
+    s32 value;
+    u32* ot;
+
+    gte_ldsxy3(p0->screen.sxy, p1->screen.sxy, p2->screen.sxy);
+    gte_nclip();
+    gte_stopz(&value);
+    if (value <= 0) {
+        return;
+    }
+    gte_ldsz4(p0->screen.sz, p1->screen.sz, p2->screen.sz, p3->screen.sz);
+    gte_avsz4();
+    gte_stotz(&value);
+    if (value < D_80081258.unk10 || value > D_80081258.unk14) {
+        return;
+    }
+    setSXY0(&prim->poly, p0->screen.sxy);
+    setSXY1(&prim->poly, p1->screen.sxy);
+    setSXY2(&prim->poly, p2->screen.sxy);
+    setSXY3(&prim->poly, p3->screen.sxy);
+    setRGBC0(&prim->poly, style->rgb[0]);
+    setRGBP1(&prim->poly, style->rgb[1]);
+    setRGBP2(&prim->poly, style->rgb[2]);
+    setRGBP3(&prim->poly, style->rgb[3]);
+    prim->poly.code = 0x3A;
+    ot = DAT_800779A4[0];
+    prim->poly.tag = ot[value] | 0x08000000;
+    ot[value] = (u32)&prim->poly & 0xFFFFFF;
+    setDrawTPage(&prim->tpage, 1, 1, style->tpage);
+    ot = DAT_800779A4[0];
+    prim->tpage.tag = ot[value] | (prim->tpage.tag & 0xFF000000);
+    ot[value] = (u32)&prim->tpage & 0xFFFFFF;
+}
+
+// Native 32: on the ground or a solid the owner spins about x as a wheel of
+// diameter register 5 (props.height when register 4 is -1) would at speed 32
+// (25734 is pi in 3.13), and sets props.flags 0x400.
+void func_8002F7F8(ScriptCtx* ctx) {
+    EntityData* data = ctx->unk44->data;
+    s32 diameter;
+    s32 circumference;
+
+    if (ctx->unk8[4] == -1) {
+        diameter = data->props.height;
+    } else {
+        diameter = ctx->unk8[5];
+    }
+    if (data->props.flags & (PROPS_ON_GROUND | PROPS_ON_SOLID)) {
+        data->props.rot[0].flags |= 3;
+        circumference = (diameter * 25734) >> 13;
+        if (circumference != 0) {
+            data->props.rot[0].speed = 32 / circumference;
+        } else {
+            data->props.rot[0].speed = 32;
+        }
+        data->props.rot[0].target = data->props.rot[0].speed;
+        if (!(data->props.prevFlags & (PROPS_ON_GROUND | PROPS_ON_SOLID))) {
+            data->props.rot[0].speed += RngNext() & 0x3F;
+        }
+        data->props.flags |= 0x400;
+    }
+}
+
+// Native 33: the owner's slope becomes that of the ground between it and
+// register 4 ahead of it.
+void NativeMeasureSlope(ScriptCtx* ctx) {
+    PathState state;
+    EntityData* data = ctx->unk44->data;
+    s32 ahead = ctx->unk8[4];
+
+    if (data->props.unk45 == -1) {
+        ahead = -ahead;
+    }
+    PathStateCopy(&data->pathState, &state);
+    PathMove(&state, ahead << 12, 0);
+    data->pathState.slope =
+        Atan2((data->pathState.groundY - state.groundY) >> 12, -ahead);
+}
+
+// Native 35: TextPrint of the string at register 7 in the class's script data
+// at (register 4, register 5) in colour register 6.
+void NativeTextPrint(ScriptCtx* ctx) {
+    TextPrint(
+        ctx->unk4C + ctx->unk8[7], ctx->unk8[4], ctx->unk8[5], ctx->unk8[6]);
+}
+
+// Native 48: as native 35 through TextQueue, in font register 0.
+void NativeTextQueue(ScriptCtx* ctx) {
+    s32 x = ctx->unk8[4];
+    s32 y = ctx->unk8[5];
+    s32 color = ctx->unk8[6];
+    s32 font = ctx->unk8[0];
+
+    TextQueue(ctx->unk4C + ctx->unk8[7], x, y, color, font);
+}
+
+// Native 49: register 4 becomes the width of the string at register 4 in the
+// class's script data, in font register 5.
+void NativeTextWidth(ScriptCtx* ctx) {
+    ctx->unk8[4] = TextWidth(ctx->unk4C + ctx->unk8[4], ctx->unk8[5]);
+}
+
+// Native 36: prints register 7 at (register 4, register 5) in colour
+// register 6's low byte, in hex when register 6 is negative.
+void NativeTextPrintNumber(ScriptCtx* ctx) {
+    s32 x = ctx->unk8[4];
+    s32 y = ctx->unk8[5];
+    s32 color = ctx->unk8[6];
+    s32 value = ctx->unk8[7];
+
+    if (color < 0) {
+        sprintf(D_8007C7A8, g_HexFormat, value);
+    } else {
+        sprintf(D_8007C7A8, g_DecimalFormat, value);
+    }
+    TextPrint(D_8007C7A8, x, y, color & 0xFF);
+}
+
+// Native 39: a wave of amplitude register 4, frequency register 5 and phase
+// register 6 on the owner: a sine when register 7 is negative, else a
+// triangle. Register 7's bits 1, 2 and 4 pick the axes, of the rotation with
+// 0x40000000, else of the position around the owner's spawn point (as a
+// speed); 0x20000000 also returns the wave in registers 4 and 5 and
+// 0x10000000 only returns it.
+void NativeOscillate(ScriptCtx* ctx) {
+    s32 value;
+    EntityData* data = ctx->unk44->data;
+    s32 amp = ctx->unk8[4];
+    s32 freq = ctx->unk8[5];
+    s32 phase = ctx->unk8[6];
+    s32 flags = ctx->unk8[7];
+    PathState* state = &data->pathState;
+
+    if (amp == 0) {
+        return;
+    }
+    if (flags < 0) {
+        value = ((g_LogicFrameCount * freq) >> 16) + phase;
+        value = (D_8006FE08[value & 0xFFF] >> 16) << 4;
+        if (flags & 0x20000000) {
+            ctx->unk8[5] = value;
+        }
+        value = value * (amp >> 1);
+    } else {
+        value = (((g_LogicFrameCount * freq) >> 20) + (phase << 1)) & 0x1FF;
+        if (value >= 0x100) {
+            value = 0x200 - value;
+        }
+        if (flags & 0x20000000) {
+            ctx->unk8[5] = value;
+        }
+        value *= amp << 8;
+        value -= amp << 15;
+    }
+    value &= 0xFFFF0000;
+    if (flags & 0x20000000) {
+        ctx->unk8[4] = value;
+    }
+    if (flags & 0x10000000) {
+        return;
+    }
+    if (flags & 0x40000000) {
+        if (flags & 1) {
+            data->props.rot[0].angle = value >> 16;
+            data->props.rot[0].target = value >> 16;
+        }
+        if (flags & 2) {
+            data->props.rot[1].angle = value >> 16;
+            data->props.rot[1].target = value >> 16;
+        }
+        if (flags & 4) {
+            data->props.rot[2].angle = value >> 16;
+            data->props.rot[2].target = value >> 16;
+        }
+    } else {
+        //! @bug The x speed replaces the wave: with bit 1 set, bits 2 and 4
+        //! add that speed, not the wave, to the spawn point.
+        if (flags & 1) {
+            value = (data->unk3E0->unk20 << 12) + value - state->x;
+            data->props.velocity[0].speed = value;
+        }
+        if (flags & 2) {
+            data->props.velocity[1].speed =
+                (data->unk3E0->unk24 << 12) + value - state->y;
+        }
+        if (flags & 4) {
+            data->props.velocity[2].speed =
+                (data->unk3E0->unk28 << 12) + value - state->z;
+        }
+    }
+}
+
+// Native 40, on the circle of the radius in the target's unk160[0] around it
+// (x along the path, y): register 4 0 returns whether the owner is inside it,
+// 1 the owner's angle around the target from its props.rot[0], and 2 puts the
+// owner on it at angle register 5.
+void NativeOrbitTarget(ScriptCtx* ctx) {
+    s32 value;
+    s32 offset;
+    s32 angle;
+    EntityData* data = ctx->unk44->data;
+    EntityData* targetData = data->target.entity->data;
+    s32 radius = targetData->unk160[0];
+
+    switch (ctx->unk8[4]) {
+    case 0:
+        offset = data->target.distance;
+        ctx->unk8[4] =
+            (ApproxDist2d(
+                 data->pathState.y - targetData->pathState.y, ABS(offset)) >>
+             12) < radius;
+        break;
+    case 1:
+        value = data->target.distance;
+        if (data->target.side == 1) {
+            value = -value;
+        }
+        angle = Atan2(data->pathState.y - targetData->pathState.y, value) -
+                targetData->props.rot[0].angle;
+        ctx->unk8[4] = angle;
+        break;
+    case 2:
+        angle = ctx->unk8[5] + targetData->props.rot[0].angle;
+        value = (s16)D_8006FE08[angle & 0xFFF] * radius;
+        PathStateCopy(&targetData->pathState, &data->pathState);
+        PathMove(&data->pathState, value, 0);
+        data->pathState.y = (D_8006FE08[angle & 0xFFF] >> 16) * radius +
+                            targetData->pathState.y;
+        break;
+    }
+}
+
+// Particle update 4: drifts at random in x and z (within 0x19 a tick), and at
+// the end of its life becomes slot 17 for 100 more ticks.
+void func_8002FE1C(Particle* node) {
+    if (!(g_LogicFrameCount & 0xF)) {
+        node->accelX = (RngNext() & 1) ? -0x2000 : 0x2000;
+        node->accelZ = (RngNext() & 1) ? -0x2000 : 0x2000;
+    }
+    if (node->velX > 0x19000 && node->accelX > 0) {
+        node->accelX = -0x2000;
+    }
+    if (node->velX < -0x19000 && node->accelX < 0) {
+        node->accelX = 0x2000;
+    }
+    if (node->velZ > 0x19000 && node->accelZ > 0) {
+        node->accelZ = -0x2000;
+    }
+    if (node->velZ < -0x19000 && node->accelZ < 0) {
+        node->accelZ = 0x2000;
+    }
+    if (node->color.c.life == 1) {
+        if ((node->sprite->sheet = g_SpriteTable[17].sheet) != NULL) {
+            node->flags = 0;
+            node->sprite->scale = 0x100;
+            node->sprite->framePos = 0;
+            node->sprite->frameStep = 0x200;
+            node->color.c.r = 0x30;
+            node->color.c.g = 0x30;
+            node->color.c.b = 0x40;
+            node->color.c.life = 100;
+            node->update = NULL;
+        }
+    }
+}
+
+// Particle update 5: rotates the colour bytes and their steps one place down.
+// !FAKE: the s32 return of the old red (and the cast in s_ParticleUpdates)
+// keeps red in $v0: local-alloc gives a value copied to a hard register that
+// register before it ranks the other bytes.
+s32 ParticleUpdateCycleColor(Particle* node) {
+    s32 t;
+    s8 s;
+
+    t = node->color.c.r;
+    node->color.c.r = node->color.c.g;
+    node->color.c.g = node->color.c.b;
+    node->color.c.b = t;
+    s = node->color.c.step[0];
+    node->color.c.step[0] = node->color.c.step[1];
+    node->color.c.step[1] = node->color.c.step[2];
+    node->color.c.step[2] = s;
+    return t;
+}
+
+// Particle update 6: at the end of its life the particle stops and becomes
+// slot 53 for 100 more ticks.
+void func_8002FFD4(Particle* node) {
+    if (node->color.c.life == 1) {
+        if ((node->sprite->sheet = g_SpriteTable[53].sheet) != NULL) {
+            node->flags = 0;
+            node->sprite->scale = 0x100;
+            node->sprite->framePos = 0;
+            node->sprite->frameStep = 0x100;
+            node->color.c.r = 0x20;
+            node->color.c.g = 0x20;
+            node->color.c.b = 0;
+            node->velX = 0;
+            node->velY = 0;
+            node->velZ = 0;
+            node->accelX = 0;
+            node->accelY = 0;
+            node->accelZ = 0;
+            node->rotZ = RngNext();
+            node->color.c.life = 100;
+            node->update = NULL;
+        }
+    }
+}
+
+// Particle update 7: a random dim colour and a jitter in x and y each tick.
+void ParticleUpdateFlicker(Particle* node) {
+    node->color.c.r = RngNext() & 0x7F;
+    node->color.c.g = RngNext() & 0x7F;
+    node->color.c.b = RngNext() & 0x7F;
+    node->x += s_ParticleJitter[(((s32)node >> 4) + g_LogicFrameCount) & 0xF];
+    node->y +=
+        s_ParticleJitter[(((s32)node >> 4) + g_LogicFrameCount + 8) & 0xF];
+}
+
+// Particle update 8: a particle that has not faded to black bounces at the end
+// of its life, with 1000 more ticks.
+void ParticleUpdateBounce(Particle* node) {
+    if (node->color.c.life == 1 && (node->color.word.word & 0xFFFFFF)) {
+        node->color.c.life = 1000;
+        node->velY = -node->velY / 2;
+    }
+}
+
+// Particle update 9: at the end of its life the particle becomes slot 17,
+// three times as large, and bounces, for 100 more ticks.
+void func_80030160(Particle* node) {
+    if (node->color.c.life == 1) {
+        if ((node->sprite->sheet = g_SpriteTable[17].sheet) != NULL) {
+            node->flags = 0;
+            node->sprite->scale = 0x300;
+            node->sprite->framePos = 0;
+            node->sprite->frameStep = 0x100;
+            node->velY = -node->velY / 2;
+            node->rotZ = RngNext();
+            node->color.c.life = 100;
+            node->update = NULL;
+        }
+    }
+}
+
+// Particle update 10: s_EndBurstEmitter at the end of the particle's life,
+// turned by the angle in its `arg`.
+void ParticleUpdateBurstOnEnd(Particle* node) {
+    if (node->color.c.life == 1) {
+        ParticleEmit(&s_EndBurstEmitter, NULL, &node->x, node->arg.val);
+    }
+}
+
+// Particle update 11: the emitter in the particle's `arg` at the end of its
+// life.
+void ParticleUpdateEmitOnEnd(Particle* node) {
+    if (node->color.c.life == 1) {
+        ParticleEmit(node->arg.ptr, NULL, &node->x, 0);
+    }
+}
+
+// Sets parameter `field` (EMIT_*) of s_LastParticle, a member of the node or
+// of its sprite. NativeParticle mode 1.
+void ParticleSetParam(s32 field, s32 value) {
+    switch (field) {
+    case EMIT_R:
+        s_LastParticle->color.c.r = value;
+        break;
+    case EMIT_G:
+        s_LastParticle->color.c.g = value;
+        break;
+    case EMIT_B:
+        s_LastParticle->color.c.b = value;
+        break;
+    case EMIT_RFADE:
+        s_LastParticle->color.c.step[0] = value;
+        break;
+    case EMIT_GFADE:
+        s_LastParticle->color.c.step[1] = value;
+        break;
+    case EMIT_BFADE:
+        s_LastParticle->color.c.step[2] = value;
+        break;
+    case EMIT_X:
+        s_LastParticle->x = value;
+        break;
+    case EMIT_Y:
+        s_LastParticle->y = value;
+        break;
+    case EMIT_Z:
+        s_LastParticle->z = value;
+        break;
+    case EMIT_VX:
+        s_LastParticle->velX = value;
+        break;
+    case EMIT_VY:
+        s_LastParticle->velY = value;
+        break;
+    case EMIT_VZ:
+        s_LastParticle->velZ = value;
+        break;
+    case EMIT_AX:
+        s_LastParticle->accelX = value;
+        break;
+    case EMIT_AY:
+        s_LastParticle->accelY = value;
+        break;
+    case EMIT_AZ:
+        s_LastParticle->accelZ = value;
+        break;
+    case EMIT_SCALE_ADJ:
+        s_LastParticle->scaleStep = value;
+        break;
+    case EMIT_LIFESPAN:
+        s_LastParticle->color.c.life = value;
+        break;
+    case EMIT_ROTX:
+        s_LastParticle->rotX = value;
+        break;
+    case EMIT_ROTY:
+        s_LastParticle->rotY = value;
+        break;
+    case EMIT_ROTZ:
+        s_LastParticle->rotZ = value;
+        break;
+    case EMIT_ROTINCX:
+        s_LastParticle->spinX = value;
+        break;
+    case EMIT_ROTINCY:
+        s_LastParticle->spinY = value;
+        break;
+    case EMIT_ROTINCZ:
+        s_LastParticle->spinZ = value;
+        break;
+    case EMIT_FLAGS:
+        s_LastParticle->flags = value;
+        break;
+    case EMIT_ANIM:
+        s_LastParticle->sprite->sheet = g_SpriteTable[value].sheet;
+        break;
+    case EMIT_SCALE:
+        s_LastParticle->sprite->scale = value;
+        break;
+    case EMIT_ANIMSPEED:
+        s_LastParticle->sprite->frameStep = value;
+        break;
+    case EMIT_FRAME_POS:
+        s_LastParticle->sprite->framePos = value;
+        break;
+    case EMIT_UPDATE:
+        s_LastParticle->update = s_ParticleUpdates[value];
+        break;
+    case EMIT_SPRITE_FLAGS:
+        s_LastParticle->sprite->flags = value;
+        break;
+    }
+}
+
+// The parameter `field` of s_LastParticle (0 for one it has not).
+// NativeParticle mode 2.
+s32 ParticleGetParam(s32 field) {
+    switch (field) {
+    case EMIT_R:
+        return s_LastParticle->color.c.r;
+    case EMIT_G:
+        return s_LastParticle->color.c.g;
+    case EMIT_B:
+        return s_LastParticle->color.c.b;
+    case EMIT_RFADE:
+        return s_LastParticle->color.c.step[0];
+    case EMIT_GFADE:
+        return s_LastParticle->color.c.step[1];
+    case EMIT_BFADE:
+        return s_LastParticle->color.c.step[2];
+    case EMIT_X:
+        return s_LastParticle->x;
+    case EMIT_Y:
+        return s_LastParticle->y;
+    case EMIT_Z:
+        return s_LastParticle->z;
+    case EMIT_VX:
+        return s_LastParticle->velX;
+    case EMIT_VY:
+        return s_LastParticle->velY;
+    case EMIT_VZ:
+        return s_LastParticle->velZ;
+    case EMIT_AX:
+        return s_LastParticle->accelX;
+    case EMIT_AY:
+        return s_LastParticle->accelY;
+    case EMIT_AZ:
+        return s_LastParticle->accelZ;
+    case EMIT_SCALE_ADJ:
+        return s_LastParticle->scaleStep;
+    case EMIT_LIFESPAN:
+        return s_LastParticle->color.c.life;
+    case EMIT_ROTX:
+        return s_LastParticle->rotX;
+    case EMIT_ROTY:
+        return s_LastParticle->rotY;
+    case EMIT_ROTZ:
+        return s_LastParticle->rotZ;
+    case EMIT_ROTINCX:
+        return s_LastParticle->spinX;
+    case EMIT_ROTINCY:
+        return s_LastParticle->spinY;
+    case EMIT_ROTINCZ:
+        return s_LastParticle->spinZ;
+    case EMIT_FLAGS:
+        return s_LastParticle->flags;
+    case EMIT_SCALE:
+        return s_LastParticle->sprite->scale;
+    case EMIT_ANIMSPEED:
+        return s_LastParticle->sprite->frameStep;
+    case EMIT_FRAME_POS:
+        return s_LastParticle->sprite->framePos;
+    case EMIT_SPRITE_FLAGS:
+        return s_LastParticle->sprite->flags;
+    }
+    return 0;
+}
+
+// Sets `dst` (op `=` or `+=`) from params[i], randomised when bit i of
+// `random` is set.
+#define PARAM(dst, op, desc, random, i)                                        \
+    if ((random) & (1 << (i))) {                                               \
+        dst op(desc)->u.params[i].base +                                       \
+            RngBelow((desc)->u.params[i].range + 1) *                          \
+                (desc)->u.params[i].step;                                      \
+    } else {                                                                   \
+        dst op(desc)->u.params[i].base;                                        \
+    }
+
+// `vel` (20.12) at `speed` along the angle `xrot` from straight down, turned
+// by `zrot` about y: the launch of ParticleEmit and NativeParticle.
+#define LAUNCH_VELOCITY(vel, speed, xrot, zrot)                                \
+    {                                                                          \
+        s32 value;                                                             \
+        s32 value2;                                                            \
+        s16 cos;                                                               \
+        s32 sin;                                                               \
+                                                                               \
+        value = D_8006FE08[(xrot) & 0xFFF];                                    \
+        cos = value;                                                           \
+        sin = value >> 16;                                                     \
+        (vel)[1] = (speed) * cos;                                              \
+        (vel)[2] = ((speed) * sin) >> 12;                                      \
+        value2 = D_8006FE08[(zrot) & 0xFFF];                                   \
+        cos = value2;                                                          \
+        sin = value2 >> 16;                                                    \
+        (vel)[0] = (vel)[2] * cos;                                             \
+        (vel)[2] = (vel)[2] * sin;                                             \
+    }
+
+// Spawns params[EMIT_NUM] particles of the emitter `desc`, each with the
+// enabled parameters: a launch speed along two angles, a start on a cone
+// (CONESIZE out along CONEXROT and CONEZROT, the launch turned with it),
+// offsets, all turned by `angle` about y (unless the sprite is SPRITE_SCREEN);
+// then from `ent`'s part or frame point when the emitter names one, else from
+// `origin`. s_LastParticle is the last one.
+void ParticleEmit(ParticleEmitter* desc, Entity* ent, s32* origin, s32 angle) {
+    s32 pos[3];
+    s32 vel[3];
+    s32 tmp[3];
+    s32 tmp2[3];
+    MATRIX mat;
+    MATRIX out;
+    s32 random;
+    s32 enable;
+    s32 count;
+    Entity* child;
+    EntityData* data;
+    EntityPoint* spot;
+    u8 n;
+    s32 i;
+    s32 kind;
+
+    random = desc->random;
+    enable = desc->enable;
+    PARAM(count, =, desc, random, EMIT_NUM)
+    while (count != 0) {
+        pos[0] = 0;
+        pos[1] = 0;
+        pos[2] = 0;
+        if (enable & (1 << EMIT_LAUNCHVEL)) {
+            s32 speed;
+            s32 xrot;
+            s32 zrot;
+
+            PARAM(speed, =, desc, random, EMIT_LAUNCHVEL)
+            PARAM(xrot, =, desc, random, EMIT_LAUNCHXROT)
+            PARAM(zrot, =, desc, random, EMIT_LAUNCHZROT)
+            LAUNCH_VELOCITY(vel, speed, xrot, zrot)
+        } else {
+            vel[0] = 0;
+            vel[1] = 0;
+            vel[2] = 0;
+        }
+        if (enable & (1 << EMIT_CONESIZE)) {
+            s32 radius;
+            s32 dist;
+            s32 xrot;
+            s32 zrot;
+            s32 value;
+            s32 value2;
+            s32 cos;
+            s32 sin;
+
+            PARAM(radius, =, desc, random, EMIT_CONESIZE)
+            PARAM(xrot, =, desc, random, EMIT_CONEXROT)
+            PARAM(zrot, =, desc, random, EMIT_CONEZROT)
+            value = D_8006FE08[xrot & 0xFFF];
+            sin = value >> 16;
+            cos = (s16)value;
+            tmp[0] = vel[0] >> 12;
+            tmp[1] = vel[1] >> 12;
+            tmp[2] = vel[2] >> 12;
+            pos[1] += radius * cos;
+            vel[1] = tmp[1] * cos - tmp[0] * sin;
+            vel[0] = tmp[0] * cos + tmp[1] * sin;
+            tmp[0] = vel[0] >> 12;
+            // Two statements: set once, dist is scheduled later and the
+            // block's registers shift by one.
+            dist = radius * sin;
+            dist >>= 12;
+            value2 = D_8006FE08[zrot & 0xFFF];
+            sin = value2 >> 16;
+            cos = (s16)value2;
+            pos[0] += dist * cos;
+            pos[2] += dist * sin;
+            vel[0] = tmp[0] * cos - tmp[2] * sin;
+            vel[2] = tmp[2] * cos + tmp[0] * sin;
+        }
+        if (enable & (1 << EMIT_X)) {
+            PARAM(pos[0], +=, desc, random, EMIT_X)
+        }
+        if (enable & (1 << EMIT_Y)) {
+            PARAM(pos[1], +=, desc, random, EMIT_Y)
+        }
+        if (enable & (1 << EMIT_Z)) {
+            PARAM(pos[2], +=, desc, random, EMIT_Z)
+        }
+        if (enable & (1 << EMIT_VX)) {
+            PARAM(vel[0], +=, desc, random, EMIT_VX)
+        }
+        if (enable & (1 << EMIT_VY)) {
+            PARAM(vel[1], +=, desc, random, EMIT_VY)
+        }
+        if (enable & (1 << EMIT_VZ)) {
+            PARAM(vel[2], +=, desc, random, EMIT_VZ)
+        }
+        if (!(desc->spriteFlags & SPRITE_SCREEN)) {
+            s32 value;
+            s16 cos;
+            s16 sin;
+
+            value = D_8006FE08[angle & 0xFFF];
+            cos = value;
+            sin = value >> 16;
+            tmp2[0] = pos[0] >> 12;
+            tmp2[1] = pos[1] >> 12;
+            tmp2[2] = pos[2] >> 12;
+            tmp[0] = vel[0] >> 12;
+            tmp[1] = vel[1] >> 12;
+            tmp[2] = vel[2] >> 12;
+            vel[0] = tmp[0] * cos + tmp[2] * sin;
+            vel[2] = tmp[2] * cos - tmp[0] * sin;
+            pos[0] = tmp2[0] * cos + tmp2[2] * sin;
+            pos[2] = tmp2[2] * cos - tmp2[0] * sin;
+        }
+        if (desc->part >= 0 && ent != NULL) {
+            child = ent->parts;
+            n = desc->part;
+            while (--n != 0xFF) {
+                if (child == NULL) {
+                    break;
+                }
+                child = child->next;
+            }
+            if (child != NULL) {
+                mat.m[0][0] = child->matrix.m[0][0];
+                mat.m[1][0] = child->matrix.m[1][0];
+                mat.m[2][0] = child->matrix.m[2][0];
+                mat.m[0][1] = child->matrix.m[0][1];
+                mat.m[1][1] = child->matrix.m[1][1];
+                mat.m[2][1] = child->matrix.m[2][1];
+                mat.m[0][2] = child->matrix.m[0][2];
+                mat.m[1][2] = child->matrix.m[1][2];
+                mat.m[2][2] = child->matrix.m[2][2];
+                mat.t[0] = child->matrix.t[0] << 12;
+                mat.t[1] = child->matrix.t[1] << 12;
+                mat.t[2] = child->matrix.t[2] << 12;
+                MatrixCompose(&ent->matrix, &mat, &out);
+                pos[0] += out.t[0];
+                pos[1] += out.t[1];
+                pos[2] += out.t[2];
+            } else {
+                pos[0] += ent->matrix.t[0];
+                pos[1] += ent->matrix.t[1];
+                pos[2] += ent->matrix.t[2];
+            }
+        } else if (desc->refPoint >= 0 && ent != NULL) {
+            data = ent->data;
+            spot = data->points;
+            kind = desc->refPoint;
+            for (i = 0; i < data->boxCounts[5]; i++, spot++) {
+                if (spot->id == kind) {
+                    pos[0] += spot->pos[0];
+                    pos[1] += spot->pos[1];
+                    pos[2] += spot->pos[2];
+                    break;
+                }
+            }
+            data = ent->data;
+            if (i == data->boxCounts[5]) {
+                pos[0] += origin[0];
+                pos[1] += origin[1];
+                pos[2] += origin[2];
+            }
+        } else if (!(desc->spriteFlags & SPRITE_SCREEN)) {
+            pos[0] += origin[0];
+            pos[1] += origin[1];
+            pos[2] += origin[2];
+        }
+        s_LastParticle = ParticleSpawn(desc->anim, pos, vel, desc->flags);
+        if (s_LastParticle == NULL) {
+            return;
+        }
+        if (enable & (1 << EMIT_AX)) {
+            PARAM(s_LastParticle->accelX, =, desc, random, EMIT_AX)
+        }
+        if (enable & (1 << EMIT_AY)) {
+            PARAM(s_LastParticle->accelY, =, desc, random, EMIT_AY)
+        }
+        if (enable & (1 << EMIT_AZ)) {
+            PARAM(s_LastParticle->accelZ, =, desc, random, EMIT_AZ)
+        }
+        if (enable & (1 << EMIT_R)) {
+            PARAM(s_LastParticle->color.c.r, =, desc, random, EMIT_R)
+        }
+        if (enable & (1 << EMIT_G)) {
+            PARAM(s_LastParticle->color.c.g, =, desc, random, EMIT_G)
+        }
+        if (enable & (1 << EMIT_B)) {
+            PARAM(s_LastParticle->color.c.b, =, desc, random, EMIT_B)
+        }
+        if (enable & (1 << EMIT_RFADE)) {
+            PARAM(s_LastParticle->color.c.step[0], =, desc, random, EMIT_RFADE)
+        }
+        if (enable & (1 << EMIT_GFADE)) {
+            PARAM(s_LastParticle->color.c.step[1], =, desc, random, EMIT_GFADE)
+        }
+        if (enable & (1 << EMIT_BFADE)) {
+            PARAM(s_LastParticle->color.c.step[2], =, desc, random, EMIT_BFADE)
+        }
+        if (enable & (1 << EMIT_SCALE_ADJ)) {
+            PARAM(s_LastParticle->scaleStep, =, desc, random, EMIT_SCALE_ADJ)
+        }
+        if (enable & (1 << EMIT_LIFESPAN)) {
+            PARAM(s_LastParticle->color.c.life, =, desc, random, EMIT_LIFESPAN)
+        }
+        if (enable & (1 << EMIT_ROTX)) {
+            PARAM(s_LastParticle->rotX, =, desc, random, EMIT_ROTX)
+        }
+        if (enable & (1 << EMIT_ROTY)) {
+            PARAM(s_LastParticle->rotY, =, desc, random, EMIT_ROTY)
+        }
+        if (enable & (1 << EMIT_ROTZ)) {
+            PARAM(s_LastParticle->rotZ, =, desc, random, EMIT_ROTZ)
+        }
+        if (enable & (1 << EMIT_ROTINCX)) {
+            PARAM(s_LastParticle->spinX, =, desc, random, EMIT_ROTINCX)
+        }
+        if (enable & (1 << EMIT_ROTINCY)) {
+            PARAM(s_LastParticle->spinY, =, desc, random, EMIT_ROTINCY)
+        }
+        if (enable & (1 << EMIT_ROTINCZ)) {
+            PARAM(s_LastParticle->spinZ, =, desc, random, EMIT_ROTINCZ)
+        }
+        if (enable & (1 << EMIT_SCALE)) {
+            PARAM(s_LastParticle->sprite->scale, =, desc, random, EMIT_SCALE)
+        }
+        if (enable & (1 << EMIT_ANIMSPEED)) {
+            PARAM(s_LastParticle->sprite->frameStep, =, desc, random,
+                  EMIT_ANIMSPEED)
+        }
+        s_LastParticle->update = s_ParticleUpdates[desc->update];
+        s_LastParticle->sprite->flags |= desc->spriteFlags;
+        switch (desc->flags & 0xFF00) {
+        case 0x100:
+            s_LastParticle->arg.ptr = ent;
+            break;
+        case 0x200: {
+            EntityData* owner = ent->data;
+
+            s_LastParticle->arg.val =
+                owner->props.rot[1].angle + owner->pathState.angle + 0x400;
+            break;
+        }
+        case 0x300:
+            s_LastParticle->arg.ptr = (u8*)desc + desc->arg;
+            break;
+        default:
+            s_LastParticle->arg.val = desc->arg;
+            break;
+        }
+        count--;
+    }
+}
+
+// Native 41, the scripts' particle command, by register 4: 0 spawns a
+// particle of slot 7 at the owner, launched at register 5 along registers 6
+// and 7 (LAUNCH_VELOCITY); 1 and 2 set and get (into register register 6)
+// parameter register 5 of s_LastParticle; 3 and 4 move it to the owner's part
+// or frame point register 5; 5 runs the ParticleEmitter at the next stream
+// halfword (an offset in the class's script data) from the owner, turned to
+// its facing; 6 and 7 set and get a field of that emitter: register 5's low
+// byte is the EMIT_* number, its top byte which of a param's base, range and
+// step.
+void NativeParticle(ScriptCtx* ctx) {
+    s32 pos[3];
+    s32 vel[3];
+    s32 origin[3];
+    Entity* ent;
+    EntityData* data;
+    Particle* node;
+    Entity* link;
+    EntityPoint* spot;
+    ParticleEmitter* desc;
+    s32* words;
+    s32 i;
+    s32 id;
+    s32 j;
+    s32 offset;
+    s32 value;
+    u8 n;
+
+    ent = ctx->unk44;
+    data = ent->data;
+    switch ((u8)ctx->unk8[4]) {
+    case 0:
+        pos[0] = ent->matrix.t[0];
+        pos[1] = ent->matrix.t[1];
+        pos[2] = ent->matrix.t[2];
+        {
+            s32 speed;
+            s32 xrot;
+            s32 zrot;
+
+            speed = ctx->unk8[5];
+            xrot = ctx->unk8[6];
+            zrot = ctx->unk8[7];
+            LAUNCH_VELOCITY(vel, speed, xrot, zrot)
+        }
+        node = ParticleSpawn(7, pos, vel, 0);
+        s_LastParticle = node;
+        if (node != NULL) {
+            node->color.c.r = 0x80;
+            node->color.c.life = 0x1E;
+            node->scaleStep = 0;
+            s_LastParticle->color.c.g = 0x80;
+            s_LastParticle->color.c.b = 0x80;
+            s_LastParticle->color.c.step[0] = 0;
+            s_LastParticle->color.c.step[1] = 0;
+            s_LastParticle->color.c.step[2] = 0;
+            s_LastParticle->sprite->scale = 0x100;
+        }
+        break;
+    case 1:
+        if (s_LastParticle != NULL) {
+            ParticleSetParam(ctx->unk8[5], ctx->unk8[6]);
+        }
+        break;
+    case 2:
+        if (s_LastParticle != NULL) {
+            ctx->unk8[ctx->unk8[6]] = ParticleGetParam(ctx->unk8[5]);
+        }
+        break;
+    case 3:
+        if (s_LastParticle != NULL) {
+            n = ctx->unk8[5];
+            link = ent->parts;
+            while (n-- != 0) {
+                if (link->next == NULL) {
+                    break;
+                }
+                link = link->next;
+            }
+            if (link != NULL) {
+                s_LastParticle->x =
+                    (link->matrix.t[0] << 12) + data->pathState.x;
+                s_LastParticle->y =
+                    (link->matrix.t[1] << 12) + data->pathState.y;
+                s_LastParticle->z =
+                    (link->matrix.t[2] << 12) + data->pathState.z;
+            }
+        }
+        break;
+    case 4:
+        if (s_LastParticle != NULL) {
+            spot = data->points;
+            id = ctx->unk8[5];
+            for (j = 0; j < data->boxCounts[5]; j++, spot++) {
+                if (spot->id == id) {
+                    s_LastParticle->x = spot->pos[0];
+                    s_LastParticle->y = spot->pos[1];
+                    s_LastParticle->z = spot->pos[2];
+                    break;
+                }
+            }
+        }
+        break;
+    case 5:
+        origin[0] = ent->matrix.t[0];
+        origin[1] = ent->matrix.t[1];
+        origin[2] = ent->matrix.t[2];
+        ParticleEmit(
+            (ParticleEmitter*)(ctx->unk4C + func_8003BEA8()), ent, origin,
+            data->props.rot[1].angle + data->pathState.angle + 0x400);
+        break;
+    case 6:
+        offset = func_8003BEA8();
+        j = ctx->unk8[5];
+        desc = (ParticleEmitter*)(ctx->unk4C + offset);
+        value = ctx->unk8[6];
+        i = j & 0xFF;
+        if (i < EMIT_FLAGS) {
+            words = desc->u.words;
+            words[i * 3 + (j >> 24)] = value;
+        } else {
+            switch (i) {
+            case EMIT_FLAGS:
+                desc->flags = value;
+                break;
+            case EMIT_ANIM:
+                desc->anim = value;
+                break;
+            case EMIT_PART:
+                desc->part = value;
+                break;
+            case EMIT_REF:
+                desc->refPoint = value;
+                break;
+            case EMIT_ENABLE:
+                desc->enable = value;
+                break;
+            case EMIT_RANDOM:
+                desc->random = value;
+                break;
+            case EMIT_ARG:
+                desc->arg = value;
+                break;
+            case EMIT_UPDATE:
+                desc->update = value;
+                break;
+            default:
+                for (i = 0; i < EMIT_UPDATE; i++) {
+                    if (i < EMIT_FLAGS) {
+                        for (j = 0; j < 3; j++) {
+                            // !FAKE: stands in for a compiled-out dump of the
+                            // emitter by the names of s_ParticleParamNames
+                            // (the three words of each param, then FLAGS,
+                            // PART and REF). A use of j keeps the j loop from
+                            // being reversed; the dead compare with 32 leaves
+                            // the ROM's hoisted `li v1,32`; empty cases leave
+                            // no loop note, so the first beqz slot stays a
+                            // nop.
+                            switch (j) {
+                            case EMIT_FLAGS:
+                                break;
+                            case EMIT_PART:
+                            case EMIT_REF:
+                                break;
+                            }
+                        }
+                    }
+                }
+                break;
+            }
+        }
+        break;
+    case 7: {
+        ParticleEmitter* emitter;
+        s32 field;
+        s32 result;
+
+        emitter = (ParticleEmitter*)(ctx->unk4C + func_8003BEA8());
+        field = ctx->unk8[5];
+        if ((field & 0xFF) < EMIT_FLAGS) {
+            words = emitter->u.words;
+            result = words[(field & 0xFF) * 3 + (field >> 24)];
+        } else {
+            switch (field & 0xFF) {
+            case EMIT_FLAGS:
+                result = emitter->flags;
+                break;
+            case EMIT_ANIM:
+                result = emitter->anim;
+                break;
+            case EMIT_PART:
+                result = emitter->part;
+                break;
+            case EMIT_REF:
+                result = emitter->refPoint;
+                break;
+            case EMIT_ENABLE:
+                result = emitter->enable;
+                break;
+            case EMIT_RANDOM:
+                result = emitter->random;
+                break;
+            case EMIT_ARG:
+                result = emitter->arg;
+                break;
+            case EMIT_UPDATE:
+                result = emitter->update;
+                break;
+            default:
+                result = 0;
+                break;
+            }
+        }
+        ctx->unk8[ctx->unk8[6]] = result;
+        break;
+    }
+    }
+}
+
+// Native 42: plays CD track register 4 (every level script starts its music
+// with it), or stops the music for a negative one.
+void NativeCdMusicPlay(ScriptCtx* ctx) {
+    s32 track;
+
+    track = ctx->unk8[4];
+    if (track < 0) {
+        CdMusicStop();
+        return;
+    }
+    CdMusicPlayTrack(track);
+}
+
+// Native 43: register 4 particles of slot register 5 thrown up from the
+// owner, spinning, growing and fading.
+void func_80031D04(ScriptCtx* ctx) {
+    s32 vel[3];
+    Particle* node;
+    s32 i;
+    Entity* ent = ctx->unk44;
+    s32 count = ctx->unk8[4];
+    s32 slot = ctx->unk8[5];
+
+    for (i = 0; i < count; i++) {
+        vel[0] = RngRange(-50, 50) << 12;
+        vel[1] = -(RngNext() & 0x7F000);
+        vel[2] = RngRange(-50, 50) << 12;
+        node = ParticleSpawn(
+            slot, ent->matrix.t, vel, PARTICLE_LOOP | PARTICLE_FADE_END);
+        if (node != NULL) {
+            node->delay = RngNext() & 3;
+            node->color.c.life = 0x78;
+            node->color.c.r = RngRange(0x6E, 0x8C);
+            node->color.c.g = RngRange(0x6E, 0x8C);
+            node->color.c.b = RngRange(0x6E, 0x8C);
+            node->color.c.step[0] = -4;
+            node->color.c.step[1] = -4;
+            node->color.c.step[2] = -4;
+            node->accelY = 0x4000;
+            if (RngNext() & 1) {
+                node->spinZ = 0x1C7;
+            } else {
+                node->spinZ = -0x1C7;
+            }
+            node->scaleStep = (RngNext() & 7) + 8;
+            node->sprite->scale = 0x40;
+        }
+    }
+}
+
+// Native 44.
+void NativeNop(ScriptCtx* ctx) {}
+
+// Native 45, in Wex's warp sequence: puts the owner at the destination of the
+// warp vars.warpId (a TRIG spawn point of class 0x19, subtype 3 or 4, with
+// that id) and leaves in warpId whether Wex turns round (subtype 4), or 0
+// when there is none.
+void NativeWarpToDestination(ScriptCtx* ctx) {
+    D_8007768C_Node* node;
+    EntityData* data;
+    s32 id;
+
+    if (D_8007768C == NULL) {
+        return;
+    }
+    node = D_8007768C->unk10;
+    id = D_8007B350.vars.warpId;
+    for (; node != NULL; node = node->next) {
+        if (node->unkC == 0x19 && (node->unkE == 3 || node->unkE == 4) &&
+            node->unk4 == id) {
+            data = ctx->unk44->data;
+            PathPlace(&data->pathState, node->unk12, node->unk14, node->unk16);
+            CameraPathUpdate(data, &D_8007F6B0, 1);
+            D_8007B350.vars.warpId = node->unkE - 3;
+            return;
+        }
+    }
+    D_8007B350.vars.warpId = 0;
+}
+
+// Native 46: one particle of slot 0x45 within 200 of the owner in x and z
+// (s_LastParticle), moving at D_80077E90.
+void func_80031F4C(ScriptCtx* ctx) {
+    s32 pos[3];
+    Entity* ent = ctx->unk44;
+    Particle* node;
+
+    pos[0] = ent->matrix.t[0] + ((RngBelow(400) - 200) << 12);
+    pos[1] = ent->matrix.t[1];
+    pos[2] = ent->matrix.t[2] + ((RngBelow(400) - 200) << 12);
+    node = ParticleSpawn(0x45, pos, D_80077E90, PARTICLE_LOOP);
+    s_LastParticle = node;
+    if (node != NULL) {
+        node->color.c.step[0] = -2;
+        node->color.c.life = 0x40;
+        s_LastParticle->color.c.step[1] = -2;
+        s_LastParticle->color.c.step[2] = -2;
+        s_LastParticle->rotX = -0x400;
+        s_LastParticle->sprite->scale = (RngNext() & 0xFF) + 0x1CC;
+    }
+}
+
+// One piece of TextBoxDraw's frame: `frame` at the position already in
+// `prim` plus the frame's offset, linked at OT entry `otz`.
+void TextBoxPieceDraw(POLY_FT4* prim, SpriteFrame* frame, s32 otz) {
+    u32* ot;
+
+    prim->x0 += frame->x0;
+    prim->x1 = prim->x0 + frame->u1 - frame->u0;
+    prim->x2 = prim->x0;
+    prim->x3 = prim->x0 + frame->u1 - frame->u0;
+    prim->y0 += frame->y0;
+    prim->y1 = prim->y0;
+    prim->y2 = prim->y0 + frame->v1 - frame->v0;
+    prim->y3 = prim->y0 + frame->v1 - frame->v0;
+    setRGBC0(prim, 0x2D000000);
+    copyUV0Clut(prim, frame);
+    copyUV1TPage(prim, frame);
+    prim->v1 = frame->v0;
+    prim->u2 = frame->u0;
+    prim->v2 = frame->v1;
+    copyUV3(prim, &frame->u1);
+    ot = g_CurOt;
+    prim->tag = ot[otz] | 0x09000000;
+    ot[otz] = (u32)prim & 0xFFFFFF;
+}
+
+// The box the pause menu and the help texts draw their text in: a frame from
+// sprite slot 0x55 (a 3x3 grid of nine frames: the corners, an edge piece
+// every 8 pixels, the middle unused) around a black quad, with slot 0x54's
+// first frame below it for flag 1, at OT entry 1 (flag 2) or 2.
+void TextBoxDraw(s32 x, s32 y, s32 w, s32 h, s32 flags) {
+    SpriteSheet* sheet;
+    SpriteFrame* frames;
+    POLY_FT4* prim;
+    POLY_FT4* buf;
+    TextBoxShade* shade;
+    DR_TPAGE* mode;
+    u32* ot;
+    u32* ot2;
+    s32 otz;
+    s32 i;
+
+    otz = 1;
+    if (!(flags & 2)) {
+        otz = 2;
+    }
+    sheet = g_SpriteTable[0x55].sheet;
+    if (sheet == NULL) {
+        return;
+    }
+    frames = sheet->frames;
+    if (sheet->frameCount < 9) {
+        return;
+    }
+    buf = prim = HeapAlloc(
+        ((((w + 7) >> 3) + ((h + 7) >> 3)) * 2 + 1) * sizeof(POLY_FT4) +
+        sizeof(TextBoxShade));
+    if (prim == NULL) {
+        return;
+    }
+    HeapFreeDeferred(buf);
+    prim->x0 = x;
+    prim->y0 = y;
+    prim++;
+    TextBoxPieceDraw(buf, &frames[0], otz);
+    prim->x0 = x + w;
+    prim->y0 = y;
+    TextBoxPieceDraw(prim++, &frames[2], otz);
+    prim->x0 = x;
+    prim->y0 = y + h;
+    TextBoxPieceDraw(prim++, &frames[6], otz);
+    prim->x0 = x + w;
+    prim->y0 = y + h;
+    TextBoxPieceDraw(prim++, &frames[8], otz);
+    for (i = 8; i < w; i += 8) {
+        prim->x0 = x + i;
+        prim->y0 = y;
+        TextBoxPieceDraw(prim++, &frames[1], otz);
+        prim->x0 = x + i;
+        prim->y0 = y + h;
+        TextBoxPieceDraw(prim++, &frames[7], otz);
+    }
+    for (i = 8; i < h; i += 8) {
+        prim->x0 = x;
+        prim->y0 = y + i;
+        TextBoxPieceDraw(prim++, &frames[3], otz);
+        prim->x0 = x + w;
+        prim->y0 = y + i;
+        TextBoxPieceDraw(prim++, &frames[5], otz);
+    }
+    if (flags & 1) {
+        sheet = g_SpriteTable[0x54].sheet;
+        if (sheet == NULL || sheet->frameCount <= 0) {
+            return;
+        }
+        prim->x0 = x;
+        prim->y0 = y + h + 1;
+        TextBoxPieceDraw(prim++, &sheet->frames[0], otz);
+    }
+    frames = g_SpriteTable[0x55].sheet->frames;
+    shade = (TextBoxShade*)prim;
+    shade->poly.x0 = frames->x0 + x;
+    shade->poly.y0 = frames->y0 + y;
+    shade->poly.x1 = x + w - frames->x0;
+    shade->poly.y1 = frames->y0 + y;
+    shade->poly.x2 = frames->x0 + x;
+    shade->poly.y2 = y + h - frames->y0;
+    shade->poly.x3 = x + w - frames->x0;
+    shade->poly.y3 = y + h - frames->y0;
+    shade->poly.r0 = 0;
+    shade->poly.g0 = 0;
+    shade->poly.b0 = 0;
+    shade->poly.code = 0x28;
+    ot = g_CurOt;
+    shade->poly.tag = ot[otz] | 0x05000000;
+    ot[otz] = (u32)&shade->poly & 0xFFFFFF;
+    mode = &shade->mode;
+    setlen(mode, 1);
+    mode->code[0] = 0xE1000640;
+    ot2 = g_CurOt;
+    mode->tag = ot2[otz] | (mode->tag & 0xFF000000);
+    ot2[otz] = (u32)mode & 0xFFFFFF;
+}
+
+// Native 47 (the HELP class's): TextBoxDraw at (register 4, register 5),
+// size register 6 by register 7.
+void NativeTextBoxDraw(ScriptCtx* ctx) {
+    s32 x = ctx->unk8[4];
+    s32 y = ctx->unk8[5];
+    s32 w = ctx->unk8[6];
+    s32 h = ctx->unk8[7];
+
+    TextBoxDraw(x, y, w, h, 1);
+}
+
+// Native 51: register 4 becomes the path distance of the TRIG spawn point of
+// class register 4, subtype register 5 and id register 6, or -1.
+void NativeSpawnPointDistance(ScriptCtx* ctx) {
+    PathState state;
+    D_8007768C_Node* node;
+    s32 type = ctx->unk8[4];
+    s32 subtype = ctx->unk8[5];
+    EntityData* data = ctx->unk44->data;
+    s32 id;
+
+    ctx->unk8[4] = -1;
+    id = ctx->unk8[6];
+    if (D_8007768C != NULL) {
+        for (node = D_8007768C->unk10; node != NULL; node = node->next) {
+            if (node->unkC == type && node->unkE == subtype &&
+                node->unk4 == id) {
+                PathStateCopy(&data->pathState, &state);
+                PathPlace(&state, node->unk12, node->unk14, node->unk16);
+                ctx->unk8[4] = state.distance;
+                return;
+            }
+        }
+    }
+}
+
+// Native 52, the results screen's: register 5 becomes func_80054810's answer
+// to step register 4.
+void NativeResultsScreen(ScriptCtx* ctx) {
+    Entity* ent;
+
+    ent = ctx->unk44;
+    ctx->unk8[5] = func_80054810(ctx->unk8[4], ent, ent->data);
+}
+
+// Native 53, the continue and game over screen's, as native 52 with
+// func_80054DF0.
+void NativeContinueScreen(ScriptCtx* ctx) {
+    Entity* ent;
+
+    ent = ctx->unk44;
+    ctx->unk8[5] = func_80054DF0(ctx->unk8[4], ent, ent->data);
+}
+
+// Native 54: the owner's target becomes the entity spawned from the TRIG spawn
+// point of class register 4, subtype register 5 and id register 6, or none.
+void NativeTargetSpawnPoint(ScriptCtx* ctx) {
+    D_8007768C_Node* node;
+    EntityData* targetData;
+    EntityData* data = ctx->unk44->data;
+    s32 type = ctx->unk8[4];
+    s32 subtype = ctx->unk8[5];
+    s32 id = ctx->unk8[6];
+
+    data->target.entity = NULL;
+    if (D_8007768C != NULL) {
+        for (node = D_8007768C->unk10; node != NULL; node = node->next) {
+            if (node->unkC == type && node->unkE == subtype &&
+                node->unk4 == id && node->unk8 != NULL) {
+                targetData = node->unk8->data;
+                data->target.entity = node->unk8;
+                data->target.generation = targetData->generation;
+                data->props.targetTimer = data->props.targetPeriod;
+                PathStateMeasure(
+                    &data->pathState, &targetData->pathState, &data->target);
+                return;
+            }
+        }
+    }
+}
+
+#define SCRIPT_NATIVE_COUNT 55
+
+static void (*s_ScriptNatives[SCRIPT_NATIVE_COUNT])(ScriptCtx*) = {
+    NativeTiltOnContact,
+    NativeTiltSettle,
+    RigBeamStateInit,
+    RigBeamStateUpdate,
+    RigBeamOnHitGrab,
+    RigBeamReleaseHeld,
+    NativeSaveCheckpoint,
+    NativeSolidFlat,
+    NativeSolidFlatLaunch,
+    func_8002CC6C,
+    NativeSolidDome,
+    NativeContactSolidFlat,
+    NativeCameraQuake,
+    NativeImpactEffect,
+    NativeWeaponSelect,
+    WeaponFire,
+    NativeRollDownSlope,
+    NativeAimAtTarget,
+    NativeCopyTransform,
+    NativeParticleRing,
+    NativeCameraShake,
+    NativeScreenFlashBlue,
+    func_8002E0F4,
+    func_8002E40C,
+    NativePullContactToCenter,
+    NativeParticlesAtContact,
+    NativeLiftContact,
+    func_8002E854,
+    func_8002CCD4,
+    func_8002E984,
+    func_8002EC74,
+    NativeLightCone,
+    func_8002F7F8,
+    NativeMeasureSlope,
+    func_8002E2A8,
+    NativeTextPrint,
+    NativeTextPrintNumber,
+    NativePlaceAtPoint,
+    NativeRunPointHandler,
+    NativeOscillate,
+    NativeOrbitTarget,
+    NativeParticle,
+    NativeCdMusicPlay,
+    func_80031D04,
+    NativeNop,
+    NativeWarpToDestination,
+    func_80031F4C,
+    NativeTextBoxDraw,
+    NativeTextQueue,
+    NativeTextWidth,
+    NativePlaceAtBox,
+    NativeSpawnPointDistance,
+    NativeResultsScreen,
+    NativeContinueScreen,
+    NativeTargetSpawnPoint};
+
+// Script op 0x3E (func_80035E08): calls native `index`; a bad index only
+// counts in g_ErrorCount.
+void ScriptNativeDispatch(ScriptCtx* ctx, s32 index) {
+    if (index < 0 || index >= SCRIPT_NATIVE_COUNT) {
+        g_ErrorCount++;
+        return;
+    }
+    s_ScriptNatives[index](ctx);
+}

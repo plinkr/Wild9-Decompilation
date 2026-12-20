@@ -107,7 +107,7 @@ Entity* EntityPoolAlloc(void) {
         if (g_EntityGeneration == 0) {
             g_EntityGeneration = 1;
         }
-        data->unk3E4 = NULL;
+        data->beamTrail = NULL;
         data->unk15C = NULL;
         data->unk400 = NULL;
         ent->sprite = NULL;
@@ -122,8 +122,8 @@ void EntityPoolFree(Entity* ent) {
     EntityData* data = ent->data;
 
     data->generation = 0;
-    if (data->unk3E4 != NULL) {
-        HeapFree(data->unk3E4);
+    if (data->beamTrail != NULL) {
+        HeapFree(data->beamTrail);
     }
     func_8004B024(data);
     if (ent->sprite != NULL) {
@@ -197,7 +197,7 @@ Entity* ActorCreate(s32 classId, u32 variant) {
     ent->unkC.half[1] = 5;
     ent->unkC.half[0] = 0;
     ent->parts = part;
-    data->unk4.half[0] = ENTITY_NEW;
+    data->flags.half[0] = ENTITY_NEW;
     //! @bug The record's list is not checked: from 15 up EntityListAppend
     //! indexes past both arrays (see func_80037BC4).
     data->list = rec->list;
@@ -221,25 +221,25 @@ Entity* ActorCreate(s32 classId, u32 variant) {
     }
     func_8004AEE0(&data->unk30);
     func_8004AEE0(&data->unk94);
-    func_8004AEE0(&data->unkF8);
+    func_8004AEE0(&data->mainThread);
     data->unk15C = NULL;
     data->unk30.unk44 = ent;
     data->unk94.unk44 = ent;
-    data->unkF8.unk44 = ent;
-    data->unkF8.unk50 = 1;
+    data->mainThread.unk44 = ent;
+    data->mainThread.unk50 = 1;
     data->unk94.unk50 = 1;
     data->unk30.unk50 = 1;
-    data->unkF8.unk54 = rec;
+    data->mainThread.unk54 = rec;
     data->unk94.unk54 = rec;
     data->unk30.unk54 = rec;
     data->unk30.unk4C = actorClass->vca;
     data->unk94.unk4C = actorClass->vca;
-    data->unkF8.unk4C = actorClass->vca;
+    data->mainThread.unk4C = actorClass->vca;
     data->unk94.pc = NULL;
     data->unk30.pc = NULL;
-    data->unkF8.pc = (rec->scriptEntry != 0xFFFF)
-                         ? data->unkF8.unk4C + rec->scriptEntry
-                         : NULL;
+    data->mainThread.pc =
+        (rec->scriptEntry != 0xFFFF) ? data->mainThread.unk4C + rec->scriptEntry
+                                     : NULL;
     data->texAnims = actorClass->texAnims;
     data->texAnimCount = actorClass->texAnimCount;
     EntityInitFromVcib(props, rec);
@@ -249,7 +249,7 @@ Entity* ActorCreate(s32 classId, u32 variant) {
     data->held = NULL;
     data->contact = NULL;
     data->unk3E0 = NULL;
-    data->unkE = 0xFFFF;
+    data->ignoreClass = 0xFFFF;
     // Through `data`: props->flags changes the code.
     data->props.flags |= PROPS_ON_PATH;
     PathStateInit(&data->pathState, g_Paths);
@@ -268,7 +268,7 @@ Entity* ActorCreate(s32 classId, u32 variant) {
     ent->matrix.t[1] = data->pathState.y;
     ent->matrix.t[2] = data->pathState.z;
     ent->sprite = NULL;
-    data->unk3E4 = NULL;
+    data->beamTrail = NULL;
     if (actorClass->nodeCount >= 2) {
         prev = NULL;
         for (i = 0; i < actorClass->nodeCount - 1; i++) {
