@@ -28,7 +28,8 @@ void func_8004E0C8(Entity* ent, EntityData* data, EntityPoint* spot) {
     }
     PathStateCopy(&data->pathState, &state);
     PathMove(&state,
-             (s16)D_8006FE08[data->props.unk46 & 0xFFF] * data->unk160[0], 0);
+             (s16)D_8006FE08[data->props.facingAngle & 0xFFF] * data->unk160[0],
+             0);
     pos[0] = state.pathX;
     pos[1] = state.groundY;
     pos[2] = state.pathZ;

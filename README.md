@@ -115,7 +115,7 @@ make match-unit       # link each translation unit in its ROM range and compare 
 
 `make relink` links, in ROM order, the C object of every promoted function, the assembly object of every `INCLUDE_ASM` entry, the translation units of `UNITS`, the header (`scripts/prepare_header.py` turns its entry point and `.text` size into symbols) and the data segment split into one section per object (`scripts/split_data.py`, `config/data_aliases.txt`). `scripts/gen_link_script.py` writes the linker script. The output is padded to a 2048-byte boundary and compared with the original.
 
-`make shift-test` relinks with `SHIFT_BYTES` zero bytes (default 16) before `SHIFT_AT` (default `func_8003BFE8`; a function, the first function of a unit, an entry point or a data label with a section of its own, by its current name; a bss symbol past the last `.sbss` label cannot take padding and moves with it) and checks that every symbol and reference after it moved, that every `%gp_rel` access still reaches its target and that the header follows. It lists the references the linker cannot move (`scripts/shift_test.py`).
+`make shift-test` relinks with `SHIFT_BYTES` zero bytes (default 16) before `SHIFT_AT` (default `func_8004AEE0`; a function, the first function of a unit, an entry point or a data label with a section of its own, by its current name; a bss symbol past the last `.sbss` label cannot take padding and moves with it) and checks that every symbol and reference after it moved, that every `%gp_rel` access still reaches its target and that the header follows. It lists the references the linker cannot move (`scripts/shift_test.py`).
 
 Every C object depends on every header under `include/`, so a header change rebuilds every function on the next `make build`, `make verify` or `make relink`; `make match` rebuilds only its function. Nothing tracks the files of `tools/maspsx`: after changing maspsx, remove `build/functions/`.
 
@@ -149,7 +149,7 @@ Nothing in the image names the game's modules. `scripts/module_bounds.py` derive
 .venv/bin/python scripts/module_bounds.py constraints  # every constraint and its evidence
 .venv/bin/python scripts/module_bounds.py check        # validate config/game_modules.txt
 .venv/bin/python scripts/module_bounds.py test         # build each module as a temporary unit, make match-unit
-.venv/bin/python scripts/module_bounds.py candidate func_8003BFE8 func_8004AC80  # print such a unit
+.venv/bin/python scripts/module_bounds.py candidate func_8004AEE0 func_8004B1BC  # print such a unit
 .venv/bin/python scripts/module_bounds.py sdk          # library padding and data per object
 ```
 
@@ -160,18 +160,18 @@ A candidate unit includes the range's function files and defines the small data 
 To build one function and compare it, with its jump tables and the data its file defines, with the original:
 
 ```bash
-make match FUNCTION=func_8004672C
+make match FUNCTION=func_8004EE58
 ```
 
 ```text
-func_8004672C: MATCH
+func_8004EE58: MATCH
 ```
 
 A mismatch prints `MISMATCH` and the first differing bytes: offset in the function counted from 1, original byte, built byte, in decimal. To compare instructions, disassemble the built object and read it next to `asm/nonmatchings/main/<function>.s`:
 
 ```bash
 source scripts/binutils-env.sh
-mipsel-linux-gnu-objdump -dr build/functions/func_8004672C.o
+mipsel-linux-gnu-objdump -dr build/functions/func_8004EE58.o
 ```
 
 `make objdiff-config` writes `objdiff.json`, the project file of [objdiff](https://github.com/encounter/objdiff), which shows each function next to its target. `tools/m2c` gives a first draft to rewrite, not source to keep:
@@ -257,7 +257,7 @@ Sony shipped the library prebuilt. Its compiler fills branch delay slots itself 
 
 ### Naming
 
-A symbol keeps its placeholder until there is evidence for a name ([docs/STYLE.md](docs/STYLE.md), "Naming"): `func_XXXXXXXX` for a function or an entry point, `D_XXXXXXXX` for a data object, a type named after its global or function (`D_8007BD18_Slot`), `unkXX` for a member. The Sony library functions carry their PsyQ names.
+A symbol keeps its placeholder until there is evidence for a name ([docs/STYLE.md](docs/STYLE.md), "Naming"): `func_XXXXXXXX` for a function or an entry point, `D_XXXXXXXX` for a data object, a type named after its global or function (`D_8007768C_Node`), `unkXX` for a member. The Sony library functions carry their PsyQ names.
 
 `symbols/slus_004.25.txt` holds every name the image has, and splat writes them into the disassembly. A function is `type:func`, an entry point inside a function `type:label`, and a data object or a bss symbol has no type (splat accepts no data type there):
 

@@ -230,7 +230,7 @@ void EntityListDraw(Entity* ent, MATRIX* m) {
                 if (ent->sprite->sprite->flags & SPRITE_ENTITY_SCALE) {
                     ent->sprite->sprite->scale = data->props.scale;
                 }
-                if (data->props.unk45 == 1) {
+                if (data->props.facing == 1) {
                     sprite = ent->sprite->sprite;
                     flags = sprite->flags & ~SPRITE_FLIP_X;
                 } else {
@@ -275,7 +275,7 @@ void EntityListDraw(Entity* ent, MATRIX* m) {
             EntityBoxesDraw(ent);
         }
         if (ent->parts != NULL && ent->unkC.half[1] == 5 &&
-            !(data->flags.half[0] & 4)) {
+            !(data->flags.half[0] & ENTITY_HIDDEN)) {
             EntityPartsDraw(ent->parts, &mat);
         }
     }
@@ -323,7 +323,7 @@ void EntityUpdateTransform(Entity* ent) {
 
     if (flags & 0x80) {
         x = data->props.rot[0].angle;
-        y = data->props.rot[1].angle + data->props.unk46;
+        y = data->props.rot[1].angle + data->props.facingAngle;
         z = data->props.rot[2].angle;
         if (flags & 0x400) {
             y2 = data->pathState.angle;
@@ -406,9 +406,9 @@ Entity* ScriptSelectEntity(Entity* ent, s32 which) {
     EntityData* targetData;
 
     switch (which) {
-    case 0:
+    case SELECT_SELF:
         break;
-    case 1:
+    case SELECT_TARGET:
         ent = data->target.entity;
         if (ent != NULL) {
             targetData = ent->data;
@@ -417,19 +417,19 @@ Entity* ScriptSelectEntity(Entity* ent, s32 which) {
             }
         }
         break;
-    case 2:
+    case SELECT_CONTACT:
         ent = data->contact;
         break;
-    case 3:
+    case SELECT_PARENT:
         ent = data->parent;
         break;
-    case 4:
+    case SELECT_HELD:
         ent = data->held;
         break;
-    case 5:
-        ent = D_80077760;
+    case SELECT_SPAWNED:
+        ent = g_SpawnedActor;
         break;
-    case 6:
+    case SELECT_PLAYER:
         ent = g_PlayerEntity;
         break;
     default:
@@ -458,8 +458,8 @@ void EntityCopyTransform(Entity* src, Entity* dst, s32 flags) {
         }
         dst->matrix.t[0] = src->matrix.t[0];
         dst->matrix.t[2] = src->matrix.t[2];
-        dstData->props.unk45 = srcData->props.unk45;
-        dstData->props.unk46 = srcData->props.unk46;
-        dstData->props.unkB0 = srcData->props.unkB0;
+        dstData->props.facing = srcData->props.facing;
+        dstData->props.facingAngle = srcData->props.facingAngle;
+        dstData->props.facingTarget = srcData->props.facingTarget;
     }
 }

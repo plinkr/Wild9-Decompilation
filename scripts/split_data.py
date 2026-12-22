@@ -113,7 +113,7 @@ BYTE_RE = re.compile(
 def symbolize_bytes(lines: list[str], symbolize) -> tuple[list[str], int]:
     """Write four `.byte` lines at a word boundary that hold an address as
     one `.4byte symbol + offset` (splat writes some pointer tables, such as
-    D_8006E8C8, as bytes)."""
+    s_ScriptOpcodes, as bytes)."""
     out: list[str] = []
     count = 0
     i = 0

@@ -109,7 +109,7 @@ Entity* EntityPoolAlloc(void) {
         }
         data->beamTrail = NULL;
         data->unk15C = NULL;
-        data->unk400 = NULL;
+        data->pauseDraw = NULL;
         ent->sprite = NULL;
         ent->parts = NULL;
     }
@@ -199,11 +199,11 @@ Entity* ActorCreate(s32 classId, u32 variant) {
     ent->parts = part;
     data->flags.half[0] = ENTITY_NEW;
     //! @bug The record's list is not checked: from 15 up EntityListAppend
-    //! indexes past both arrays (see func_80037BC4).
+    //! indexes past both arrays (see ScriptOpSetList).
     data->list = rec->list;
     data->variant = variant;
     data->classId = classId;
-    data->unkC = rec->unkA;
+    data->dropCount = rec->dropCount;
     data->unk3E8 = rec->unk2;
     data->unk3EA = rec->unk4;
     data->unk3EC = rec->unk6;
@@ -223,32 +223,32 @@ Entity* ActorCreate(s32 classId, u32 variant) {
     func_8004AEE0(&data->unk94);
     func_8004AEE0(&data->mainThread);
     data->unk15C = NULL;
-    data->unk30.unk44 = ent;
-    data->unk94.unk44 = ent;
-    data->mainThread.unk44 = ent;
+    data->unk30.entity = ent;
+    data->unk94.entity = ent;
+    data->mainThread.entity = ent;
     data->mainThread.unk50 = 1;
     data->unk94.unk50 = 1;
     data->unk30.unk50 = 1;
-    data->mainThread.unk54 = rec;
-    data->unk94.unk54 = rec;
-    data->unk30.unk54 = rec;
-    data->unk30.unk4C = actorClass->vca;
-    data->unk94.unk4C = actorClass->vca;
-    data->mainThread.unk4C = actorClass->vca;
+    data->mainThread.record = rec;
+    data->unk94.record = rec;
+    data->unk30.record = rec;
+    data->unk30.base = actorClass->vca;
+    data->unk94.base = actorClass->vca;
+    data->mainThread.base = actorClass->vca;
     data->unk94.pc = NULL;
     data->unk30.pc = NULL;
     data->mainThread.pc =
-        (rec->scriptEntry != 0xFFFF) ? data->mainThread.unk4C + rec->scriptEntry
+        (rec->scriptEntry != 0xFFFF) ? data->mainThread.base + rec->scriptEntry
                                      : NULL;
     data->texAnims = actorClass->texAnims;
     data->texAnimCount = actorClass->texAnimCount;
     EntityInitFromVcib(props, rec);
     data->target.entity = NULL;
-    data->target.unk4 = 0;
+    data->target.savedEntity = 0;
     data->parent = NULL;
     data->held = NULL;
     data->contact = NULL;
-    data->unk3E0 = NULL;
+    data->spawnPoint = NULL;
     data->ignoreClass = 0xFFFF;
     // Through `data`: props->flags changes the code.
     data->props.flags |= PROPS_ON_PATH;
@@ -304,13 +304,13 @@ Entity* ActorCreateAtParent(Entity* parent, s32 classId, s32 variant) {
     if (ent != NULL) {
         EntityData* data = ent->data;
 
-        data->props.unk45 = parentData->props.unk45;
-        if (data->props.unk45 == 1) {
-            data->props.unkB0 = 0;
-            data->props.unk46 = 0;
+        data->props.facing = parentData->props.facing;
+        if (data->props.facing == 1) {
+            data->props.facingTarget = 0;
+            data->props.facingAngle = 0;
         } else {
-            data->props.unkB0 = -0x800;
-            data->props.unk46 = -0x800;
+            data->props.facingTarget = -0x800;
+            data->props.facingAngle = -0x800;
         }
         data->props.flags &= ~PROPS_ON_PATH;
         data->props.flags |= parentData->props.flags & PROPS_ON_PATH;

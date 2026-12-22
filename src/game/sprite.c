@@ -19,7 +19,7 @@
 #include "actor.h"
 
 // pathState.flags: the entity casts a shadow (script object field 0x61 of
-// D_8006EEB0; 0x62 and 0x63 are props.shadowWidth and shadowLength).
+// s_EntityVars; 0x62 and 0x63 are props.shadowWidth and shadowLength).
 #define PATH_STATE_SHADOW 0x40
 #define SHADOW_SHEET 29
 
@@ -89,14 +89,14 @@ void EntityShadowsDraw(void) {
             shadow.sheet = g_SpriteTable[SHADOW_SHEET].sheet;
 
             pitch = 0x400;
-            if (data->props.unk45 == 1) {
+            if (data->props.facing == 1) {
                 pitch += data->props.slope;
             } else {
                 pitch -= data->props.slope;
             }
             ROT_X(m, pitch);
 
-            yaw = data->props.rot[1].angle + data->props.unk46;
+            yaw = data->props.rot[1].angle + data->props.facingAngle;
             if (data->props.flags & 0x400) {
                 yaw += data->pathState.angle;
             }

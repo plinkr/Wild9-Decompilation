@@ -1,12 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // The script module (src/game/script.c): the opcode handlers of the entity
-// scripts (D_8006E8C8 by opcode) and ScriptThreadRun, which runs a thread
+// scripts (s_ScriptOpcodes by opcode) and ScriptThreadRun, which runs a thread
 // until a handler returns 0. The handlers read their operands from the
-// stream at g_ScriptPc with the readers func_8003BE8C to func_8003BF48 (the
-// natives call three of them) and skip an instruction with func_8003BF84.
-// The prototypes are in ROM order: GCC emits the readers' copies in the order
-// of their first declaration.
+// stream at g_ScriptPc with the readers ScriptReadU8 to ScriptReadS32 (the
+// natives call three of them) and skip an instruction with
+// ScriptSkipInstruction. The prototypes are in ROM order: GCC emits the
+// readers' copies in the order of their first declaration.
+//
+// A handler is ScriptOp and what it does, verb first (ScriptOpSetTarget,
+// ScriptOpPlaySound), without its opcode, which s_ScriptOpcodes gives. A
+// test that skips the next instruction when it fails is ScriptOpIf and the
+// test (ScriptOpIfTargetDistance). The operations on one store name the store
+// first: Reg a register of the thread (ScriptCtx.regs), EntityVar an entity
+// variable (s_EntityVars), Global a word of D_8007B350.words; Imm or Reg at the
+// end tells an immediate operand from a register one (ScriptOpRegAddImm,
+// ScriptOpRegAddReg). A handler whose effect is not known keeps its address.
 
 #ifndef WILD9_SCRIPT_H
 #define WILD9_SCRIPT_H
@@ -14,225 +23,307 @@
 #include "types.h"
 #include "decomp.h"
 
-extern Entity* D_80077664;
-extern s32 D_80077668;
-extern s32 D_8007766C;
-extern s8 D_80077670;
-extern Entity* D_80077760;
-extern s32 D_800778A8;
+// The comparisons of ScriptCompare, which the conditional handlers that
+// compare a value share (`value op operand`); 0 and 1 are each handler's
+// own tests.
+enum {
+    SCRIPT_CMP_EQ = 2,
+    SCRIPT_CMP_NE,
+    SCRIPT_CMP_LT,
+    SCRIPT_CMP_LE,
+    SCRIPT_CMP_GT,
+    SCRIPT_CMP_GE
+};
 
-s32 func_80032788(ScriptCtx* ctx);
-s32 func_80032840(ScriptCtx* ctx);
-s32 func_800328F8(ScriptCtx* ctx);
-s32 func_800329B0(ScriptCtx* ctx);
-s32 func_80032A68(ScriptCtx* ctx);
-s32 func_80032AC8(ScriptCtx* ctx);
-s32 func_80032AF4(ScriptCtx* ctx);
-s32 func_80032C30(ScriptCtx* ctx);
-s32 func_80032C38(ScriptCtx* ctx);
-s32 func_80032DB8(ScriptCtx* ctx);
-s32 func_80032DEC(ScriptCtx* ctx);
-s32 func_80032E20(ScriptCtx* ctx);
-s32 func_80033004(ScriptCtx* ctx);
-s32 func_800331D4(ScriptCtx* ctx);
-s32 func_80033270(ScriptCtx* ctx);
-s32 func_8003346C(ScriptCtx* ctx);
-s32 func_80033534(ScriptCtx* ctx);
-s32 func_800335B0(Entity* ent, s32 arg1, s32 arg2);
-s32 func_800335F0(ScriptCtx* ctx);
-s32 func_80033710(ScriptCtx* ctx);
-s32 func_80033814(ScriptCtx* ctx);
-s32 func_8003384C(ScriptCtx* ctx);
-s32 func_80033898(ScriptCtx* ctx);
-s32 func_800338D0(ScriptCtx* ctx);
-void func_80033908(EntityProps* arg0, s32 arg1);
-s32 func_8003395C(ScriptCtx* ctx);
-s32 func_800339A0(ScriptCtx* ctx);
-s32 func_800339E8(ScriptCtx* ctx);
-s32 func_80033A44(ScriptCtx* ctx);
-s32 func_80033A9C(ScriptCtx* ctx);
-s32 func_80033AEC(ScriptCtx* ctx);
-s32 func_80033B44(ScriptCtx* ctx);
-void func_80033C3C(Entity* ent, u8 which, s16 value);
-s32 func_80033CBC(ScriptCtx* ctx);
-s32 func_80033D08(ScriptCtx* ctx);
-void func_80033D58(Entity* ent, u8 which, s16 value);
-s32 func_80033DDC(ScriptCtx* ctx);
-s32 func_80033E28(ScriptCtx* ctx);
-void func_80033E78(Entity* ent, u8 which, s16 value);
-s32 func_80033EF4(ScriptCtx* ctx);
-s32 func_80033F40(ScriptCtx* ctx);
-void func_80033F90(Entity* ent, u8 which, s16 value);
-s32 func_8003400C(ScriptCtx* ctx);
-s32 func_80034058(ScriptCtx* ctx);
-s32 func_800340A8(ScriptCtx* ctx);
-s32 func_80034128(ScriptCtx* ctx);
-s32 func_80034180(ScriptCtx* ctx);
-s32 func_800341B4(ScriptCtx* ctx);
-s32 func_8003420C(ScriptCtx* ctx);
-s32 func_80034234(ScriptCtx* ctx);
-s32 func_80034264(ScriptCtx* ctx);
-s32 func_80034294(ScriptCtx* ctx);
+// The named tests past the comparisons: one numbering that the conditional
+// handlers share, each taking the codes of its own tests. The target's side
+// (EntityTarget.side) and the facing are -1 for left and 1 for right along the
+// path; AHEAD and BEHIND are along the facing, ABOVE and BELOW compare the
+// target's height difference with the operand (y grows down).
+enum {
+    SCRIPT_TEST_ANIM_ENDED = 8,
+    SCRIPT_TEST_ANIM_RUNNING,
+    SCRIPT_TEST_TARGET_LEFT,
+    SCRIPT_TEST_TARGET_RIGHT,
+    SCRIPT_TEST_TARGET_ABOVE,
+    SCRIPT_TEST_TARGET_BELOW,
+    SCRIPT_TEST_TARGET_LIST,
+    SCRIPT_TEST_TARGET_CLASS,
+    SCRIPT_TEST_TARGET_SAME_PATH,
+    SCRIPT_TEST_TARGET_OTHER_PATH,
+    SCRIPT_TEST_FACING_LEFT,
+    SCRIPT_TEST_FACING_RIGHT,
+    SCRIPT_TEST_FACING_TARGET,
+    SCRIPT_TEST_FACING_AWAY,
+    SCRIPT_TEST_TARGET_NOT_LIST,
+    SCRIPT_TEST_TARGET_NOT_CLASS,
+    SCRIPT_TEST_AHEAD,
+    SCRIPT_TEST_BEHIND,
+    SCRIPT_TEST_TARGET_VARIANT = 0x1B,
+    SCRIPT_TEST_TARGET_NOT_VARIANT,
+    SCRIPT_TEST_TURN_DONE,
+    SCRIPT_TEST_TARGET_FACING_US
+};
+
+// The mask tests of ScriptOpIfEntityVarMask, ScriptOpIfGlobalMask and
+// ScriptOpIfRegMask on `value & mask`: no bit of the mask set, any set, all
+// set, not all set. ScriptOpIfRegMask compares with the register, not the
+// mask, for the last two: no bit of the register outside the mask, or some.
+enum {
+    SCRIPT_MASK_NONE,
+    SCRIPT_MASK_ANY,
+    SCRIPT_MASK_ALL,
+    SCRIPT_MASK_NOT_ALL
+};
+
+// Opcode of the script interpreter (s_ScriptOpcodes, 0xBC entries): the handler
+// ScriptThreadRun calls with the stream past the opcode byte (it returns 0 to
+// stop), and the size ScriptSkipInstruction adds to skip the whole instruction.
+typedef struct {
+    s32 (*handler)(ScriptCtx*); /* 0x00 */
+    s8 size;                    /* 0x04 */
+    u8 pad5[0x3];               /* 0x05 */
+} ScriptOpcode;
+
+// Entity variable of the scripts (s_EntityVars, 0x81 entries): byte offset
+// into EntityData and access width (1, 2 or 4), as EntityVarSet, EntityVarGet,
+// EntityVarAdd and EntityVarBitOp read and write it.
+typedef struct {
+    u16 offset; /* 0x00 */
+    u8 size;    /* 0x02 */
+    u8 pad3;    /* 0x03 */
+} EntityVar;
+
+// 0x40-byte memory card save at s_CardSave; its first and last words are the
+// markers "aaaa" and "zzzz". ScriptOpMemoryCard reads it with func_800559A4 and
+// writes it with func_80055724; `words` mirrors D_8007B350.words[0..11].
+typedef struct {
+    s32 unk0;      /* 0x00 */
+    s32 unk4;      /* 0x04 */
+    s32 unk8;      /* 0x08 */
+    s32 words[12]; /* 0x0C */
+    s32 unk3C;     /* 0x3C */
+} CardSave;
+
+extern Entity* g_CameraFocusEntity;
+extern s32 g_CameraFocusDepthTarget;
+extern s32 g_CameraFocusDepth;
+extern s8 g_ScreenFeedbackPulseActive;
+extern Entity* g_SpawnedActor;
+extern s32 g_CameraPathMode;
+
+s32 ScriptOpTargetNearest(ScriptCtx* ctx);
+s32 ScriptOpTargetFirst(ScriptCtx* ctx);
+s32 ScriptOpTargetNearest3d(ScriptCtx* ctx);
+s32 ScriptOpTargetRandom(ScriptCtx* ctx);
+s32 ScriptOpTargetNearestEnemy(ScriptCtx* ctx);
+s32 ScriptOpUpdateTarget(ScriptCtx* ctx);
+s32 ScriptOpIfTargetDistance(ScriptCtx* ctx);
+s32 ScriptOpNop(ScriptCtx* ctx);
+s32 ScriptOpIfHeightAboveGround(ScriptCtx* ctx);
+s32 ScriptOpSetAnimSpeedImm(ScriptCtx* ctx);
+s32 ScriptOpSetAnimSpeedReg(ScriptCtx* ctx);
+s32 ScriptOpIfStepDistance(ScriptCtx* ctx);
+s32 ScriptOpIfPathEndDistance(ScriptCtx* ctx);
+s32 ScriptOpSyncAnim(ScriptCtx* ctx);
+s32 ScriptOpSetAnim(ScriptCtx* ctx);
+s32 ScriptOpGetAnimFrame(ScriptCtx* ctx);
+s32 ScriptOpGetSlope(ScriptCtx* ctx);
+s32 EntityIsOnPath(Entity* ent, s32 path, s32 point);
+s32 ScriptOpIfOnPath(ScriptCtx* ctx);
+s32 ScriptOpIfTargetSamePath(ScriptCtx* ctx);
+s32 ScriptOpSetMoveSpeed(ScriptCtx* ctx);
+s32 ScriptOpSetSlopeSpeeds(ScriptCtx* ctx);
+s32 ScriptOpSetAccel(ScriptCtx* ctx);
+s32 ScriptOpSetDecel(ScriptCtx* ctx);
+void EntityPropsSetTargetSpeedX(EntityProps* props, s32 factor);
+s32 ScriptOpSetTargetSpeedXImm(ScriptCtx* ctx);
+s32 ScriptOpSetTargetSpeedXReg(ScriptCtx* ctx);
+s32 ScriptOpSetSpeedXReg(ScriptCtx* ctx);
+s32 ScriptOpSetSpeedXImm(ScriptCtx* ctx);
+s32 ScriptOpSetTargetSpeedZImm(ScriptCtx* ctx);
+s32 ScriptOpSetTargetSpeedZReg(ScriptCtx* ctx);
+s32 ScriptOpMove(ScriptCtx* ctx);
+void EntityRotSet(Entity* ent, u8 which, s16 value);
+s32 ScriptOpSetRotImm(ScriptCtx* ctx);
+s32 ScriptOpSetRotReg(ScriptCtx* ctx);
+void EntityRotAdd(Entity* ent, u8 which, s16 value);
+s32 ScriptOpAddRotImm(ScriptCtx* ctx);
+s32 ScriptOpAddRotReg(ScriptCtx* ctx);
+void EntityRotSpin(Entity* ent, u8 which, s16 value);
+s32 ScriptOpSpinRotImm(ScriptCtx* ctx);
+s32 ScriptOpSpinRotReg(ScriptCtx* ctx);
+void EntityRotTurn(Entity* ent, u8 which, s16 value);
+s32 ScriptOpTurnRotImm(ScriptCtx* ctx);
+s32 ScriptOpTurnRotReg(ScriptCtx* ctx);
+s32 ScriptOpLoopBegin(ScriptCtx* ctx);
+s32 ScriptOpLoopEnd(ScriptCtx* ctx);
+s32 ScriptOpGoto(ScriptCtx* ctx);
+s32 ScriptOpGosub(ScriptCtx* ctx);
+s32 ScriptOpReturn(ScriptCtx* ctx);
+s32 ScriptOpSaveReturn(ScriptCtx* ctx);
+s32 ScriptOpRestoreReturn(ScriptCtx* ctx);
+s32 ScriptOpSetGravityScale(ScriptCtx* ctx);
 s32 func_800342C8(ScriptCtx* ctx);
-s32 func_800342FC(ScriptCtx* ctx);
-s32 func_80034334(ScriptCtx* ctx);
-s32 func_800343CC(ScriptCtx* ctx);
-s32 func_80034400(ScriptCtx* ctx);
-s32 func_80034434(ScriptCtx* ctx);
-s32 func_80034468(ScriptCtx* ctx);
-s32 func_80034578(ScriptCtx* ctx);
-s32 func_8003469C(ScriptCtx* ctx);
-s32 func_80034788(ScriptCtx* ctx);
+s32 ScriptOpSetJumpSpeed(ScriptCtx* ctx);
+s32 ScriptOpJump(ScriptCtx* ctx);
+s32 ScriptOpSetBounce(ScriptCtx* ctx);
+s32 ScriptOpSetHitPoints(ScriptCtx* ctx);
+s32 ScriptOpSetAttack(ScriptCtx* ctx);
+s32 ScriptOpSetSquashStretch(ScriptCtx* ctx);
+s32 ScriptOpSetAxisScale(ScriptCtx* ctx);
+s32 ScriptOpSetPartScale(ScriptCtx* ctx);
+s32 ScriptOpSetPartVisible(ScriptCtx* ctx);
 s32 func_8003482C(ScriptCtx* ctx);
-s32 func_80034860(ScriptCtx* ctx);
-s32 func_80034920(ScriptCtx* ctx);
-s32 func_8003496C(ScriptCtx* ctx);
-s32 func_80034AA0(ScriptCtx* ctx);
-s32 func_80034BE8(ScriptCtx* ctx);
-s32 func_80034DA8(ScriptCtx* ctx);
-s32 func_80034DFC(ScriptCtx* ctx);
-s32 func_80034F7C(ScriptCtx* ctx);
-s32 func_8003510C(ScriptCtx* ctx);
-s32 func_80035130(ScriptCtx* ctx);
-s32 func_80035188(ScriptCtx* ctx);
+s32 SfxVolumeFromEntity(ScriptCtx* ctx);
+s32 SfxPanFromEntity(ScriptCtx* ctx);
+s32 ScriptOpPlaySound(ScriptCtx* ctx);
+s32 ScriptOpUpdateSound(ScriptCtx* ctx);
+s32 ScriptOpSetFacing(ScriptCtx* ctx);
+s32 ScriptOpSetTurnRate(ScriptCtx* ctx);
+s32 ScriptOpIfAnimFrame(ScriptCtx* ctx);
+s32 ScriptOpIfFacing(ScriptCtx* ctx);
+s32 ScriptOpSetAnimFlags(ScriptCtx* ctx);
+s32 ScriptOpSpawnChild(ScriptCtx* ctx);
+s32 ScriptOpRemove(ScriptCtx* ctx);
 s32 func_800351D4(ScriptCtx* ctx);
 s32 func_800352E8(ScriptCtx* ctx);
-s32 func_8003549C(ScriptCtx* ctx);
-s32 func_80035648(ScriptCtx* ctx);
-s32 func_800358AC(ScriptCtx* ctx);
-s32 func_800358D0(ScriptCtx* ctx);
-s32 func_80035924(ScriptCtx* ctx);
-s32 func_800359BC(ScriptCtx* ctx);
-s32 func_800359F4(ScriptCtx* ctx);
-s32 func_80035A44(ScriptCtx* ctx);
-s32 func_80035A98(ScriptCtx* ctx);
-s32 func_80035AF0(ScriptCtx* ctx);
-s32 func_80035B4C(ScriptCtx* ctx);
-s32 func_80035B84(ScriptCtx* ctx);
-s32 func_80035BBC(ScriptCtx* ctx);
-s32 func_80035C88(ScriptCtx* ctx);
-s32 func_80035E08(ScriptCtx* ctx);
-s32 func_80035E40(ScriptCtx* ctx);
-s32 func_80035E78(ScriptCtx* ctx);
-s32 func_80036040(ScriptCtx* ctx);
-s32 func_8003611C(ScriptCtx* ctx);
-s32 func_80036200(ScriptCtx* ctx);
-s32 func_800362B8(ScriptCtx* ctx);
-s32 func_800363A0(ScriptCtx* ctx);
-s32 func_80036638(ScriptCtx* ctx);
-s32 func_80036784(ScriptCtx* ctx);
-s32 func_800367FC(ScriptCtx* ctx);
-s32 func_8003689C(ScriptCtx* ctx);
+s32 ScriptOpIfPad(ScriptCtx* ctx);
+s32 ScriptOpIfTarget(ScriptCtx* ctx);
+s32 ScriptOpWait(ScriptCtx* ctx);
+s32 ScriptOpWaitRandom(ScriptCtx* ctx);
+s32 ScriptOpWaitUntil(ScriptCtx* ctx);
+s32 ScriptOpSetMoveSpeedY(ScriptCtx* ctx);
+s32 ScriptOpSetTargetSpeedYImm(ScriptCtx* ctx);
+s32 ScriptOpSetSpeedYImm(ScriptCtx* ctx);
+s32 ScriptOpSetTargetSpeedYReg(ScriptCtx* ctx);
+s32 ScriptOpSetSpeedYReg(ScriptCtx* ctx);
+s32 ScriptOpSetAccelY(ScriptCtx* ctx);
+s32 ScriptOpSetDecelY(ScriptCtx* ctx);
+s32 ScriptOpIfPathFlag(ScriptCtx* ctx);
+s32 ScriptOpIfTargetPathFlag(ScriptCtx* ctx);
+s32 ScriptOpCallNative(ScriptCtx* ctx);
+s32 ScriptOpCallRide(ScriptCtx* ctx);
+s32 ScriptOpRandomBranch(ScriptCtx* ctx);
+s32 ScriptOpSwitch(ScriptCtx* ctx);
+s32 ScriptOpIfSprite(ScriptCtx* ctx);
+s32 ScriptOpIfEntityExists(ScriptCtx* ctx);
+s32 ScriptOpSetEntity(ScriptCtx* ctx);
+s32 ScriptOpSetTarget(ScriptCtx* ctx);
+s32 ScriptOpIfFallDistance(ScriptCtx* ctx);
+s32 ScriptOpSetPropsFlags(ScriptCtx* ctx);
+s32 ScriptOpIfSurface(ScriptCtx* ctx);
+s32 ScriptOpRestartThread(ScriptCtx* ctx);
 s32 func_800369E4(ScriptCtx* ctx);
-s32 func_80036B50(ScriptCtx* ctx);
-void func_80036B9C(u8* data, u8 field, s32 value);
-s32 func_80036C18(u8* data, u8 field);
-void func_80036CC4(u8* data, u8 field, s32 value);
-void func_80036D64(u8* data, u8 field, u8 op, s32 value);
-s32 func_80036E88(ScriptCtx* ctx);
-s32 func_80036F20(ScriptCtx* ctx);
-s32 func_80036FBC(ScriptCtx* ctx);
-s32 func_80037048(ScriptCtx* ctx);
-s32 func_800370E4(ScriptCtx* ctx);
-s32 func_80037170(ScriptCtx* ctx);
-s32 func_80037228(ScriptCtx* ctx);
-s32 func_800372D0(ScriptCtx* ctx);
-s32 func_80037488(ScriptCtx* ctx);
-s32 func_80037630(ScriptCtx* ctx);
-s32 func_80037784(ScriptCtx* ctx);
-s32 func_8003783C(ScriptCtx* ctx);
-s32 func_80037A08(ScriptCtx* ctx);
-s32 func_80037BC4(ScriptCtx* ctx);
-s32 func_80037C24(ScriptCtx* ctx);
-s32 func_80037CD0(ScriptCtx* ctx);
-s32 func_80037DD4(s32 a, u8 op, s32 b);
-s32 func_80037E70(ScriptCtx* ctx);
-s32 func_80037F9C(ScriptCtx* ctx);
-s32 func_80038138(ScriptCtx* ctx);
-s32 func_80038254(ScriptCtx* ctx);
-s32 func_80038748(ScriptCtx* ctx);
-s32 func_80038790(ScriptCtx* ctx);
-s32 func_800387EC(ScriptCtx* ctx);
-s32 func_8003883C(ScriptCtx* ctx);
-s32 func_800388A0(ScriptCtx* ctx);
-s32 func_800388F0(ScriptCtx* ctx);
-s32 func_80038954(ScriptCtx* ctx);
-s32 func_800389A4(ScriptCtx* ctx);
-s32 func_80038A08(ScriptCtx* ctx);
-s32 func_80038A58(ScriptCtx* ctx);
-s32 func_80038ABC(ScriptCtx* ctx);
-s32 func_80038B0C(ScriptCtx* ctx);
-s32 func_80038B70(ScriptCtx* ctx);
-s32 func_80038BA8(ScriptCtx* ctx);
-s32 func_80038BE0(ScriptCtx* ctx);
-s32 func_80038C50(ScriptCtx* ctx);
-s32 func_80038CD4(ScriptCtx* ctx);
-s32 func_80038D2C(ScriptCtx* ctx);
-s32 func_80038D94(ScriptCtx* ctx);
-s32 func_80038E10(ScriptCtx* ctx);
-s32 func_80038E9C(ScriptCtx* ctx);
-s32 func_80038F18(ScriptCtx* ctx);
-s32 func_80038FA4(ScriptCtx* ctx);
-s32 func_80038FF4(ScriptCtx* ctx);
-s32 func_80039038(ScriptCtx* ctx);
-s32 func_80039088(ScriptCtx* ctx);
-s32 func_800390CC(ScriptCtx* ctx);
-s32 func_8003912C(ScriptCtx* ctx);
-s32 func_800391B4(ScriptCtx* ctx);
-s32 func_80039284(ScriptCtx* ctx);
-s32 func_80039364(ScriptCtx* ctx);
-s32 func_800393B8(ScriptCtx* ctx);
-s32 func_8003947C(ScriptCtx* ctx);
-s32 func_8003966C(ScriptCtx* ctx);
-s32 func_80039718(ScriptCtx* ctx);
-s32 func_800397B4(ScriptCtx* ctx);
-s32 func_80039944(ScriptCtx* ctx);
-s32 func_80039AB4(ScriptCtx* ctx);
-Entity* func_80039B08(void);
-s32 func_80039B80(ScriptCtx* ctx);
-s32 func_80039C48(ScriptCtx* ctx);
-s32 func_80039CB4(ScriptCtx* ctx);
-void func_80039CEC(s32 count);
-void func_80039D4C(void);
-s32 func_80039EEC(ScriptCtx* ctx);
-s32 func_8003A0DC(ScriptCtx* ctx);
-s32 func_8003A3F8(ScriptCtx* ctx);
-s32 func_8003A5F8(ScriptCtx* ctx);
-s32 func_8003A610(ScriptCtx* ctx);
-s32 func_8003A638(ScriptCtx* ctx);
-s32 func_8003A670(ScriptCtx* ctx);
-s32 func_8003A6F0(ScriptCtx* ctx);
+s32 ScriptOpSetVisible(ScriptCtx* ctx);
+void EntityVarSet(u8* data, u8 field, s32 value);
+s32 EntityVarGet(u8* data, u8 field);
+void EntityVarAdd(u8* data, u8 field, s32 value);
+void EntityVarBitOp(u8* data, u8 field, u8 op, s32 value);
+s32 ScriptOpEntityVarGet(ScriptCtx* ctx);
+s32 ScriptOpEntityVarSetImm(ScriptCtx* ctx);
+s32 ScriptOpEntityVarSetReg(ScriptCtx* ctx);
+s32 ScriptOpEntityVarAddImm(ScriptCtx* ctx);
+s32 ScriptOpEntityVarAddReg(ScriptCtx* ctx);
+s32 ScriptOpEntityVarBitOpImm(ScriptCtx* ctx);
+s32 ScriptOpEntityVarBitOpReg(ScriptCtx* ctx);
+s32 ScriptOpIfEntityVar(ScriptCtx* ctx);
+s32 ScriptOpIfEntityVarMask(ScriptCtx* ctx);
+s32 ScriptOpIfRegMask(ScriptCtx* ctx);
+s32 ScriptOpSetSpriteMode(ScriptCtx* ctx);
+s32 ScriptOpSetSpriteParam(ScriptCtx* ctx);
+s32 ScriptOpAddCollisionBoxImm(ScriptCtx* ctx);
+s32 ScriptOpSetList(ScriptCtx* ctx);
+s32 ScriptOpSetAnimTime(ScriptCtx* ctx);
+s32 ScriptOpGlobalVar(ScriptCtx* ctx);
+s32 ScriptCompare(s32 value, u8 op, s32 operand);
+s32 ScriptOpIfGlobal(ScriptCtx* ctx);
+s32 ScriptOpIfGlobalMask(ScriptCtx* ctx);
+s32 ScriptOpIfPoint(ScriptCtx* ctx);
+s32 ScriptOpAimAtEntity(ScriptCtx* ctx);
+s32 ScriptOpRegSetReg(ScriptCtx* ctx);
+s32 ScriptOpRegSetImm(ScriptCtx* ctx);
+s32 ScriptOpRegAddReg(ScriptCtx* ctx);
+s32 ScriptOpRegAddImm(ScriptCtx* ctx);
+s32 ScriptOpRegSubReg(ScriptCtx* ctx);
+s32 ScriptOpRegSubImm(ScriptCtx* ctx);
+s32 ScriptOpRegAndReg(ScriptCtx* ctx);
+s32 ScriptOpRegAndImm(ScriptCtx* ctx);
+s32 ScriptOpRegOrReg(ScriptCtx* ctx);
+s32 ScriptOpRegOrImm(ScriptCtx* ctx);
+s32 ScriptOpRegXorReg(ScriptCtx* ctx);
+s32 ScriptOpRegXorImm(ScriptCtx* ctx);
+s32 ScriptOpRegNeg(ScriptCtx* ctx);
+s32 ScriptOpRegNot(ScriptCtx* ctx);
+s32 ScriptOpRegRandomReg(ScriptCtx* ctx);
+s32 ScriptOpRegRandomImm(ScriptCtx* ctx);
+s32 ScriptOpRegMulReg(ScriptCtx* ctx);
+s32 ScriptOpRegMulImm(ScriptCtx* ctx);
+s32 ScriptOpRegDivReg(ScriptCtx* ctx);
+s32 ScriptOpRegDivImm(ScriptCtx* ctx);
+s32 ScriptOpRegModReg(ScriptCtx* ctx);
+s32 ScriptOpRegModImm(ScriptCtx* ctx);
+s32 ScriptOpRegShlReg(ScriptCtx* ctx);
+s32 ScriptOpRegShlImm(ScriptCtx* ctx);
+s32 ScriptOpRegShrReg(ScriptCtx* ctx);
+s32 ScriptOpRegShrImm(ScriptCtx* ctx);
+s32 ScriptOpRegSin(ScriptCtx* ctx);
+s32 ScriptOpRegAtan2(ScriptCtx* ctx);
+s32 ScriptOpIfRegReg(ScriptCtx* ctx);
+s32 ScriptOpIfRegImm(ScriptCtx* ctx);
+s32 ScriptOpRegLoadScriptByte(ScriptCtx* ctx);
+s32 ScriptOpStartOrEndThread(ScriptCtx* ctx);
+s32 ScriptOpEditSpawnPoint(ScriptCtx* ctx);
+s32 ScriptOpSetPositionImm(ScriptCtx* ctx);
+s32 ScriptOpSetPositionReg(ScriptCtx* ctx);
+s32 ScriptOpSetTargetSpeedFromPad(ScriptCtx* ctx);
+s32 ScriptOpScatterParts(ScriptCtx* ctx);
+s32 ScriptOpSetCameraFocus(ScriptCtx* ctx);
+Entity* CameraFocusGet(void);
+s32 ScriptOpDamage(ScriptCtx* ctx);
+s32 ScriptOpRespawnAtCheckpoint(ScriptCtx* ctx);
+s32 ScriptOpStartScreenFeedbackPulse(ScriptCtx* ctx);
+void ScreenFeedbackPulseStart(s32 count);
+void ScreenFeedbackPulseTick(void);
+s32 ScriptOpSpawnParticlesInBox(ScriptCtx* ctx);
+s32 ScriptOpSpawnParticlesOutward(ScriptCtx* ctx);
+s32 ScriptOpSpawnParticlesOnShell(ScriptCtx* ctx);
+s32 ScriptOpSkipByte(ScriptCtx* ctx);
+s32 ScriptOpSkipString(ScriptCtx* ctx);
+s32 ScriptOpAddRigEnergy(ScriptCtx* ctx);
+s32 ScriptOpSpawnPointId(ScriptCtx* ctx);
+s32 ScriptOpRigHeldImpact(ScriptCtx* ctx);
 s32 func_8003A8FC(ScriptCtx* ctx);
-s32 func_8003A998(ScriptCtx* ctx);
-s32 func_8003AA80(ScriptCtx* ctx);
-s32 func_8003AAD4(ScriptCtx* ctx);
-s32 func_8003ABA8(ScriptCtx* ctx);
-s32 func_8003ABC8(ScriptCtx* ctx);
-s32 func_8003ABF4(ScriptCtx* ctx);
-s32 func_8003AD4C(ScriptCtx* ctx);
-s32 func_8003AE34(ScriptCtx* ctx);
-s32 func_8003AF18(ScriptCtx* ctx);
-s32 func_8003B014(ScriptCtx* ctx);
-s32 func_8003B268(ScriptCtx* ctx);
-s32 func_8003B2D0(ScriptCtx* ctx);
-s32 func_8003B47C(ScriptCtx* ctx);
-s32 func_8003B4B0(ScriptCtx* ctx);
-s32 func_8003B5A4(ScriptCtx* ctx);
-s32 func_8003B634(ScriptCtx* ctx);
-s32 func_8003B9B4(ScriptCtx* ctx);
-s32 func_8003B9E8(ScriptCtx* ctx);
-void func_8003BA2C(Entity* ent);
-s32 func_8003BA74(ScriptCtx* ctx);
-s32 func_8003BBA0(ScriptCtx* ctx);
-s32 func_8003BCAC(ScriptCtx* ctx);
-s32 func_8003BD5C(ScriptCtx* ctx);
+s32 ScriptOpGetShakeProximity(ScriptCtx* ctx);
+s32 ScriptOpSetSpriteScreen(ScriptCtx* ctx);
+s32 ScriptOpIfHeldByRig(ScriptCtx* ctx);
+s32 ScriptOpClearLevelGlobals(ScriptCtx* ctx);
+s32 ScriptOpGetHudPosition(ScriptCtx* ctx);
+s32 ScriptOpSetTexAnim(ScriptCtx* ctx);
+s32 ScriptOpGetContactBox(ScriptCtx* ctx);
+s32 ScriptOpGetDistance3d(ScriptCtx* ctx);
+s32 ScriptOpIfFacingSolidEdge(ScriptCtx* ctx);
+s32 ScriptOpPlaceOnSolidEdge(ScriptCtx* ctx);
+s32 ScriptOpSkipNext(ScriptCtx* ctx);
+s32 ScriptOpGetPartPosition(ScriptCtx* ctx);
+s32 ScriptOpGetFrameCount(ScriptCtx* ctx);
+s32 ScriptOpPlaceAtSpawnPoint(ScriptCtx* ctx);
+s32 ScriptOpGetSpawnPointDistance(ScriptCtx* ctx);
+s32 ScriptOpMemoryCard(ScriptCtx* ctx);
+s32 ScriptOpClearSurface(ScriptCtx* ctx);
+s32 ScriptOpSetMusicVolume(ScriptCtx* ctx);
+void BossHealthBarDraw(Entity* ent);
+s32 ScriptOpBossHealthBar(ScriptCtx* ctx);
+s32 ScriptOpAddCollisionBoxReg(ScriptCtx* ctx);
+s32 ScriptOpRumblePad(ScriptCtx* ctx);
+s32 ScriptOpGetTextCharFrame(ScriptCtx* ctx);
 void ScriptThreadRun(ScriptCtx* ctx);
-s32 func_8003BE8C(void);
-s32 func_8003BEA8(void);
-u32 func_8003BECC(void);
-s32 func_8003BF08(void);
-s32 func_8003BF24(void);
-s32 func_8003BF48(void);
-void func_8003BF84(void);
+s32 ScriptReadU8(void);
+s32 ScriptReadU16(void);
+u32 ScriptReadU32(void);
+s32 ScriptReadS8(void);
+s32 ScriptReadS16(void);
+s32 ScriptReadS32(void);
+void ScriptSkipInstruction(void);
 
 #endif

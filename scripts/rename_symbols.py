@@ -20,7 +20,7 @@
 Kinds: `func`, `label` (an entry point inside a function), `data` (a global,
 a bss symbol or an alias), `type`, `member` (`Type.member`, only when that
 member name is declared once in include/), `macro`. An identifier derived
-from a symbol (`func_8003BF84_inline`, `D_8006E8C8_Op`, `D_8007782C_READ8`)
+from a symbol (`func_8001D96C_inline`, `D_8007768C_Node`, `D_8007782C_READ8`)
 is a row of its own: the batch fails while any is left, and while any old
 name is left as a word. A directory in a path (`asm/nonmatchings/main`) is
 never rewritten nor counted; a file name (`functions/func_X.c`) is.

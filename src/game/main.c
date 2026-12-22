@@ -310,7 +310,7 @@ void func_80010334(void) {
         D_8007C788[0].unk0 = 0;
         D_8007C788[0].unk4 = 0;
         func_8001DE60(1);
-        D_80077670 = 0;
+        g_ScreenFeedbackPulseActive = 0;
         DrawSync(0);
         VSync(0);
 
@@ -914,7 +914,7 @@ void ScreenFeedbackPulseDraw(void) {
     s16 height;
     s32 vramY;
 
-    func_80039D4C();
+    ScreenFeedbackPulseTick();
     if (!(g_DrawBufferIndex & 1)) {
         prim = s_ScreenFeedbackPrims0;
         vram.y = 0x100;

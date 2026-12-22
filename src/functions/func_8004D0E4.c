@@ -19,9 +19,9 @@ void func_8004D0E4(Entity* ent, EntityData* data, EntityPoint* spot) {
     D_80077694 = index;
     // A separate `base`: the ROM adds 3 to the index before the level offset.
     base = index + 3;
-    func_8004F5F4(index + 0x82, 0x3FFF, func_80034920(&data->mainThread), 1);
+    func_8004F5F4(index + 0x82, 0x3FFF, SfxPanFromEntity(&data->mainThread), 1);
     sound = base + D_8007B350.vars.unk3F0 * 4;
-    func_8004F5F4(sound, 0x3FFF, func_80034920(&data->mainThread), 1);
+    func_8004F5F4(sound, 0x3FFF, SfxPanFromEntity(&data->mainThread), 1);
     if (!(D_8007B350.vars.unkC8 & 0x100) && g_QuakeStrength < 0xC0) {
         g_QuakeStrength = 0xC0;
     }

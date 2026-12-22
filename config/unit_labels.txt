@@ -101,3 +101,5 @@ game/script jtbl_80068F68
 game/script jtbl_80068FA8
 game/script jtbl_80068FC0
 game/script jtbl_80068FE0
+game/ride jtbl_80068FF4
+game/ride jtbl_80069014

@@ -32,6 +32,21 @@ void EntityUpdateTransform(Entity* ent);
 void CollisionPoolReset(void);
 void EntityInit(Entity* ent);
 Entity* EntityAlloc(void);
+
+// The entities ScriptSelectEntity returns, by the selector a script gives:
+// the entity itself, its target (NULL once the target's generation changed),
+// its contact, parent or held actor, the last actor a script or a weapon
+// spawned (g_SpawnedActor) and Wex; another selector gives NULL.
+enum {
+    SELECT_SELF,
+    SELECT_TARGET,
+    SELECT_CONTACT,
+    SELECT_PARENT,
+    SELECT_HELD,
+    SELECT_SPAWNED,
+    SELECT_PLAYER
+};
+
 Entity* ScriptSelectEntity(Entity* ent, s32 which);
 void EntityCopyTransform(Entity* src, Entity* dst, s32 flags);
 

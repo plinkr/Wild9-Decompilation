@@ -5,7 +5,7 @@
 
 void func_8005448C(Entity* ent, EntityData* data) {
     func_800538C8(D_8007D2B0, D_8007B350.vars.unk8, 5);
-    data->unk400 = func_80054138;
+    data->pauseDraw = func_80054138;
     func_80054138(ent);
     if (D_8007C788[0].unk4 & 0x400000) {
         D_80077A50 = 1;

@@ -30,6 +30,7 @@
 #include "entity_event.h"
 #include "script_native.h"
 #include "script.h"
+#include "ride.h"
 
 static s32 s_FarColor[3] = {0, 0, 0};
 static LevelTableEntry s_LevelTable[LEVEL_COUNT] = {
@@ -572,10 +573,10 @@ void ScreenFlashDraw(void) {
     }
 }
 
-// Runs, while the game is paused (LevelLogicFrame), each entity's unk400 hook
-// unless its flags 0x211 are set: the hooks the last logic frame set, which
-// EntityListsFrameReset clears when the next one starts (the Rig beam trail's
-// draw, func_8004C8C0, is one).
+// Runs, while the game is paused (LevelLogicFrame), each entity's pauseDraw
+// hook unless its flags 0x211 are set: the hooks the last logic frame set,
+// which EntityListsFrameReset clears when the next one starts (the Rig beam
+// trail's draw, func_8004C8C0, is one).
 void func_8001608C(void) {
     s32 i = 0;
     Entity** p = g_EntityLists;
@@ -591,7 +592,7 @@ void func_8001608C(void) {
             EntityData* data = node->data;
 
             if ((data->flags.half[0] & 0x211) == 0) {
-                void (*fn)(Entity*) = data->unk400;
+                void (*fn)(Entity*) = data->pauseDraw;
 
                 if (fn != NULL) {
                     fn(node);
@@ -661,7 +662,7 @@ s32 LevelLogicFrame(void) {
                         if (actor != NULL) {
                             spawn->unk8 = actor;
                             actorData = actor->data;
-                            actorData->unk3E0 = spawn;
+                            actorData->spawnPoint = spawn;
                             actorData->flags.half[0] |= 0x80;
                             actorData->unk3E8 = spawn->unk18;
                             actorData->unk3EA = spawn->unk1A;
@@ -702,13 +703,13 @@ s32 LevelLogicFrame(void) {
         }
         player = NULL;
         D_8007795C = func_80055194();
-        found = func_80039B08();
+        found = CameraFocusGet();
         if (found != NULL) {
             player = found->data;
             if (player != NULL) {
                 D_8007748C = &player->pathState;
                 if (D_8007B350.vars.unk308 == 0) {
-                    CameraPathUpdate(player, &D_8007F6B0, D_800778A8 | 2);
+                    CameraPathUpdate(player, &D_8007F6B0, g_CameraPathMode | 2);
                 }
                 state = g_CameraEntity->data;
                 flags = D_8007F6B0.flags;
@@ -778,7 +779,7 @@ s32 LevelLogicFrame(void) {
         D_80077874 = func_800551B8(D_80077874);
     } else {
         player = NULL;
-        found = func_80039B08();
+        found = CameraFocusGet();
         if (found != NULL) {
             player = found->data;
         }
@@ -794,7 +795,7 @@ s32 LevelLogicFrame(void) {
         func_80052C68();
     }
     if (D_8007B350.vars.unkC8 & 0x200) {
-        func_8003BFE8();
+        RideHudDraw();
         func_80053B28();
         func_80052C68();
     }

@@ -33,7 +33,7 @@ void EntityListsFrameReset(void) {
             do {
                 EntityData* data = node->data;
 
-                data->unk400 = NULL;
+                data->pauseDraw = NULL;
                 data->boxLists[1] = NULL;
                 data->boxCounts[1] = 0;
                 data->boxLists[2] = NULL;

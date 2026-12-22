@@ -23,7 +23,7 @@ void func_8004D1E0(Entity* ent, EntityData* data, EntityPoint* spot) {
     // A separate `base`: the ROM adds 3 to the index before the level offset.
     base = index + 3;
     sound = base + state->unk3F0 * 4;
-    func_8004F5F4(sound, 0x3FFF, func_80034920(&data->mainThread), 1);
+    func_8004F5F4(sound, 0x3FFF, SfxPanFromEntity(&data->mainThread), 1);
     node = ParticleCreate(0);
     if (node != NULL) {
         SpriteInit(node->sprite, 0x35);
@@ -34,7 +34,7 @@ void func_8004D1E0(Entity* ent, EntityData* data, EntityPoint* spot) {
         node->y = spot->pos[1];
         node->z = spot->pos[2];
         node->velZ = state->unk3B8;
-        if (data->props.unk45 == -1) {
+        if (data->props.facing == -1) {
             node->sprite->flags |= SPRITE_FLIP_X;
         }
     }

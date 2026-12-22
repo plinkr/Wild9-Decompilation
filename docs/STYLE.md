@@ -33,7 +33,7 @@ A cast at a use site usually means a wrong declaration: fix the member, the glob
 - Declare each type once. Before adding one, search `include/` and the functions that use the same pointer or global, and extend the existing type.
 - Game types live in `include/decomp.h`, or in the header of the retired game unit that owns them (`include/<module>.h`); Sony's in `include/psyq/`. Never in a `.c` file.
 - One member per line, each with its hex offset comment (`/* 0x10 */`). The load and store instructions (`lb`, `lbu`, `lh`, `lhu`, `lw`) give the width and signedness.
-- Name an unknown member `unkXX` and an unknown range `u8 padXX[n]`, after its hex offset. Name a type after its global or function (`D_8007BD18_Slot`) until its meaning is known.
+- Name an unknown member `unkXX` and an unknown range `u8 padXX[n]`, after its hex offset. Name a type after its global or function (`D_8007768C_Node`) until its meaning is known.
 
 ## Naming
 
@@ -58,7 +58,9 @@ Once the meaning is known:
 
 [^1]: Including statics inside a function.
 
-The example for enums only shows the form: the tree has no game enum named yet.
+The example for enum types only shows the form: the game's enums are anonymous so far (`EMIT_*` in `include/script_native.h`, `SCRIPT_CMP_*` in `include/script.h`, `SELECT_*` in `include/world.h`).
+
+The script opcode handlers follow one scheme, described at the top of `include/script.h`: `ScriptOp` and the action, verb first, with no opcode number (`ScriptOpSetTarget`); `ScriptOpIf` for a test that skips the next instruction; the store first for the operations on one store, with `Imm` or `Reg` for the operand (`ScriptOpRegAddImm`).
 
 Rename an identifier built from a placeholder with it: once `D_8007782C` is `g_ScriptPc`, its macro `D_8007782C_READ8` becomes `SCRIPT_READ8`, and a type `D_X_Node` or a helper `func_X_inline` follows when its global or function is named.
 

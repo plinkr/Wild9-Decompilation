@@ -3,9 +3,9 @@
 #include "functions.h"
 
 void func_8004AEFC(ScriptCtx* src, ScriptCtx* dst) {
-    dst->unk44 = src->unk44;
+    dst->entity = src->entity;
     dst->pc = src->pc;
-    dst->unk4C = src->unk4C;
+    dst->base = src->base;
     dst->unk50 = src->unk50;
-    dst->unk54 = src->unk54;
+    dst->record = src->record;
 }

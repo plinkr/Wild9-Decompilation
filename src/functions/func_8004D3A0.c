@@ -15,7 +15,7 @@ void func_8004D3A0(Entity* ent, EntityData* data, EntityPoint* spot) {
         node->x = spot->pos[0];
         node->y = spot->pos[1];
         node->z = spot->pos[2];
-        if (data->props.unk45 == -1) {
+        if (data->props.facing == -1) {
             node->sprite->flags |= SPRITE_FLIP_X;
         }
     }

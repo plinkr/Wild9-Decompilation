@@ -17,7 +17,7 @@ s32 func_80054DF0(s32 mode, Entity* ent, EntityData* data) {
     case 1:
         func_80050024(D_800777F4, 0x33, 0x3FFF, 0x40, 0x7F);
         D_8007778C = 1;
-        data->unk400 = func_80054AB4;
+        data->pauseDraw = func_80054AB4;
         func_80054AB4(ent);
         if (D_800778A4 != 0) {
             D_800778A4--;
@@ -44,7 +44,7 @@ s32 func_80054DF0(s32 mode, Entity* ent, EntityData* data) {
         }
         return 0;
     case 2:
-        data->unk400 = func_80054AB4;
+        data->pauseDraw = func_80054AB4;
         func_80054AB4(ent);
         if (D_800778A4 != 0) {
             D_800778A4--;

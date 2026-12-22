@@ -6,5 +6,5 @@ void func_8004C8C0(Entity* ent) {
     EntityData* data;
 
     data = ent->data;
-    func_8004C8F0(data->beamTrail, data->mainThread.unk8[11]);
+    func_8004C8F0(data->beamTrail, data->mainThread.regs[11]);
 }

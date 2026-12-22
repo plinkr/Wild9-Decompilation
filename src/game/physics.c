@@ -40,19 +40,19 @@ void RotAxisInit(RotAxis* axis) {
 void EntityPropsInit(EntityProps* props) {
     props->flags = 0x40D6A;
     props->unk44 = 1;
-    props->unk45 = 1;
-    props->unkB2 = 0x80;
+    props->facing = 1;
+    props->turnRate = 0x80;
     props->unk42 = 0;
-    props->unk46 = 0;
-    props->unkB0 = 0;
-    props->unkB4 = 0;
+    props->facingAngle = 0;
+    props->facingTarget = 0;
+    props->turnSpeed = 0;
     props->oscAmplitude[0] = 0;
     props->oscAmplitude[1] = 0;
     props->oscAmplitude[2] = 0;
     props->oscPhase[0] = 0;
     props->oscPhase[1] = 0;
     props->oscPhase[2] = 0;
-    props->unkAC = 0;
+    props->fallDistance = 0;
     props->velocity[0].speed = 0;
     props->velocity[1].speed = 0;
     props->velocity[2].speed = 0;
@@ -74,10 +74,10 @@ void EntityPropsInit(EntityProps* props) {
     RotAxisInit(&props->rot[0]);
     RotAxisInit(&props->rot[1]);
     RotAxisInit(&props->rot[2]);
-    props->unkB6 = -1;
-    props->unkB8 = -1;
-    props->unkBA = -1;
-    props->unkBC = -1;
+    props->clipCurrent = -1;
+    props->clipRequest = -1;
+    props->clipSlopeNeg = -1;
+    props->clipSlopePos = -1;
     props->unk110.unk0 = 0xFFFF;
     props->velocity[0].oscOffset = 0;
     props->velocity[1].oscOffset = 0;
@@ -91,20 +91,20 @@ void EntityPropsInit(EntityProps* props) {
 }
 
 void EntityInitFromVcib(EntityProps* props, VcibRecord* rec) {
-    props->targetPeriod = rec->unk38;
+    props->targetPeriod = rec->targetPeriod;
     props->targetTimer = 1;
-    props->unk8 = rec->unk14 << 12;
-    props->unk24 = rec->unk1A << 12;
-    props->unk20 = rec->unk1C << 12;
-    props->unkC = rec->unk16;
-    props->unkE = rec->unk18;
-    props->unk10 = rec->unk1E << 12;
-    props->unk14 = rec->unk20 << 12;
-    props->unk18 = rec->unk22 << 12;
-    props->unk1C = rec->unk24 << 12;
+    props->moveSpeed = rec->moveSpeed << 12;
+    props->moveSpeedY = rec->moveSpeedY << 12;
+    props->jumpSpeed = rec->jumpSpeed << 12;
+    props->slopeSpeedNeg = rec->slopeSpeedNeg;
+    props->slopeSpeedPos = rec->slopeSpeedPos;
+    props->accel = rec->accel << 12;
+    props->decel = rec->decel << 12;
+    props->accelY = rec->accelY << 12;
+    props->decelY = rec->decelY << 12;
     props->unk2C = rec->unk28;
-    props->gravityScale = rec->unk26;
-    props->unk30 = rec->unk2A;
+    props->gravityScale = rec->gravityScale;
+    props->bounce = rec->bounce;
     props->scale = rec->scale;
     props->axisScale[0] = rec->scale;
     props->axisScale[1] = rec->scale;
@@ -115,8 +115,8 @@ void EntityInitFromVcib(EntityProps* props, VcibRecord* rec) {
     props->axisScaleTarget[0] = props->axisScale[0];
     props->axisScaleTarget[1] = props->axisScale[1];
     props->axisScaleTarget[2] = props->axisScale[2];
-    props->width = rec->unk2C * rec->scale >> 8;
-    props->height = rec->unk2E * rec->scale >> 8;
+    props->width = rec->width * rec->scale >> 8;
+    props->height = rec->height * rec->scale >> 8;
     props->unk38 = rec->unk36;
     props->hitPoints = rec->hitPoints;
     props->attack = rec->attack;
@@ -142,7 +142,7 @@ void RotAxisStep(RotAxis* axis) {
     speed = axis->speed;
     angle = axis->angle;
     step = axis->accel;
-    if (flags & 1) {
+    if (flags & ROT_SPIN) {
         if (speed < target) {
             speed += step;
             if (target < speed) {
@@ -351,21 +351,21 @@ void PhysicsVelocityFree(EntityData* data) {
     s32 z;
 
     x = data->props.velocity[0].speed;
-    if (data->props.flags & 0x08000000) {
+    if (data->props.flags & PROPS_DRIVE_X) {
         if (data->props.velocity[0].targetSpeed == 0) {
-            step = data->props.unk14;
+            step = data->props.decel;
         } else {
-            step = data->props.unk10;
+            step = data->props.accel;
         }
         x = Approach(x, data->props.velocity[0].targetSpeed, step);
     }
     x = ClampAbs(x, data->props.velocity[0].maxSpeed);
     y = data->props.velocity[1].speed;
-    if (data->props.flags & 0x10000000) {
+    if (data->props.flags & PROPS_DRIVE_Y) {
         if (data->props.velocity[1].targetSpeed == 0) {
-            step = data->props.unk1C;
+            step = data->props.decelY;
         } else {
-            step = data->props.unk18;
+            step = data->props.accelY;
         }
         y = Approach(y, data->props.velocity[1].targetSpeed, step);
     }
@@ -374,11 +374,11 @@ void PhysicsVelocityFree(EntityData* data) {
     }
     y = ClampAbs(y, data->props.velocity[1].maxSpeed);
     z = data->props.velocity[2].speed;
-    if (data->props.flags & 0x20000000) {
+    if (data->props.flags & PROPS_DRIVE_Z) {
         if (data->props.velocity[2].targetSpeed == 0) {
-            step = data->props.unk14;
+            step = data->props.decel;
         } else {
-            step = data->props.unk10;
+            step = data->props.accel;
         }
         z = Approach(z, data->props.velocity[2].targetSpeed, step);
     }
@@ -425,22 +425,24 @@ void PhysicsVelocityPath(EntityData* data) {
         data->props.slope = data->pathState.slope;
     }
     if ((data->props.flags & 3) == 3) {
-        data->props.unkB4 = delta = data->props.unkB0 - data->props.unk46;
+        data->props.turnSpeed = delta =
+            data->props.facingTarget - data->props.facingAngle;
         if (delta > 0x800) {
-            data->props.unkB4 = delta - 0x1000;
+            data->props.turnSpeed = delta - 0x1000;
         } else if (delta < -0x800) {
-            data->props.unkB4 = delta + 0x1000;
+            data->props.turnSpeed = delta + 0x1000;
         }
-        data->props.unkB4 =
-            func_80024300(data->props.unkB4, data->props.unkB2, 12);
+        data->props.turnSpeed =
+            func_80024300(data->props.turnSpeed, data->props.turnRate, 12);
     }
-    diff = (data->props.unk46 - data->props.unkB0) & 0xFFF;
-    data->props.unk46 = (data->props.unk46 + data->props.unkB4) & 0xFFF;
-    newDiff = (data->props.unk46 - data->props.unkB0) & 0xFFF;
+    diff = (data->props.facingAngle - data->props.facingTarget) & 0xFFF;
+    data->props.facingAngle =
+        (data->props.facingAngle + data->props.turnSpeed) & 0xFFF;
+    newDiff = (data->props.facingAngle - data->props.facingTarget) & 0xFFF;
     if ((diff < 0x800 && newDiff >= 0x800) ||
         (diff > 0x800 && newDiff <= 0x800)) {
-        data->props.unkB4 = 0;
-        data->props.unk46 = data->props.unkB0;
+        data->props.turnSpeed = 0;
+        data->props.facingAngle = data->props.facingTarget;
     }
 
     if (data->props.flags & 0xC0000) {
@@ -450,14 +452,14 @@ void PhysicsVelocityPath(EntityData* data) {
         } else {
             entry = &s_SurfacePhysics[data->pathState.surface];
         }
-        if (data->props.unk45 == -1) {
+        if (data->props.facing == -1) {
             angle = -data->props.slope & 0xFFF;
         } else {
             angle = data->props.slope & 0xFFF;
         }
         speed = 0x100;
         if (angle <= 0x400) {
-            diff = data->props.unkE - 0x100;
+            diff = data->props.slopeSpeedPos - 0x100;
             speed += (diff * angle) >> 9;
             diff = entry->accelSlope - entry->accel;
             accel = ((diff * angle) >> 9) + entry->accel;
@@ -465,7 +467,7 @@ void PhysicsVelocityPath(EntityData* data) {
             friction = ((diff * angle) >> 9) + entry->friction;
         } else if (angle >= 0xC00) {
             angle = -angle & 0xFFF;
-            diff = data->props.unkC - 0x100;
+            diff = data->props.slopeSpeedNeg - 0x100;
             speed = ((diff * angle) >> 9) + 0x100;
             diff = entry->accelSlope - entry->accel;
             accel = ((diff * angle) >> 9) + entry->accel;
@@ -487,16 +489,16 @@ void PhysicsVelocityPath(EntityData* data) {
         friction = entry->friction;
     }
     if (data->props.flags & 0x800) {
-        step = func_80024300(data->props.unk10, accel, 16);
-        decelStep = func_80024300(data->props.unk14, accel, 16);
+        step = func_80024300(data->props.accel, accel, 16);
+        decelStep = func_80024300(data->props.decel, accel, 16);
     } else {
-        step = data->props.unk10;
-        decelStep = data->props.unk14;
+        step = data->props.accel;
+        decelStep = data->props.decel;
     }
 
     x = data->props.velocity[0].speed;
-    if (data->props.flags & 0x08000000) {
-        data->props.flags &= ~0x08000000;
+    if (data->props.flags & PROPS_DRIVE_X) {
+        data->props.flags &= ~PROPS_DRIVE_X;
         if (speed == 0) {
             step = decelStep;
         }
@@ -508,8 +510,8 @@ void PhysicsVelocityPath(EntityData* data) {
     }
 
     z = data->props.velocity[2].speed;
-    if (data->props.flags & 0x20000000) {
-        data->props.flags &= ~0x20000000;
+    if (data->props.flags & PROPS_DRIVE_Z) {
+        data->props.flags &= ~PROPS_DRIVE_Z;
         z = Approach(z, data->props.velocity[2].targetSpeed, step);
     }
     z = ClampAbs(z, data->props.velocity[2].maxSpeed);
@@ -518,11 +520,11 @@ void PhysicsVelocityPath(EntityData* data) {
     }
 
     y = data->props.velocity[1].speed;
-    if (data->props.flags & 0x10000000) {
+    if (data->props.flags & PROPS_DRIVE_Y) {
         if (data->props.velocity[1].targetSpeed == 0) {
-            step = data->props.unk1C;
+            step = data->props.decelY;
         } else {
-            step = data->props.unk18;
+            step = data->props.accelY;
         }
         y = Approach(y, data->props.velocity[1].targetSpeed, step);
     }

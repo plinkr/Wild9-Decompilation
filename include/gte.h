@@ -14,7 +14,7 @@
 #define GTE_MOVE_T7(r0) __asm__ volatile("move $15,%0" : : "r"(r0) : "$15")
 
 // The $12-$15 ($t4-$t7) clobbers keep values that live across a command out
-// of those registers, as func_8003EBBC and func_8004C8F0 need.
+// of those registers, as RideObstaclesUpdate and func_8004C8F0 need.
 #define GTE_CMD(word)                                                          \
     __asm__ volatile("nop\n\tnop\n\t.word " #word                              \
                      :                                                         \
@@ -25,7 +25,8 @@
 // color $16-$20. Matrices use the MATRIX layout (3x3 s16, then 3 s32).
 
 // One statement per instruction: the extra insns lengthen the lives that
-// cross it, which global-alloc's order needs (func_8003B2D0, LightConeBuild).
+// cross it, which global-alloc's order needs (ScriptOpGetPartPosition,
+// LightConeBuild).
 #define gte_SetRotMatrix(r0)                                                   \
     {                                                                          \
         GTE_MOVE_T4(r0);                                                       \
@@ -235,7 +236,7 @@
     __asm__ volatile("swc2 $27,0(%0)" : : "r"(r0) : "memory")
 
 // IR1-IR3 to a VECTOR. One statement per instruction: the extra insns make
-// func_800451E8's last loop too long for GCC to hoist &out out of it.
+// RideMissileUpdate's last loop too long for GCC to hoist &out out of it.
 #define gte_stlvl(r0)                                                          \
     {                                                                          \
         GTE_MOVE_T4(r0);                                                       \

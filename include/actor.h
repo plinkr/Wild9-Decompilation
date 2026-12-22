@@ -13,8 +13,34 @@
 #define ACTOR_CLASS_COUNT 240
 #define ENTITY_LIST_COUNT 15
 
-// The actor class of Wex, the player.
-#define ACTOR_CLASS_WEX 2
+// Actor classes the code names, after their strings in s_ActorClassNames
+// (cdd.c). ACTOR_CLASS_WEX is the player.
+enum {
+    ACTOR_CLASS_WEX = 0x02,
+    ACTOR_CLASS_BARRIER = 0x0B,
+    ACTOR_CLASS_DTREE = 0x0E,
+    ACTOR_CLASS_DBADDIE = 0x10,
+    ACTOR_CLASS_MISSILE1 = 0x11,
+    ACTOR_CLASS_PLANKS = 0x22,
+    ACTOR_CLASS_BOULDERA = 0x23,
+    ACTOR_CLASS_ZFAN = 0x24,
+    ACTOR_CLASS_EXTRA_LIFE = 0x25,
+    ACTOR_CLASS_MANGLER = 0x26,
+    ACTOR_CLASS_DECAP = 0x27,
+    ACTOR_CLASS_PROPA = 0x28,
+    ACTOR_CLASS_BEAMBOX = 0x2F,
+    ACTOR_CLASS_BOAT = 0x39,
+    ACTOR_CLASS_NITRO = 0x44,
+    ACTOR_CLASS_TUBEA = 0x48,
+    ACTOR_CLASS_PROP_PLAT = 0x4B,
+    ACTOR_CLASS_PROP_FAN = 0x4C,
+    ACTOR_CLASS_GRUNTA = 0x51,
+    ACTOR_CLASS_GRUNTB = 0x52,
+    ACTOR_CLASS_GATEA = 0x72,
+    ACTOR_CLASS_DBLOCK1 = 0x82,
+    ACTOR_CLASS_GEARGUY = 0xA4,
+    ACTOR_CLASS_HELP = 0xB6
+};
 
 // ENT2 chunk record, 12 bytes (Map-Exporter).
 typedef struct {

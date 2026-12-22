@@ -14,7 +14,7 @@ void func_8004DADC(Entity* ent, EntityData* data, EntityPoint* spot) {
     vel[1] = RngRange(-500, 500);
     vel[2] = 700;
     VectorRotateX(vel, data->props.rot[0].angle);
-    VectorRotateY(vel, data->props.unk46 + data->pathState.angle);
+    VectorRotateY(vel, data->props.facingAngle + data->pathState.angle);
     vel[0] <<= 9;
     vel[1] <<= 9;
     vel[2] <<= 9;

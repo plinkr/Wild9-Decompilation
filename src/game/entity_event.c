@@ -32,37 +32,37 @@ void EntityFireEvent(EntityData* data, s32 event) {
     s32* src;
     s32* dst;
 
-    if (data->mainThread.unk54 == NULL) {
+    if (data->mainThread.record == NULL) {
         return;
     }
     // Each case reloads the record (`lw 0x14C($s0)`), as the ROM does: a local
     // for it is loaded once.
     switch (event) {
     case BOX_ATTACK:
-        offset = data->mainThread.unk54->attackScript;
+        offset = data->mainThread.record->attackScript;
         break;
     case BOX_TOUCH:
-        offset = data->mainThread.unk54->touchScript;
+        offset = data->mainThread.record->touchScript;
         break;
     case BOX_HURT:
-        offset = data->mainThread.unk54->hurtScript;
+        offset = data->mainThread.record->hurtScript;
         break;
     // Nothing fires event 4: the collision pass tests no type 4 box.
     case 4:
-        offset = data->mainThread.unk54->unk46;
+        offset = data->mainThread.record->unk46;
         break;
     case BOX_BODY:
-        offset = data->mainThread.unk54->bodyScript;
+        offset = data->mainThread.record->bodyScript;
         break;
     case ENTITY_EVENT_DEATH:
         offset = 0;
         if (!(data->flags.half[0] & ENTITY_DEATH_FIRED)) {
             data->flags.half[0] |= ENTITY_DEATH_FIRED;
-            offset = data->mainThread.unk54->deathScript;
+            offset = data->mainThread.record->deathScript;
         }
         break;
     case ENTITY_EVENT_REMOVE:
-        offset = data->mainThread.unk54->removeScript;
+        offset = data->mainThread.record->removeScript;
         break;
     default:
         g_ErrorCount++;
@@ -70,23 +70,23 @@ void EntityFireEvent(EntityData* data, s32 event) {
         break;
     }
     if (offset != 0) {
-        // 16 words: the 15 registers of unk8 and the owner, unk44, right after
+        // 16 words: the 15 registers of `regs` and `entity`, right after
         // them. They are copied back below.
-        src = data->mainThread.unk8;
-        dst = ctx.unk8;
+        src = data->mainThread.regs;
+        dst = ctx.regs;
         for (i = 0; i < 16; i++) {
             *dst++ = *src++;
         }
-        ctx.unk4C = data->mainThread.unk4C;
+        ctx.base = data->mainThread.base;
         ctx.unk50 = data->mainThread.unk50;
-        ctx.unk54 = data->mainThread.unk54;
-        ctx.pc = data->mainThread.unk4C + offset;
-        ctx.unk58 = 1;
-        ctx.unk5C = NULL;
-        ctx.unk60 = NULL;
+        ctx.record = data->mainThread.record;
+        ctx.pc = data->mainThread.base + offset;
+        ctx.waitFrames = 1;
+        ctx.loopStart = NULL;
+        ctx.returnPc = NULL;
         ScriptThreadRun(&ctx);
-        src = ctx.unk8;
-        dst = data->mainThread.unk8;
+        src = ctx.regs;
+        dst = data->mainThread.regs;
         for (i = 0; i < 16; i++) {
             *dst++ = *src++;
         }

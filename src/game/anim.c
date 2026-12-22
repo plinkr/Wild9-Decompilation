@@ -46,31 +46,31 @@ void EntityAnimTick(Entity* ent) {
     s32 c;
 
     data = ent->data;
-    clipIndex = data->props.unkB8;
+    clipIndex = data->props.clipRequest;
     data->animFlags &= ~ANIM_ENDED;
     // Standing on a path (flags 0xC0000; EntityMoveOnPath sets 0x40000 on the
     // ground), a slope of 0x156 (30 degrees) or more plays one of the two
     // alternates of the requested clip.
     if ((data->props.flags & PROPS_ON_PATH) && (data->props.flags & 0xC0000)) {
-        if (data->props.unk45 == -1) {
+        if (data->props.facing == -1) {
             slope = -data->props.slope & 0xFFF;
         } else {
             slope = data->props.slope & 0xFFF;
         }
         if (slope <= 0x400) {
             if (slope >= 0x156) {
-                clipIndex = data->props.unkBC;
+                clipIndex = data->props.clipSlopePos;
             }
         } else if (slope >= 0xC00) {
             slope = -slope & 0xFFF;
             if (slope >= 0x156) {
-                clipIndex = data->props.unkBA;
+                clipIndex = data->props.clipSlopeNeg;
             }
         }
     }
     if (clipIndex >= 0 && clipIndex < data->clipCount) {
         data->clip = data->clips[clipIndex];
-        data->props.unkB6 = clipIndex;
+        data->props.clipCurrent = clipIndex;
     }
     clip = data->clip;
     if (clip == NULL) {
@@ -157,9 +157,9 @@ void EntityAnimTick(Entity* ent) {
             } else if (!(locked & 1)) {
                 rotate(partA, partB, &m);
             }
-            //! @bug A locked part (func_80038254 aimed it) gets no rotation
-            //! here, so `m` still holds the last posed part's (unset for
-            //! the first part) and replaces the aimed matrix below.
+            //! @bug A locked part (ScriptOpAimAtEntity aimed it) gets no
+            //! rotation here, so `m` still holds the last posed part's (unset
+            //! for the first part) and replaces the aimed matrix below.
             if (part->unk38.word != 0x10001000 || part->unk3C != 0x1000) {
                 gte_SetRotMatrix(&m);
                 column.vx = part->unk38.half[0];

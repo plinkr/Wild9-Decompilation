@@ -124,7 +124,7 @@ void func_8004BB54(D_8007768C_List* arg0) {
                     if (spawn != NULL) {
                         node->unk8 = spawn;
                         obj = spawn->data;
-                        obj->unk3E0 = node;
+                        obj->spawnPoint = node;
                         obj->flags.half[0] |= 0x80;
                         obj->unk3E8 = node->unk18;
                         obj->unk3EA = node->unk1A;

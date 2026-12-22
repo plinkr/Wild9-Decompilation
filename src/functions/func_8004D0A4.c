@@ -10,5 +10,5 @@ void func_8004D0A4(Entity* ent, EntityData* data, EntityPoint* spot) {
     vel[2] = 0;
     vel[1] = 0;
     vel[0] = 0;
-    ParticleSpawn(1, spot->pos, vel, data->props.unk45 == -1);
+    ParticleSpawn(1, spot->pos, vel, data->props.facing == -1);
 }

@@ -205,12 +205,12 @@ void EntityMoveOnPath(Entity* ent, EntityData* data) {
         data->props.velocity[2].unk1C = data->props.velocity[2].oscOffset;
     }
     if (dy > 0) {
-        data->props.unkAC += dy;
+        data->props.fallDistance += dy;
     } else {
-        data->props.unkAC = 0;
+        data->props.fallDistance = 0;
     }
     if (data->props.flags & PROPS_ON_SOLID) {
-        data->props.unkAC = 0;
+        data->props.fallDistance = 0;
     }
     flags = data->props.flags;
     data->props.flags = flags & ~(PROPS_CEILING | PROPS_ON_SOLID);
@@ -230,19 +230,19 @@ void EntityMoveOnPath(Entity* ent, EntityData* data) {
     } else if (diff > 0) {
         if (data->props.flags & PROPS_ON_GROUND) {
             data->props.flags &= ~0x100000;
-            data->props.unkAC = 0;
+            data->props.fallDistance = 0;
         }
     } else {
         if (!(data->props.flags & PROPS_ON_GROUND)) {
             data->props.flags |= 0x100000 | PROPS_ON_GROUND;
         } else {
             data->props.flags &= ~0x100000;
-            data->props.unkAC = 0;
+            data->props.fallDistance = 0;
         }
         data->pathState.y = data->pathState.groundY;
         if (dy > 0 && ent != g_RigHeldActor) {
-            if ((data->props.flags & 0x100000) && data->props.unk30 != 0) {
-                dy = func_80024300(dy, data->props.unk30, 8);
+            if ((data->props.flags & 0x100000) && data->props.bounce != 0) {
+                dy = func_80024300(dy, data->props.bounce, 8);
                 if (-gravity * 2 < dy) {
                     dy = 0;
                 }
@@ -278,7 +278,7 @@ void EntityApplyMotion(Entity* ent) {
 
     if (data->props.flags & 0x80) {
         if ((data->props.flags & 0x4000) &&
-            (target = ScriptSelectEntity(ent, 1)) != NULL) {
+            (target = ScriptSelectEntity(ent, SELECT_TARGET)) != NULL) {
             EntityCopyTransform(target, ent, 0);
         } else {
             EntityMoveOnPath(ent, data);

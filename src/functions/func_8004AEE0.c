@@ -4,8 +4,8 @@
 
 void func_8004AEE0(ScriptCtx* ctx) {
     ctx->pc = 0;
-    ctx->unk4C = 0;
-    ctx->unk5C = 0;
-    ctx->unk60 = 0;
-    ctx->unk58 = 1;
+    ctx->base = 0;
+    ctx->loopStart = 0;
+    ctx->returnPc = 0;
+    ctx->waitFrames = 1;
 }

@@ -9,11 +9,11 @@ void func_8004C334(Entity* ent) {
     EntityData* data = ent->data;
     D_8007768C_Node* node;
 
-    node = data->unk3E0;
+    node = data->spawnPoint;
     if (node == NULL) {
         node = HeapAlloc(sizeof(D_8007768C_Node) * 2);
         if (node != NULL) {
-            data->unk3E0 = node;
+            data->spawnPoint = node;
             data->flags.half[0] |= 0x80;
             node->next = D_8007768C->unk10;
             D_8007768C->unk10 = node;

@@ -477,9 +477,9 @@ Entity* CameraCreate(void) {
     s_ShakeOffset[0] = 0;
     s_ShakeOffset[1] = 0;
     s_ShakeOffset[2] = 0;
-    D_80077664 = NULL;
-    D_80077668 = 0;
-    D_8007766C = 0;
+    g_CameraFocusEntity = NULL;
+    g_CameraFocusDepthTarget = 0;
+    g_CameraFocusDepth = 0;
     g_CameraBobPitch = 0;
     g_CameraBobY = 0;
     s_ShakeRumble = 0;
@@ -718,11 +718,11 @@ void CameraUpdate(Entity* camera) {
         s_ShakeRumble = 0;
         CameraOffsetsUpdate(cam, g_PlayerEntity);
         g_CameraMatrix->t[2] += cam->offset[2];
-        g_CameraMatrix->t[2] += D_8007766C;
+        g_CameraMatrix->t[2] += g_CameraFocusDepth;
         // The side lead, smaller when the camera is near; it vanishes when the
         // camera looks along the path's angle.
         f = cam->offset[0];
-        q = ABS((view.vz >> 12) + cam->offset[2] + D_8007766C);
+        q = ABS((view.vz >> 12) + cam->offset[2] + g_CameraFocusDepth);
         if (q < 0x401) {
             q = 0x400;
         }
@@ -833,18 +833,18 @@ void CameraOffsetsUpdate(CameraEntityData* cam, Entity* player) {
     s32 i;
     s32 step;
 
-    if (D_8007766C < D_80077668) {
-        D_8007766C += 100;
-        if (D_8007766C > D_80077668) {
-            D_8007766C = D_80077668;
+    if (g_CameraFocusDepth < g_CameraFocusDepthTarget) {
+        g_CameraFocusDepth += 100;
+        if (g_CameraFocusDepth > g_CameraFocusDepthTarget) {
+            g_CameraFocusDepth = g_CameraFocusDepthTarget;
         }
-    } else if (D_8007766C > D_80077668) {
-        D_8007766C -= 100;
-        if (D_8007766C < D_80077668) {
-            D_8007766C = D_80077668;
+    } else if (g_CameraFocusDepth > g_CameraFocusDepthTarget) {
+        g_CameraFocusDepth -= 100;
+        if (g_CameraFocusDepth < g_CameraFocusDepthTarget) {
+            g_CameraFocusDepth = g_CameraFocusDepthTarget;
         }
     }
-    D_80077668 = 0;
+    g_CameraFocusDepthTarget = 0;
     if (player == NULL) {
         return;
     }
@@ -854,9 +854,9 @@ void CameraOffsetsUpdate(CameraEntityData* cam, Entity* player) {
         cam->offsetTarget[0] = 0;
         cam->offsetTarget[2] = 10000;
         cam->offsetTarget[1] = cam->offset[2] / 7 + 250;
-    } else if (D_80077664 != NULL) {
+    } else if (g_CameraFocusEntity != NULL) {
         cam->offsetTarget[0] = 0;
-        D_800775B0 = D_80077664;
+        D_800775B0 = g_CameraFocusEntity;
     } else if (g_RigHeldActor != NULL) {
         cam->offsetTarget[0] = 0;
         cam->offsetTarget[2] = 2000;
@@ -867,29 +867,29 @@ void CameraOffsetsUpdate(CameraEntityData* cam, Entity* player) {
             cam->offsetTarget[1] = cam->offset[2] / 7 + 250;
         }
     } else {
-        if (playerData->props.unk45 == 0) {
+        if (playerData->props.facing == 0) {
             cam->offsetTarget[0] = 0;
-        } else if (playerData->props.unk45 == -1) {
+        } else if (playerData->props.facing == -1) {
             cam->offsetTarget[0] = 1500;
         } else {
             cam->offsetTarget[0] = -1500;
         }
         cam->offsetTarget[2] = 0;
     }
-    if (D_800775B0 != D_80077664 && D_80077664 == NULL) {
+    if (D_800775B0 != g_CameraFocusEntity && g_CameraFocusEntity == NULL) {
         D_800775AE = 0;
         D_800775B0 = NULL;
     }
-    if (playerData->props.unk45 != D_800775AE) {
+    if (playerData->props.facing != D_800775AE) {
         if (cam->offsetSpeed[0] == 0) {
             cam->offsetDelay[0] = 10;
         }
-        D_800775AE = playerData->props.unk45;
+        D_800775AE = playerData->props.facing;
     }
     if (!(D_8007B350.vars.unkC8 & 0x800)) {
         if (!(D_8007B350.vars.unkC8 & 8) && D_8007B350.vars.unk12C == 0 &&
             D_8007B350.vars.unk320 == 0 && D_8007B350.vars.unk324 == 0 &&
-            D_8007B350.vars.unk3D4 == 0 && D_80077664 == NULL) {
+            D_8007B350.vars.unk3D4 == 0 && g_CameraFocusEntity == NULL) {
             // Up (1) and Down (2) held on the default button map; 0x10000 and
             // 0x20000 are their new presses, which delay the look 20 frames.
             if (D_8007C788[0].unk4 & 1) {
@@ -950,7 +950,7 @@ void CameraOffsetsUpdate(CameraEntityData* cam, Entity* player) {
             cam->offsetDelay[i]--;
         }
     }
-    D_80077664 = NULL;
+    g_CameraFocusEntity = NULL;
 }
 
 // Starts a shake of `amplitude` at `source` unless a stronger one is going

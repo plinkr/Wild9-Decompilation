@@ -167,7 +167,7 @@ s32 EntitySolidCollide(Entity* solid, Entity* other, s32 top, s32 bottom) {
         if (otherData->props.velocity[1].unk14 >
             data->props.velocity[1].unk14) {
             otherData->props.velocity[1].speed = func_80024300(
-                otherData->props.velocity[1].speed, otherData->props.unk30, 8);
+                otherData->props.velocity[1].speed, otherData->props.bounce, 8);
             if (-g_Gravity * 2 < otherData->props.velocity[1].speed) {
                 otherData->props.velocity[1].speed = 0;
             }
