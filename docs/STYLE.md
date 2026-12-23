@@ -33,7 +33,7 @@ A cast at a use site usually means a wrong declaration: fix the member, the glob
 - Declare each type once. Before adding one, search `include/` and the functions that use the same pointer or global, and extend the existing type.
 - Game types live in `include/decomp.h`, or in the header of the retired game unit that owns them (`include/<module>.h`); Sony's in `include/psyq/`. Never in a `.c` file.
 - One member per line, each with its hex offset comment (`/* 0x10 */`). The load and store instructions (`lb`, `lbu`, `lh`, `lhu`, `lw`) give the width and signedness.
-- Name an unknown member `unkXX` and an unknown range `u8 padXX[n]`, after its hex offset. Name a type after its global or function (`D_8007768C_Node`) until its meaning is known.
+- Name an unknown member `unkXX` and an unknown range `u8 padXX[n]`, after its hex offset. Name a type after its global or function (`D_8007C788_Pad`) until its meaning is known.
 
 ## Naming
 

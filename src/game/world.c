@@ -295,7 +295,8 @@ void EntityListsDraw(void) {
                 EntityData* data = node->data;
                 Entity* next = node->next;
 
-                if ((data->flags.word & 0x90) == 0x10) {
+                if ((data->flags.word & (ENTITY_HAS_SPAWN_POINT |
+                                         ENTITY_REMOVE)) == ENTITY_REMOVE) {
                     ActorUnlinkAndFree(node);
                 } else {
                     EntityUpdateTransform(node);

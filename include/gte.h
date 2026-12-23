@@ -14,7 +14,7 @@
 #define GTE_MOVE_T7(r0) __asm__ volatile("move $15,%0" : : "r"(r0) : "$15")
 
 // The $12-$15 ($t4-$t7) clobbers keep values that live across a command out
-// of those registers, as RideObstaclesUpdate and func_8004C8F0 need.
+// of those registers, as RideObstaclesUpdate and BeamTrailDraw need.
 #define GTE_CMD(word)                                                          \
     __asm__ volatile("nop\n\tnop\n\t.word " #word                              \
                      :                                                         \

@@ -31,6 +31,12 @@
 #include "script_native.h"
 #include "script.h"
 #include "ride.h"
+#include "entity_script.h"
+#include "trigger.h"
+#include "entity_point.h"
+#include "sound.h"
+#include "particle_fx.h"
+#include "hud.h"
 
 static s32 s_FarColor[3] = {0, 0, 0};
 static LevelTableEntry s_LevelTable[LEVEL_COUNT] = {
@@ -138,7 +144,7 @@ s32 LevelLoadingScreen(void) {
     level = &s_LevelTable[D_8007B350.vars.nextLevel];
     DrawSync(0);
     BgColorReset();
-    func_8004EE24();
+    SoundUnload();
     HeapReset();
     OrderingTablesAlloc();
     TexAnimsReset();
@@ -148,7 +154,7 @@ s32 LevelLoadingScreen(void) {
     CddLoadReset();
     EntityPointersClear();
     PathsClear();
-    func_8004B250();
+    SpawnPointsClear();
     SpriteTableClear();
     func_80026338();
     ParticlePoolInit(0x100);
@@ -196,7 +202,7 @@ s32 LevelLoadingScreen(void) {
         FrameBeginSwapOt();
         HeapFlushDeferred();
         TextReset();
-        func_80050628();
+        SfxVoicesTick();
         TiledLayerDraw(&D_8007B350.vars.bgLayers[0]);
         g_FrameEnvs[0].draw.isbg = 1;
         g_FrameEnvs[1].draw.isbg = 1;
@@ -262,7 +268,7 @@ s32 LevelLoadingScreen(void) {
             FrameBeginSwapOt();
             HeapFlushDeferred();
             TextReset();
-            func_80050628();
+            SfxVoicesTick();
             TiledLayerDraw(&D_8007B350.vars.bgLayers[0]);
             g_FrameEnvs[0].draw.isbg = 1;
             g_FrameEnvs[1].draw.isbg = 1;
@@ -320,7 +326,7 @@ s32 LevelLoad(void) {
     }
     DrawSync(0);
     BgColorReset();
-    func_8004EE24();
+    SoundUnload();
     HeapReset();
     OrderingTablesAlloc();
     TexAnimsReset();
@@ -330,7 +336,7 @@ s32 LevelLoad(void) {
     CddLoadReset();
     EntityPointersClear();
     PathsClear();
-    func_8004B250();
+    SpawnPointsClear();
     SpriteTableClear();
     func_80026338();
     ParticlePoolInit(0x100);
@@ -404,7 +410,7 @@ s32 LevelLoad(void) {
     TextInit(500);
     ent = ActorCreate(1, 0);
     if (ent != NULL) {
-        func_8004B070(ent->data);
+        EntityRunScriptThreads(ent->data);
     }
     if (g_PlayerEntity == NULL) {
         g_PlayerEntity = ActorCreate(ACTOR_CLASS_WEX, 0);
@@ -419,7 +425,7 @@ s32 LevelLoad(void) {
         }
     }
     if (D_8007B350.vars.unkC8 & 1) {
-        func_80051EC0();
+        WaveGridsInit();
     }
     if (D_8007B350.vars.unkC8 & 4) {
         ActorCreate(0x65, 0);
@@ -437,7 +443,7 @@ s32 LevelLoad(void) {
         g_CheckpointPoint[0] = unkE;
         g_CheckpointStep[0] = unk10;
     }
-    func_800521DC();
+    HudStatsReset();
     g_CameraEntity = CameraCreate();
     D_8007F6B0.flags = D_8007B350.vars.unk328;
     s_FogScreenDist = D_80081258.unk1C;
@@ -574,9 +580,9 @@ void ScreenFlashDraw(void) {
 }
 
 // Runs, while the game is paused (LevelLogicFrame), each entity's pauseDraw
-// hook unless its flags 0x211 are set: the hooks the last logic frame set,
-// which EntityListsFrameReset clears when the next one starts (the Rig beam
-// trail's draw, func_8004C8C0, is one).
+// hook unless it is new, dead or to be removed: the hooks the last logic frame
+// set, which EntityListsFrameReset clears when the next one starts (the Rig
+// beam trail's draw, BeamTrailPauseDraw, is one).
 void func_8001608C(void) {
     s32 i = 0;
     Entity** p = g_EntityLists;
@@ -591,7 +597,8 @@ void func_8001608C(void) {
         do {
             EntityData* data = node->data;
 
-            if ((data->flags.half[0] & 0x211) == 0) {
+            if (!(data->flags.half[0] &
+                  (ENTITY_NEW | ENTITY_REMOVE | ENTITY_DEAD))) {
                 void (*fn)(Entity*) = data->pauseDraw;
 
                 if (fn != NULL) {
@@ -606,7 +613,7 @@ void func_8001608C(void) {
 s32 LevelLogicFrame(void) {
     Entity* obj;
     EntityData* objData;
-    D_8007768C_Node* spawn;
+    SpawnPoint* spawn;
     Entity* actor;
     EntityData* actorData;
     EntityData* player;
@@ -649,37 +656,39 @@ s32 LevelLogicFrame(void) {
         }
         if (g_PauseCodeRedBeam[0] == 0) {
             g_PauseCodeRedBeam[0] = 1;
-            func_800522A4(10000);
+            RigEnergyMaxAdd(10000);
         }
         if (g_PauseCodeSpawnRescue[0] == 0) {
             g_PauseCodeSpawnRescue[0] = 1;
             if (D_800777E0 != NULL) {
-                actor = EntityListFindClass(5, 100, 0);
+                actor = EntityListFindClass(5, ACTOR_CLASS_POKKIT, 0);
                 if (actor == NULL) {
-                    spawn = func_8004C414(100);
+                    spawn = SpawnPointFindUnspawned(ACTOR_CLASS_POKKIT);
                     if (spawn != NULL) {
-                        actor = ActorCreate(spawn->unkC, spawn->unkE);
+                        actor = ActorCreate(spawn->classId, spawn->variant);
                         if (actor != NULL) {
-                            spawn->unk8 = actor;
+                            spawn->entity = actor;
                             actorData = actor->data;
                             actorData->spawnPoint = spawn;
-                            actorData->flags.half[0] |= 0x80;
-                            actorData->unk3E8 = spawn->unk18;
-                            actorData->unk3EA = spawn->unk1A;
-                            actorData->unk3EC = spawn->unk1C;
-                            actorData->unk3EE = spawn->unk1E;
-                            if ((spawn->unk10 & 1) && spawn->unk12 >= 0) {
-                                actorData->props.flags |= 0x80;
-                                PathPlace(&actorData->pathState, spawn->unk12,
-                                          spawn->unk14, spawn->unk16);
+                            actorData->flags.half[0] |= ENTITY_HAS_SPAWN_POINT;
+                            actorData->viewMarginX = spawn->viewMarginX;
+                            actorData->viewTop = spawn->viewTop;
+                            actorData->viewBottom = spawn->viewBottom;
+                            actorData->viewDepth = spawn->viewDepth;
+                            if ((spawn->flags & SPAWN_ON_PATH) &&
+                                spawn->pathIndex >= 0) {
+                                actorData->props.flags |= PROPS_ON_PATH;
+                                PathPlace(&actorData->pathState,
+                                          spawn->pathIndex, spawn->point,
+                                          spawn->step);
                                 actor->matrix.t[0] = actorData->pathState.x;
                                 actor->matrix.t[2] = actorData->pathState.z;
                             } else {
-                                actorData->props.flags &= ~0x80;
-                                value = spawn->unk20 << 12;
+                                actorData->props.flags &= ~PROPS_ON_PATH;
+                                value = spawn->x << 12;
                                 actor->matrix.t[0] = value;
                                 actorData->pathState.x = value;
-                                value = spawn->unk28 << 12;
+                                value = spawn->z << 12;
                                 actor->matrix.t[2] = value;
                                 actorData->pathState.z = value;
                             }
@@ -693,7 +702,7 @@ s32 LevelLogicFrame(void) {
         }
         if (g_PauseCodeUnlockLevels[0] == 0) {
             g_PauseCodeUnlockLevels[0] = 1;
-            D_8007B350.vars.unk18 = 0xFF;
+            D_8007B350.vars.stagesUnlocked = 0xFF;
         }
         if (D_8007B350.vars.unkC8 & 2) {
             CameraSwayTick();
@@ -738,7 +747,7 @@ s32 LevelLogicFrame(void) {
         CameraUpdate(g_CameraEntity);
         D_8007795C = func_800551B8(D_8007795C);
         D_800777E4 = func_80055194();
-        func_8004BB54(D_8007768C);
+        SpawnPointsUpdate(g_SpawnPoints);
         D_800777E4 = func_800551B8(D_800777E4);
         D_8007B350.vars.unkE8 = g_RigHeldActor;
         D_80077878 = func_80055194();
@@ -748,7 +757,7 @@ s32 LevelLogicFrame(void) {
         EntityListsTargetTick();
         D_80077A30 = func_800551B8(D_80077A30);
         D_80077A10 = func_80055194();
-        func_8004B0F4();
+        EntityListsRunScripts();
         D_80077A10 = func_800551B8(D_80077A10);
         D_80077AB8 = func_80055194();
         EntityListsPropsTick();
@@ -766,15 +775,15 @@ s32 LevelLogicFrame(void) {
         CollisionAddModelBoxes();
         D_80077988 = func_800551B8(D_80077988);
         D_80077BE4 = func_80055194();
-        func_8004E9A8();
+        EntityListsRunPoints();
         D_80077BE4 = func_800551B8(D_80077BE4);
         D_8007781C = func_80055194();
         CollisionPass();
         D_8007781C = func_800551B8(D_8007781C);
         D_80077874 = func_80055194();
         if (!(D_8007B350.vars.unkC8 & 0x20)) {
-            func_80053C40();
-            func_80053B28();
+            HudStatsUpdate();
+            HudWeaponUpdate();
         }
         D_80077874 = func_800551B8(D_80077874);
     } else {
@@ -783,7 +792,7 @@ s32 LevelLogicFrame(void) {
         if (found != NULL) {
             player = found->data;
         }
-        func_8004B1BC();
+        EntityListsRunScriptsPaused();
         func_8001608C();
     }
     if (D_8007754C == 6 && (g_LogicFrameCount & 0x10)) {
@@ -791,13 +800,13 @@ s32 LevelLogicFrame(void) {
     }
     ScreenFlashDraw();
     if (!(D_8007B350.vars.unkC8 & 0x20)) {
-        func_80052604();
-        func_80052C68();
+        HudStatsDraw();
+        HudWeaponDraw();
     }
     if (D_8007B350.vars.unkC8 & 0x200) {
         RideHudDraw();
-        func_80053B28();
-        func_80052C68();
+        HudWeaponUpdate();
+        HudWeaponDraw();
     }
     D_800778B4 = func_80055194();
     BgLayersDraw();
@@ -821,10 +830,10 @@ s32 LevelLogicFrame(void) {
     if (D_8007B350.vars.unk308 == 0) {
         D_80077BD4 = func_80055194();
         if (D_8007B350.vars.unkC8 & 1) {
-            func_80052000();
+            WaveGridsUpdateDraw();
         }
         if (D_8007B350.vars.unkC8 & 0x40) {
-            func_80052108();
+            SpawnGreenDrop();
         }
         D_80077BD4 = func_800551B8(D_80077BD4);
     }

@@ -26,6 +26,11 @@
 #include "script_native.h"
 #include "script.h"
 #include "ride.h"
+#include "entity_script.h"
+#include "trigger.h"
+#include "sound.h"
+#include "hud.h"
+#include "results.h"
 
 Entity* g_CameraFocusEntity = NULL;
 s32 g_CameraFocusDepthTarget = 0;
@@ -245,7 +250,8 @@ static ScriptOpcode s_ScriptOpcodes[] = {
     {ScriptOpGetTextCharFrame, 2},         // 0xBB
 };
 
-static u16 s_ScriptRemoveFlags[] = {ENTITY_REMOVE, ENTITY_REMOVE | 0x2, 0x2, 0};
+static u16 s_ScriptRemoveFlags[] = {
+    ENTITY_REMOVE, ENTITY_REMOVE | ENTITY_NO_RESPAWN, ENTITY_NO_RESPAWN, 0};
 
 // An entity variable: a member of EntityData, by its offset and width.
 #define ENTITY_VAR(member)                                                     \
@@ -1709,8 +1715,8 @@ s32 SfxPanFromEntity(ScriptCtx* ctx) {
 
 // Plays sound `id` from the entity's place and keeps the voice in register
 // `flags & 0xF`. Flag 0x80 plays it at full volume and centred instead, 0x40
-// keeps no voice (and plays nothing at volume 0), 0x20 passes play flags 0
-// instead of 1 to func_8004F5F4, 0x10 takes the id from a register.
+// keeps no voice (and plays nothing at volume 0), 0x20 plays it without
+// SFX_NOT_POSITIONAL, 0x10 takes the id from a register.
 // `volumeIndex` names a register that scales the volume (0x10000 is 1.0), 0x80
 // none.
 s32 ScriptOpPlaySound(ScriptCtx* ctx) {
@@ -1726,8 +1732,8 @@ s32 ScriptOpPlaySound(ScriptCtx* ctx) {
     flags = ScriptReadU8();
     volumeIndex = ScriptReadU8();
     if (flags & 0x80) {
-        volume = 0x3FFF;
-        pan = 0x40;
+        volume = SFX_VOLUME_FULL;
+        pan = SFX_PAN_CENTER;
     } else {
         volume = SfxVolumeFromEntity(ctx);
         pan = SfxPanFromEntity(ctx);
@@ -1735,7 +1741,7 @@ s32 ScriptOpPlaySound(ScriptCtx* ctx) {
     if (volumeIndex != 0x80) {
         volume = (volume * ctx->regs[volumeIndex]) >> 16;
     }
-    playFlags = 1;
+    playFlags = SFX_NOT_POSITIONAL;
     if (flags & 0x20) {
         playFlags = 0;
     }
@@ -1746,7 +1752,7 @@ s32 ScriptOpPlaySound(ScriptCtx* ctx) {
         id = ctx->regs[id];
     }
     if (volume != 0) {
-        voice = func_8004F5F4(id, volume, pan, playFlags);
+        voice = SfxPlayVoice(id, volume, pan, playFlags);
     } else {
         voice = -1;
     }
@@ -1775,8 +1781,8 @@ s32 ScriptOpUpdateSound(ScriptCtx* ctx) {
     volumeIndex = ScriptReadU8();
     pitch = ScriptReadU8();
     if (flags & 0x80) {
-        volume = 0x3FFF;
-        pan = 0x40;
+        volume = SFX_VOLUME_FULL;
+        pan = SFX_PAN_CENTER;
     } else {
         volume = SfxVolumeFromEntity(ctx);
         pan = SfxPanFromEntity(ctx);
@@ -1785,7 +1791,7 @@ s32 ScriptOpUpdateSound(ScriptCtx* ctx) {
         volume = (volume * ctx->regs[volumeIndex]) >> 16;
     }
     if (pitch == 0x80) {
-        pitch = 0x7F;
+        pitch = SFX_PITCH_NORMAL;
     } else {
         pitch = (ctx->regs[pitch] >> 9) - 1;
     }
@@ -1795,7 +1801,7 @@ s32 ScriptOpUpdateSound(ScriptCtx* ctx) {
     if (flags & 0x10) {
         id = ctx->regs[id];
     }
-    func_80050024(ctx->regs[flags & 0xF], id, volume, pan, pitch);
+    SfxVoiceUpdate(ctx->regs[flags & 0xF], id, volume, pan, pitch);
     return 1;
 }
 
@@ -2022,8 +2028,8 @@ s32 ScriptOpSpawnChild(ScriptCtx* ctx) {
 }
 
 // Sets the EntityData.flags of `mode` in s_ScriptRemoveFlags: modes 0 and 1
-// ask for the entity's removal (ENTITY_REMOVE), 1 and 2 set 0x2. Every mode
-// but 2 also ends the thread's run for this frame.
+// ask for the entity's removal, and with 1 and 2 its spawn point will not
+// create it again. Every mode but 2 also ends the thread's run for this frame.
 s32 ScriptOpRemove(ScriptCtx* ctx) {
     s8 mode;
     EntityData* data;
@@ -2769,8 +2775,8 @@ s32 ScriptOpIfSurface(ScriptCtx* ctx) {
     return 1;
 }
 
-// Restarts one of the object's three scripts at `offset` (0xFFFF stops it);
-// if it is the calling script, the stream goes on from there. A macro: as an
+// Restarts one of the entity's three threads at `offset` (0xFFFF stops it);
+// if it is the calling thread, the stream goes on from there. A macro: as an
 // inline function GCC merges the three copies, which the ROM keeps apart.
 #define RESTART(script, offset)                                                \
     if ((offset) != 0xFFFF) {                                                  \
@@ -2795,10 +2801,10 @@ s32 ScriptOpRestartThread(ScriptCtx* ctx) {
     data = ctx->entity->data;
     switch (which) {
     case 0:
-        RESTART(data->unk30, offset);
+        RESTART(data->thread0, offset);
         break;
     case 1:
-        RESTART(data->unk94, offset);
+        RESTART(data->thread1, offset);
         break;
     case 2:
         RESTART(data->mainThread, offset);
@@ -3383,9 +3389,11 @@ s32 ScriptOpGlobalVar(ScriptCtx* ctx) {
 
     //! @bug The register bound is 16 where the last register is 14, here and
     //! in ScriptOpIfGlobal and ScriptOpIfGlobalMask: indexes 15 and 16 read
-    //! `entity` and `pc`, whose addresses then fail the 0x15F test, which lets
-    //! word 0x15E through (D_8007B350_Union). `value`, a register for ops 0,
-    //! 2, 3 and 5, is not checked at all.
+    //! `entity` and `pc`, whose addresses fail the next test. That test is one
+    //! too high: it lets word 0x15E through (D_8007B350_Union). `value`, a
+    //! register for ops 0, 2, 3 and 5, is not checked at all, and class
+    //! CRYSTAL's script relies on it: it stores register 15, its `entity`, in
+    //! vars.spawnCenter.
     if (op >= 3) {
         if (index > 0x10) {
             return 1;
@@ -4006,12 +4014,12 @@ s32 ScriptOpStartOrEndThread(ScriptCtx* ctx) {
     result = 1;
     switch (mode) {
     case 0:
-        thread = func_8004AF38(data);
+        thread = EntityAddScriptThread(data);
         if (thread != NULL) {
-            //! @bug func_8004AEFC copies the entity, the stream and the record,
-            //! not the registers: the new thread starts with whatever was in
-            //! the block HeapAlloc gave it.
-            func_8004AEFC(ctx, thread);
+            //! @bug ScriptThreadCopy copies the entity, the stream and the
+            //! record, not the registers: the new thread starts with whatever
+            //! was in the block HeapAlloc gave it.
+            ScriptThreadCopy(ctx, thread);
             thread->pc = ctx->base + offset;
         }
         break;
@@ -4023,14 +4031,14 @@ s32 ScriptOpStartOrEndThread(ScriptCtx* ctx) {
     return result;
 }
 
-// Edits the entity's own spawn point; mode 10 gives it one (func_8004C334)
-// and fills it as mode 0 does.
+// Edits the entity's own spawn point; mode 10 gives it one
+// (EntityAddSpawnPoint) and fills it as mode 0 does.
 s32 ScriptOpEditSpawnPoint(ScriptCtx* ctx) {
     Entity* ent = ctx->entity;
     u8 mode;
     u16 value;
     EntityData* data;
-    D_8007768C_Node* node;
+    SpawnPoint* node;
 
     SCRIPT_READ8(mode);
     value = ScriptReadS16();
@@ -4039,65 +4047,62 @@ s32 ScriptOpEditSpawnPoint(ScriptCtx* ctx) {
         if (data->spawnPoint != NULL) {
             return 1;
         }
-        func_8004C334(ent);
+        EntityAddSpawnPoint(ent);
         mode = 0;
     }
     node = data->spawnPoint;
     if (node != NULL) {
         switch (mode) {
         case 0:
-            node->unk12 = data->pathState.pathIndex;
-            node->unk14 = data->pathState.point;
-            node->unk16 = data->pathState.step;
-            node->unk20 =
-                (ent->matrix.t[0] - data->props.velocity[0].unk1C) >> 12;
-            node->unk24 =
-                (ent->matrix.t[1] - data->props.velocity[1].unk1C) >> 12;
-            node->unk28 =
-                (ent->matrix.t[2] - data->props.velocity[2].unk1C) >> 12;
+            node->pathIndex = data->pathState.pathIndex;
+            node->point = data->pathState.point;
+            node->step = data->pathState.step;
+            node->x = (ent->matrix.t[0] - data->props.velocity[0].unk1C) >> 12;
+            node->y = (ent->matrix.t[1] - data->props.velocity[1].unk1C) >> 12;
+            node->z = (ent->matrix.t[2] - data->props.velocity[2].unk1C) >> 12;
             break;
         case 1:
-            node->unkE = value;
+            node->variant = value;
             break;
         case 2:
-            node->unkC = value;
+            node->classId = value;
             break;
         case 3:
-            data->unk3E8 = value;
-            node->unk18 = value;
+            data->viewMarginX = value;
+            node->viewMarginX = value;
             break;
         case 4:
-            data->unk3EA = value;
-            node->unk1A = value;
+            data->viewTop = value;
+            node->viewTop = value;
             break;
         case 5:
-            data->unk3EC = value;
-            node->unk1C = value;
+            data->viewBottom = value;
+            node->viewBottom = value;
             break;
         case 6:
-            data->unk3EE = value;
-            node->unk1E = value;
+            data->viewDepth = value;
+            node->viewDepth = value;
             break;
         case 7:
-            node->unk2C = ctx->regs[value];
+            node->rotX = ctx->regs[value];
             break;
         case 8:
-            node->unk2E = ctx->regs[value];
+            node->rotY = ctx->regs[value];
             break;
         case 9:
-            node->unk10 |= 4;
+            node->flags |= 4;
             break;
         case 11:
-            node->unk10 &= ~1;
+            node->flags &= ~SPAWN_ON_PATH;
             break;
         case 12:
-            node->unk10 |= 1;
+            node->flags |= SPAWN_ON_PATH;
             break;
         case 13:
-            node->unk10 |= 0x20;
+            node->flags |= SPAWN_NO_RESTORE;
             break;
         case 14:
-            node->unk10 |= 0x40;
+            node->flags |= SPAWN_ALWAYS;
             break;
         }
     }
@@ -4243,7 +4248,7 @@ s32 ScriptOpScatterParts(ScriptCtx* ctx) {
         child->unk48 = RngRange(riseMin, rise) << 12;
         child->unk4C = RngRange(spreadMin, spread) << 12;
     }
-    func_8004F5F4(0, 0x3FFF, 0x40, 1);
+    SfxPlayVoice(0, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
     return 1;
 }
 
@@ -4312,7 +4317,7 @@ s32 ScriptOpRespawnAtCheckpoint(ScriptCtx* ctx) {
               g_CheckpointStep[0]);
     CameraPathUpdate(data, &D_8007F6B0, 1);
     data->flags.half[0] = 0;
-    func_8004B2FC();
+    SpawnPointsRestore();
     func_80055090();
     return 1;
 }
@@ -4570,11 +4575,11 @@ s32 ScriptOpSkipString(ScriptCtx* ctx) {
 }
 
 s32 ScriptOpAddRigEnergy(ScriptCtx* ctx) {
-    func_80052258(ScriptReadS16());
+    RigEnergyAdd(ScriptReadS16());
     return 1;
 }
 
-// Loads the id of the entity's spawn point (unk4; 0 without one) into
+// Loads the id of the entity's spawn point (0 without one) into
 // register `op & 0xF`, or with bit 0x80 stores that register as the id.
 s32 ScriptOpSpawnPointId(ScriptCtx* ctx) {
     s32 op = ScriptReadU8();
@@ -4585,10 +4590,10 @@ s32 ScriptOpSpawnPointId(ScriptCtx* ctx) {
 
     if (op & 0x80) {
         if (data->spawnPoint != NULL) {
-            data->spawnPoint->unk4 = ctx->regs[index];
+            data->spawnPoint->id = ctx->regs[index];
         }
     } else if (data->spawnPoint != NULL) {
-        ctx->regs[index] = data->spawnPoint->unk4;
+        ctx->regs[index] = data->spawnPoint->id;
     } else {
         ctx->regs[index] = 0;
     }
@@ -4657,7 +4662,7 @@ s32 ScriptOpRigHeldImpact(ScriptCtx* ctx) {
 s32 func_8003A8FC(ScriptCtx* ctx) {
     EntityData* data = ctx->entity->data;
 
-    if (data->spawnPoint != NULL && !(data->spawnPoint->unk10 & 4)) {
+    if (data->spawnPoint != NULL && !(data->spawnPoint->flags & 4)) {
         ScriptSkipInstruction();
     }
     return 1;
@@ -4734,10 +4739,10 @@ s32 ScriptOpClearLevelGlobals(ScriptCtx* ctx) {
     return 1;
 }
 
-// Takes no operand: func_80053E6C turns register 4 into a HUD position in
+// Takes no operand: HudPositionGet turns register 4 into a HUD position in
 // registers 4 and 5.
 s32 ScriptOpGetHudPosition(ScriptCtx* ctx) {
-    func_80053E6C(ctx->regs[4], &ctx->regs[4], &ctx->regs[5]);
+    HudPositionGet(ctx->regs[4], &ctx->regs[4], &ctx->regs[5]);
     return 1;
 }
 
@@ -5016,7 +5021,7 @@ s32 ScriptOpGetFrameCount(ScriptCtx* ctx) {
 s32 ScriptOpPlaceAtSpawnPoint(ScriptCtx* ctx) {
     Entity* ent;
     EntityData* data;
-    D_8007768C_Node* node;
+    SpawnPoint* node;
     s32 distIndex;
     s32 heightIndex;
 
@@ -5030,20 +5035,20 @@ s32 ScriptOpPlaceAtSpawnPoint(ScriptCtx* ctx) {
     if (node == NULL) {
         return 1;
     }
-    data->pathState.path = data->pathState.paths + node->unk12;
-    data->pathState.point = node->unk14;
-    data->pathState.step = node->unk16;
+    data->pathState.path = data->pathState.paths + node->pathIndex;
+    data->pathState.point = node->point;
+    data->pathState.step = node->step;
     PathPointEval(&data->pathState);
     PathMove(&data->pathState, ctx->regs[distIndex], 0);
     ent->matrix.t[1] = data->pathState.y =
-        (node->unk24 << 12) + ctx->regs[heightIndex];
+        (node->y << 12) + ctx->regs[heightIndex];
     return 1;
 }
 
 s32 ScriptOpGetSpawnPointDistance(ScriptCtx* ctx) {
     s32 pos[3];
     EntityData* data;
-    D_8007768C_Node* node;
+    SpawnPoint* node;
     s32 dst;
     s32 value;
 
@@ -5052,8 +5057,8 @@ s32 ScriptOpGetSpawnPointDistance(ScriptCtx* ctx) {
     value = 0;
     node = data->spawnPoint;
     if (node != NULL) {
-        pos[0] = node->unk20 << 12;
-        pos[2] = node->unk28 << 12;
+        pos[0] = node->x << 12;
+        pos[2] = node->z << 12;
         value = PathSignedDistance(&data->pathState, pos);
     }
     ctx->regs[dst] = value >> 12;
@@ -5189,15 +5194,18 @@ s32 ScriptOpSetMusicVolume(ScriptCtx* ctx) {
 
 void BossHealthBarDraw(Entity* ent) {
     if (D_8007B350.vars.unkC8 & 0x400) {
-        func_80052ED4(g_BossBarIcon, 4, NULL, &D_8007C218, 0);
+        HudEnemyGaugeDraw(
+            g_BossBarIcon, HUD_PANEL_TOP | HUD_PANEL_IN, NULL, &g_BossGauge, 0);
     } else {
-        func_80052ED4(g_BossBarIcon, 0, NULL, &D_8007C218, 0);
+        HudEnemyGaugeDraw(g_BossBarIcon, HUD_PANEL_IN, NULL, &g_BossGauge, 0);
     }
 }
 
 // Mode 0 sets up the boss's bar: its icon from register `index`, its full
 // length the VCIB record's hit points. Mode 1 moves the gauge toward the
-// entity's hit points and draws it, and has the pause draw it too.
+// entity's hit points and draws it, and has the pause draw it too. Mode 0 steps
+// the gauge once toward 0, it does not reset it: the needle starts where the
+// last boss left it.
 s32 ScriptOpBossHealthBar(ScriptCtx* ctx) {
     EntityData* data;
     s32 mode;
@@ -5216,15 +5224,18 @@ s32 ScriptOpBossHealthBar(ScriptCtx* ctx) {
     case 0:
         g_BossBarIcon = icon;
         g_BossBarMaxHitPoints = ctx->record->hitPoints;
-        func_800539C0(&D_8007C218, 0);
+        HudGaugeUpdate(&g_BossGauge, 0);
         break;
     case 1:
         data->pauseDraw = BossHealthBarDraw;
-        func_800539C0(&D_8007C218, (hitPoints * 999) / g_BossBarMaxHitPoints);
+        HudGaugeUpdate(
+            &g_BossGauge, (hitPoints * HUD_GAUGE_MAX) / g_BossBarMaxHitPoints);
         if (D_8007B350.vars.unkC8 & 0x400) {
-            func_80052ED4(g_BossBarIcon, 4, NULL, &D_8007C218, 0);
+            HudEnemyGaugeDraw(g_BossBarIcon, HUD_PANEL_TOP | HUD_PANEL_IN, NULL,
+                              &g_BossGauge, 0);
         } else {
-            func_80052ED4(g_BossBarIcon, 0, NULL, &D_8007C218, 0);
+            HudEnemyGaugeDraw(
+                g_BossBarIcon, HUD_PANEL_IN, NULL, &g_BossGauge, 0);
         }
         break;
     }

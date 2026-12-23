@@ -10,6 +10,7 @@
 #include "physics.h"
 #include "path.h"
 #include "actor.h"
+#include "entity_script.h"
 
 s32 g_EntityPoolSize;
 Entity* g_FreeEntities;
@@ -108,7 +109,7 @@ Entity* EntityPoolAlloc(void) {
             g_EntityGeneration = 1;
         }
         data->beamTrail = NULL;
-        data->unk15C = NULL;
+        data->extraThreads = NULL;
         data->pauseDraw = NULL;
         ent->sprite = NULL;
         ent->parts = NULL;
@@ -125,7 +126,7 @@ void EntityPoolFree(Entity* ent) {
     if (data->beamTrail != NULL) {
         HeapFree(data->beamTrail);
     }
-    func_8004B024(data);
+    EntityFreeScriptThreadList(data);
     if (ent->sprite != NULL) {
         ParticleFree(ent->sprite);
     }
@@ -204,10 +205,10 @@ Entity* ActorCreate(s32 classId, u32 variant) {
     data->variant = variant;
     data->classId = classId;
     data->dropCount = rec->dropCount;
-    data->unk3E8 = rec->unk2;
-    data->unk3EA = rec->unk4;
-    data->unk3EC = rec->unk6;
-    data->unk3EE = rec->unk8;
+    data->viewMarginX = rec->viewMarginX;
+    data->viewTop = rec->viewTop;
+    data->viewBottom = rec->viewBottom;
+    data->viewDepth = rec->viewDepth;
     data->clips = actorClass->kxps;
     data->clipCount = actorClass->kxpsCount;
     data->clip = NULL;
@@ -219,24 +220,24 @@ Entity* ActorCreate(s32 classId, u32 variant) {
     for (i = 0; i < 8; i++) {
         data->boxCounts[i] = 0;
     }
-    func_8004AEE0(&data->unk30);
-    func_8004AEE0(&data->unk94);
-    func_8004AEE0(&data->mainThread);
-    data->unk15C = NULL;
-    data->unk30.entity = ent;
-    data->unk94.entity = ent;
+    ScriptThreadInit(&data->thread0);
+    ScriptThreadInit(&data->thread1);
+    ScriptThreadInit(&data->mainThread);
+    data->extraThreads = NULL;
+    data->thread0.entity = ent;
+    data->thread1.entity = ent;
     data->mainThread.entity = ent;
     data->mainThread.unk50 = 1;
-    data->unk94.unk50 = 1;
-    data->unk30.unk50 = 1;
+    data->thread1.unk50 = 1;
+    data->thread0.unk50 = 1;
     data->mainThread.record = rec;
-    data->unk94.record = rec;
-    data->unk30.record = rec;
-    data->unk30.base = actorClass->vca;
-    data->unk94.base = actorClass->vca;
+    data->thread1.record = rec;
+    data->thread0.record = rec;
+    data->thread0.base = actorClass->vca;
+    data->thread1.base = actorClass->vca;
     data->mainThread.base = actorClass->vca;
-    data->unk94.pc = NULL;
-    data->unk30.pc = NULL;
+    data->thread1.pc = NULL;
+    data->thread0.pc = NULL;
     data->mainThread.pc =
         (rec->scriptEntry != 0xFFFF) ? data->mainThread.base + rec->scriptEntry
                                      : NULL;

@@ -10,6 +10,7 @@
 #include "physics.h"
 #include "anim.h"
 #include "actor.h"
+#include "particle_fx.h"
 
 // KxpsFrame mode (head.byte[0]): the part records frame f is posed from. A
 // value not listed is halfway from f - 1 to f + 1, except that mode 0 takes
@@ -196,7 +197,7 @@ void EntityAnimTick(Entity* ent) {
                 pos.vy = ent->matrix.t[1] + (m.t[1] << 12);
                 pos.vz = ent->matrix.t[2] + (m.t[2] << 12);
                 if (g_LogicFrameCount & 1) {
-                    func_8005197C(&pos, data->props.unk40);
+                    SpawnWarmGlow(&pos.vx, data->props.unk40);
                 }
             } else {
                 translate(partA, partB, &m);

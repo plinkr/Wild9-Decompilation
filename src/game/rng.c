@@ -8,6 +8,7 @@
 #include "functions.h"
 #include "globals.h"
 #include "rng.h"
+#include "sound.h"
 
 // The starting multiplier and state of the generator: the initial values and
 // what RngSeed stores again.
@@ -99,7 +100,8 @@ void PauseCodesMatch(void) {
             if (D_8007C788[0].unk4 == want) {
                 seq[0]++;
                 if (seq[seq[0]] == 0) {
-                    func_8004F5F4(0x2C, 0x3FFF, 0x40, 1);
+                    SfxPlayVoice(0x2C, SFX_VOLUME_FULL, SFX_PAN_CENTER,
+                                 SFX_NOT_POSITIONAL);
                     seq[0] = 0;
                 }
             } else if (D_8007C788[0].unk0 & 0xFFFF0000) {

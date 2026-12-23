@@ -17,6 +17,8 @@
 #include "sprite_table.h"
 #include "vram.h"
 #include "actor.h"
+#include "trigger.h"
+#include "sound.h"
 
 // Indexed by class id (ActorClass.id, the ENT2 chunk's class).
 static char s_ActorClassNames[ACTOR_CLASS_COUNT][32] = {
@@ -735,11 +737,11 @@ void CddChunkHandle(CddChunk* chunk, void* data) {
         g_Paths = data;
         break;
     case CDD_TAG('T', 'R', 'I', 'G'): {
-        D_8007768C_List* list = data;
+        SpawnPointList* list = data;
 
-        D_8007768C = list;
-        list->unk4 = (D_8007768C_Node*)(list + 1);
-        func_8004B558(list);
+        g_SpawnPoints = list;
+        list->points = (SpawnPoint*)(list + 1);
+        SpawnPointsInit(list);
         break;
     }
     case CDD_TAG('A', 'T', 'X', '2'):
@@ -752,19 +754,19 @@ void CddChunkHandle(CddChunk* chunk, void* data) {
             TexAnimLevelAdd(data);
         }
         break;
-    // The second sound bank of a load is bank 1, its ids ORed with 0x8000.
+    // The second sound bank of a load is bank 1, its ids ORed with SOUND_BANK1.
     case CDD_TAG('S', 'N', 'B', 'H'):
         if (g_SoundNextIsBank1 != 0) {
-            func_8004F03C(0x8000, data);
+            SoundBankHeaderLoad(SOUND_BANK1, data);
         } else {
-            func_8004F03C(0, data);
+            SoundBankHeaderLoad(0, data);
         }
         break;
     case CDD_TAG('S', 'N', 'B', 'D'):
         if (g_SoundNextIsBank1 != 0) {
-            func_8004F260(0x8000, data);
+            SoundBankDataUpload(SOUND_BANK1, data);
         } else {
-            func_8004F260(0, data);
+            SoundBankDataUpload(0, data);
             g_SoundNextIsBank1 = 1;
         }
         break;

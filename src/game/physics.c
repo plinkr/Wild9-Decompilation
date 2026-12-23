@@ -235,10 +235,10 @@ void EntityPropsTick(Entity* ent) {
             }
         }
     }
-    data->props.unk12C = ent->matrix.t[0];
-    data->props.unk130 = ent->matrix.t[1] - (data->props.height << 10) -
-                         (data->props.height << 11);
-    data->props.unk134 = ent->matrix.t[2];
+    data->props.anchor[0] = ent->matrix.t[0];
+    data->props.anchor[1] = ent->matrix.t[1] - (data->props.height << 10) -
+                            (data->props.height << 11);
+    data->props.anchor[2] = ent->matrix.t[2];
 }
 
 void EntityListsPropsTick(void) {

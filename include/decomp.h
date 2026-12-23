@@ -210,16 +210,17 @@ typedef struct {
 
 // VCIB chunk record, 0x48 bytes (ActorClass.vcib), one per variant of an
 // actor class: ActorCreate and EntityInitFromVcib build an actor from it.
+// `viewMarginX` to `viewDepth` are the actor's view box (SpawnPoint).
 // `scriptEntry` is the byte offset in the class's VC_A where the actor's
 // main script starts (0xFFFF: none), and `attackScript` to `removeScript` are
 // those of the scripts EntityFireEvent runs for each event (0: none); `unk46`
 // is event 4's, which nothing fires.
 typedef struct {
     u16 scriptEntry;   /* 0x00 */
-    u16 unk2;          /* 0x02 */
-    u16 unk4;          /* 0x04 */
-    u16 unk6;          /* 0x06 */
-    u16 unk8;          /* 0x08 */
+    u16 viewMarginX;   /* 0x02 */
+    u16 viewTop;       /* 0x04 */
+    u16 viewBottom;    /* 0x06 */
+    u16 viewDepth;     /* 0x08 */
     u8 dropCount;      /* 0x0A */
     u8 padB[0x1];      /* 0x0B */
     u16 unkC;          /* 0x0C */
@@ -442,13 +443,13 @@ typedef struct Particle {
 
 struct Entity;
 
-// Script interpreter state, 0x64 bytes (func_8004AF38 allocates and links
-// it). ScriptThreadRun runs the bytecode at `pc`, one s_ScriptOpcodes handler
-// per opcode, while `waitFrames` counts frames to wait. The handlers address
-// the 15 registers `regs` with an index read from the bytecode; `entity` is
-// the entity the thread acts on, `base` the start of its class's scripts
-// (jumps add an offset to it), `record` its VCIB record, `loopCount` and
-// `loopStart` its one loop and `returnPc` its one call.
+// Script interpreter state, 0x64 bytes (EntityAddScriptThread allocates and
+// links it). ScriptThreadRun runs the bytecode at `pc`, one s_ScriptOpcodes
+// handler per opcode, while `waitFrames` counts frames to wait. The handlers
+// address the 15 registers `regs` with an index read from the bytecode;
+// `entity` is the entity the thread acts on, `base` the start of its class's
+// scripts (jumps add an offset to it), `record` its VCIB record, `loopCount`
+// and `loopStart` its one loop and `returnPc` its one call.
 typedef struct ScriptCtx {
     struct ScriptCtx* next; /* 0x00 */
     struct ScriptCtx* prev; /* 0x04 */
@@ -570,41 +571,46 @@ typedef struct TexAnim {
     TexAnimFrame frames[1]; /* 0x14 */
 } TexAnim;
 
-// Spawn point of the list D_8007768C, 0x30 bytes: func_8004B558 walks them
-// as an array (stride 0x30) after the TRIG chunk header. `unkC` and `unkE`
-// are the class and variant passed to ActorCreate, and `unk8` the object
-// spawned from it. With flag 8 in `unk10`, the next element is its saved copy
-// (func_8004B494 refreshes it, func_8004BB54 tests it).
-typedef struct D_8007768C_Node {
-    struct D_8007768C_Node* next; /* 0x00 */
-    s32 unk4;                     /* 0x04 */
-    struct Entity* unk8;          /* 0x08 */
-    u16 unkC;                     /* 0x0C */
-    u16 unkE;                     /* 0x0E */
-    u16 unk10;                    /* 0x10 */
-    s16 unk12;                    /* 0x12 */
-    s16 unk14;                    /* 0x14 */
-    s16 unk16;                    /* 0x16 */
-    s16 unk18;                    /* 0x18 */
-    s16 unk1A;                    /* 0x1A */
-    s16 unk1C;                    /* 0x1C */
-    s16 unk1E;                    /* 0x1E */
-    s32 unk20;                    /* 0x20 */
-    s32 unk24;                    /* 0x24 */
-    s32 unk28;                    /* 0x28 */
-    u16 unk2C;                    /* 0x2C */
-    u16 unk2E;                    /* 0x2E */
-} D_8007768C_Node;
+// SpawnPoint.flags bits. The records of the USA W9.CDD only have SPAWN_ON_PATH;
+// the others come from the code or from script op 0x70
+// (ScriptOpEditSpawnPoint). Bit 0x4 is a mark for the scripts: op 0x70 sets it
+// and func_8003A8FC tests it.
+#define SPAWN_ON_PATH 0x1     // at pathIndex, point and step, not at x and z
+#define SPAWN_DISABLED 0x2    // SpawnPointsInit leaves it out; nothing sets it
+#define SPAWN_DYNAMIC 0x8     // from EntityAddSpawnPoint, not the TRIG chunk
+#define SPAWN_DONE 0x10       // its entity went with ENTITY_NO_RESPAWN
+#define SPAWN_NO_RESTORE 0x20 // SpawnPointsRestore keeps its record
+#define SPAWN_ALWAYS 0x40     // active wherever the camera is
 
-// TRIG chunk header; its spawn points follow it and `unk4` points to the
-// first (CddChunkHandle).
-typedef struct {
-    s32 unk0;               /* 0x00 */
-    D_8007768C_Node* unk4;  /* 0x04 */
-    u8 pad8[0x8];           /* 0x08 */
-    D_8007768C_Node* unk10; /* 0x10 */
-    u8 pad14[0x4];          /* 0x14 */
-} D_8007768C_List;
+// Spawn point of the list g_SpawnPoints, a 0x30 byte record of the TRIG chunk:
+// SpawnPointsUpdate creates `entity` from it with ActorCreate(classId,
+// variant). `id` depends on the class (a TELEPORT's warp). x, y and z are whole
+// units. The point is active while it projects inside the view box, which comes
+// from the VCIB record: the screen with `viewMarginX` more on each side, from
+// `viewTop` (negative) above it to `viewBottom` below it, from 4096 behind the
+// camera to `viewDepth` ahead (below -4096: any distance, as the sum is
+// compared unsigned); the actor's own test starts 64 ahead. A SPAWN_DYNAMIC
+// point has its saved copy in the next element.
+typedef struct SpawnPoint {
+    struct SpawnPoint* next; /* 0x00 */
+    s32 id;                  /* 0x04 */
+    struct Entity* entity;   /* 0x08 */
+    u16 classId;             /* 0x0C */
+    u16 variant;             /* 0x0E */
+    u16 flags;               /* 0x10 */
+    s16 pathIndex;           /* 0x12 */
+    s16 point;               /* 0x14 */
+    s16 step;                /* 0x16 */
+    s16 viewMarginX;         /* 0x18 */
+    s16 viewTop;             /* 0x1A */
+    s16 viewBottom;          /* 0x1C */
+    s16 viewDepth;           /* 0x1E */
+    s32 x;                   /* 0x20 */
+    s32 y;                   /* 0x24 */
+    s32 z;                   /* 0x28 */
+    u16 rotX;                /* 0x2C */
+    u16 rotY;                /* 0x2E */
+} SpawnPoint;
 
 // One axis (x, y, z) of EntityProps.velocity. PhysicsVelocityFree and
 // PhysicsVelocityPath step `speed` toward `targetSpeed`, clamp it to
@@ -708,7 +714,10 @@ typedef struct {
 // (`oscPhase` advances by `oscStep`, `oscAmplitude` its size). Bit n of
 // `ignoreLists` keeps the collision pass from testing the entity against list
 // n of g_EntityLists. `attack` is the damage that script op 0x77
-// (ScriptOpDamage) deals to its target when this entity is the source.
+// (ScriptOpDamage) deals to its target when this entity is the source. `anchor`
+// (20.12) is where the Rig's beam holds the entity, and the camera follows its
+// height above the path's ground (CameraPathUpdate): EntityPropsTick puts it at
+// 3/4 of the entity's height and frame point 37 (PointSetAnchor) moves it.
 typedef struct {
     s32 flags;                /* 0x000 */
     s32 prevFlags;            /* 0x004 */
@@ -763,9 +772,7 @@ typedef struct {
     struct Entity* unk120;    /* 0x120 */
     s32 unk124;               /* 0x124 */
     s32 unk128;               /* 0x128 */
-    s32 unk12C;               /* 0x12C */
-    s32 unk130;               /* 0x130 */
-    s32 unk134;               /* 0x134 */
+    s32 anchor[3];            /* 0x12C */
     u16 shadowWidth;          /* 0x138 */
     u16 shadowLength;         /* 0x13A */
 } EntityProps;
@@ -906,38 +913,54 @@ typedef struct {
     s32 pos[3];   /* 0x04 */
 } EntityPoint;
 
-// 0x80 byte point of BeamTrail. func_8004C4DC copies Wex's path state into
-// `unk40` (PathStateCopy) and steps it (PathMove).
+// BeamTrailPoint.flags bits: RigBeamOnHitGrab stops the point that met a
+// GRAB_STOPS_BEAM entity, and RigBeamStateUpdate takes every point off the path
+// while the beam holds an actor.
+#define TRAIL_POINT_STOPPED 0x1 // adds no attack box
+#define TRAIL_POINT_FREE 0x2    // moves in world axes, not along the path
+
+// 0x80 byte point of BeamTrail (20.12): the trail is drawn from pos - halfWidth
+// to pos + halfWidth. A point starts with a copy of Wex's path state and moves
+// along his path: vel is then the speed along it, down and sideways, `lateral`
+// the distance it has gone sideways, and widthAlong (positive backwards) and
+// widthLateral are halfWidth in the path's axes. For a TRAIL_POINT_FREE point
+// vel is in world axes, and widthAlong and widthLateral, unturned, are used as
+// halfWidth's x and z.
 typedef struct {
-    s32 unk0;        /* 0x00 */
-    s32 unk4[3];     /* 0x04 */
-    s32 unk10[3];    /* 0x10 */
-    s32 unk1C[3];    /* 0x1C */
-    u8 pad28[0x8];   /* 0x28 */
-    s32 unk30;       /* 0x30 */
-    s32 unk34;       /* 0x34 */
-    u8 pad38[0x4];   /* 0x38 */
-    s32 unk3C;       /* 0x3C */
-    PathState unk40; /* 0x40 */
+    s32 flags;           /* 0x00 */
+    s32 pos[3];          /* 0x04 */
+    s32 halfWidth[3];    /* 0x10 */
+    s32 vel[3];          /* 0x1C */
+    u8 pad28[0x8];       /* 0x28 */
+    s32 lateral;         /* 0x30 */
+    s32 widthAlong;      /* 0x34 */
+    u8 pad38[0x4];       /* 0x38 */
+    s32 widthLateral;    /* 0x3C */
+    PathState pathState; /* 0x40 */
 } BeamTrailPoint;
 
-// The Rig beam's trail (EntityData.beamTrail), 0x101C bytes, which
-// func_8004C464 allocates, func_8004C4DC steps and func_8004C8F0 draws: a
-// ring of up to 31 points from `first`, textured with sprite slot
-// `spriteSlot` (0x1E, 0x2E for the red beam, 0x3A while Wex swings). `origin`
-// is where it starts (20.12): RigBeamStateUpdate copies the holder's frame
-// point into it (func_8004C464 seeds it with pos >> 12). RigCarrySpring puts
-// the held actor's speeds and path angle in heldSpeed to heldAngle (0x7FFF
-// none), which carry the trail's free points (flag 2) along.
+#define BEAM_TRAIL_SIZE 32
+#define BEAM_TRAIL_NOT_HELD 0x7FFF
+
+// The Rig beam's trail (EntityData.beamTrail), 0x101C bytes: a ring of points
+// from the oldest, points[first], to the newest, points[first + count] (both
+// modulo BEAM_TRAIL_SIZE), so `count` is one less than the points it holds (-1
+// when empty). BeamTrailStepAndEmit adds one per frame. It is drawn with the
+// sheet in sprite slot `spriteSlot` (0x1E, 0x2E or 0x3A), which
+// RigBeamStateUpdate picks each frame. `origin` is where the beam starts
+// (20.12): RigBeamStateUpdate copies it from the holder's frame point 9.
+// RigCarrySpring stores the held actor's speed along its path, its speed down
+// and its path angle (heldSpeed, heldSpeedY, heldAngle; BEAM_TRAIL_NOT_HELD for
+// none), which BeamTrailStepAndEmit adds to the free points.
 typedef struct {
-    s8 first;                  /* 0x00 */
-    s8 count;                  /* 0x01 */
-    s16 spriteSlot;            /* 0x02 */
-    s32 origin[3];             /* 0x04 */
-    s32 heldSpeed;             /* 0x10 */
-    s32 heldSpeedY;            /* 0x14 */
-    s32 heldAngle;             /* 0x18 */
-    BeamTrailPoint points[32]; /* 0x1C */
+    s8 first;                               /* 0x00 */
+    s8 count;                               /* 0x01 */
+    s16 spriteSlot;                         /* 0x02 */
+    s32 origin[3];                          /* 0x04 */
+    s32 heldSpeed;                          /* 0x10 */
+    s32 heldSpeedY;                         /* 0x14 */
+    s32 heldAngle;                          /* 0x18 */
+    BeamTrailPoint points[BEAM_TRAIL_SIZE]; /* 0x1C */
 } BeamTrail;
 
 // Receive buffer of one pad port as PadInitDirect fills it (two of 0x24
@@ -990,12 +1013,14 @@ typedef struct {
 // from the earlier ones a saved EntityTarget may point to (0 while free);
 // `list` is its list in g_EntityLists and `classId` and `variant` the class
 // and VCIB record it was created from; `flags` are the ENTITY_* bits below.
-// func_8004B070 runs its three scripts, `mainThread` first (ActorCreate starts
-// it at the record's scriptEntry; EntityFireEvent runs the event scripts on
-// its registers), and then the list at `unk15C` (func_8004AF38 adds to it,
-// func_8004AFA8 removes). EntityFindNearestInList skips the entities of class
-// `ignoreClass` (0xFFFF, none, from ActorCreate; scripts write it as object
-// variable 0x7A). The use of `unk160` depends on the class
+// EntityRunScriptThreads runs its three script threads, `mainThread` first
+// (ActorCreate starts it at the record's scriptEntry; EntityFireEvent runs the
+// event scripts on its registers), then `thread1` and `thread0`, which start
+// empty (script op 0x46 restarts any of them: 0, 1 and 2 for the main one), and
+// then the list `extraThreads` (EntityAddScriptThread adds to it,
+// EntityFreeScriptThread removes). EntityFindNearestInList skips the entities
+// of class `ignoreClass` (0xFFFF, none, from ActorCreate; scripts write it as
+// entity variable 0x7A). The use of `unk160` depends on the class
 // ([0] is an index into g_Weapons or g_RideMissiles); LevelLoad clears Wex's 12
 // words. The Rig's grabber keeps its swing in [0] to [4] (RigCarrySpring;
 // Wild 9 Recomp's wild9_riglock_plugin.c, W9_RIG_SWING to
@@ -1031,10 +1056,10 @@ typedef struct {
     s32 animTime;                      /* 0x024 */
     s32 animCurTime;                   /* 0x028 */
     s32 animSpeed;                     /* 0x02C */
-    ScriptCtx unk30;                   /* 0x030 */
-    ScriptCtx unk94;                   /* 0x094 */
+    ScriptCtx thread0;                 /* 0x030 */
+    ScriptCtx thread1;                 /* 0x094 */
     ScriptCtx mainThread;              /* 0x0F8 */
-    ScriptCtx* unk15C;                 /* 0x15C */
+    ScriptCtx* extraThreads;           /* 0x15C */
     s32 unk160[12];                    /* 0x160 */
     EntityProps props;                 /* 0x190 */
     PathState pathState;               /* 0x2CC */
@@ -1046,12 +1071,12 @@ typedef struct {
     struct Entity* held;               /* 0x3D4 */
     struct Entity* contact;            /* 0x3D8 */
     CollisionBox* contactBox;          /* 0x3DC */
-    D_8007768C_Node* spawnPoint;       /* 0x3E0 */
+    SpawnPoint* spawnPoint;            /* 0x3E0 */
     BeamTrail* beamTrail;              /* 0x3E4 */
-    s16 unk3E8;                        /* 0x3E8 */
-    s16 unk3EA;                        /* 0x3EA */
-    s16 unk3EC;                        /* 0x3EC */
-    s16 unk3EE;                        /* 0x3EE */
+    s16 viewMarginX;                   /* 0x3E8 */
+    s16 viewTop;                       /* 0x3EA */
+    s16 viewBottom;                    /* 0x3EC */
+    s16 viewDepth;                     /* 0x3EE */
     TexAnim* texAnims;                 /* 0x3F0 */
     s32 texAnimCount;                  /* 0x3F4 */
     s16 unk3F8;                        /* 0x3F8 */
@@ -1062,24 +1087,31 @@ typedef struct {
 
 // EntityData.flags.half[0] bits. EntityApplyDamage sets ENTITY_DEAD when an
 // entity other than Wex runs out of hit points; the script runner
-// (func_8004B0F4) then fires ENTITY_EVENT_DEATH on it every frame, and
+// (EntityListsRunScripts) then fires ENTITY_EVENT_DEATH on it every frame, and
 // EntityFireEvent runs that script once, setting ENTITY_DEATH_FIRED.
 // ENTITY_REMOVE asks for the entity to go: the script runner skips its
-// scripts and EntityListsDraw frees it. An entity the trigger spawner
-// (func_8004BB54) created has 0x80 set, and the spawner frees it instead,
-// after firing ENTITY_EVENT_REMOVE. ENTITY_NEW is set by ActorCreate and
-// cleared by the script runner the first time it reaches the entity. Until
-// then its target is not measured, the handlers of its frame points do not
-// run, its scripts add no boxes, and CollisionTestLists skips it as the first
-// entity of a pair (see its @bug). ENTITY_HELD marks the actor the Rig holds
-// (with PROPS_HELD). EntityListDraw does not draw the parts of an
-// ENTITY_HIDDEN actor (script op 0x4A, ScriptOpSetVisible).
+// scripts and EntityListsDraw frees it. One with ENTITY_HAS_SPAWN_POINT is
+// freed by SpawnPointsUpdate instead, after ENTITY_EVENT_REMOVE; with
+// ENTITY_NO_RESPAWN its spawn point then creates no other. SpawnPointsUpdate
+// does not remove an ENTITY_NO_CULL entity for being out of view. ENTITY_NEW is
+// set by ActorCreate and cleared by the script runner the first time it reaches
+// the entity. Until then its target is not measured, the handlers of its frame
+// points do not run, its scripts add no boxes, and CollisionTestLists skips it
+// as the first entity of a pair (see its @bug). ENTITY_HELD marks the actor the
+// Rig holds (with PROPS_HELD). EntityListDraw does not draw the parts of an
+// ENTITY_HIDDEN actor (script op 0x4A, ScriptOpSetVisible). The scripts of an
+// ENTITY_RUN_PAUSED entity run while the game is paused too; only class HELP's
+// script sets it, on itself.
 #define ENTITY_DEAD 0x1
+#define ENTITY_NO_RESPAWN 0x2
 #define ENTITY_HIDDEN 0x4
 #define ENTITY_DEATH_FIRED 0x8
 #define ENTITY_REMOVE 0x10
 #define ENTITY_HELD 0x40
+#define ENTITY_HAS_SPAWN_POINT 0x80
+#define ENTITY_NO_CULL 0x100
 #define ENTITY_NEW 0x200
+#define ENTITY_RUN_PAUSED 0x8000
 
 // A block, not a do-while (0), which changes RideEnemyUpdate's code.
 #define ENTITY_SET_CLIP(data, n)                                               \
@@ -1120,98 +1152,123 @@ typedef struct {
 // read and write it as words (op 0x59). `difficulty` is word 9: the code only
 // tests it against DIFFICULTY_EASY, and per Ghidra the options menu's script
 // stores 0 or 1 (hard) in it.
+//
+// `lives` counts the one being played, which the HUD does not. `gears` are the
+// EXTRA_LIFE pickups the results screen calls gears collected. `rigEnergy` runs
+// the Rig's beam, up to `rigEnergyMax` (500 to 1000, where the beam turns red:
+// `rigRedBeam`); `rigEnergyPickups` are the pickups HudStatsUpdate has yet to
+// add to both.
+//
+// `continues` are those left. `stage` is the stage of the level select being
+// played, -1 for none: back there its script takes it as won and, if it is the
+// last of `stagesUnlocked`, unlocks one more. func_80010334 fills `resultGears`
+// and `resultTorture`, 0 to 99, for the results screen. `levelEnd` ends the
+// level: the iris closes and func_80010334 goes on to `nextLevel`.
+//
+// `enemyCount` is how many enemies the level's spawn points hold
+// (SpawnPointsInit) and `enemiesKilled` how many the enemies' scripts have
+// counted as killed; func_80010334 makes the results percentage of them.
+// `spawnCenter` is an entity around which the spawn points are active, which
+// class CRYSTAL's script sets to itself. `unkFC` adds 1 per EXTRA_LIFE spawn
+// point of variant 0, 5 per CRATEV and 10 per CRATEX; nothing found reads it.
+//
+// `footstepSurface` picks the footstep sounds, 3 + 4 * surface on: the FOOTSTEP
+// actors' script sets it to the id of their spawn point. A footstep sets
+// `footstepTimer` to 2, which Wex's script counts down and those of LUCIE and
+// SPLASH test. `chaseSpeedZ` is the z speed of Karn's chase, which only that
+// level's scripts (block 120) write.
 typedef struct {
-    s32 unk0;              /* 0x000 */
-    s32 nextLevel;         /* 0x004 */
-    s32 unk8;              /* 0x008 */
-    s32 unkC;              /* 0x00C */
-    s32 unk10;             /* 0x010 */
-    s32 musicVolume;       /* 0x014 */
-    s32 unk18;             /* 0x018 */
-    u8 pad1C[0x8];         /* 0x01C */
-    s32 difficulty;        /* 0x024 */
-    s32 unk28;             /* 0x028 */
-    s32 unk2C;             /* 0x02C */
-    s32 unk30;             /* 0x030 */
-    s32 prevLevel;         /* 0x034 */
-    u8 pad38[0x4];         /* 0x038 */
-    s32 unk3C;             /* 0x03C */
-    s32 unk40;             /* 0x040 */
-    s32 unk44;             /* 0x044 */
-    s32 unk48;             /* 0x048 */
-    u8 pad4C[0x4];         /* 0x04C */
-    s32 unk50;             /* 0x050 */
-    s32 unk54;             /* 0x054 */
-    s32 unk58;             /* 0x058 */
-    s32 unk5C;             /* 0x05C */
-    s32 unk60;             /* 0x060 */
-    s32 language;          /* 0x064 */
-    u8 pad68[0x60];        /* 0x068 */
-    s32 unkC8;             /* 0x0C8 */
-    u8 padCC[0x18];        /* 0x0CC */
-    s32 weapon;            /* 0x0E4 */
-    struct Entity* unkE8;  /* 0x0E8 */
-    s32 rigCableDist;      /* 0x0EC */
-    s32 unkF0;             /* 0x0F0 */
-    s32 unkF4;             /* 0x0F4 */
-    s32 unkF8;             /* 0x0F8 */
-    s32 unkFC;             /* 0x0FC */
-    s32 unk100;            /* 0x100 */
-    s32 unk104;            /* 0x104 */
-    struct Entity* unk108; /* 0x108 */
-    s32 unk10C;            /* 0x10C */
-    s32 unk110;            /* 0x110 */
-    s32 unk114;            /* 0x114 */
-    u8 pad118[0x14];       /* 0x118 */
-    s32 unk12C;            /* 0x12C */
-    s32 unk130;            /* 0x130 */
-    u8 pad134[0x1AC];      /* 0x134 */
-    s32 unk2E0;            /* 0x2E0 */
-    s32 unk2E4;            /* 0x2E4 */
-    s32 rigRedBeam;        /* 0x2E8 */
-    u8 pad2EC[0x4];        /* 0x2EC */
-    s32 unk2F0;            /* 0x2F0 */
-    u8 pad2F4[0x4];        /* 0x2F4 */
-    s32 unk2F8;            /* 0x2F8 */
-    s32 unk2FC;            /* 0x2FC */
-    s32 rideConfig;        /* 0x300 */
-    s32 unk304;            /* 0x304 */
-    s32 unk308;            /* 0x308 */
-    s32 missileAmmo;       /* 0x30C */
-    s32 homingAmmo;        /* 0x310 */
-    u8 pad314[0x8];        /* 0x314 */
-    s32 unk31C;            /* 0x31C */
-    s32 unk320;            /* 0x320 */
-    s32 unk324;            /* 0x324 */
-    s32 unk328;            /* 0x328 */
-    s32 unk32C;            /* 0x32C */
-    u8 pad330[0x4];        /* 0x330 */
-    BgLayer bgLayers[3];   /* 0x334 */
-    s32 unk3B8;            /* 0x3B8 */
-    u8 pad3BC[0x4];        /* 0x3BC */
-    s32 unk3C0;            /* 0x3C0 */
-    u8 pad3C4[0x10];       /* 0x3C4 */
-    s32 unk3D4;            /* 0x3D4 */
-    s32 unk3D8;            /* 0x3D8 */
-    s32 unk3DC;            /* 0x3DC */
-    s32 unk3E0;            /* 0x3E0 */
-    s32 unk3E4;            /* 0x3E4 */
-    s32 unk3E8;            /* 0x3E8 */
-    s32 unk3EC;            /* 0x3EC */
-    s32 unk3F0;            /* 0x3F0 */
-    u8 pad3F4[0x4];        /* 0x3F4 */
-    s32 unk3F8;            /* 0x3F8 */
-    s32 unk3FC;            /* 0x3FC */
-    u8 pad400[0xB0];       /* 0x400 */
-    s32 unk4B0;            /* 0x4B0 */
-    u8 pad4B4[0x2C];       /* 0x4B4 */
-    s32 rigSparkTimer;     /* 0x4E0 */
-    s32 unk4E4;            /* 0x4E4 */
-    s32 unk4E8;            /* 0x4E8 */
-    u8 pad4EC[0x8];        /* 0x4EC */
-    s32 warpId;            /* 0x4F4 */
-    s32 firedWeapon;       /* 0x4F8 */
-    u8 pad4FC[0x7C];       /* 0x4FC */
+    s32 unk0;                   /* 0x000 */
+    s32 nextLevel;              /* 0x004 */
+    s32 continues;              /* 0x008 */
+    s32 lives;                  /* 0x00C */
+    s32 sfxVolume;              /* 0x010 */
+    s32 musicVolume;            /* 0x014 */
+    s32 stagesUnlocked;         /* 0x018 */
+    u8 pad1C[0x8];              /* 0x01C */
+    s32 difficulty;             /* 0x024 */
+    s32 unk28;                  /* 0x028 */
+    s32 unk2C;                  /* 0x02C */
+    s32 unk30;                  /* 0x030 */
+    s32 prevLevel;              /* 0x034 */
+    u8 pad38[0x4];              /* 0x038 */
+    s32 unk3C;                  /* 0x03C */
+    s32 unk40;                  /* 0x040 */
+    s32 unk44;                  /* 0x044 */
+    s32 unk48;                  /* 0x048 */
+    u8 pad4C[0x4];              /* 0x04C */
+    s32 stage;                  /* 0x050 */
+    s32 resultGears;            /* 0x054 */
+    s32 resultTorture;          /* 0x058 */
+    s32 unk5C;                  /* 0x05C */
+    s32 unk60;                  /* 0x060 */
+    s32 language;               /* 0x064 */
+    u8 pad68[0x60];             /* 0x068 */
+    s32 unkC8;                  /* 0x0C8 */
+    u8 padCC[0x18];             /* 0x0CC */
+    s32 weapon;                 /* 0x0E4 */
+    struct Entity* unkE8;       /* 0x0E8 */
+    s32 rigCableDist;           /* 0x0EC */
+    s32 unkF0;                  /* 0x0F0 */
+    s32 unkF4;                  /* 0x0F4 */
+    s32 unkF8;                  /* 0x0F8 */
+    s32 unkFC;                  /* 0x0FC */
+    s32 gears;                  /* 0x100 */
+    s32 unk104;                 /* 0x104 */
+    struct Entity* spawnCenter; /* 0x108 */
+    s32 unk10C;                 /* 0x10C */
+    s32 levelEnd;               /* 0x110 */
+    s32 unk114;                 /* 0x114 */
+    u8 pad118[0x14];            /* 0x118 */
+    s32 unk12C;                 /* 0x12C */
+    s32 footstepTimer;          /* 0x130 */
+    u8 pad134[0x1AC];           /* 0x134 */
+    s32 rigEnergy;              /* 0x2E0 */
+    s32 rigEnergyMax;           /* 0x2E4 */
+    s32 rigRedBeam;             /* 0x2E8 */
+    u8 pad2EC[0x4];             /* 0x2EC */
+    s32 unk2F0;                 /* 0x2F0 */
+    u8 pad2F4[0x4];             /* 0x2F4 */
+    s32 unk2F8;                 /* 0x2F8 */
+    s32 unk2FC;                 /* 0x2FC */
+    s32 rideConfig;             /* 0x300 */
+    s32 unk304;                 /* 0x304 */
+    s32 unk308;                 /* 0x308 */
+    s32 missileAmmo;            /* 0x30C */
+    s32 homingAmmo;             /* 0x310 */
+    u8 pad314[0x8];             /* 0x314 */
+    s32 unk31C;                 /* 0x31C */
+    s32 unk320;                 /* 0x320 */
+    s32 unk324;                 /* 0x324 */
+    s32 unk328;                 /* 0x328 */
+    s32 unk32C;                 /* 0x32C */
+    u8 pad330[0x4];             /* 0x330 */
+    BgLayer bgLayers[3];        /* 0x334 */
+    s32 chaseSpeedZ;            /* 0x3B8 */
+    u8 pad3BC[0x4];             /* 0x3BC */
+    s32 unk3C0;                 /* 0x3C0 */
+    u8 pad3C4[0x10];            /* 0x3C4 */
+    s32 unk3D4;                 /* 0x3D4 */
+    s32 unk3D8;                 /* 0x3D8 */
+    s32 unk3DC;                 /* 0x3DC */
+    s32 unk3E0;                 /* 0x3E0 */
+    s32 unk3E4;                 /* 0x3E4 */
+    s32 unk3E8;                 /* 0x3E8 */
+    s32 unk3EC;                 /* 0x3EC */
+    s32 footstepSurface;        /* 0x3F0 */
+    u8 pad3F4[0x4];             /* 0x3F4 */
+    s32 enemiesKilled;          /* 0x3F8 */
+    s32 enemyCount;             /* 0x3FC */
+    u8 pad400[0xB0];            /* 0x400 */
+    s32 unk4B0;                 /* 0x4B0 */
+    u8 pad4B4[0x2C];            /* 0x4B4 */
+    s32 rigSparkTimer;          /* 0x4E0 */
+    s32 unk4E4;                 /* 0x4E4 */
+    s32 rigEnergyPickups;       /* 0x4E8 */
+    u8 pad4EC[0x8];             /* 0x4EC */
+    s32 warpId;                 /* 0x4F4 */
+    s32 firedWeapon;            /* 0x4F8 */
+    u8 pad4FC[0x7C];            /* 0x4FC */
 } D_8007B350_Type;
 
 // D_8007B350.vars.difficulty on easy (Ghidra's Wild9Difficulty EASY): the
@@ -1225,89 +1282,6 @@ typedef union {
     D_8007B350_Type vars; /* 0x000 */
     s32 words[0x15E];     /* 0x000 */
 } D_8007B350_Union;
-
-// Projection result: depth (MAC3) and screen position (SXY2). One struct, as
-// the ROM keeps both in a single 8 byte stack slot.
-typedef struct {
-    s32 z; /* 0x00 */
-    s16 x; /* 0x04 */
-    s16 y; /* 0x06 */
-} func_8004BB54_Screen;
-
-typedef struct {
-    s16 vx; /* 0x00 */
-    s16 vy; /* 0x02 */
-    s16 vz; /* 0x04 */
-} func_80051194_Vel;
-
-// Trail drawn by func_80051194 relative to `pos`: each frame `vel` steps
-// toward `tgt - pts` by at most `unk0` and is added to `pts`. When `timer`
-// reaches 0 it is reloaded from `reload` and `pos` moves to the start point.
-typedef struct {
-    s16 unk0;                  /* 0x00 */
-    s16 pad2;                  /* 0x02 */
-    s16 timer;                 /* 0x04 */
-    s16 reload;                /* 0x06 */
-    s32 pos[3];                /* 0x08 */
-    SVECTOR pts[17];           /* 0x14 */
-    SVECTOR tgt[17];           /* 0x9C */
-    func_80051194_Vel vel[17]; /* 0x124 */
-} func_80051194_Obj;
-
-// Third argument of func_80050B18, 0xC bytes (D_80073E0C, D_80073E18):
-// `unk8` is the slot of g_SpriteTable it reads.
-typedef struct {
-    u16 unk0;     /* 0x00 */
-    u16 unk2;     /* 0x02 */
-    s32 unk4;     /* 0x04 */
-    u16 unk8;     /* 0x08 */
-    u8 padA[0x2]; /* 0x0A */
-} func_80050B18_Arg;
-
-typedef struct {
-    u16 unk0;        /* 0x00 */
-    u16 unk2;        /* 0x02 */
-    u32 unk4;        /* 0x04 */
-    u16 unk8;        /* 0x08 */
-    u16 unkA;        /* 0x0A */
-    u16 unkC;        /* 0x0C */
-    u16 unkE;        /* 0x0E */
-    u16 unk10;       /* 0x10 */
-    u16 unk12;       /* 0x12 */
-    u16 unk14;       /* 0x14 */
-    u8 unk16;        /* 0x16 */
-    u8 unk17;        /* 0x17 */
-    u16 unk18;       /* 0x18 */
-    u16 unk1A;       /* 0x1A */
-    char name[0x14]; /* 0x1C */
-} func_80050024_Sound;
-
-// Sound bank D_800776AC (bank 0) and D_800776B0 (bank 0x8000) point to:
-// func_8004F03C indexes its records by their first byte in D_800776B4 or
-// D_800776B8 (`unk0` entries), and func_8004F260 uploads `unk8` bytes of
-// samples to SPU RAM and moves each record's `unk4` past them.
-typedef struct {
-    s32 unk0;                    /* 0x00 */
-    s32 unk4;                    /* 0x04 */
-    u32 unk8;                    /* 0x08 */
-    func_80050024_Sound unkC[1]; /* 0x0C */
-} D_800776AC_Bank;
-
-// Voice slot of D_80078090, one per SPU voice: func_80050024 keeps the
-// volumes it sets in `volL` and `volR`, and func_8004EF08 sets them again.
-typedef struct {
-    s32 unk0;  /* 0x00 */
-    s32 unk4;  /* 0x04 */
-    s32 unk8;  /* 0x08 */
-    s32 unkC;  /* 0x0C */
-    s32 unk10; /* 0x10 */
-    s32 volL;  /* 0x14 */
-    s32 volR;  /* 0x18 */
-    s32 unk1C; /* 0x1C */
-    s32 unk20; /* 0x20 */
-    s32 unk24; /* 0x24 */
-    s32 unk28; /* 0x28 */
-} func_80050024_Voice;
 
 // Movie table entry of D_80074078 (0x28 bytes, func_80056C38 takes an index
 // below 8): `name` is copied for CdSearchFile, `mode` passed to DecDCTin.
@@ -1365,93 +1339,6 @@ typedef struct {
     u8 pad12[0x4E];         /* 0x12 */
     u16 clut[16];           /* 0x60 */
 } D_8007D1C0_Header;
-
-// 0x1C-byte entry of D_8007D248 (three of them, stepped by func_80052000):
-// `unkC` moves by `unk14` each frame and wraps back to the right when x
-// passes -0xC8000. func_80051A28 reads `unk4`, `unkC >> 12` and `unk0/unk2`
-// as pairs of words.
-typedef struct {
-    s16 unk0;     /* 0x00 */
-    s16 unk2;     /* 0x02 */
-    s32 unk4[2];  /* 0x04 */
-    s32 unkC[2];  /* 0x0C */
-    s32 unk14[2]; /* 0x14 */
-} D_8007D248_Entry;
-
-// Gauge stepped by func_800539C0 (g_RideEnemyGauge, D_8007C218,
-// g_RidePlayerGauge; each has 0x18 bytes in the map): `unk4` (8.8 fixed point)
-// chases `unk8` with the damped speed `unkC`, `unk0` is the shown value
-// (0..999, wobbling with `unk10` while the target is not 0). func_80052ED4
-// draws `unk0`.
-typedef struct {
-    s32 unk0;  /* 0x00 */
-    s32 unk4;  /* 0x04 */
-    s32 unk8;  /* 0x08 */
-    s32 unkC;  /* 0x0C */
-    s32 unk10; /* 0x10 */
-} func_800539C0_Gauge;
-
-// HUD counters at D_8007B2F0, 0x5C bytes (func_800521DC clears them).
-// `unk0` and `unk4` chase two values by 20 per frame (func_80053C40); the two
-// gauges are stepped by func_800539C0; `unk30`, `unk3C` and `unk48` are
-// decimal digit triples filled by func_800538C8 and drawn by func_8005231C;
-// func_80053B28 steps `unk54` by 0x100 toward `unk58`.
-typedef struct {
-    s32 unk0;                  /* 0x00 */
-    s32 unk4;                  /* 0x04 */
-    func_800539C0_Gauge unk8;  /* 0x08 */
-    func_800539C0_Gauge unk1C; /* 0x1C */
-    s32 unk30[3];              /* 0x30 */
-    s32 unk3C[3];              /* 0x3C */
-    s32 unk48[3];              /* 0x48 */
-    s32 unk54;                 /* 0x54 */
-    s32 unk58;                 /* 0x58 */
-} D_8007B2F0_Type;
-
-// 4 byte entry of D_80073FBC (three of them): func_80053E6C picks one by the
-// range D_8007B2F0.unk0 is in and returns it relative to D_80081258.unk4/unk6.
-typedef struct {
-    s16 unk0; /* 0x00 */
-    s16 unk2; /* 0x02 */
-} D_80073FBC_Entry;
-
-// Packet func_80054978 builds backwards in a caller's buffer: a sprite of a
-// g_SpriteTable sheet frame and the texture page it needs, both linked into
-// g_CurOt[1].
-typedef struct {
-    SPRT sprt;      /* 0x00 */
-    DR_TPAGE tpage; /* 0x14 */
-} func_80054978_Sprite;
-
-// POLY_GT4 packet as func_800524A4 fills it: each colour and each xy pair is
-// written as a word, each u/v pair as a halfword, the GPU code alone.
-typedef struct {
-    u32 tag; /* 0x00 */
-    union {
-        struct {
-            u8 r0;   /* 0x04 */
-            u8 g0;   /* 0x05 */
-            u8 b0;   /* 0x06 */
-            u8 code; /* 0x07 */
-        } c;
-        u32 word; /* 0x04 */
-    } rgbc;
-    u32 xy0;   /* 0x08 */
-    u16 uv0;   /* 0x0C */
-    u16 clut;  /* 0x0E */
-    u32 rgb1;  /* 0x10 */
-    u32 xy1;   /* 0x14 */
-    u16 uv1;   /* 0x18 */
-    u16 tpage; /* 0x1A */
-    u32 rgb2;  /* 0x1C */
-    u32 xy2;   /* 0x20 */
-    u16 uv2;   /* 0x24 */
-    u16 pad26; /* 0x26 */
-    u32 rgb3;  /* 0x28 */
-    u32 xy3;   /* 0x2C */
-    u16 uv3;   /* 0x30 */
-    u16 pad32; /* 0x32 */
-} func_800524A4_Quad;
 
 // One 0x80-byte memory card sector as func_800559A4 copies it out of its
 // read buffer (a struct copy: the ROM checks the destination alignment and

@@ -68,7 +68,7 @@ MAIN_O := $(SRC_BUILD)/main.o
 FUNCTION ?=
 FUNCTION_C := src/functions/$(FUNCTION).c
 FUNCTION_SRC_DIR := src/functions
-PROTOTYPE_HEADERS := include/functions.h include/frame.h include/lines.h include/main.h include/tiles.h include/level.h include/physics.h include/path.h include/world.h include/cd.h include/music.h include/heap.h include/rng.h include/cdd.h include/vram.h include/camera.h include/anim.h include/collision_box.h include/text.h include/sprite_table.h include/sprite.h include/particle.h include/solid.h include/actor.h include/collision.h include/entity_event.h include/script_native.h include/script.h include/ride.h
+PROTOTYPE_HEADERS := include/functions.h include/frame.h include/lines.h include/main.h include/tiles.h include/level.h include/physics.h include/path.h include/world.h include/cd.h include/music.h include/heap.h include/rng.h include/cdd.h include/vram.h include/camera.h include/anim.h include/collision_box.h include/text.h include/sprite_table.h include/sprite.h include/particle.h include/solid.h include/actor.h include/collision.h include/entity_event.h include/script_native.h include/script.h include/ride.h include/entity_script.h include/trigger.h include/beam_trail.h include/entity_point.h include/sound.h include/particle_fx.h include/hud.h include/results.h
 FUNCTION_BIN := $(FUNCTION_BUILD)/$(FUNCTION).bin
 
 # Below 2.70 maspsx only uses $gp for offset 0 of an external small symbol,
@@ -688,9 +688,9 @@ check-prototypes:
 
 # Functions (or units, by their path under src/) the maintainer accepted with
 # inline assembly that emits instructions, which scripts/validate_source.py
-# reports: swl and swr at one offset (MemMove, in game/cdd) and a GTE
-# register store (the other two). A function stays accepted inside its unit.
-VALIDATE_ACCEPTED := MemMove func_8004BB54
+# reports: swl and swr at one offset (MemMove, in game/cdd). A function stays
+# accepted inside its unit.
+VALIDATE_ACCEPTED := MemMove
 
 validate:
 	@$(PY) scripts/validate_source.py --check \
@@ -984,7 +984,15 @@ UNITS ?= \
 	game/entity_event \
 	game/script_native \
 	game/script \
-	game/ride
+	game/ride \
+	game/entity_script \
+	game/trigger \
+	game/beam_trail \
+	game/entity_point \
+	game/sound \
+	game/particle_fx \
+	game/hud \
+	game/results
 UNIT_OBJS := $(patsubst %,$(UNIT_BUILD)/%.o,$(UNITS))
 UNIT_LABELS := config/unit_labels.txt
 UNIT_SCRIPT_FLAGS := \
@@ -1162,7 +1170,7 @@ relink: verify-input $(RELINK_BIN)
 # Shift test (scripts/shift_test.py): relink with SHIFT_BYTES zero bytes
 # before SHIFT_AT (a function or a data label) and check that every symbol,
 # reference, %gp_rel access and the header's entry point moved.
-SHIFT_AT ?= func_8004AEE0
+SHIFT_AT ?= func_80055058
 SHIFT_BYTES ?= 16
 
 shift-test: relink

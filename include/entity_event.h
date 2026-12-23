@@ -12,9 +12,9 @@
 #include "decomp.h"
 
 // The events of EntityFireEvent besides the BOX_* types of a collision. The
-// script runner (func_8004B0F4) fires ENTITY_EVENT_DEATH on an ENTITY_DEAD
-// entity every frame, and the trigger spawner (func_8004BB54) fires
-// ENTITY_EVENT_REMOVE on an entity it created, once it has ENTITY_REMOVE,
+// script runner (EntityListsRunScripts) fires ENTITY_EVENT_DEATH on an
+// ENTITY_DEAD entity every frame, and the trigger spawner (SpawnPointsUpdate)
+// fires ENTITY_EVENT_REMOVE on an entity it created, once it has ENTITY_REMOVE,
 // before freeing it.
 #define ENTITY_EVENT_DEATH 7
 #define ENTITY_EVENT_REMOVE 8

@@ -24,6 +24,13 @@
 #include "entity_event.h"
 #include "script_native.h"
 #include "script.h"
+#include "trigger.h"
+#include "beam_trail.h"
+#include "entity_point.h"
+#include "sound.h"
+#include "particle_fx.h"
+#include "hud.h"
+#include "results.h"
 
 static Particle* s_LastParticle;
 Entity* g_RigHeldActor;
@@ -163,7 +170,7 @@ void RigBeamStateInit(ScriptCtx* ctx) {
     holder->unk160[8] = 0;
     data->target.entity = holder->target.entity;
     PathStateCopy(&holder->pathState, &data->pathState);
-    data->beamTrail = func_8004C464(&data->pathState.x);
+    data->beamTrail = BeamTrailAlloc(&data->pathState.x);
     if (data->beamTrail == NULL) {
         data->flags.half[0] |= ENTITY_REMOVE;
         return;
@@ -175,7 +182,7 @@ void RigBeamStateInit(ScriptCtx* ctx) {
     }
     data->unk160[4] = aim;
     ctx->regs[8] = aim;
-    ctx->regs[11] = 0x80;
+    ctx->regs[11] = 128;
     ctx->regs[5] = 0;
     ctx->regs[6] = 0;
     ctx->regs[7] = 0;
@@ -201,17 +208,17 @@ void RigBeamStateInit(ScriptCtx* ctx) {
     } while (0)
 
 void RigBeamStateUpdate(ScriptCtx* ctx) {
-    s32 vec[9];
+    BeamTrailStart start;
     s32 target[3];
-    s32 a[3];
-    s32 b[3];
+    s32 lateralVel[3];
+    s32 alongVel[3];
     Entity* ent;
     EntityData* data;
     BeamTrail* trail;
     EntityData* holder;
     Entity* heldEnt;
     EntityData* held;
-    BeamTrailPoint* pt;
+    BeamTrailPoint* point;
     s32 i;
     s32 energy;
     s32 delta;
@@ -222,14 +229,14 @@ void RigBeamStateUpdate(ScriptCtx* ctx) {
     // ROM keeps both in one register.
     s32 tmp;
     s32 radius;
-    s32 step;
-    s32 range;
+    s32 accel;
+    s32 maxSpeed;
     s32 d;
     s32 goal;
     s32 cur;
     s32 sound;
 
-    D_8007B350.vars.rigSparkTimer = 0xF;
+    D_8007B350.vars.rigSparkTimer = 15;
     ent = ctx->entity;
     if (ent == NULL || (trail = (data = ent->data)->beamTrail) == NULL ||
         data->parent == NULL) {
@@ -254,25 +261,28 @@ void RigBeamStateUpdate(ScriptCtx* ctx) {
     held = NULL;
     if (heldEnt != NULL) {
         held = heldEnt->data;
-        vec[0] = heldEnt->matrix.t[0] - RngBelow(held->props.width << 12) +
-                 (held->props.width << 11);
-        vec[1] = heldEnt->matrix.t[1] - RngBelow(held->props.height << 12);
-        vec[2] = heldEnt->matrix.t[2] - RngBelow(held->props.width << 12) +
-                 (held->props.width << 11);
+        start.pos[0] =
+            heldEnt->matrix.t[0] - RngBelow(held->props.width << 12) +
+            (held->props.width << 11);
+        start.pos[1] =
+            heldEnt->matrix.t[1] - RngBelow(held->props.height << 12);
+        start.pos[2] =
+            heldEnt->matrix.t[2] - RngBelow(held->props.width << 12) +
+            (held->props.width << 11);
         if (D_8007B350.vars.rigRedBeam && !(held->props.grabFlags & 0x30)) {
-            func_8004CEF8(trail, 1, 0x80, vec);
+            BeamTrailEmitSpark(trail, 1, 128, start.pos);
         } else {
             trail->spriteSlot = 0x1E;
             if (!(g_LogicFrameCount & 3)) {
-                func_8004CEF8(trail, 6, 0x80, vec);
+                BeamTrailEmitSpark(trail, 6, 128, start.pos);
             }
         }
         if (held->props.grabFlags & GRAB_SWING) {
-            energy = func_80052258(-1);
+            energy = RigEnergyAdd(-1);
             trail->spriteSlot = 0x3A;
         } else {
             PathStateCopy(&holder->pathState, &data->pathState);
-            energy = func_80052258(-2);
+            energy = RigEnergyAdd(-2);
         }
         // Bit 31: Wex stands on it (EntitySolidCollide).
         if ((held->flags.half[0] & (ENTITY_DEAD | ENTITY_REMOVE)) ||
@@ -284,16 +294,17 @@ void RigBeamStateUpdate(ScriptCtx* ctx) {
     } else {
         holder->unk160[8] = 1;
         PathStateCopy(&holder->pathState, &data->pathState);
-        energy = func_80052258(-2);
+        energy = RigEnergyAdd(-2);
     }
     if ((energy <= 0 || ctx->regs[4] >= 3) && !(RngNext() & 3)) {
-        vec[0] = trail->origin[0];
-        vec[1] = trail->origin[1];
-        vec[2] = trail->origin[2];
-        func_80050F60(vec, 0x32, 0x80);
+        start.pos[0] = trail->origin[0];
+        start.pos[1] = trail->origin[1];
+        start.pos[2] = trail->origin[2];
+        SpawnSwirl(start.pos, 0x32, 0x80);
         if (energy <= 0 && !(g_LogicFrameCount & 3)) {
             sound = SfxVolumeFromEntity(ctx);
-            func_8004F5F4(1, sound, SfxPanFromEntity(&data->mainThread), 1);
+            SfxPlayVoice(1, sound, SfxPanFromEntity(&data->mainThread),
+                         SFX_NOT_POSITIONAL);
         }
     }
     if (energy <= 0 && ctx->regs[4] < 3) {
@@ -328,36 +339,36 @@ void RigBeamStateUpdate(ScriptCtx* ctx) {
     radius = data->props.moveSpeed;
     radius >>= 12;
     radius += RngNext() & 0x3F;
-    vec[6] = (D_8006FE08_HI(angle) * radius) >> 12;
-    vec[7] = -((s16)D_8006FE08[angle] * radius) >> 12;
-    vec[8] = RngRange(-0x20, 0x20);
-    vec[0] = trail->origin[0];
-    vec[1] = trail->origin[1];
-    vec[2] = trail->origin[2];
-    vec[3] = vec[7] << 11;
-    vec[4] = vec[6] << 11;
-    vec[5] = RngRange(-0x10, 0x10) << 12;
-    vec[6] <<= 12;
-    vec[7] <<= 12;
-    vec[8] <<= 12;
-    func_8004C4DC(trail, vec);
-    energy = (energy >> 3) + 0x40;
+    start.vel[0] = (D_8006FE08_HI(angle) * radius) >> 12;
+    start.vel[1] = -((s16)D_8006FE08[angle] * radius) >> 12;
+    start.vel[2] = RngRange(-0x20, 0x20);
+    start.pos[0] = trail->origin[0];
+    start.pos[1] = trail->origin[1];
+    start.pos[2] = trail->origin[2];
+    start.halfWidth[0] = start.vel[1] << 11;
+    start.halfWidth[1] = start.vel[0] << 11;
+    start.halfWidth[2] = RngRange(-0x10, 0x10) << 12;
+    start.vel[0] <<= 12;
+    start.vel[1] <<= 12;
+    start.vel[2] <<= 12;
+    BeamTrailStepAndEmit(trail, &start);
+    energy = (energy >> 3) + 64;
     switch (ctx->regs[4]) {
     case 0:
         ctx->regs[4] = 1;
         ctx->regs[11] = energy;
-        trail->heldAngle = 0x7FFF;
+        trail->heldAngle = BEAM_TRAIL_NOT_HELD;
         break;
     case 1:
     case 2:
         ctx->regs[11] += ctx->regs[12];
-        if (ctx->regs[11] < energy - 0x20) {
-            ctx->regs[11] = energy - 0x20;
+        if (ctx->regs[11] < energy - 32) {
+            ctx->regs[11] = energy - 32;
             if (ctx->regs[12] < 0) {
                 ctx->regs[12] = -ctx->regs[12];
             }
-        } else if (ctx->regs[11] > energy + 0x20) {
-            ctx->regs[11] = energy + 0x20;
+        } else if (ctx->regs[11] > energy + 32) {
+            ctx->regs[11] = energy + 32;
             if (ctx->regs[12] > 0) {
                 ctx->regs[12] = -ctx->regs[12];
             }
@@ -365,7 +376,7 @@ void RigBeamStateUpdate(ScriptCtx* ctx) {
         break;
     case 3:
     case 4:
-        ctx->regs[11] -= 0x10;
+        ctx->regs[11] -= 16;
         if (ctx->regs[11] < 0) {
             ctx->regs[4] = 4;
             ctx->regs[11] = 0;
@@ -373,13 +384,13 @@ void RigBeamStateUpdate(ScriptCtx* ctx) {
         break;
     }
     if (ctx->regs[4] < 4) {
-        func_8004C8F0(trail, ctx->regs[11]);
-        data->pauseDraw = func_8004C8C0;
+        BeamTrailDraw(trail, ctx->regs[11]);
+        data->pauseDraw = BeamTrailPauseDraw;
         RigBeamAddCollisionBoxes(ctx);
     }
-    // The trail's free points (flag 2) follow no carried actor's motion
-    // (func_8004C4DC) unless RigCarrySpring sets it below.
-    trail->heldAngle = 0x7FFF;
+    // The trail's free points (TRAIL_POINT_FREE) follow no carried actor's
+    // motion (BeamTrailStepAndEmit) unless RigCarrySpring sets it below.
+    trail->heldAngle = BEAM_TRAIL_NOT_HELD;
     if (ctx->regs[4] >= 3 || held == NULL) {
         return;
     }
@@ -391,133 +402,137 @@ void RigBeamStateUpdate(ScriptCtx* ctx) {
     if (D_8007B350.vars.rigCableDist > 0x1770000 && ctx->regs[4] < 4) {
         ctx->regs[4] = 3;
     }
-    step = 0x28000;
-    target[0] = held->props.unk12C;
-    range = 0xC8000;
-    target[1] = held->props.unk130;
-    target[2] = held->props.unk134;
+    accel = 0x28000;
+    target[0] = held->props.anchor[0];
+    maxSpeed = 0xC8000;
+    target[1] = held->props.anchor[1];
+    target[2] = held->props.anchor[2];
     for (i = 0; i < trail->count; i++) {
-        pt = &trail->points[(trail->first + trail->count - i) & 0x1F];
-        if (!(pt->unk0 & 2)) {
-            pt->unk0 |= 2;
-            a[0] = 0;
-            a[2] = pt->unk1C[2];
-            VectorRotateY(a, pt->unk40.angle + 0x400);
-            b[0] = pt->unk1C[0];
-            b[2] = 0;
-            VectorRotateY(b, pt->unk40.angle);
-            pt->unk1C[0] = b[0] + a[0];
-            pt->unk1C[2] = b[2] + a[2];
+        point = &trail->points[(trail->first + trail->count - i) &
+                               (BEAM_TRAIL_SIZE - 1)];
+        if (!(point->flags & TRAIL_POINT_FREE)) {
+            point->flags |= TRAIL_POINT_FREE;
+            lateralVel[0] = 0;
+            lateralVel[2] = point->vel[2];
+            VectorRotateY(lateralVel, point->pathState.angle + 0x400);
+            //! @bug Lacks the quarter turn given to lateralVel: the speed
+            //! along the path ends up sideways to it.
+            alongVel[0] = point->vel[0];
+            alongVel[2] = 0;
+            VectorRotateY(alongVel, point->pathState.angle);
+            point->vel[0] = alongVel[0] + lateralVel[0];
+            point->vel[2] = alongVel[2] + lateralVel[2];
         }
         if (i == 12) {
-            pt->unk4[0] = target[0];
-            pt->unk4[1] = target[1];
-            pt->unk4[2] = target[2];
-            step = 0;
-            range = 0;
+            point->pos[0] = target[0];
+            point->pos[1] = target[1];
+            point->pos[2] = target[2];
+            accel = 0;
+            maxSpeed = 0;
         } else if (i == 13) {
             tmp = (RngNext() << 6) & 0xFC0;
-            pt->unk1C[0] = D_8006FE08_HI(tmp) * 400;
+            point->vel[0] = D_8006FE08_HI(tmp) * 400;
             radius = ((s16)D_8006FE08[tmp] * 25) >> 8;
             tmp = (RngNext() << 6) & 0xFC0;
-            pt->unk1C[1] = radius * D_8006FE08_HI(tmp);
-            pt->unk1C[2] = radius * (s16)D_8006FE08[tmp];
-            pt->unk4[0] = target[0];
-            pt->unk4[1] = target[1];
-            pt->unk4[2] = target[2];
-            range = 0x3E8000;
+            point->vel[1] = radius * D_8006FE08_HI(tmp);
+            point->vel[2] = radius * (s16)D_8006FE08[tmp];
+            point->pos[0] = target[0];
+            point->pos[1] = target[1];
+            point->pos[2] = target[2];
+            maxSpeed = 0x3E8000;
         } else if (i >= 14) {
-            step = 0x28000;
+            accel = 0x28000;
         } else if (i >= 8) {
-            step = 0xC8000;
-            RAISE_TO_DIFF(step, target[0], pt->unk4[0], 1);
-            RAISE_TO_DIFF(step, target[1], pt->unk4[1], 1);
-            RAISE_TO_DIFF(step, target[2], pt->unk4[2], 1);
-            range = 0x190000;
-            RAISE_TO_DIFF(range, target[0], pt->unk4[0], 2);
-            RAISE_TO_DIFF(range, target[1], pt->unk4[1], 2);
-            RAISE_TO_DIFF(range, target[2], pt->unk4[2], 2);
+            accel = 0xC8000;
+            RAISE_TO_DIFF(accel, target[0], point->pos[0], 1);
+            RAISE_TO_DIFF(accel, target[1], point->pos[1], 1);
+            RAISE_TO_DIFF(accel, target[2], point->pos[2], 1);
+            maxSpeed = 0x190000;
+            RAISE_TO_DIFF(maxSpeed, target[0], point->pos[0], 2);
+            RAISE_TO_DIFF(maxSpeed, target[1], point->pos[1], 2);
+            RAISE_TO_DIFF(maxSpeed, target[2], point->pos[2], 2);
         } else {
-            step += 0x14000;
-            range += 0x1E000;
+            accel += 0x14000;
+            maxSpeed += 0x1E000;
         }
-        if (pt->unk4[0] < target[0]) {
-            pt->unk1C[0] += step;
+        if (point->pos[0] < target[0]) {
+            point->vel[0] += accel;
         } else {
-            pt->unk1C[0] -= step;
+            point->vel[0] -= accel;
         }
-        if (pt->unk4[1] < target[1]) {
-            pt->unk1C[1] += step;
+        if (point->pos[1] < target[1]) {
+            point->vel[1] += accel;
         } else {
-            pt->unk1C[1] -= step;
+            point->vel[1] -= accel;
         }
-        if (pt->unk4[2] < target[2]) {
-            pt->unk1C[2] += step;
+        if (point->pos[2] < target[2]) {
+            point->vel[2] += accel;
         } else {
-            pt->unk1C[2] -= step;
+            point->vel[2] -= accel;
         }
-        if (pt->unk1C[0] > range) {
-            pt->unk1C[0] = range;
-        } else if (pt->unk1C[0] < -range) {
-            pt->unk1C[0] = -range;
+        if (point->vel[0] > maxSpeed) {
+            point->vel[0] = maxSpeed;
+        } else if (point->vel[0] < -maxSpeed) {
+            point->vel[0] = -maxSpeed;
         }
-        if (pt->unk1C[1] > range) {
-            pt->unk1C[1] = range;
-        } else if (pt->unk1C[1] < -range) {
-            pt->unk1C[1] = -range;
+        if (point->vel[1] > maxSpeed) {
+            point->vel[1] = maxSpeed;
+        } else if (point->vel[1] < -maxSpeed) {
+            point->vel[1] = -maxSpeed;
         }
-        if (pt->unk1C[2] > range) {
-            pt->unk1C[2] = range;
-        } else if (pt->unk1C[2] < -range) {
-            pt->unk1C[2] = -range;
+        if (point->vel[2] > maxSpeed) {
+            point->vel[2] = maxSpeed;
+        } else if (point->vel[2] < -maxSpeed) {
+            point->vel[2] = -maxSpeed;
         }
     }
 }
 
 // Every second point behind the newest, over at most 18 points, gets an
-// attack box, except those stopped at a GRAB_STOPS_BEAM entity (flag 1). Each
-// box carries its point's slot for RigBeamOnHitGrab.
+// attack box, except those stopped at a GRAB_STOPS_BEAM entity
+// (TRAIL_POINT_STOPPED). Each box carries its point's slot for
+// RigBeamOnHitGrab.
 void RigBeamAddCollisionBoxes(ScriptCtx* ctx) {
     EntityData* data = ctx->entity->data;
     BeamTrail* trail = data->beamTrail;
-    KxpsBox arg;
-    s32 pos[3];
+    KxpsBox shape;
+    s32 origin[3];
     s32 count;
     s32 index;
     s32 slot;
     s32 n;
 
-    pos[0] = trail->origin[0];
-    pos[1] = trail->origin[1];
-    pos[2] = trail->origin[2];
-    arg.type = BOX_ATTACK;
-    arg.unk1 = 100;
-    arg.halfX = 300;
-    arg.halfY = 300;
-    arg.halfZ = 300;
+    origin[0] = trail->origin[0];
+    origin[1] = trail->origin[1];
+    origin[2] = trail->origin[2];
+    shape.type = BOX_ATTACK;
+    shape.unk1 = 100;
+    shape.halfX = 300;
+    shape.halfY = 300;
+    shape.halfZ = 300;
     count = trail->count;
     if (count < 2) {
         return;
     }
     index = trail->first;
-    if (count >= 0x13) {
-        index += count - 0x12;
-        count = 0x12;
+    if (count >= 19) {
+        index += count - 18;
+        count = 18;
     }
     index += count & 1;
     for (n = count & ~1; n > 0; n -= 2, index += 2) {
         BeamTrailPoint* point;
         CollisionBox* box;
 
-        slot = index & 0x1F;
+        slot = index & (BEAM_TRAIL_SIZE - 1);
         point = &trail->points[slot];
-        if (point->unk0 & 1) {
+        if (point->flags & TRAIL_POINT_STOPPED) {
             continue;
         }
-        arg.centerX.half = (point->unk4[0] - pos[0]) >> 12;
-        arg.centerY.half = (point->unk4[1] - pos[1]) >> 12;
-        arg.centerZ.half = (point->unk4[2] - pos[2]) >> 12;
-        box = CollisionBoxAdd(data, pos, &arg);
+        shape.centerX.half = (point->pos[0] - origin[0]) >> 12;
+        shape.centerY.half = (point->pos[1] - origin[1]) >> 12;
+        shape.centerZ.half = (point->pos[2] - origin[2]) >> 12;
+        box = CollisionBoxAdd(data, origin, &shape);
         if (box != NULL) {
             box->unk5 = slot;
         }
@@ -525,8 +540,9 @@ void RigBeamAddCollisionBoxes(ScriptCtx* ctx) {
 }
 
 // Swings the held actor around Wex toward the aim the D-pad gives and sets its
-// velocity. It also pushes the actor toward 3000..3250 units from the beam's
-// origin, unless it has grab flag 2, or 1 while the beam is not red.
+// velocity. It also pushes the actor toward 3000..3250 units from Wex (along
+// his path, and from the height of the beam's origin), unless it has grab flag
+// 2, or 1 while the beam is not red.
 void RigCarrySpring(ScriptCtx* ctx) {
     s32 pos[4];
     s32 base[4];
@@ -603,8 +619,8 @@ void RigCarrySpring(ScriptCtx* ctx) {
             data->unk160[0] = 0;
         }
     }
-    base[0] = PathSignedDistance(&holder->pathState, &held->props.unk12C);
-    base[1] = held->props.unk130 - trail->origin[1];
+    base[0] = PathSignedDistance(&holder->pathState, held->props.anchor);
+    base[1] = held->props.anchor[1] - trail->origin[1];
     D_8007B350.vars.rigCableDist = ApproxDist2d(base[0], base[1]);
     pos[0] = base[0];
     pos[1] = base[1];
@@ -834,7 +850,8 @@ void RigSwingCableUpdate(ScriptCtx* ctx, Entity* grabber, Entity* heldEnt) {
     }
     if (holder->props.unk44 != 0xC && holder->props.unk44 != 0x1F) {
         holder->props.unk44 = 0x1F;
-        func_8004F5F4(2, 0x3FFF, SfxPanFromEntity(&holder->mainThread), 1);
+        SfxPlayVoice(2, SFX_VOLUME_FULL, SfxPanFromEntity(&holder->mainThread),
+                     SFX_NOT_POSITIONAL);
     }
     value = PathSignedDistance(&holder->pathState, &data->pathState.x);
     holder->props.velocity[0].speed = value;
@@ -855,9 +872,10 @@ void RigSwingCableUpdate(ScriptCtx* ctx, Entity* grabber, Entity* heldEnt) {
 }
 
 // The native of the grabber's BOX_ATTACK event (a box of its beam met another
-// entity's). The beam's point stops at a GRAB_STOPS_BEAM entity. Otherwise,
-// in stage 0 or 1, it grabs the entity unless it is immune, dead or leaving,
-// or Wex stands on it (props.flags bit 31, from EntitySolidCollide).
+// entity's); it does nothing while the beam holds an actor. The beam's point
+// stops at a GRAB_STOPS_BEAM entity. Otherwise, in stage 0 or 1, it grabs the
+// entity unless it is immune, dead or leaving, or Wex stands on it
+// (props.flags bit 31, from EntitySolidCollide).
 void RigBeamOnHitGrab(ScriptCtx* ctx) {
     s32 base[3];
     EntityData* data = ctx->entity->data;
@@ -872,10 +890,10 @@ void RigBeamOnHitGrab(ScriptCtx* ctx) {
     }
     if (other->props.grabFlags & GRAB_STOPS_BEAM) {
         point = &trail->points[data->contactBox->unk5];
-        point->unk0 |= 1;
-        point->unk1C[0] = 0;
-        point->unk1C[1] = 0;
-        point->unk1C[2] = 0;
+        point->flags |= TRAIL_POINT_STOPPED;
+        point->vel[0] = 0;
+        point->vel[1] = 0;
+        point->vel[2] = 0;
         return;
     }
     if (ctx->regs[4] < 2 && !(other->props.grabFlags & GRAB_IMMUNE) &&
@@ -1069,7 +1087,7 @@ void NativeSaveCheckpoint(ScriptCtx* ctx) {
     g_CheckpointPoint[0] = point;
     g_CheckpointStep[0] = step;
     func_80055058();
-    func_8004B494();
+    SpawnPointsSave();
 }
 
 // Native 7: the owner is a flat solid for what touched it.
@@ -1605,9 +1623,10 @@ void NativePlaceAtBox(ScriptCtx* ctx) {
     }
 }
 
-// Native 38: runs the frame point handler D_8006FCD8[register 6] on the point
-// of id register 5 of the entity register 4 picks, as func_8004E9A8 runs each
-// point's own.
+// Native 38: runs the frame point handler g_PointHandlers[register 6] on the
+// point of id register 5 of the entity register 4 picks, as
+// EntityListsRunPoints runs each point's own.
+//! @bug Register 6 is not checked against POINT_HANDLER_COUNT.
 void NativeRunPointHandler(ScriptCtx* ctx) {
     Entity* ent = ScriptSelectEntity(ctx->entity, ctx->regs[4]);
     EntityData* data;
@@ -1625,7 +1644,7 @@ void NativeRunPointHandler(ScriptCtx* ctx) {
     spot = data->points;
     for (i = 0; i < data->boxCounts[5]; i++, spot++) {
         if (spot->id == kind) {
-            D_8006FCD8[handler](ent, data, spot);
+            g_PointHandlers[handler](ent, data, spot);
             return;
         }
     }
@@ -2362,6 +2381,7 @@ void func_8002F7F8(ScriptCtx* ctx) {
 
 // Native 33: the owner's slope becomes that of the ground between it and
 // register 4 ahead of it.
+//! @bug `height` of `state` is unset, as in PointGroundBolt.
 void NativeMeasureSlope(ScriptCtx* ctx) {
     PathState state;
     EntityData* data = ctx->entity->data;
@@ -2475,16 +2495,16 @@ void NativeOscillate(ScriptCtx* ctx) {
         //! @bug The x speed replaces the wave: with bit 1 set, bits 2 and 4
         //! add that speed, not the wave, to the spawn point.
         if (flags & 1) {
-            value = (data->spawnPoint->unk20 << 12) + value - state->x;
+            value = (data->spawnPoint->x << 12) + value - state->x;
             data->props.velocity[0].speed = value;
         }
         if (flags & 2) {
             data->props.velocity[1].speed =
-                (data->spawnPoint->unk24 << 12) + value - state->y;
+                (data->spawnPoint->y << 12) + value - state->y;
         }
         if (flags & 4) {
             data->props.velocity[2].speed =
-                (data->spawnPoint->unk28 << 12) + value - state->z;
+                (data->spawnPoint->z << 12) + value - state->z;
         }
     }
 }
@@ -3380,26 +3400,27 @@ void func_80031D04(ScriptCtx* ctx) {
 void NativeNop(ScriptCtx* ctx) {}
 
 // Native 45, in Wex's warp sequence: puts the owner at the destination of the
-// warp vars.warpId (a TRIG spawn point of class 0x19, subtype 3 or 4, with
-// that id) and leaves in warpId whether Wex turns round (subtype 4), or 0
+// warp vars.warpId (a TRIG spawn point of class TELEPORT, variant 3 or 4, with
+// that id) and leaves in warpId whether Wex turns round (variant 4), or 0
 // when there is none.
 void NativeWarpToDestination(ScriptCtx* ctx) {
-    D_8007768C_Node* node;
+    SpawnPoint* node;
     EntityData* data;
     s32 id;
 
-    if (D_8007768C == NULL) {
+    if (g_SpawnPoints == NULL) {
         return;
     }
-    node = D_8007768C->unk10;
+    node = g_SpawnPoints->head;
     id = D_8007B350.vars.warpId;
     for (; node != NULL; node = node->next) {
-        if (node->unkC == 0x19 && (node->unkE == 3 || node->unkE == 4) &&
-            node->unk4 == id) {
+        if (node->classId == ACTOR_CLASS_TELEPORT &&
+            (node->variant == 3 || node->variant == 4) && node->id == id) {
             data = ctx->entity->data;
-            PathPlace(&data->pathState, node->unk12, node->unk14, node->unk16);
+            PathPlace(
+                &data->pathState, node->pathIndex, node->point, node->step);
             CameraPathUpdate(data, &D_8007F6B0, 1);
-            D_8007B350.vars.warpId = node->unkE - 3;
+            D_8007B350.vars.warpId = node->variant - 3;
             return;
         }
     }
@@ -3563,23 +3584,23 @@ void NativeTextBoxDraw(ScriptCtx* ctx) {
 }
 
 // Native 51: register 4 becomes the path distance of the TRIG spawn point of
-// class register 4, subtype register 5 and id register 6, or -1.
+// class register 4, variant register 5 and id register 6, or -1.
 void NativeSpawnPointDistance(ScriptCtx* ctx) {
     PathState state;
-    D_8007768C_Node* node;
-    s32 type = ctx->regs[4];
-    s32 subtype = ctx->regs[5];
+    SpawnPoint* node;
+    s32 classId = ctx->regs[4];
+    s32 variant = ctx->regs[5];
     EntityData* data = ctx->entity->data;
     s32 id;
 
     ctx->regs[4] = -1;
     id = ctx->regs[6];
-    if (D_8007768C != NULL) {
-        for (node = D_8007768C->unk10; node != NULL; node = node->next) {
-            if (node->unkC == type && node->unkE == subtype &&
-                node->unk4 == id) {
+    if (g_SpawnPoints != NULL) {
+        for (node = g_SpawnPoints->head; node != NULL; node = node->next) {
+            if (node->classId == classId && node->variant == variant &&
+                node->id == id) {
                 PathStateCopy(&data->pathState, &state);
-                PathPlace(&state, node->unk12, node->unk14, node->unk16);
+                PathPlace(&state, node->pathIndex, node->point, node->step);
                 ctx->regs[4] = state.distance;
                 return;
             }
@@ -3587,41 +3608,41 @@ void NativeSpawnPointDistance(ScriptCtx* ctx) {
     }
 }
 
-// Native 52, the results screen's: register 5 becomes func_80054810's answer
-// to step register 4.
+// Native 52, the results screen's: register 5 becomes ResultsScreenStep's
+// answer to step register 4.
 void NativeResultsScreen(ScriptCtx* ctx) {
     Entity* ent;
 
     ent = ctx->entity;
-    ctx->regs[5] = func_80054810(ctx->regs[4], ent, ent->data);
+    ctx->regs[5] = ResultsScreenStep(ctx->regs[4], ent, ent->data);
 }
 
 // Native 53, the continue and game over screen's, as native 52 with
-// func_80054DF0.
+// ContinueScreenStep.
 void NativeContinueScreen(ScriptCtx* ctx) {
     Entity* ent;
 
     ent = ctx->entity;
-    ctx->regs[5] = func_80054DF0(ctx->regs[4], ent, ent->data);
+    ctx->regs[5] = ContinueScreenStep(ctx->regs[4], ent, ent->data);
 }
 
 // Native 54: the owner's target becomes the entity spawned from the TRIG spawn
-// point of class register 4, subtype register 5 and id register 6, or none.
+// point of class register 4, variant register 5 and id register 6, or none.
 void NativeTargetSpawnPoint(ScriptCtx* ctx) {
-    D_8007768C_Node* node;
+    SpawnPoint* node;
     EntityData* targetData;
     EntityData* data = ctx->entity->data;
-    s32 type = ctx->regs[4];
-    s32 subtype = ctx->regs[5];
+    s32 classId = ctx->regs[4];
+    s32 variant = ctx->regs[5];
     s32 id = ctx->regs[6];
 
     data->target.entity = NULL;
-    if (D_8007768C != NULL) {
-        for (node = D_8007768C->unk10; node != NULL; node = node->next) {
-            if (node->unkC == type && node->unkE == subtype &&
-                node->unk4 == id && node->unk8 != NULL) {
-                targetData = node->unk8->data;
-                data->target.entity = node->unk8;
+    if (g_SpawnPoints != NULL) {
+        for (node = g_SpawnPoints->head; node != NULL; node = node->next) {
+            if (node->classId == classId && node->variant == variant &&
+                node->id == id && node->entity != NULL) {
+                targetData = node->entity->data;
+                data->target.entity = node->entity;
                 data->target.generation = targetData->generation;
                 data->props.targetTimer = data->props.targetPeriod;
                 PathStateMeasure(

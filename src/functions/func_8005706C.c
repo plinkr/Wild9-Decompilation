@@ -3,6 +3,7 @@
 #include "functions.h"
 #include "music.h"
 #include "heap.h"
+#include "sound.h"
 
 // Plays movie `index` of D_80074078 until it ends or is skipped.
 void func_8005706C(s32 index) {
@@ -22,7 +23,7 @@ void func_8005706C(s32 index) {
     func_8001D8DC(0, 0, 0);
     func_8001D8DC(1, 0, 0);
     CdMusicStop();
-    func_8004EE24();
+    SoundUnload();
     HeapReset();
     VSync(0);
     func_8001DF7C(0);

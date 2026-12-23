@@ -26,6 +26,7 @@
 #include "actor.h"
 #include "script_native.h"
 #include "script.h"
+#include "sound.h"
 
 s32 g_ScreenFeedbackColor[3] = {64, 64, 64};
 
@@ -108,7 +109,7 @@ void func_80010000(void) {
         temp_v0 = base->unk40 - 1;
         base->unk40 = temp_v0;
         if (temp_v0 <= 0) {
-            base->unk110 = 1;
+            base->levelEnd = 1;
             D_8007754C = 2;
         }
     } else {
@@ -239,7 +240,7 @@ void func_80010334(void) {
     func_80055200();
     func_8001DE60(0);
     func_8001DA00();
-    func_8004EB38();
+    SoundInit();
     InitGeom();
     PauseCodesReset();
 
@@ -250,12 +251,12 @@ void func_80010334(void) {
     object = &D_8007B350.vars;
     __asm__ volatile("" : "+r"(object));
     __asm__("" : "=r"(t1) : "0"(1) : "memory");
-    object->unkC = 4;
+    object->lives = 4;
     object->musicVolume = 0x100;
-    object->unk10 = 0x100;
+    object->sfxVolume = 0x100;
     object->language = 2;
-    object->unk18 = t1;
-    object->unk50 = -1;
+    object->stagesUnlocked = t1;
+    object->stage = -1;
     object->unk2C = t1;
 
     func_8005706C(3);
@@ -341,26 +342,26 @@ void func_80010334(void) {
                 if (D_8007754C == 6) {
                     if ((D_8007C788[0].unk4 != 0) ||
                         (D_8007C788[0].unk0 & 0x2000)) {
-                        object->unk110 = one;
+                        object->levelEnd = one;
                     }
                     if ((D_8007754C == 6) && (object->unk308 != 0)) {
-                        object->unk110 = one;
+                        object->levelEnd = one;
                     }
                 }
 
                 if ((D_8007754C == 5) && (D_8007C788[0].unk4 & 0x2000)) {
-                    object->unk110 = one;
+                    object->levelEnd = one;
                 }
 
                 if (object->unk3C <= 0) {
                     object->unk3C = 0x3C;
-                    object->unk50 = minusOne;
+                    object->stage = minusOne;
                     object->nextLevel = LEVEL_MAIN_MENU;
-                    object->unk110 = one;
+                    object->levelEnd = one;
                     object->unk48 = 0;
                 }
 
-                if (object->unk110 != 0) {
+                if (object->levelEnd != 0) {
                     if (object->unk114 == 0) {
                         object->unk114 = one;
                         object->unk30 = minusOne;
@@ -393,7 +394,7 @@ void func_80010334(void) {
                 PauseCodesMatch();
                 D_8007785C = func_800551B8(D_8007785C);
                 D_80077B94 = func_80055194();
-                func_80050628();
+                SfxVoicesTick();
                 D_80077B94 = func_800551B8(D_80077B94);
                 D_800779B0 = func_80055194();
                 func_8001DF7C(0);
@@ -444,7 +445,7 @@ void func_80010334(void) {
             if ((flag != 0) && (object->prevLevel != LEVEL_MAIN_MENU)) {
                 if (flag & 4) {
                     object->unk48 = 0;
-                    object->unk50 = minusOne;
+                    object->stage = minusOne;
                     object->unkC8 |= 0x2000;
                 }
                 func_8001D8D0();
@@ -452,41 +453,44 @@ void func_80010334(void) {
         }
 
         func_8001DA00();
-        func_8004EC68();
+        SfxVoicesStop();
         CdMusicStop();
         spSave = spSave + 1;
         spSave = *(s32**)spSave;
         ParticlePoolFree();
 
         if (object->unk48 == one) {
-            object->unkC = 4;
+            object->lives = 4;
             object->unk48 = 0;
             object->nextLevel = 43;
-            object->unk50 = 0;
+            object->stage = 0;
         }
 
         if (object->unk48 == 2) {
             s32 countdown;
             register s32 nextState asm("v0");
 
-            countdown = object->unk100;
+            countdown = object->gears;
             object->unk48 = 0;
-            object->unk54 = countdown;
+            object->resultGears = countdown;
 
             if (countdown >= 0x64) {
-                object->unk54 = 0x63;
+                object->resultGears = 0x63;
             } else if (countdown < 0) {
-                object->unk54 = 0;
+                object->resultGears = 0;
             }
 
-            if (object->unk3F8 != 0) {
-                result = ((object->unk3F8 * 0x64) / object->unk3FC) + 2;
-                object->unk58 = result;
+            //! @bug enemyCount is not checked: a kill in a level whose spawn
+            //! points hold no enemy divides by 0.
+            if (object->enemiesKilled != 0) {
+                result =
+                    ((object->enemiesKilled * 0x64) / object->enemyCount) + 2;
+                object->resultTorture = result;
                 if (result >= 0x64) {
-                    object->unk58 = 0x63;
+                    object->resultTorture = 0x63;
                 }
             } else {
-                object->unk58 = 0;
+                object->resultTorture = 0;
             }
 
             if (object->prevLevel == 24) {
@@ -497,13 +501,13 @@ void func_80010334(void) {
                 g_SubmitOt = 0;
                 object->nextLevel = 15;
                 LevelLoadingScreen();
-                object->unkC = 4;
+                object->lives = 4;
                 __asm__ volatile("" ::: "memory");
-                object->unk50 = minusOne;
-                object->unk8 = 0;
+                object->stage = minusOne;
+                object->continues = 0;
                 nextState = LEVEL_MAIN_MENU;
                 __asm__ volatile("" : "+r"(nextState));
-                object->unk18 = one;
+                object->stagesUnlocked = one;
             } else {
                 register s32 flag asm("v0");
                 flag = object->unkC8 & 0x2000;
@@ -1045,7 +1049,7 @@ void ControllerPauseStart(void) {
 
         value = base->unk308 & 1;
         if (value == 0) {
-            func_8004EE58();
+            SfxVoicesPause();
         }
     }
 }
@@ -1060,7 +1064,7 @@ void ControllerPauseEnd(void) {
         flags = original & ~2;
         base->unk308 = flags;
         if (flags == 0) {
-            func_8004EF08();
+            SfxVoicesResume();
         }
     }
 }
@@ -1080,7 +1084,7 @@ void PauseMenuOpen(void) {
 
         value = base->unk308 & 2;
         if (value == 0) {
-            func_8004EE58();
+            SfxVoicesPause();
         }
     }
 }
@@ -1099,7 +1103,7 @@ void PauseMenuClose(void) {
 
         value = base->unk308;
         if (value == 0) {
-            func_8004EF08();
+            SfxVoicesResume();
         }
     }
 }
@@ -1108,7 +1112,7 @@ void PauseMenuUpdate(void) {
     s32 value;
     s32 mode;
 
-    if (D_8007B350.vars.unk110 == 0 && D_8007B350.vars.unk5C == 0 &&
+    if (D_8007B350.vars.levelEnd == 0 && D_8007B350.vars.unk5C == 0 &&
         D_8007B350.vars.unk30 == 0) {
         if (D_8007B350.vars.unk304 == 1 || D_8007B350.vars.unk304 < 0) {
             ControllerPauseStart();
@@ -1131,7 +1135,7 @@ check_state:
         D_80077478 = 1;
     }
     if (D_80077478 > 0 && D_8007B350.vars.unk5C == 0 &&
-        D_8007B350.vars.unk110 == 0 && D_8007B350.vars.unk30 == 0) {
+        D_8007B350.vars.levelEnd == 0 && D_8007B350.vars.unk30 == 0) {
         D_80077478--;
         if (D_80077478 != 0) {
             return;
@@ -1143,7 +1147,7 @@ check_state:
         PauseMenuOpen();
     } else if (
         D_80077478 != 0 && !(D_8007B350.vars.unkC8 & 0x10) &&
-        (D_8007C788[0].unk4 & 0x20000000) && D_8007B350.vars.unk110 == 0 &&
+        (D_8007C788[0].unk4 & 0x20000000) && D_8007B350.vars.levelEnd == 0 &&
         D_8007B350.vars.unk5C == 0 && D_8007B350.vars.unk30 == 0) {
         D_80077478 = 2;
     }
@@ -1243,13 +1247,15 @@ check_state:
                 SpriteFrameDraw(0x96, 0x5A, 0x26, 0xF);
             }
             if (D_8007C788[0].unk4 & 0x10000000) {
-                func_8004F5F4(0x2E, 0x3FFF, 0x40, 1);
+                SfxPlayVoice(
+                    0x2E, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
                 s_PauseMenuState = 1;
             }
             break;
         case 1:
             if (D_8007C788[0].unk4 & 0x30000) {
-                func_8004F5F4(0x2D, 0x3FFF, 0x40, 1);
+                SfxPlayVoice(
+                    0x2D, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
             }
             if (D_8007C788[0].unk4 & 0x10000) {
                 s_PauseMenuChoice--;
@@ -1264,7 +1270,8 @@ check_state:
                 }
             }
             if (D_8007C788[0].unk4 & 0x400000) {
-                func_8004F5F4(0x2E, 0x3FFF, 0x40, 1);
+                SfxPlayVoice(
+                    0x2E, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
                 if (s_PauseMenuChoice != 1) {
                     goto quit;
                 }
@@ -1283,25 +1290,27 @@ check_state:
             }
             break;
         case 2:
-            if (D_8007B350.vars.unk110 == 0) {
+            if (D_8007B350.vars.levelEnd == 0) {
                 if (D_8007C788[0].unk4 & 0x30000) {
-                    func_8004F5F4(0x2D, 0x3FFF, 0x40, 1);
+                    SfxPlayVoice(0x2D, SFX_VOLUME_FULL, SFX_PAN_CENTER,
+                                 SFX_NOT_POSITIONAL);
                     s_PauseMenuChoice ^= 1;
                 }
-                if (D_8007B350.vars.unk110 == 0 &&
+                if (D_8007B350.vars.levelEnd == 0 &&
                     (D_8007C788[0].unk4 & 0x400000)) {
-                    func_8004F5F4(0x2E, 0x3FFF, 0x40, 1);
+                    SfxPlayVoice(0x2E, SFX_VOLUME_FULL, SFX_PAN_CENTER,
+                                 SFX_NOT_POSITIONAL);
                     if (s_PauseMenuChoice != 0) {
                         goto quit;
                     }
-                    D_8007B350.vars.unk50 = -1;
-                    D_8007B350.vars.unk110 = 1;
+                    D_8007B350.vars.stage = -1;
+                    D_8007B350.vars.levelEnd = 1;
                     D_8007B350.vars.nextLevel = LEVEL_MAIN_MENU;
                     D_8007B350.vars.unk48 = 0;
                 }
             }
             if (s_ScreenshotDelay == 0) {
-                if (!(D_800776D0 & 8) || D_8007B350.vars.unk110 != 0) {
+                if (!(D_800776D0 & 8) || D_8007B350.vars.levelEnd != 0) {
                     if (s_PauseMenuChoice == 0) {
                         SpriteFrameDraw(0x87, 0x44, 0x26, 0x10);
                     } else if (s_PauseMenuChoice == 1) {
@@ -1315,7 +1324,8 @@ check_state:
             break;
         }
         D_800776D0++;
-        if (D_8007B350.vars.unk110 == 0 && (D_8007C788[0].unk4 & 0x20000000)) {
+        if (D_8007B350.vars.levelEnd == 0 &&
+            (D_8007C788[0].unk4 & 0x20000000)) {
             goto quit;
         }
     }

@@ -10,6 +10,34 @@
 
 #define SPU_OFF 0
 #define SPU_ON 1
+// Key status, besides SPU_OFF and SPU_ON: keyed off with the envelope still
+// sounding, and keyed on with the envelope at 0.
+#define SPU_OFF_ENV_ON 2
+#define SPU_ON_ENV_OFF 3
+
+#define SPU_TRANSFER_BY_DMA 0
+#define SPU_TRANSFER_WAIT 1
+
+// SpuFlush's events.
+#define SPU_EVENT_KEY 0x1
+
+// SpuCommonAttr.mask.
+#define SPU_COMMON_MVOLL 0x1
+#define SPU_COMMON_MVOLR 0x2
+#define SPU_COMMON_CDVOLL 0x40
+#define SPU_COMMON_CDVOLR 0x80
+#define SPU_COMMON_CDMIX 0x200
+
+// SpuVoiceAttr.mask.
+#define SPU_VOICE_VOLL 0x1
+#define SPU_VOICE_VOLR 0x2
+#define SPU_VOICE_PITCH 0x10
+
+// Envelope modes of SpuSetVoiceADSRAttr.
+#define SPU_VOICE_LINEARIncN 1
+#define SPU_VOICE_LINEARDecN 3
+#define SPU_VOICE_EXPIncN 5
+#define SPU_VOICE_EXPDec 7
 
 typedef struct {
     s16 left;

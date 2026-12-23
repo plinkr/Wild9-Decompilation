@@ -849,10 +849,10 @@ void CameraPathUpdate(EntityData* data, CameraPose* pose, s32 mode) {
             d = next->unk8 + nextPoint->y - key->unk8 - point->y;
             py = d * state->step / steps + key->unk8 + point->y;
             if (mode & 4) {
-                d = (groundY - data->props.unk130) >> 12;
+                d = (groundY - data->props.anchor[1]) >> 12;
                 py -= d;
             } else {
-                dist = groundY - data->props.unk130;
+                dist = groundY - data->props.anchor[1];
                 d = dist >> 12;
                 if (d >= 2500) {
                     if (d >= 5000) {

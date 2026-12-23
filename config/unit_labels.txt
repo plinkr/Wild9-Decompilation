@@ -103,3 +103,7 @@ game/script jtbl_80068FC0
 game/script jtbl_80068FE0
 game/ride jtbl_80068FF4
 game/ride jtbl_80069014
+game/sound jtbl_80069040
+game/sound jtbl_80069058
+game/results jtbl_8006907C
+game/results jtbl_8006909C
