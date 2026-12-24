@@ -372,6 +372,14 @@ make distclean         # also remove .venv
 - `.githooks/pre-commit` regenerates and stages `.decomp/report.json` when a commit touches `src/`, `include/`, `asm/`, `Makefile`, `config/` or `scripts/`. Enable it with `git config core.hooksPath .githooks`; it needs `objdiff-cli`.
 - Never commit game executables, disc images, extracted assets, generated assembly or build outputs ([docs/REPOSITORY.md](docs/REPOSITORY.md)).
 
+## Join the Wild 9 Community
+
+Looking for other people who love this 90s classic? Join the [Wild 9 Discord server](https://discord.gg/K6rAR5SH3)!
+
+It's a place where fans can share knowledge, speedrunning strategies and guides, discover secrets, discuss glitches, explore lost media, and keep the Wild 9 community alive.
+
+**Note:** This is an independent community server, not owned or managed by me. It has been around since before the Wild9Recomp and Wild9-Decompilation projects began. Everyone is welcome, whether you're a speedrunner, a casual player, or simply a fan of the game.
+
 ## License
 
 The project's source code, scripts, configuration and documentation are licensed under the GNU Affero General Public License version 3 or later; see [LICENSE.md](LICENSE.md). Code taken from other decompilation projects is listed with its license in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
