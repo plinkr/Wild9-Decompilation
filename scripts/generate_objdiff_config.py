@@ -15,10 +15,13 @@ A translation unit whose function files are retired (an INCLUDE_UNIT line in
 src/main.c) is one entry, `main/<unit>`, in place of its functions': its
 base is the unit object, its target the assembly of its functions in ROM
 order (build/objdiff/target/units/), so every function still counts once.
+It is complete when the link takes it (`--linked-units`, the Makefile's UNITS)
+and all its data is in C (DATA_IN_ASM lists the exceptions).
 """
 
 from __future__ import annotations
 
+import argparse
 import json
 import re
 from pathlib import Path
@@ -37,6 +40,9 @@ OUTPUT = ROOT / "objdiff.json"
 TARGET_DIR = "build/objdiff/target"
 BASE_DIR = "build/functions"
 UNIT_DIR = "build/units"
+# Units that leave data to the disassembly: the compressed table of BUILD is
+# binary data of the original, which the repository does not hold.
+DATA_IN_ASM = {"sdk/libpress/build"}
 
 
 GLABEL_RE = re.compile(r"^glabel ([A-Za-z_][A-Za-z0-9_]*)\s*$", re.MULTILINE)
@@ -65,6 +71,18 @@ def read_handwritten() -> set[str]:
 
 
 def main() -> int:
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    ap.add_argument(
+        "--linked-units",
+        nargs="*",
+        default=[],
+        help="the units make relink links (UNITS in the Makefile)",
+    )
+    args = ap.parse_args()
+    complete_units = set(args.linked_units) - DATA_IN_ASM
+
     if not MAIN_ASM.is_file():
         raise SystemExit(f"No {MAIN_ASM}. Run 'make split' first.")
     names = GLABEL_RE.findall(MAIN_ASM.read_text(encoding="utf-8"))
@@ -123,15 +141,18 @@ def main() -> int:
         if name in unit_at:
             unit_name, functions = unit_at[name]
             region = "sdk" if is_sdk_function(name) else "game"
+            unit_metadata: Metadata = {
+                "progress_categories": ["main", region],
+                "source_path": f"src/{unit_name}.c",
+            }
+            if unit_name in complete_units:
+                unit_metadata["complete"] = True
             units.append(
                 {
                     "name": f"main/{unit_name}",
                     "target_path": f"{TARGET_DIR}/units/{unit_name}.o",
                     "base_path": f"{UNIT_DIR}/{unit_name}.o",
-                    "metadata": {
-                        "progress_categories": ["main", region],
-                        "source_path": f"src/{unit_name}.c",
-                    },
+                    "metadata": unit_metadata,
                 }
             )
         if name in in_unit:

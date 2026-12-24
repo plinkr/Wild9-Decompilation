@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // PsyQ's argument list walking: the caller's spilled argument registers as a
-// plain `char*` list (LIBC2's prnt and sprintf, LIBSPU's _spu_t).
+// plain `char*` list (LIBC2's prnt, LIBSPU's _spu_t).
 
 #ifndef WILD9_PSYQ_STDARG_H
 #define WILD9_PSYQ_STDARG_H

@@ -27,6 +27,10 @@
 #include "script_native.h"
 #include "script.h"
 #include "sound.h"
+#include "script_globals.h"
+#include "prof.h"
+#include "card.h"
+#include "movie.h"
 
 s32 g_ScreenFeedbackColor[3] = {64, 64, 64};
 
@@ -151,7 +155,7 @@ void VSyncSubmitFrame(void) {
         if (g_SubmitOt != NULL) {
             DrawOTag(g_SubmitOt);
         }
-        s_GpuDrawStart = func_80055194();
+        s_GpuDrawStart = ProfTimerStart();
         g_GpuDrawPending = 1;
         g_FrameReadyToSubmit = 0;
     }
@@ -159,7 +163,7 @@ void VSyncSubmitFrame(void) {
 
 void DrawSyncGpuTime(void) {
     if (g_GpuDrawPending != 0) {
-        g_GpuDrawTime = func_800551B8(s_GpuDrawStart);
+        g_GpuDrawTime = ProfTimerElapsed(s_GpuDrawStart);
         g_GpuDrawPending = 0;
     }
 }
@@ -235,9 +239,9 @@ void func_80010334(void) {
     ResetCallback();
     SetDispMask(0);
     CdInit();
-    func_8005515C();
+    ProfTimerInit();
     ResetGraph(0);
-    func_80055200();
+    CardInit();
     func_8001DE60(0);
     func_8001DA00();
     SoundInit();
@@ -247,7 +251,7 @@ void func_80010334(void) {
     g_FrameReadyToSubmit = 0;
     VSyncCallback(VSyncSubmitFrame);
     DrawSyncCallback(DrawSyncGpuTime);
-    func_800550DC();
+    ScriptGlobalsClearGame();
     object = &D_8007B350.vars;
     __asm__ volatile("" : "+r"(object));
     __asm__("" : "=r"(t1) : "0"(1) : "memory");
@@ -259,9 +263,9 @@ void func_80010334(void) {
     object->stage = -1;
     object->unk2C = t1;
 
-    func_8005706C(3);
-    func_8005706C(5);
-    func_8005706C(4);
+    MoviePlay(MOVIE_IPLOG);
+    MoviePlay(MOVIE_SLOGO);
+    MoviePlay(MOVIE_TTS);
 
     g_FrameReadyToSubmit = 0;
     g_SubmitDrawEnv = 0;
@@ -284,7 +288,7 @@ void func_80010334(void) {
         one = 1;
         minusOne = -1;
         SetDispMask(0);
-        func_80055100();
+        ScriptGlobalsClearLevel();
 
         g_FrameReadyToSubmit = 0;
         g_SubmitDrawEnv = 0;
@@ -295,8 +299,8 @@ void func_80010334(void) {
         LevelLoadingScreen();
 
         D_800774C4 = one;
-        func_80055100();
-        func_80055138();
+        ScriptGlobalsClearLevel();
+        ScriptGlobalsClearLife();
         RngSeed();
         D_80077478 = minusOne;
 
@@ -378,41 +382,41 @@ void func_80010334(void) {
                 g_DbgActorsProcessed = 0;
                 g_SpriteDrawCount = 0;
 
-                D_80077958 = func_80055194();
+                D_80077958 = ProfTimerStart();
                 HeapFlushDeferred();
-                D_80077958 = func_800551B8(D_80077958);
-                D_800777B4 = func_80055194();
+                D_80077958 = ProfTimerElapsed(D_80077958);
+                D_800777B4 = ProfTimerStart();
                 TextReset();
-                D_800777B4 = func_800551B8(D_800777B4);
-                D_800779B4 = func_80055194();
+                D_800777B4 = ProfTimerElapsed(D_800777B4);
+                D_800779B4 = ProfTimerStart();
                 SpriteTableTickFrames();
-                D_800779B4 = func_800551B8(D_800779B4);
-                D_8007788C = func_80055194();
+                D_800779B4 = ProfTimerElapsed(D_800779B4);
+                D_8007788C = ProfTimerStart();
                 CollisionPoolReset();
-                D_8007788C = func_800551B8(D_8007788C);
-                D_8007785C = func_80055194();
+                D_8007788C = ProfTimerElapsed(D_8007788C);
+                D_8007785C = ProfTimerStart();
                 PauseCodesMatch();
-                D_8007785C = func_800551B8(D_8007785C);
-                D_80077B94 = func_80055194();
+                D_8007785C = ProfTimerElapsed(D_8007785C);
+                D_80077B94 = ProfTimerStart();
                 SfxVoicesTick();
-                D_80077B94 = func_800551B8(D_80077B94);
-                D_800779B0 = func_80055194();
+                D_80077B94 = ProfTimerElapsed(D_80077B94);
+                D_800779B0 = ProfTimerStart();
                 func_8001DF7C(0);
                 func_8001DF7C(1);
-                D_800779B0 = func_800551B8(D_800779B0);
+                D_800779B0 = ProfTimerElapsed(D_800779B0);
                 LevelLogicFrame();
-                D_8007787C = func_80055194();
+                D_8007787C = ProfTimerStart();
                 IrisTransitionTick();
-                D_8007787C = func_800551B8(D_8007787C);
+                D_8007787C = ProfTimerElapsed(D_8007787C);
                 func_80011B24();
 
                 if (object->unk308 == 0) {
-                    D_80077BB0 = func_80055194();
+                    D_80077BB0 = ProfTimerStart();
                     ParticlesTickFrames();
                 }
                 ParticlesUpdateDraw();
                 if (object->unk308 == 0) {
-                    D_80077BB0 = func_800551B8(D_80077BB0);
+                    D_80077BB0 = ProfTimerElapsed(D_80077BB0);
                 }
 
                 PauseMenuUpdate();
@@ -421,16 +425,16 @@ void func_80010334(void) {
                 }
 
                 if (object->unk308 == 0) {
-                    D_80077A84 = func_80055194();
+                    D_80077A84 = ProfTimerStart();
                     TexAnimsTick();
-                    D_80077A84 = func_800551B8(D_80077A84);
+                    D_80077A84 = ProfTimerElapsed(D_80077A84);
                 }
 
                 TextDraw();
                 g_FrameHblanks = VSync(1) - g_FrameStartHcount;
-                g_DrawSyncWait = func_80055194();
+                g_DrawSyncWait = ProfTimerStart();
                 DrawSync(0);
-                g_DrawSyncWait = func_800551B8(g_DrawSyncWait);
+                g_DrawSyncWait = ProfTimerElapsed(g_DrawSyncWait);
                 g_FrameReadyToSubmit = 1;
                 g_SubmitDrawEnv = g_CurDrawEnv;
                 g_SubmitOt = &g_CurOt[0x3FF];
@@ -494,8 +498,8 @@ void func_80010334(void) {
             }
 
             if (object->prevLevel == 24) {
-                func_8005706C(0);
-                func_8005706C(6);
+                MoviePlay(MOVIE_FLIC);
+                MoviePlay(MOVIE_CRED);
                 g_FrameReadyToSubmit = 0;
                 g_SubmitDrawEnv = 0;
                 g_SubmitOt = 0;

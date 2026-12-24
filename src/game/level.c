@@ -37,6 +37,8 @@
 #include "sound.h"
 #include "particle_fx.h"
 #include "hud.h"
+#include "script_globals.h"
+#include "prof.h"
 
 static s32 s_FarColor[3] = {0, 0, 0};
 static LevelTableEntry s_LevelTable[LEVEL_COUNT] = {
@@ -466,7 +468,7 @@ s32 LevelLoad(void) {
     rect.h = 1;
     ClearImage(&rect, 0, 0, 0);
     PutDispEnv(&g_FrameEnvs[0].disp);
-    func_80055058();
+    ScriptGlobalsSave();
     return 1;
 }
 
@@ -711,7 +713,7 @@ s32 LevelLogicFrame(void) {
             CameraBobTick();
         }
         player = NULL;
-        D_8007795C = func_80055194();
+        D_8007795C = ProfTimerStart();
         found = CameraFocusGet();
         if (found != NULL) {
             player = found->data;
@@ -745,47 +747,47 @@ s32 LevelLogicFrame(void) {
             }
         }
         CameraUpdate(g_CameraEntity);
-        D_8007795C = func_800551B8(D_8007795C);
-        D_800777E4 = func_80055194();
+        D_8007795C = ProfTimerElapsed(D_8007795C);
+        D_800777E4 = ProfTimerStart();
         SpawnPointsUpdate(g_SpawnPoints);
-        D_800777E4 = func_800551B8(D_800777E4);
+        D_800777E4 = ProfTimerElapsed(D_800777E4);
         D_8007B350.vars.unkE8 = g_RigHeldActor;
-        D_80077878 = func_80055194();
+        D_80077878 = ProfTimerStart();
         EntityListsFrameReset();
-        D_80077878 = func_800551B8(D_80077878);
-        D_80077A30 = func_80055194();
+        D_80077878 = ProfTimerElapsed(D_80077878);
+        D_80077A30 = ProfTimerStart();
         EntityListsTargetTick();
-        D_80077A30 = func_800551B8(D_80077A30);
-        D_80077A10 = func_80055194();
+        D_80077A30 = ProfTimerElapsed(D_80077A30);
+        D_80077A10 = ProfTimerStart();
         EntityListsRunScripts();
-        D_80077A10 = func_800551B8(D_80077A10);
-        D_80077AB8 = func_80055194();
+        D_80077A10 = ProfTimerElapsed(D_80077A10);
+        D_80077AB8 = ProfTimerStart();
         EntityListsPropsTick();
-        D_80077AB8 = func_800551B8(D_80077AB8);
-        D_80077778 = func_80055194();
+        D_80077AB8 = ProfTimerElapsed(D_80077AB8);
+        D_80077778 = ProfTimerStart();
         EntityListsUpdateVelocity();
-        D_80077778 = func_800551B8(D_80077778);
-        D_80077780 = func_80055194();
+        D_80077778 = ProfTimerElapsed(D_80077778);
+        D_80077780 = ProfTimerStart();
         EntityListsApplyMotion();
-        D_80077780 = func_800551B8(D_80077780);
-        D_80077A4C = func_80055194();
+        D_80077780 = ProfTimerElapsed(D_80077780);
+        D_80077A4C = ProfTimerStart();
         EntityListsAnimTick();
-        D_80077A4C = func_800551B8(D_80077A4C);
-        D_80077988 = func_80055194();
+        D_80077A4C = ProfTimerElapsed(D_80077A4C);
+        D_80077988 = ProfTimerStart();
         CollisionAddModelBoxes();
-        D_80077988 = func_800551B8(D_80077988);
-        D_80077BE4 = func_80055194();
+        D_80077988 = ProfTimerElapsed(D_80077988);
+        D_80077BE4 = ProfTimerStart();
         EntityListsRunPoints();
-        D_80077BE4 = func_800551B8(D_80077BE4);
-        D_8007781C = func_80055194();
+        D_80077BE4 = ProfTimerElapsed(D_80077BE4);
+        D_8007781C = ProfTimerStart();
         CollisionPass();
-        D_8007781C = func_800551B8(D_8007781C);
-        D_80077874 = func_80055194();
+        D_8007781C = ProfTimerElapsed(D_8007781C);
+        D_80077874 = ProfTimerStart();
         if (!(D_8007B350.vars.unkC8 & 0x20)) {
             HudStatsUpdate();
             HudWeaponUpdate();
         }
-        D_80077874 = func_800551B8(D_80077874);
+        D_80077874 = ProfTimerElapsed(D_80077874);
     } else {
         player = NULL;
         found = CameraFocusGet();
@@ -808,34 +810,34 @@ s32 LevelLogicFrame(void) {
         HudWeaponUpdate();
         HudWeaponDraw();
     }
-    D_800778B4 = func_80055194();
+    D_800778B4 = ProfTimerStart();
     BgLayersDraw();
     if (D_8007B350.vars.unk308 == 0 && g_ScreenFeedbackBlend != -2) {
         ScreenFeedbackPulseDraw();
     }
-    D_800778B4 = func_800551B8(D_800778B4);
-    D_800778B0 = func_80055194();
+    D_800778B4 = ProfTimerElapsed(D_800778B4);
+    D_800778B0 = ProfTimerStart();
     if (player != NULL) {
         g_DbgPolyCounter = 0;
         WorldRenderPathModels(&player->pathState);
         D_80077B64 = g_DbgPolyCounter;
     }
-    D_800778B0 = func_800551B8(D_800778B0);
-    D_800779D8 = func_80055194();
+    D_800778B0 = ProfTimerElapsed(D_800778B0);
+    D_800779D8 = ProfTimerStart();
     g_DbgPolyCounter = 0;
     EntityListsDraw();
     EntityShadowsDraw();
     D_80077B30 = g_DbgPolyCounter;
-    D_800779D8 = func_800551B8(D_800779D8);
+    D_800779D8 = ProfTimerElapsed(D_800779D8);
     if (D_8007B350.vars.unk308 == 0) {
-        D_80077BD4 = func_80055194();
+        D_80077BD4 = ProfTimerStart();
         if (D_8007B350.vars.unkC8 & 1) {
             WaveGridsUpdateDraw();
         }
         if (D_8007B350.vars.unkC8 & 0x40) {
             SpawnGreenDrop();
         }
-        D_80077BD4 = func_800551B8(D_80077BD4);
+        D_80077BD4 = ProfTimerElapsed(D_80077BD4);
     }
     return 1;
 }

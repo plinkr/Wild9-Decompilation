@@ -31,6 +31,7 @@
 #include "particle_fx.h"
 #include "hud.h"
 #include "results.h"
+#include "script_globals.h"
 
 static Particle* s_LastParticle;
 Entity* g_RigHeldActor;
@@ -1086,7 +1087,7 @@ void NativeSaveCheckpoint(ScriptCtx* ctx) {
     g_CheckpointPath[0] = path;
     g_CheckpointPoint[0] = point;
     g_CheckpointStep[0] = step;
-    func_80055058();
+    ScriptGlobalsSave();
     SpawnPointsSave();
 }
 

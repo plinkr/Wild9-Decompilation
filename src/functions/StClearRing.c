@@ -11,7 +11,7 @@ void StClearRing(void) {
     D_80080F00 = 0;
     D_8007D3A0 = 0;
     init_ring_status(0, D_800812B4);
-    D_8007C2BC = 0;
+    StCdIntrFlag = 0;
     D_8007B2E0 = 0;
     D_8007AFA0 = 0;
 }

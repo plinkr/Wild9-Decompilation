@@ -95,8 +95,8 @@ typedef struct {
 } EntityVar;
 
 // 0x40-byte memory card save at s_CardSave; its first and last words are the
-// markers "aaaa" and "zzzz". ScriptOpMemoryCard reads it with func_800559A4 and
-// writes it with func_80055724; `words` mirrors D_8007B350.words[0..11].
+// markers "aaaa" and "zzzz". ScriptOpMemoryCard reads it with CardReadFile and
+// writes it with CardWriteFile; `words` mirrors D_8007B350.words[0..11].
 typedef struct {
     s32 unk0;      /* 0x00 */
     s32 unk4;      /* 0x04 */
@@ -297,7 +297,7 @@ s32 func_8003A8FC(ScriptCtx* ctx);
 s32 ScriptOpGetShakeProximity(ScriptCtx* ctx);
 s32 ScriptOpSetSpriteScreen(ScriptCtx* ctx);
 s32 ScriptOpIfHeldByRig(ScriptCtx* ctx);
-s32 ScriptOpClearLevelGlobals(ScriptCtx* ctx);
+s32 ScriptOpClearLifeGlobals(ScriptCtx* ctx);
 s32 ScriptOpGetHudPosition(ScriptCtx* ctx);
 s32 ScriptOpSetTexAnim(ScriptCtx* ctx);
 s32 ScriptOpGetContactBox(ScriptCtx* ctx);

@@ -17,7 +17,8 @@ a jump table brings it in its own `.rodata`, which takes the place of the
 table's section (with the zero padding the ROM label spans after it).
 
 The data objects a C function file defines (scripts/data_symbols.py) are
-placed NOLOAD at the data object's label, over its bytes.
+placed NOLOAD at the data object's label, over its bytes. The `.bss` of a Sony
+unit is placed whole, past the image.
 
 A translation unit object (`--unit`) takes the place of the objects of the
 functions it defines and of the sections of the data labels it defines. Its
@@ -47,7 +48,7 @@ from pathlib import Path
 from data_symbols import split_section_symbol
 from jump_tables import function_tables
 from layout import data_address, data_labels
-from units import main_c_entries, unit_functions
+from units import main_c_entries, symbols, unit_functions
 
 NM = "mipsel-linux-gnu-nm"
 READELF = "mipsel-linux-gnu-readelf"
@@ -233,6 +234,20 @@ def data_bytes(data: Path, section: str) -> bytes:
         return out.read_bytes()
 
 
+def bss_start(path: Path, addresses: dict[str, int]) -> int:
+    """Return the ROM address of a Sony unit's `.bss`, one section for all its
+    uninitialized statics: each one the ROM has a label for must agree."""
+    starts = {
+        addresses[sym.name] - sym.value
+        for sym in symbols(path)
+        if sym.section == ".bss" and sym.name in addresses
+    }
+    if len(starts) != 1:
+        found = ", ".join(f"0x{start:08X}" for start in sorted(starts)) or "none"
+        raise ValueError(f"{path}: its .bss symbols give no single start ({found})")
+    return starts.pop()
+
+
 def defined_data(
     functions: list[tuple[str, bool]],
     objects: list[Path],
@@ -249,6 +264,9 @@ def defined_data(
     (scripts/match_function.py has compared the initialized copies with the
     ROM) and moves with it. The explicit LMA keeps ld from warning that dot
     moved backwards.
+
+    A Sony unit has one `.bss` for all its statics (PUTCHAR's buffer), past
+    the image like the bss symbols: it is placed as a whole (bss_start).
     """
     # (address, label, size, kind) of every data section, in ROM order.
     labelled: list[tuple[int, str, int, str]] = []
@@ -261,15 +279,21 @@ def defined_data(
             continue
         for section, size in sections(path):
             split = split_section_symbol(section)
-            if split is None or not size or (path, section) in skip:
+            if not size or (path, section) in skip:
                 continue
-            kind, symbol = split[0].lstrip("."), split[1]
-            # An object no code reaches at its start has no splat label
-            # unless symbols/ names it: its name gives its address.
-            try:
-                address = addresses.get(symbol) or data_address(symbol)
-            except ValueError as exc:
-                raise ValueError(f"{name}: cannot place {symbol}: {exc}") from None
+            if section == ".bss":
+                kind, symbol = "bss", ".bss"
+                address = bss_start(path, addresses)
+            elif split is None:
+                continue
+            else:
+                kind, symbol = split[0].lstrip("."), split[1]
+                # An object no code reaches at its start has no splat label
+                # unless symbols/ names it: its name gives its address.
+                try:
+                    address = addresses.get(symbol) or data_address(symbol)
+                except ValueError as exc:
+                    raise ValueError(f"{name}: cannot place {symbol}: {exc}") from None
             # The data object's label at or before the address (splat may
             # have split the object at the elements a function reaches).
             holder = [entry for entry in labelled if entry[0] <= address]
@@ -278,12 +302,15 @@ def defined_data(
             )
             if kind in ("sbss", "bss") and sbss_end <= address <= BSS_END:
                 # A static past the image (main's s_ScreenFeedbackPrims0):
-                # it follows the bss symbols (__bss_tail).
+                # it follows the bss symbols (__bss_tail). Aligned to 4 at
+                # most: GNU as aligns a Sony object's .bss to 16, and a
+                # shift of fewer bytes (make shift-test) would misplace it.
+                align = min(4, address & -address)
                 place = f"__bss_tail + 0x{address - sbss_end:X}"
                 lines += [
                     (
                         f"    {section}.{name} {place} (NOLOAD) :"
-                        f" AT(LOADADDR(.main) + {place} - ADDR(.main))"
+                        f" AT(LOADADDR(.main) + {place} - ADDR(.main)) SUBALIGN({align})"
                     ),
                     "    {",
                     f"        {path}({section});",
@@ -679,7 +706,8 @@ def main() -> int:
             covered = [
                 s
                 for s, _ in data_sections
-                if unit_of_label.get(s.split(".", 2)[2]) == unit
+                if s.split(".")[1] == kind
+                and unit_of_label.get(s.split(".", 2)[2]) == unit
             ]
             span = sum(data_sizes[s] for s in covered)
             tail = data_bytes(args.data, covered[-1])[

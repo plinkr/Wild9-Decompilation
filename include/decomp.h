@@ -996,6 +996,11 @@ typedef struct {
     s16 unkE; /* 0x0E */
 } D_8007C788_Pad;
 
+// Bits of D_8007C788_Pad.unk4, which keeps the default button map: the button
+// went down this frame.
+#define PRESSED_CROSS 0x400000
+#define PRESSED_START 0x20000000
+
 // Block at EntityData + 0x3B4, 0x1C bytes: PathStateMeasure compares two
 // animation states and writes `unk10`..`unk18`, returning `unk10`.
 typedef struct {
@@ -1146,12 +1151,12 @@ typedef struct {
     u8 pad28[0x4];  /* 0x28 */
 } BgLayer;
 
-// Game state block, 0x578 bytes (g_TextStrings follows it). func_800550DC
-// clears its first 50 words (up to `unkC8`), func_80055100 the 250 words from
-// `unkC8` on and func_80055138 the 50 words from `unk4B0` on. The scripts
-// read and write it as words (op 0x59). `difficulty` is word 9: the code only
-// tests it against DIFFICULTY_EASY, and per Ghidra the options menu's script
-// stores 0 or 1 (hard) in it.
+// Game state block, 0x578 bytes (g_TextStrings follows it), which the scripts
+// read and write as words (op 0x59). Its first 50 words are cleared only at
+// boot; the 250 from `unkC8` on last a level and the 50 from `unk4B0` on a life
+// of Wex (script_globals.h). `difficulty` is word 9: the code only tests it
+// against DIFFICULTY_EASY, and per Ghidra the options menu's script stores 0 or
+// 1 (hard) in it.
 //
 // `lives` counts the one being played, which the HUD does not. `gears` are the
 // EXTRA_LIFE pickups the results screen calls gears collected. `rigEnergy` runs
@@ -1171,6 +1176,10 @@ typedef struct {
 // `spawnCenter` is an entity around which the spawn points are active, which
 // class CRYSTAL's script sets to itself. `unkFC` adds 1 per EXTRA_LIFE spawn
 // point of variant 0, 5 per CRATEV and 10 per CRATEX; nothing found reads it.
+//
+// `checkpointReached` is set by the checkpoints' script (class CONTINUE09);
+// Wex's script tests it after a respawn, to wait for the checkpoint's
+// animation.
 //
 // `footstepSurface` picks the footstep sounds, 3 + 4 * surface on: the FOOTSTEP
 // actors' script sets it to the id of their spawn point. A footstep sets
@@ -1227,7 +1236,7 @@ typedef struct {
     s32 rigEnergyMax;           /* 0x2E4 */
     s32 rigRedBeam;             /* 0x2E8 */
     u8 pad2EC[0x4];             /* 0x2EC */
-    s32 unk2F0;                 /* 0x2F0 */
+    s32 checkpointReached;      /* 0x2F0 */
     u8 pad2F4[0x4];             /* 0x2F4 */
     s32 unk2F8;                 /* 0x2F8 */
     s32 unk2FC;                 /* 0x2FC */
@@ -1277,82 +1286,10 @@ typedef struct {
 
 // ScriptOpGlobalVar, ScriptOpIfGlobal and ScriptOpIfGlobalMask index it as
 // words. Their bound check (`sltiu 0x15F`) lets index 0x15E through, one word
-// past the 0x578 bytes that func_80055138 and g_TextStrings delimit.
+// past the 0x578 bytes that ScriptGlobalsClearLife and g_TextStrings delimit.
 typedef union {
     D_8007B350_Type vars; /* 0x000 */
     s32 words[0x15E];     /* 0x000 */
 } D_8007B350_Union;
-
-// Movie table entry of D_80074078 (0x28 bytes, func_80056C38 takes an index
-// below 8): `name` is copied for CdSearchFile, `mode` passed to DecDCTin.
-typedef struct {
-    char* name; /* 0x00 */
-    s32 mode;   /* 0x04 */
-    s32 unk8;   /* 0x08 */
-    s32 unkC;   /* 0x0C */
-    u32 unk10;  /* 0x10 */
-    s32 unk14;  /* 0x14 */
-    s32 unk18;  /* 0x18 */
-    s32 unk1C;  /* 0x1C */
-    s32 unk20;  /* 0x20 */
-    s32 unk24;  /* 0x24 */
-} D_80074078_Entry;
-
-// Movie player state, 0x68 bytes, allocated by func_80056C38 into
-// D_80077AA0. The first 0x38 bytes are the DECENV of Sony's movie samples
-// (the buffers go to DecDCTvlc2, DecDCTout and LoadImage as theirs do).
-typedef struct {
-    u32* vlcbuf[2]; /* 0x00 */
-    s32 vlcid;      /* 0x08 */
-    u32* imgbuf[2]; /* 0x0C */
-    s32 imgid;      /* 0x14 */
-    RECT rect[2];   /* 0x18 */
-    s32 rectid;     /* 0x28 */
-    RECT slice;     /* 0x2C */
-    s32 isdone;     /* 0x34 */
-    s32 unk38;      /* 0x38 */
-    u32* unk3C;     /* 0x3C StSetRing buffer */
-    u16* unk40;     /* 0x40 DecDCTvlcBuild table */
-    s32 unk44;      /* 0x44 */
-    s32 unk48;      /* 0x48 */
-    DISPENV disp;   /* 0x4C */
-    s32 unk60;      /* 0x60 */
-    s32 unk64;      /* 0x64 */
-} D_80077AA0_Movie;
-
-// Game title of the memory card header, "Wild 9" in full-width Shift-JIS (14
-// bytes at D_80074068). Halfword aligned: func_80055F24 copies it with lwl/lwr
-// and a final lh/sh. D_80074068 itself is word aligned (its extern says so):
-// the inlined memcpy of func_80055724 reads it with lw.
-typedef struct {
-    u16 chars[7]; /* 0x00 */
-} D_80074068_Title;
-
-// First 0x80 bytes of a memory card save as func_80055F24 builds it (the
-// PS1 memory card file header: "SC" magic, icon type 0x11, block count,
-// Shift-JIS title, 16 colour icon CLUT at 0x60).
-typedef struct {
-    char magic[2];          /* 0x00 */
-    u8 type;                /* 0x02 */
-    u8 blocks;              /* 0x03 */
-    D_80074068_Title title; /* 0x04 */
-    u8 pad12[0x4E];         /* 0x12 */
-    u16 clut[16];           /* 0x60 */
-} D_8007D1C0_Header;
-
-// One 0x80-byte memory card sector as func_800559A4 copies it out of its
-// read buffer (a struct copy: the ROM checks the destination alignment and
-// moves 16 bytes per step).
-typedef struct {
-    u8 data[0x80]; /* 0x00 */
-} func_800559A4_Block;
-
-// Memory card sector buffer at D_8007D1C0: func_80055F24 builds the file
-// header in it, func_80056200 reads and writes every 0x80-byte sector of a
-// file through it (icon frames copied in as whole blocks).
-typedef union {
-    D_8007D1C0_Header header;  /* 0x00 */
-    func_800559A4_Block block; /* 0x00 */
-} D_8007D1C0_Union;
 
 #endif

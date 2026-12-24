@@ -18,7 +18,7 @@ void StCdInterrupt(void) {
     if (D_8007D3A0 == 1)
         return;
     if (D_8007B2E4 != 0 && (*D_800763F4 & 0x01000000)) {
-        D_8007C2BC = 1;
+        StCdIntrFlag = 1;
         if (D_80080F20 != 0)
             D_8007D40C++;
         D_8007641C = 1;

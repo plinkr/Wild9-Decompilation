@@ -51,48 +51,10 @@ INCLUDE_UNIT("game/sound");
 INCLUDE_UNIT("game/particle_fx");
 INCLUDE_UNIT("game/hud");
 INCLUDE_UNIT("game/results");
-#include "functions/func_80055058.c"
-#include "functions/func_80055090.c"
-#include "functions/func_800550DC.c"
-#include "functions/func_80055100.c"
-#include "functions/func_80055138.c"
-#include "functions/func_8005515C.c"
-#include "functions/func_80055194.c"
-#include "functions/func_800551B8.c"
-#include "functions/func_80055200.c"
-#include "functions/func_80055380.c"
-#include "functions/func_80055410.c"
-#include "functions/func_80055480.c"
-#include "functions/func_800554C8.c"
-#include "functions/func_80055538.c"
-#include "functions/func_80055580.c"
-#include "functions/func_800555AC.c"
-#include "functions/func_800555E8.c"
-#include "functions/func_80055694.c"
-#include "functions/func_80055724.c"
-#include "functions/func_800559A4.c"
-#include "functions/func_80055B6C.c"
-#include "functions/func_80055B98.c"
-#include "functions/func_80055C5C.c"
-#include "functions/func_80055D20.c"
-#include "functions/func_80055EEC.c"
-#include "functions/func_80055F24.c"
-#include "functions/func_80056010.c"
-#include "functions/func_800560D8.c"
-#include "functions/func_8005616C.c"
-#include "functions/func_80056200.c"
-#include "functions/func_800565BC.c"
-#include "functions/func_8005663C.c"
-#include "functions/func_800566BC.c"
-#include "functions/func_80056740.c"
-#include "functions/func_80056924.c"
-#include "functions/func_8005699C.c"
-#include "functions/func_80056A90.c"
-#include "functions/func_80056B28.c"
-#include "functions/func_80056C38.c"
-#include "functions/func_80056E80.c"
-#include "functions/func_80057024.c"
-#include "functions/func_8005706C.c"
+INCLUDE_UNIT("game/script_globals");
+INCLUDE_UNIT("game/prof");
+INCLUDE_UNIT("game/card");
+INCLUDE_UNIT("game/movie");
 INCLUDE_ASM("asm/nonmatchings/main", _bu_init);
 INCLUDE_ASM("asm/nonmatchings/main", OpenEvent);
 INCLUDE_ASM("asm/nonmatchings/main", CloseEvent);
@@ -108,57 +70,31 @@ INCLUDE_ASM("asm/nonmatchings/main", close);
 INCLUDE_ASM("asm/nonmatchings/main", format);
 INCLUDE_ASM("asm/nonmatchings/main", nextfile);
 INCLUDE_UNIT("sdk/libapi/counter");
-#include "functions/firstfile.c"
-#include "functions/func_800575B0.c"
+INCLUDE_UNIT("sdk/libapi/first");
 INCLUDE_ASM("asm/nonmatchings/main", firstfile2);
-#include "functions/VSync.c"
-#include "functions/func_8005783C.c"
+INCLUDE_UNIT("sdk/libetc/vsync");
 INCLUDE_ASM("asm/nonmatchings/main", ChangeClearPAD);
 INCLUDE_ASM("asm/nonmatchings/main", ChangeClearRCnt);
-#include "functions/ResetCallback.c"
-#include "functions/InterruptCallback.c"
-#include "functions/DMACallback.c"
-#include "functions/VSyncCallback.c"
-#include "functions/VSyncCallbacks.c"
-#include "functions/StopCallback.c"
-#include "functions/RestartCallback.c"
-#include "functions/CheckCallback.c"
-#include "functions/GetIntrMask.c"
-#include "functions/SetIntrMask.c"
-#include "functions/func_80057A88.c"
-#include "functions/func_80057B60.c"
-#include "functions/func_80057D30.c"
-#include "functions/func_80057E78.c"
-#include "functions/func_80057F18.c"
-#include "functions/func_80057F90.c"
+INCLUDE_UNIT("sdk/libetc/intr");
 INCLUDE_ASM("asm/nonmatchings/main", _96_remove);
 INCLUDE_ASM("asm/nonmatchings/main", ReturnFromException);
 INCLUDE_ASM("asm/nonmatchings/main", ResetEntryInt);
 INCLUDE_ASM("asm/nonmatchings/main", HookEntryInt);
-#include "functions/startIntrVSync.c"
-#include "functions/func_8005805C.c"
-#include "functions/func_800580C8.c"
-#include "functions/func_800580F4.c"
-#include "functions/startIntrDMA.c"
-#include "functions/func_80058170.c"
-#include "functions/func_800582F0.c"
-#include "functions/func_8005839C.c"
-#include "functions/memcpy.c"
-#include "functions/memset.c"
-#include "functions/strcat.c"
-#include "functions/strcmp.c"
-#include "functions/strcpy.c"
-#include "functions/strlen.c"
-#include "functions/printf.c"
-#include "functions/prnt.c"
-#include "functions/toupper.c"
-#include "functions/tolower.c"
-#include "functions/memchr.c"
-#include "functions/_putchar.c"
-#include "functions/_putchar_flash.c"
-#include "functions/putchar.c"
-#include "functions/sprintf.c"
-#include "functions/memmove.c"
+INCLUDE_UNIT("sdk/libetc/intr_vb");
+INCLUDE_UNIT("sdk/libetc/intr_dma");
+INCLUDE_UNIT("sdk/libc2/memcpy");
+INCLUDE_UNIT("sdk/libc2/memset");
+INCLUDE_UNIT("sdk/libc2/strcat");
+INCLUDE_UNIT("sdk/libc2/strcmp");
+INCLUDE_UNIT("sdk/libc2/strcpy");
+INCLUDE_UNIT("sdk/libc2/strlen");
+INCLUDE_UNIT("sdk/libc2/printf");
+INCLUDE_UNIT("sdk/libc2/prnt");
+INCLUDE_UNIT("sdk/libc2/ctype");
+INCLUDE_UNIT("sdk/libc2/memchr");
+INCLUDE_UNIT("sdk/libc2/putchar");
+INCLUDE_UNIT("sdk/libc2/sprintf");
+INCLUDE_UNIT("sdk/libc2/memmove");
 INCLUDE_UNIT("sdk/libc2/puts");
 INCLUDE_ASM("asm/nonmatchings/main", setjmp);
 INCLUDE_ASM("asm/nonmatchings/main", longjmp);
@@ -233,7 +169,7 @@ INCLUDE_ASM("asm/nonmatchings/main", GPU_cw);
 #include "functions/GetTPage.c"
 #include "functions/GetClut.c"
 #include "functions/SetDrawMove.c"
-#include "functions/SetFogNearFar.c"
+INCLUDE_UNIT("sdk/libgte/fog_02");
 INCLUDE_ASM("asm/nonmatchings/main", InitGeom);
 INCLUDE_ASM("asm/nonmatchings/main", SetVertex0);
 INCLUDE_ASM("asm/nonmatchings/main", SetVertex1);
@@ -251,7 +187,7 @@ INCLUDE_ASM("asm/nonmatchings/main", SetData32);
 INCLUDE_ASM("asm/nonmatchings/main", SetDQA);
 INCLUDE_ASM("asm/nonmatchings/main", SetDQB);
 INCLUDE_ASM("asm/nonmatchings/main", SetFarColor);
-#include "functions/ratan2.c"
+INCLUDE_UNIT("sdk/libgte/ratan");
 INCLUDE_ASM("asm/nonmatchings/main", _patch_gte);
 INCLUDE_ASM("asm/nonmatchings/main", func_8005D270);
 INCLUDE_ASM("asm/nonmatchings/main", FlushCache);
@@ -305,9 +241,9 @@ INCLUDE_ASM("asm/nonmatchings/main", entrypoint);
 INCLUDE_ASM("asm/nonmatchings/main", __main);
 INCLUDE_ASM("asm/nonmatchings/main", __do_global_dtors);
 INCLUDE_ASM("asm/nonmatchings/main", InitHeap);
-#include "functions/PCread.c"
+INCLUDE_UNIT("sdk/libsn/read");
 INCLUDE_ASM("asm/nonmatchings/main", _SN_read);
-#include "functions/PCwrite.c"
+INCLUDE_UNIT("sdk/libsn/write");
 INCLUDE_ASM("asm/nonmatchings/main", _SN_write);
 INCLUDE_ASM("asm/nonmatchings/main", _card_info);
 INCLUDE_ASM("asm/nonmatchings/main", _card_load);
@@ -315,21 +251,10 @@ INCLUDE_ASM("asm/nonmatchings/main", _card_read);
 INCLUDE_ASM("asm/nonmatchings/main", _new_card);
 INCLUDE_ASM("asm/nonmatchings/main", _card_status);
 INCLUDE_ASM("asm/nonmatchings/main", _card_wait);
-#include "functions/_card_clear.c"
+INCLUDE_UNIT("sdk/libcard/card");
 INCLUDE_ASM("asm/nonmatchings/main", _card_write);
-#include "functions/InitCARD.c"
-#include "functions/StartCARD.c"
-#include "functions/StopCARD.c"
-#include "functions/SetInitPadFlag.c"
-#include "functions/ReadInitPadFlag.c"
-#include "functions/PAD_init.c"
-#include "functions/InitPAD.c"
-#include "functions/StartPAD.c"
-#include "functions/StopPAD.c"
-#include "functions/func_8005FE2C.c"
-#include "functions/func_8005FEA4.c"
-#include "functions/func_8005FEDC.c"
-#include "functions/func_8005FF44.c"
+INCLUDE_UNIT("sdk/libcard/init");
+INCLUDE_UNIT("sdk/libapi/pad");
 INCLUDE_ASM("asm/nonmatchings/main", InitPAD2);
 INCLUDE_ASM("asm/nonmatchings/main", StartPAD2);
 INCLUDE_ASM("asm/nonmatchings/main", StopPAD2);
@@ -399,7 +324,7 @@ INCLUDE_ASM("asm/nonmatchings/main", _ExitCard);
 #include "functions/func_80062BA4.c"
 #include "functions/func_80062C48.c"
 #include "functions/func_80062EE4.c"
-#include "functions/strncmp.c"
+INCLUDE_UNIT("sdk/libc2/strncmp");
 #include "functions/func_80062FD8.c"
 #include "functions/func_80063238.c"
 #include "functions/func_80063304.c"
@@ -479,7 +404,7 @@ INCLUDE_ASM("asm/nonmatchings/main", _ExitCard);
 #include "functions/func_80066F80.c"
 #include "functions/func_800671FC.c"
 #include "functions/func_80067234.c"
-#include "functions/bzero.c"
+INCLUDE_UNIT("sdk/libc2/bzero");
 #include "functions/_padInitDirSeq.c"
 #include "functions/func_800672BC.c"
 #include "functions/func_800673CC.c"
@@ -506,8 +431,5 @@ INCLUDE_ASM("asm/nonmatchings/main", _ExitCard);
 #include "functions/func_80067E14.c"
 INCLUDE_ASM("asm/nonmatchings/main", DecDCTvlcSize2);
 INCLUDE_ASM("asm/nonmatchings/main", DecDCTvlc2);
-#include "functions/DecDCTvlcBuild.c"
-#include "functions/DsSyncCallback.c"
-#include "functions/DsReadyCallback.c"
-#include "functions/DsStartCallback.c"
-#include "functions/DsDataCallback.c"
+INCLUDE_UNIT("sdk/libpress/build");
+INCLUDE_UNIT("sdk/libds/dscb");

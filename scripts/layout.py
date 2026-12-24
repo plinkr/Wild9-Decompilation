@@ -35,7 +35,7 @@ DATA_ALIASES = ROOT / "config" / "data_aliases.txt"
 RODATA_START = 0x80068378
 
 # First function of the Sony library: the libapi BIOS call stubs. Everything
-# before it is game code (the FMV player at func_80056740..func_8005706C still
+# before it is game code (the FMV player at MovieSliceCallback..MoviePlay still
 # calls game functions); everything from it on is PsyQ 4.2 library code
 # (`scripts/psyq_map.py map` lists its objects).
 SDK_START = 0x800571C4

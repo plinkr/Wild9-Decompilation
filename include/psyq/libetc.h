@@ -25,14 +25,14 @@ typedef struct {
 
 // The callback table the libetc entry points jump through (INTR.OBJ).
 typedef struct {
-    char* rcsid;                                     /* 0x00 */
-    void* (*DMACallback)(s32 dma, void* func);       /* 0x04 */
-    void* (*InterruptCallback)(s32 irq, void* func); /* 0x08 */
-    void* (*ResetCallback)();                        /* 0x0C */
-    void* (*StopCallback)();                         /* 0x10 */
-    void* (*VSyncCallbacks)(s32 ch, void* func);     /* 0x14 */
-    void* (*RestartCallback)();                      /* 0x18 */
-    IntrEnv* intrEnv;                                /* 0x1C */
+    char* rcsid;                                                    /* 0x00 */
+    Callback (*DMACallback)(s32 dma, Callback func);                /* 0x04 */
+    IntrHandler (*InterruptCallback)(s32 irq, IntrHandler handler); /* 0x08 */
+    IntrEnv* (*ResetCallback)(void);                                /* 0x0C */
+    IntrEnv* (*StopCallback)(void);                                 /* 0x10 */
+    Callback (*VSyncCallbacks)(s32 ch, Callback func);              /* 0x14 */
+    IntrEnv* (*RestartCallback)(void);                              /* 0x18 */
+    IntrEnv* intrEnv;                                               /* 0x1C */
 } IntrCallbacks;
 
 #endif

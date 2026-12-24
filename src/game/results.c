@@ -47,10 +47,6 @@ enum {
 
 #define RESULTS_DIGIT_SIZE 23
 
-// Bits of the pad's word: the button went down this frame.
-#define PRESSED_CROSS 0x400000
-#define PRESSED_START 0x20000000
-
 // Sounds of bank 0. The two loops are held through g_ResultsVoice.
 enum {
     SOUND_RESULT = 0x2F,

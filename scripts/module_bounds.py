@@ -32,7 +32,8 @@ Commands:
     map                      fewest module starts and the window of each
     check [FILE]             validate config/game_modules.txt
     candidate FIRST LAST     print a unit that includes a range of functions
-    test [FILE [MODULE...]]  make match-unit on each C module as such a unit
+    test [FILE [MODULE...]]  make match-unit on each C module's unit, or on a
+                             candidate unit if it has none
     sdk                      library padding and data per object
 
 A window of one function is a proven boundary. A run with no evidence may

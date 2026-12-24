@@ -228,7 +228,7 @@ def main() -> int:
         flags = '"a"' if section == "rodata" else '"wa"'
         out.append(f".section .{section}.{label}, {flags}")
         # `.word` and `.short` align their section; an object that starts
-        # off that boundary (D_80075359) uses the unaligned directives.
+        # off that boundary uses the unaligned directives.
         if address % 4:
             lines = [line.replace(" .word ", " .4byte ") for line in lines]
         if address % 2:

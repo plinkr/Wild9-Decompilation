@@ -68,11 +68,11 @@ MAIN_O := $(SRC_BUILD)/main.o
 FUNCTION ?=
 FUNCTION_C := src/functions/$(FUNCTION).c
 FUNCTION_SRC_DIR := src/functions
-PROTOTYPE_HEADERS := include/functions.h include/frame.h include/lines.h include/main.h include/tiles.h include/level.h include/physics.h include/path.h include/world.h include/cd.h include/music.h include/heap.h include/rng.h include/cdd.h include/vram.h include/camera.h include/anim.h include/collision_box.h include/text.h include/sprite_table.h include/sprite.h include/particle.h include/solid.h include/actor.h include/collision.h include/entity_event.h include/script_native.h include/script.h include/ride.h include/entity_script.h include/trigger.h include/beam_trail.h include/entity_point.h include/sound.h include/particle_fx.h include/hud.h include/results.h
+PROTOTYPE_HEADERS := include/functions.h include/frame.h include/lines.h include/main.h include/tiles.h include/level.h include/physics.h include/path.h include/world.h include/cd.h include/music.h include/heap.h include/rng.h include/cdd.h include/vram.h include/camera.h include/anim.h include/collision_box.h include/text.h include/sprite_table.h include/sprite.h include/particle.h include/solid.h include/actor.h include/collision.h include/entity_event.h include/script_native.h include/script.h include/ride.h include/entity_script.h include/trigger.h include/beam_trail.h include/entity_point.h include/sound.h include/particle_fx.h include/hud.h include/results.h include/script_globals.h include/prof.h include/card.h include/movie.h
 FUNCTION_BIN := $(FUNCTION_BUILD)/$(FUNCTION).bin
 
-# Below 2.70 maspsx only uses $gp for offset 0 of an external small symbol,
-# as the ROM does (g_RideViewOrigin is read by $gp, its other elements by lui).
+# Below 2.70 maspsx only uses $gp for offset 0 of a small common, as the ROM
+# does (g_RideViewOrigin is read by $gp, its other elements by lui).
 ASPSX_VERSION := 2.67
 SMALL_DATA_LIMIT := 8
 
@@ -281,7 +281,7 @@ help:
 		'make link              Copy the all-assembly reference ELF to build/slus_004.25.elf' \
 		'make build             Patch every C function over the all-assembly image (build/SLUS_004.25)' \
 		'make verify            Compare build/SLUS_004.25 with the original' \
-		'make relink            Link one object per function and compare the image' \
+		'make relink            Link the units of UNITS and one object per remaining function, and compare the image' \
 		'make shift-test        Relink with padding (SHIFT_AT, SHIFT_BYTES) and check it moved' \
 		'  UNITS="..."          Translation units to link (default: the adopted ones; UNITS= for none)' \
 		'make sort-declarations Sort declarations in functions.h and globals.h' \
@@ -554,16 +554,14 @@ $(MAIN_GCC_S): $(MAIN_I) | $(TOOLCHAIN_STAMPS)
 
 $(MAIN_MASPSX_S): \
 	$(MAIN_GCC_S) \
-	$(MAIN_ASM_SRC) \
 	$(MAIN_ASM_INCLUDES) \
-	$(SPLAT_STAMP) \
 	$(SPLIT_STAMP) \
-	scripts/prepare_main_asm.py \
+	scripts/prepare_function_asm.py \
+	scripts/data_symbols.py \
 	| $(TOOLCHAIN_STAMPS)
 	@mkdir -p "$(dir $@)"
-	$(PY) scripts/prepare_main_asm.py \
+	$(PY) scripts/prepare_function_asm.py \
 		--gcc-asm "$<" \
-		--reference-asm "$(MAIN_ASM_SRC)" \
 		--output "$@" \
 		--maspsx "$(ROOT)/tools/maspsx/maspsx.py" \
 		--aspsx-version "$(ASPSX_VERSION)" \
@@ -580,7 +578,9 @@ $(FUNCTION_BUILD)/%.i: src/functions/%.c $(HEADERS) | $(TOOLCHAIN_STAMPS)
 	@mkdir -p "$(dir $@)"
 	$(CPP) $(CPPFLAGS) "$<" -o "$@"
 
-$(FUNCTION_BUILD)/%.gcc.s: $(FUNCTION_BUILD)/%.i | $(TOOLCHAIN_STAMPS)
+# The toolchain of a function comes from its address (scripts/layout.py).
+$(FUNCTION_BUILD)/%.gcc.s: $(FUNCTION_BUILD)/%.i \
+	$(SYMBOLS) $(SDK_OBJECTS) scripts/layout.py | $(TOOLCHAIN_STAMPS)
 	@mkdir -p "$(dir $@)"
 	@bad="$(filter-out $(FUNCTION_CFLAGS_ALLOWED),$(call function_cflags,$*))"; \
 	test -z "$$bad" || { \
@@ -603,8 +603,6 @@ $(FUNCTION_BUILD)/%.gcc.s: $(FUNCTION_BUILD)/%.i | $(TOOLCHAIN_STAMPS)
 
 $(FUNCTION_BUILD)/%.s: \
 	$(FUNCTION_BUILD)/%.gcc.s \
-	$(MAIN_ASM_SRC) \
-	$(SPLAT_STAMP) \
 	scripts/prepare_function_asm.py \
 	scripts/data_symbols.py \
 	scripts/prepare_sdk_asm.py \
@@ -620,11 +618,9 @@ $(FUNCTION_BUILD)/%.s: \
 	game|libsn) \
 		limit="$(SMALL_DATA_LIMIT)"; \
 		[ "$$toolchain" = game ] || limit="$(LIBSN_SMALL_DATA_LIMIT)"; \
-		echo "$(PY) scripts/prepare_function_asm.py --function $* --small-data-limit $$limit $< -> $@"; \
+		echo "$(PY) scripts/prepare_function_asm.py --small-data-limit $$limit $< -> $@"; \
 		$(PY) scripts/prepare_function_asm.py \
 			--gcc-asm "$<" \
-			--reference-asm "$(MAIN_ASM_SRC)" \
-			--function "$*" \
 			--output "$@" \
 			--maspsx "$(ROOT)/tools/maspsx/maspsx.py" \
 			--aspsx-version "$(ASPSX_VERSION)" \
@@ -663,7 +659,7 @@ $(FUNCTION_BUILD)/%.bin: \
 
 match:
 	@test -n "$(FUNCTION)" || { \
-		echo "Usage: make match FUNCTION=DrawSyncGpuTime" >&2; \
+		echo "Usage: make match FUNCTION=CdRead" >&2; \
 		exit 1; \
 	}
 	@test -f "$(FUNCTION_C)" || { \
@@ -699,7 +695,7 @@ validate:
 
 promote:
 	@test -n "$(FUNCTION)" || { \
-		echo "Usage: make promote FUNCTION=DrawSyncGpuTime" >&2; \
+		echo "Usage: make promote FUNCTION=CdRead" >&2; \
 		exit 1; \
 	}
 	@test -f "$(FUNCTION_C)" || { \
@@ -912,7 +908,7 @@ $(OBJDIFF_TARGET_BUILD)/units/%.o: $(UNIT_BUILD)/%.o \
 objdiff-base: $(FUNCTION_OBJS) $(RETIRED_UNIT_OBJS)
 
 objdiff-config: objdiff-targets objdiff-base
-	$(PY) scripts/generate_objdiff_config.py
+	$(PY) scripts/generate_objdiff_config.py --linked-units $(UNITS)
 
 objdiff-report: objdiff-config
 	@command -v objdiff-cli >/dev/null || { \
@@ -954,8 +950,37 @@ RELINK_OBJS := \
 # the assembly of a retired unit's functions.
 UNITS ?= \
 	sdk/libapi/counter \
+	sdk/libapi/first \
+	sdk/libapi/pad \
+	sdk/libc2/memcpy \
+	sdk/libc2/memset \
+	sdk/libc2/strcat \
+	sdk/libc2/strcmp \
+	sdk/libc2/strcpy \
+	sdk/libc2/strlen \
+	sdk/libc2/printf \
+	sdk/libc2/prnt \
+	sdk/libc2/ctype \
+	sdk/libc2/memchr \
+	sdk/libc2/putchar \
+	sdk/libc2/sprintf \
+	sdk/libc2/memmove \
 	sdk/libc2/puts \
+	sdk/libc2/strncmp \
+	sdk/libc2/bzero \
+	sdk/libcard/card \
+	sdk/libcard/init \
+	sdk/libds/dscb \
 	sdk/libetc/vmode \
+	sdk/libetc/vsync \
+	sdk/libetc/intr \
+	sdk/libetc/intr_vb \
+	sdk/libetc/intr_dma \
+	sdk/libgte/fog_02 \
+	sdk/libgte/ratan \
+	sdk/libpress/build \
+	sdk/libsn/read \
+	sdk/libsn/write \
 	game/pad \
 	game/frame \
 	game/lines \
@@ -992,7 +1017,11 @@ UNITS ?= \
 	game/sound \
 	game/particle_fx \
 	game/hud \
-	game/results
+	game/results \
+	game/script_globals \
+	game/prof \
+	game/card \
+	game/movie
 UNIT_OBJS := $(patsubst %,$(UNIT_BUILD)/%.o,$(UNITS))
 UNIT_LABELS := config/unit_labels.txt
 UNIT_SCRIPT_FLAGS := \
@@ -1037,20 +1066,13 @@ $(UNIT_BUILD)/sdk/%.o: $(UNIT_BUILD)/sdk/%.s | $(TOOLCHAIN_STAMPS)
 $(UNIT_BUILD)/game/%.gcc.s: $(UNIT_BUILD)/game/%.i | $(TOOLCHAIN_STAMPS)
 	$(CC) $(FUNCTION_CCFLAGS) -S "$<" -o "$@"
 
-# The reference assembly only gates the delay slot stores here.
 $(UNIT_BUILD)/game/%.s: \
 	$(UNIT_BUILD)/game/%.gcc.s \
-	$(MAIN_ASM_SRC) \
-	$(SPLAT_STAMP) \
 	scripts/prepare_function_asm.py \
-	scripts/aspsx_delay_slot.py \
 	scripts/data_symbols.py \
 	| $(TOOLCHAIN_STAMPS)
 	$(PY) scripts/prepare_function_asm.py \
 		--gcc-asm "$<" \
-		--reference-asm "$(MAIN_ASM_SRC)" \
-		$$(sed -n 's/^[[:space:]]*\.ent[[:space:]]*\([A-Za-z0-9_]*\).*/--function \1/p' "$<") \
-		--no-reference-gp \
 		--output "$@" \
 		--maspsx "$(ROOT)/tools/maspsx/maspsx.py" \
 		--aspsx-version "$(ASPSX_VERSION)" \
@@ -1067,17 +1089,11 @@ $(UNIT_BUILD)/sdk/libsn/%.gcc.s: $(UNIT_BUILD)/sdk/libsn/%.i | $(TOOLCHAIN_STAMP
 
 $(UNIT_BUILD)/sdk/libsn/%.s: \
 	$(UNIT_BUILD)/sdk/libsn/%.gcc.s \
-	$(MAIN_ASM_SRC) \
-	$(SPLAT_STAMP) \
 	scripts/prepare_function_asm.py \
-	scripts/aspsx_delay_slot.py \
 	scripts/data_symbols.py \
 	| $(TOOLCHAIN_STAMPS)
 	$(PY) scripts/prepare_function_asm.py \
 		--gcc-asm "$<" \
-		--reference-asm "$(MAIN_ASM_SRC)" \
-		$$(sed -n 's/^[[:space:]]*\.ent[[:space:]]*\([A-Za-z0-9_]*\).*/--function \1/p' "$<") \
-		--no-reference-gp \
 		--output "$@" \
 		--maspsx "$(ROOT)/tools/maspsx/maspsx.py" \
 		--aspsx-version "$(ASPSX_VERSION)" \
@@ -1170,7 +1186,7 @@ relink: verify-input $(RELINK_BIN)
 # Shift test (scripts/shift_test.py): relink with SHIFT_BYTES zero bytes
 # before SHIFT_AT (a function or a data label) and check that every symbol,
 # reference, %gp_rel access and the header's entry point moved.
-SHIFT_AT ?= func_80055058
+SHIFT_AT ?= firstfile
 SHIFT_BYTES ?= 16
 
 shift-test: relink

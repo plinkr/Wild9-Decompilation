@@ -31,11 +31,19 @@
 #include "sound.h"
 #include "hud.h"
 #include "results.h"
+#include "script_globals.h"
+#include "card.h"
 
 Entity* g_CameraFocusEntity = NULL;
 s32 g_CameraFocusDepthTarget = 0;
 s32 g_CameraFocusDepth = 0;
 s8 g_ScreenFeedbackPulseActive = 0;
+
+// Values of s_CardState past the results of card.h, for a card with no readable
+// save: no free block, or room for one.
+#define CARD_STATE_FULL 8
+#define CARD_STATE_ROOM 9
+
 static s32 s_CardState = 0;
 static char* s_CardSaveName = "bu00:BASLUS-00425";
 static s32 s_CardChannel = 0;
@@ -215,7 +223,7 @@ static ScriptOpcode s_ScriptOpcodes[] = {
     {ScriptOpCallRide, 3},                 // 0x98
     {ScriptOpSetSpriteScreen, 1},          // 0x99
     {ScriptOpIfHeldByRig, 2},              // 0x9A
-    {ScriptOpClearLevelGlobals, 1},        // 0x9B
+    {ScriptOpClearLifeGlobals, 1},         // 0x9B
     {ScriptOpGetHudPosition, 1},           // 0x9C
     {ScriptOpTargetFirst, 6},              // 0x9D
     {ScriptOpSetTexAnim, 5},               // 0x9E
@@ -4318,7 +4326,7 @@ s32 ScriptOpRespawnAtCheckpoint(ScriptCtx* ctx) {
     CameraPathUpdate(data, &D_8007F6B0, 1);
     data->flags.half[0] = 0;
     SpawnPointsRestore();
-    func_80055090();
+    ScriptGlobalsRestore();
     return 1;
 }
 
@@ -4734,8 +4742,8 @@ s32 ScriptOpIfHeldByRig(ScriptCtx* ctx) {
     return 1;
 }
 
-s32 ScriptOpClearLevelGlobals(ScriptCtx* ctx) {
-    func_80055138();
+s32 ScriptOpClearLifeGlobals(ScriptCtx* ctx) {
+    ScriptGlobalsClearLife();
     return 1;
 }
 
@@ -5065,13 +5073,15 @@ s32 ScriptOpGetSpawnPointDistance(ScriptCtx* ctx) {
     return 1;
 }
 
-// Memory card `bu00:`, the result in register `index`. Mode 0 polls the card
-// and, on a new one (or after mode 3 or 4), reads the save's header: 0 a
-// save, 5 one with unk4 set, 8 no save and no free block, 9 room for one.
-// Mode 1 loads the save into D_8007B350.words[0..11], mode 2 writes them
-// (creating the file), mode 3 formats the card.
+// Memory card `bu00:`, the result in register `index` (mode 4 sets none). Mode
+// 0 polls the card and, on a new one (or after mode 3 or 4), reads the start of
+// the save: CARD_OK, CARD_NO_FILE when its unk4 is set, or, with no readable
+// save, CARD_STATE_FULL or CARD_STATE_ROOM. It gives CARD_NONE with no card and
+// the last state otherwise. Mode 1 loads the save into
+// D_8007B350.words[0..11], mode 2 writes them (creating the file), mode 3
+// formats the card, mode 4 has the next mode 0 read it again.
 s32 ScriptOpMemoryCard(ScriptCtx* ctx) {
-    CardSave header;
+    CardSave saved;
     s32 mode;
     s32 index;
     s32 blocks;
@@ -5083,52 +5093,54 @@ s32 ScriptOpMemoryCard(ScriptCtx* ctx) {
     index = ScriptReadU8();
     switch (mode) {
     case 0:
-        if (s_CardState == 3) {
-            i = 3;
+        if (s_CardState == CARD_NEW) {
+            i = CARD_NEW;
         } else {
-            i = func_80055B98();
+            i = CardPollSwEvent();
         }
         switch (i) {
-        case 3:
+        case CARD_NEW:
             s_CardState =
-                func_800559A4(s_CardSaveName, s_CardChannel, &header, 8);
-            if (s_CardState == 0) {
-                if (header.unk4 != 0) {
-                    s_CardState = 5;
+                CardReadFile(s_CardSaveName, s_CardChannel, &saved, 8);
+            if (s_CardState == CARD_OK) {
+                if (saved.unk4 != 0) {
+                    s_CardState = CARD_NO_FILE;
                 }
-            } else if (s_CardState == 1 || s_CardState == 5) {
-                i = func_8005663C(s_CardDevice, D_80080F40);
+            } else if (
+                (s_CardState == CARD_ERROR) || (s_CardState == CARD_NO_FILE)) {
+                i = CardListFiles(s_CardDevice, g_CardFiles);
                 blocks = 0;
                 for (i--; i >= 0; i--) {
-                    blocks += (D_80080F40[i].size + 0x1FFF) / 0x2000;
+                    blocks += (g_CardFiles[i].size + CARD_BLOCK_SIZE - 1) /
+                              CARD_BLOCK_SIZE;
                 }
-                if (blocks >= 15) {
-                    s_CardState = 8;
+                if (blocks >= CARD_BLOCKS) {
+                    s_CardState = CARD_STATE_FULL;
                 } else {
-                    s_CardState = 9;
+                    s_CardState = CARD_STATE_ROOM;
                 }
             }
             break;
-        case 2:
+        case CARD_NONE:
             s_CardState = i;
-            func_80055B6C(s_CardChannel);
+            CardCheckStart(s_CardChannel);
             break;
-        case 7:
+        case CARD_BUSY:
             break;
         default:
-            func_80055B6C(s_CardChannel);
+            CardCheckStart(s_CardChannel);
             break;
         }
         ctx->regs[index] = s_CardState;
         break;
     case 1:
-        while (func_80055B98() != 6) {
+        while (CardPollSwEvent() != CARD_IDLE) {
         }
-        s_CardState =
-            func_800559A4(s_CardSaveName, s_CardChannel, &s_CardSave, 0x40);
-        if (s_CardState == 0) {
+        s_CardState = CardReadFile(
+            s_CardSaveName, s_CardChannel, &s_CardSave, sizeof(s_CardSave));
+        if (s_CardState == CARD_OK) {
             if (s_CardSave.unk4 != 0) {
-                s_CardState = 5;
+                s_CardState = CARD_NO_FILE;
             } else {
                 for (i = 0; i < 12; i++) {
                     D_8007B350.words[i] = s_CardSave.words[i];
@@ -5138,35 +5150,36 @@ s32 ScriptOpMemoryCard(ScriptCtx* ctx) {
         ctx->regs[index] = s_CardState;
         break;
     case 2:
-        while (func_80055B98() != 6) {
+        while (CardPollSwEvent() != CARD_IDLE) {
         }
-        s_CardState = func_800559A4(s_CardSaveName, s_CardChannel, &header, 8);
-        //! @bug Only 8 bytes of the save are read into `header`: the unk8 the
+        s_CardState = CardReadFile(s_CardSaveName, s_CardChannel, &saved, 8);
+        //! @bug Only 8 bytes of the save are read into `saved`: the unk8 the
         //! test below takes is whatever the stack held, and a larger one goes
         //! into the save.
-        if (s_CardState == 5) {
-            s_CardState = func_80055694(s_CardSaveName, s_CardChannel, 0x40);
-        } else if (header.unk8 > s_CardSave.unk8) {
-            s_CardSave.unk8 = header.unk8;
+        if (s_CardState == CARD_NO_FILE) {
+            s_CardState = CardCreateFile(
+                s_CardSaveName, s_CardChannel, sizeof(s_CardSave));
+        } else if (saved.unk8 > s_CardSave.unk8) {
+            s_CardSave.unk8 = saved.unk8;
         }
-        if (s_CardState != 0) {
+        if (s_CardState != CARD_OK) {
             ctx->regs[index] = s_CardState;
             return 1;
         }
         for (i = 0; i < 12; i++) {
             s_CardSave.words[i] = D_8007B350.words[i];
         }
-        ctx->regs[index] = s_CardState =
-            func_80055724(s_CardSaveName, s_CardChannel, &s_CardSave, 0x40);
+        ctx->regs[index] = s_CardState = CardWriteFile(
+            s_CardSaveName, s_CardChannel, &s_CardSave, sizeof(s_CardSave));
         break;
     case 3:
-        while (func_80055B98() != 6) {
+        while (CardPollSwEvent() != CARD_IDLE) {
         }
-        s_CardState = func_80055580(s_CardDevice);
-        ctx->regs[index] = s_CardState = func_800566BC(s_CardChannel);
+        s_CardState = CardFormat(s_CardDevice);
+        ctx->regs[index] = s_CardState = CardCheckFormat(s_CardChannel);
         // Falls through: mode 3 ends as mode 4 does.
     case 4:
-        s_CardState = 3;
+        s_CardState = CARD_NEW;
         break;
     }
     return 1;

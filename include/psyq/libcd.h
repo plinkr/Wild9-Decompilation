@@ -29,7 +29,10 @@
 #define CdlModeRept 0x04
 #define CdlModeSize0 0x10
 #define CdlModeSize1 0x20
+#define CdlModeRT 0x40
 #define CdlModeSpeed 0x80
+// For CdRead2: hands the sectors to the streaming library.
+#define CdlModeStream 0x100
 
 #define CdlStatError 0x01
 #define CdlStatSeekError 0x04

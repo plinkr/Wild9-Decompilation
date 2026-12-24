@@ -2,7 +2,20 @@
 # defining a symbol for them: its anonymous literals and its jump tables
 # (game/tiles jtbl_80068888). One line per label:
 # the unit (source path under src/, without .c) and the label.
+sdk/libc2/prnt D_800691F8
+sdk/libc2/prnt D_8006920C
+sdk/libc2/prnt D_80069214
+sdk/libc2/prnt jtbl_80069228
+sdk/libc2/sprintf D_80069418
+sdk/libc2/sprintf D_8006942C
+sdk/libc2/sprintf jtbl_80069440
 sdk/libc2/puts D_800694F8
+sdk/libetc/vsync D_80069148
+sdk/libetc/intr D_80069158
+sdk/libetc/intr D_8006918C
+sdk/libetc/intr D_800691A8
+sdk/libetc/intr_dma D_800691C8
+sdk/libetc/intr_dma D_800691E4
 game/lines D_80077520
 game/main D_80068378
 game/main D_80068384
@@ -107,3 +120,11 @@ game/sound jtbl_80069040
 game/sound jtbl_80069058
 game/results jtbl_8006907C
 game/results jtbl_8006909C
+game/movie D_800690C8
+game/movie D_800690D8
+game/movie D_800690E8
+game/movie D_800690F8
+game/movie D_80069108
+game/movie D_80069118
+game/movie D_80069128
+game/movie D_80069138

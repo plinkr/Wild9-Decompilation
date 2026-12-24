@@ -25,13 +25,11 @@ Used here:
 - The `PadIntRP`, `PadIntr`, `PadSio`, `PadActInfo`, `PadCombInfo` and
   `PadInfo` types in `include/psyq/libpad.h`, the `GpuEnv`, `GpuTable` and
   `GpuQue` types in `include/psyq/libgpu.h`, and the types in
-  `include/psyq/libapi.h`, `include/psyq/libetc.h` and
+  `include/psyq/libapi.h` (except `DeviceTable`), `include/psyq/libetc.h` and
   `include/psyq/libspu.h`, from `decomp/SLUS_006.28/include/psyq_private.h`.
 - `include/psyq/libcd_sys.h`, from `decomp/SLUS_006.28/src/libcd_sys_6.c`.
 - `include/psyq/libcd_bios.h`, from `decomp/SLUS_006.28/src/libcd_bios_1.c`.
 - `include/psyq/libgpu_sys.h`, from `decomp/SLUS_006.28/src/libgpu_sys_5.c`.
-- `include/psyq/libc2_putchar.h`, from
-  `decomp/SLUS_006.28/src/libc2_putchar.c`.
 
 ```text
 MIT License
@@ -60,17 +58,18 @@ SOFTWARE.
 ## psy-q-decomp
 
 <https://github.com/sozud/psy-q-decomp>, a decompilation of Sony's PsyQ
-libraries, one file per library object, taken at commit `a3f7da2`.
+libraries, one file per library object, taken at commit `9545d7a`.
 
 Used here:
 
-- The functions in `src/functions/` whose header says `Ported from
-  psy-q-decomp`, from the file under `src/` that each header names. Five of
-  them (`CdRead`, `CdReadBreak` and three helpers) come from the 4.0 branch
+- The files under `src/functions/` and `src/sdk/` whose header says `Ported
+  from psy-q-decomp`, from the file under `src/` that each header names. Five
+  of them (`CdRead`, `CdReadBreak` and three helpers) come from the 4.0 branch
   of `src/cd/cdread.c`.
 - The `CdReadAttr` type in `include/psyq/libcd.h`, from `src/cd/cdread.c`.
-- `include/psyq/libapi_first.h` and the `DeviceTable` type in
-  `include/psyq/libapi.h`, from `src/api/gnu/first.c`.
+- The `DeviceTable` type in `include/psyq/libapi.h`, from
+  `src/api/gnu/first.c`.
+- `include/psyq/libds.h`, from `src/ds/dscb.c`.
 - `include/psyq/libc2.h`, from `src/c/sprintf.c`.
 - `include/psyq/libspu_gaks.h`, from `src/spu/sr_gaks.c`, and
   `include/psyq/libspu_n2p.h`, from `src/spu/s_n2p.c`.
@@ -119,10 +118,10 @@ per object.
 
 Used here:
 
-- `src/functions/printf.c`, from `src/main/psyq/libc2_printf.c`.
-- `src/functions/prnt.c`, from `src/main/psyq/libc2_prnt.c`.
+- `src/sdk/libc2/printf.c`, from `src/main/psyq/libc2_printf.c`.
+- `src/sdk/libc2/prnt.c`, from `src/main/psyq/libc2_prnt.c`.
 - `src/functions/func_8005B3A0.c`, from `src/main/psyq/libgpu_sys_2.c`.
-- `src/functions/DecDCTvlcBuild.c`, from `src/main/psyq/libgpu_sys_3.c`.
+- `src/sdk/libpress/build.c`, from `src/main/psyq/libgpu_sys_3.c`.
 
 ```text
 MIT License
@@ -155,8 +154,7 @@ taken at commit `21faace`. It is GPL-3.0-or-later, which section 13 of both
 licenses allows to combine with this project's AGPL-3.0-or-later. The file
 header here credits the xenogears contributors.
 
-Used here: `src/functions/SetFogNearFar.c`, from
-`src/main/psyq/libgte/fog_02.c`.
+Used here: `src/sdk/libgte/fog_02.c`, from `src/main/psyq/libgte/fog_02.c`.
 
 ## Tools and toolchain
 

@@ -1,16 +1,41 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Ported from eternal-silver-sssc-decomp
 // decomp/SLUS_006.28/include/psyq_private.h (MIT, (c) 2026 Bash Alarmist),
-// derived from Sony's PsyQ libraries.
+// derived from Sony's PsyQ libraries. DeviceTable: Ported from psy-q-decomp
+// src/api/gnu/first.c (MIT, (c) 2024 the psy-q-decomp contributors).
 
 #ifndef WILD9_PSYQ_LIBAPI_H
 #define WILD9_PSYQ_LIBAPI_H
 
 #include "types.h"
 
+// Root counter 1, which counts hblanks.
+#define RCntCNT1 0xF2000001
+
 #define RCntMdSC 0x0001
 #define RCntMdGATE 0x0010
 #define RCntMdINTR 0x1000
+#define RCntMdNOINTR 0x2000
+
+// Event sources of OpenEvent: the BIOS card file system and the card driver.
+#define SwCARD 0xF4000001
+#define HwCARD 0xF0000011
+
+// Event specs: end of I/O, error, timeout, new card.
+#define EvSpIOE 0x0004
+#define EvSpERROR 0x8000
+#define EvSpTIMOUT 0x0100
+#define EvSpNEW 0x2000
+
+#define EvMdNOINTR 0x2000
+
+// Flags of open. FCREAT takes the file's size in blocks in the high halfword.
+#define FREAD 0x0001
+#define FWRITE 0x0002
+#define FCREAT 0x0200
+#define FASYNC 0x8000
+
+#define SEEK_CUR 1
 
 // One root counter's registers at 0x1F801100 + 0x10 * n.
 typedef struct {
@@ -33,7 +58,8 @@ typedef struct DIRENTRY {
     char system[4];        /* 0x24 */
 } DIRENTRY;
 
-typedef s32 (*FirstFileFunc)(s32* fd, s32 arg1, s32 arg2);
+// `flags` is the first word of the file's I/O block.
+typedef s32 (*FirstFileFunc)(s32* flags, s32 arg1, s32 arg2);
 
 // One entry of the BIOS device table, whose address and size in bytes the
 // BIOS keeps at 0x150 and 0x154.

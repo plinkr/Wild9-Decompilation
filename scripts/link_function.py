@@ -239,8 +239,8 @@ def jump_table_address(
         raise RuntimeError(f"{function}: {exc}") from exc
 
     # The label can span zero padding after the table: the alignment of the
-    # next table (8 bytes, ParticleGetParam) or the end of a Sony object's
-    # .rodata (16 bytes, prnt). scripts/match_function.py checks it is zero.
+    # next table (8 bytes) or the end of a Sony object's .rodata (16 bytes).
+    # scripts/match_function.py checks it is zero.
     if not 0 <= size - rodata_size < 16:
         raise RuntimeError(
             f"{function}: .rodata=0x{rodata_size:X} but its jump tables "
