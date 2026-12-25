@@ -100,7 +100,8 @@ static s32 _Pad1(void) {
 }
 
 static s32 _IsVSync(void) {
-    if (!(s_Intc->mask & 1) || !(s_Intc->stat & 1)) {
+    if (!(s_Intc->mask & PAD_INTR_VBLANK) ||
+        !(s_Intc->stat & PAD_INTR_VBLANK)) {
         return 0;
     }
     return 1;

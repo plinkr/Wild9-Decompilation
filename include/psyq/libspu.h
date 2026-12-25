@@ -1,12 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Ported from eternal-silver-sssc-decomp
-// decomp/SLUS_006.28/include/psyq_private.h (MIT, (c) 2026 Bash Alarmist),
-// derived from Sony's PsyQ libraries.
+// SpuVoiceReg, SpuRXX, SpuUnion and SPU_MALLOC: Ported from
+// eternal-silver-sssc-decomp decomp/SLUS_006.28/include/psyq_private.h (MIT,
+// (c) 2026 Bash Alarmist). The constants and spu_short_delay: Ported from
+// psy-q-decomp src/spu/libspu_40.h and libspu_i.h (MIT, (c) 2024 the
+// psy-q-decomp contributors). Both derive from Sony's PsyQ libraries.
 
 #ifndef WILD9_PSYQ_LIBSPU_H
 #define WILD9_PSYQ_LIBSPU_H
 
 #include "types.h"
+
+#define SPU_INVALID_ARGS (-3)
+
+// The register number of rev_work_addr, for _spu_FsetRXX.
+#define SPU_RXX_REV_WA_START_ADDR 0xD1
 
 #define SPU_OFF 0
 #define SPU_ON 1
@@ -16,27 +23,63 @@
 #define SPU_ON_ENV_OFF 3
 
 #define SPU_TRANSFER_BY_DMA 0
+#define SPU_TRANSFER_BY_IO 1
 #define SPU_TRANSFER_WAIT 1
 
 // SpuFlush's events.
 #define SPU_EVENT_KEY 0x1
+#define SPU_EVENT_PITCHLFO 0x2
+#define SPU_EVENT_NOISE 0x4
+#define SPU_EVENT_REVERB 0x8
+#define SPU_EVENT_ALL 0
+
+// Bit 0 of _spu_env: SpuSetKey queues the keys for SpuFlush instead of writing
+// the registers.
+#define SPU_ENV_EVENT_QUEUEING 0x1
 
 // SpuCommonAttr.mask.
 #define SPU_COMMON_MVOLL 0x1
 #define SPU_COMMON_MVOLR 0x2
+#define SPU_COMMON_MVOLMODEL 0x4
+#define SPU_COMMON_MVOLMODER 0x8
 #define SPU_COMMON_CDVOLL 0x40
 #define SPU_COMMON_CDVOLR 0x80
+#define SPU_COMMON_CDREV 0x100
 #define SPU_COMMON_CDMIX 0x200
+#define SPU_COMMON_EXTVOLL 0x400
+#define SPU_COMMON_EXTVOLR 0x800
+#define SPU_COMMON_EXTREV 0x1000
+#define SPU_COMMON_EXTMIX 0x2000
 
 // SpuVoiceAttr.mask.
 #define SPU_VOICE_VOLL 0x1
 #define SPU_VOICE_VOLR 0x2
+#define SPU_VOICE_VOLMODEL 0x4
+#define SPU_VOICE_VOLMODER 0x8
 #define SPU_VOICE_PITCH 0x10
+#define SPU_VOICE_NOTE 0x20
+#define SPU_VOICE_SAMPLE_NOTE 0x40
+#define SPU_VOICE_WDSA 0x80
+#define SPU_VOICE_ADSR_AMODE 0x100
+#define SPU_VOICE_ADSR_SMODE 0x200
+#define SPU_VOICE_ADSR_RMODE 0x400
+#define SPU_VOICE_ADSR_AR 0x800
+#define SPU_VOICE_ADSR_DR 0x1000
+#define SPU_VOICE_ADSR_SR 0x2000
+#define SPU_VOICE_ADSR_RR 0x4000
+#define SPU_VOICE_ADSR_SL 0x8000
+#define SPU_VOICE_LSAX 0x10000
+#define SPU_VOICE_ADSR_ADSR1 0x20000
+#define SPU_VOICE_ADSR_ADSR2 0x40000
 
-// Envelope modes of SpuSetVoiceADSRAttr.
+// Volume and envelope modes.
+#define SPU_VOICE_DIRECT 0
 #define SPU_VOICE_LINEARIncN 1
+#define SPU_VOICE_LINEARIncR 2
 #define SPU_VOICE_LINEARDecN 3
+#define SPU_VOICE_LINEARDecR 4
 #define SPU_VOICE_EXPIncN 5
+#define SPU_VOICE_EXPIncR 6
 #define SPU_VOICE_EXPDec 7
 
 typedef struct {
@@ -145,8 +188,8 @@ typedef struct {
     u16 adsr2;         /* 0x3C */
 } SpuVoiceAttr;
 
-// The short register write delay the 4.2 library inlines after a voice
-// register store, where psy-q-decomp's version calls _spu_Fw1ts.
+// The short delay the 4.2 library inlines after a voice register store:
+// _spu_Fw1ts_inline in psy-q-decomp, whose 4.0 branch calls _spu_Fw1ts instead.
 static inline void spu_short_delay(void) {
     volatile s32 i;
     volatile s32 t;

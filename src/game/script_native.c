@@ -34,6 +34,8 @@
 #include "script_globals.h"
 
 static Particle* s_LastParticle;
+// Never written: the particles of func_80031F4C do not move.
+static s32 D_80077E90[3];
 Entity* g_RigHeldActor;
 u8 g_CheckpointPath[1];
 s16 g_CheckpointStep[1];
@@ -3429,7 +3431,7 @@ void NativeWarpToDestination(ScriptCtx* ctx) {
 }
 
 // Native 46: one particle of slot 0x45 within 200 of the owner in x and z
-// (s_LastParticle), moving at D_80077E90.
+// (s_LastParticle), with the velocity D_80077E90, always 0.
 void func_80031F4C(ScriptCtx* ctx) {
     s32 pos[3];
     Entity* ent = ctx->entity;

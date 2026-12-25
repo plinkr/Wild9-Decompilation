@@ -20,16 +20,25 @@ they match; their notices are in its `LICENSES/` directory.
 
 Used here:
 
-- The files under `src/functions/` and `src/sdk/` whose header says `Ported
-  from eternal-silver-sssc-decomp`, from `decomp/SLUS_006.28/src/lib*.c`.
-- The `PadIntRP`, `PadIntr`, `PadSio`, `PadActInfo`, `PadCombInfo` and
-  `PadInfo` types in `include/psyq/libpad.h`, the `GpuEnv`, `GpuTable` and
-  `GpuQue` types in `include/psyq/libgpu.h`, and the types in
-  `include/psyq/libapi.h` (except `DeviceTable`), `include/psyq/libetc.h` and
-  `include/psyq/libspu.h`, from `decomp/SLUS_006.28/include/psyq_private.h`.
-- `include/psyq/libcd_sys.h`, from `decomp/SLUS_006.28/src/libcd_sys_6.c`.
-- `include/psyq/libcd_bios.h`, from `decomp/SLUS_006.28/src/libcd_bios_1.c`.
-- `include/psyq/libgpu_sys.h`, from `decomp/SLUS_006.28/src/libgpu_sys_5.c`.
+- The files under `src/sdk/` whose header says `Ported from
+  eternal-silver-sssc-decomp`, from `decomp/SLUS_006.28/src/lib*.c`.
+- From `decomp/SLUS_006.28/include/psyq_private.h`: the `PadIntRP`, `PadIntr`,
+  `PadSio`, `PadActInfo`, `PadCombInfo` and `PadInfo` types in
+  `include/psyq/libpad.h`; the `GpuEnv`, `GpuTable` and `GpuQue` types in
+  `include/psyq/libgpu.h`; the types in `include/psyq/libapi.h` (except
+  `DeviceTable`) and `include/psyq/libetc.h`; `SpuVoiceReg`, `SpuRXX`,
+  `SpuUnion` and `SPU_MALLOC` in `include/psyq/libspu.h`; `CdAlarm`, `CdlDIR`
+  and `CdlLBA` in `include/psyq/libcd.h`.
+- The `PadState*`, `InfoMode*` and `InfoAct*` constants in
+  `include/psyq/libpad.h`, from the comments of
+  `decomp/SLUS_006.28/src/libpad_padentry_1.c` and `libpad_padentry_2.c`.
+- The names of the external data of `src/sdk/libpad/padmain.c` and
+  `src/sdk/libpad/padif.c`, from `docs/spec/code/subsystems/psyq/libpad.md`.
+- The `StFREE` to `StBUSY` constants in `include/psyq/libcd.h`, from the
+  comments of `decomp/SLUS_006.28/src/libcd_c_011_1.c`.
+- The names of `GPU_printf`, `GEnv`, `_qin` and `_qout` in
+  `src/sdk/libgpu/sys.c`, from
+  `docs/spec/code/subsystems/psyq/libgpu-libgs.md`.
 
 ```text
 MIT License
@@ -62,17 +71,24 @@ libraries, one file per library object, taken at commit `9545d7a`.
 
 Used here:
 
-- The files under `src/functions/` and `src/sdk/` whose header says `Ported
-  from psy-q-decomp`, from the file under `src/` that each header names. Five
-  of them (`CdRead`, `CdReadBreak` and three helpers) come from the 4.0 branch
-  of `src/cd/cdread.c`.
-- The `CdReadAttr` type in `include/psyq/libcd.h`, from `src/cd/cdread.c`.
+- The files under `src/sdk/` whose header says `Ported from psy-q-decomp`, from
+  the file under `src/` that each header names. `src/sdk/libcd/cdread.c` comes
+  from the 4.0 branch of `src/cd/cdread.c`.
+- The `CdReadAttr`, `CdIntr` and `CdInitTab` types and the `CdlMAX*` constants
+  in `include/psyq/libcd.h`, from `src/cd/cdread.c`, `src/cd/bios.c` and
+  `src/cd/libcd.h`.
+- The labels of `src/sdk/libcard/patch.s`, `src/sdk/libcard/end.s` and
+  `src/sdk/libgte/patchgte.s`, from `src/card/gnu/patch.s`, `src/card/gnu/end.s`
+  and `src/gte/gnu/patchgte.s`.
 - The `DeviceTable` type in `include/psyq/libapi.h`, from
   `src/api/gnu/first.c`.
 - `include/psyq/libds.h`, from `src/ds/dscb.c`.
+- `include/psyq/libpress.h`, from `src/press/libpress.c`.
 - `include/psyq/libc2.h`, from `src/c/sprintf.c`.
-- `include/psyq/libspu_gaks.h`, from `src/spu/sr_gaks.c`, and
-  `include/psyq/libspu_n2p.h`, from `src/spu/s_n2p.c`.
+- The constants and `spu_short_delay` in `include/psyq/libspu.h`, from
+  `src/spu/libspu_40.h` and `src/spu/libspu_i.h`.
+- `HwCdRom`, `HwSPU`, `EvSpCOMP` and `EvSpDR` in `include/psyq/libapi.h`, from
+  `include/psxsdk/kernel.h`.
 
 ```text
 MIT License
@@ -120,8 +136,13 @@ Used here:
 
 - `src/sdk/libc2/printf.c`, from `src/main/psyq/libc2_printf.c`.
 - `src/sdk/libc2/prnt.c`, from `src/main/psyq/libc2_prnt.c`.
-- `src/functions/func_8005B3A0.c`, from `src/main/psyq/libgpu_sys_2.c`.
+- `SetDrawStp`, `get_mode`, `LIMIT` and parts of `SetDrawEnv` and `SetDrawEnv2`
+  in `src/sdk/libgpu/sys.c`, from `src/main/psyq/libgpu_p33.c` and
+  `src/main/psyq/libgpu_sys_2.c`.
+- `src/sdk/libgpu/p00.c`, from `src/main/psyq/libgpu_p00.c`.
 - `src/sdk/libpress/build.c`, from `src/main/psyq/libgpu_sys_3.c`.
+- The names `_ramsize` and `_stacksize` in `src/sdk/libsn/snmain.s`, from
+  `src/main/main.c`.
 
 ```text
 MIT License

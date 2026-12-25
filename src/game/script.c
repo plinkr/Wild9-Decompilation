@@ -3354,7 +3354,7 @@ s32 ScriptOpSetList(ScriptCtx* ctx) {
     EntityListUnlink(ent);
     //! @bug The byte operand is not checked against ENTITY_LIST_COUNT: from 15
     //! up the links land past g_EntityLists and g_EntityListTails
-    //! (g_EntityListTails[15] is libcd's D_800812B4, StSetRing), and no loop
+    //! (g_EntityListTails[15] is libcd's StRingSize, StSetRing), and no loop
     //! walks the entity.
     data->list = list;
     EntityListPrepend(ent);

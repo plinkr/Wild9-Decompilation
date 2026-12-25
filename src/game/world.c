@@ -26,8 +26,9 @@ Entity* g_PlayerEntity;
 u32 g_CollisionBoxCount;
 CollisionBox g_CollisionBoxPool[COLLISION_POOL_SIZE];
 
-// Counts the mesh for the debug overlay and builds its polygons after `prim`
-// with one of the handwritten builders (debug flags 0x18 choose the variant).
+// Counts the mesh for the debug overlay and builds its polygons downwards from
+// `prim` with one of the handwritten builders (debug flags 0x18 choose the
+// variant).
 void* WorldRenderModel(void* prim, MeshNode* model, u8* mrg) {
     g_DbgModelsProcessed++;
     if (D_8007B350.vars.unk32C & 2) {

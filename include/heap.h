@@ -30,7 +30,7 @@ typedef struct {
 } HeapLists;
 
 // The first block: LIBSN's start-up code stores the end of the bss here.
-extern HeapBlock* D_80075F0C;
+extern HeapBlock* g_HeapBase;
 
 s32 HeapBlockCheck(HeapBlock* block, s32 checkLists);
 s32 HeapPtrCheck(void* ptr);

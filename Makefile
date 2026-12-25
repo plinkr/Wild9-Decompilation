@@ -52,11 +52,12 @@ MAIN_C := src/main.c
 HEADERS := $(wildcard include/*.h include/psyq/*.h)
 MAIN_C_DEPS := $(MAIN_C) $(wildcard src/functions/*.c) $(HEADERS)
 
-# Translation units (UNITS, below): src/game/*.c and src/sdk/<library>/*.c.
-# Those whose function files are retired have an INCLUDE_UNIT line in
-# src/main.c in place of their functions.
+# Translation units (UNITS, below): src/game/ and src/sdk/<library>/, in C or,
+# for the handwritten code, in assembly. Those whose function files are retired
+# have an INCLUDE_UNIT line in src/main.c in place of their functions.
 UNIT_BUILD := $(BUILD)/units
 UNIT_SRCS := $(wildcard src/game/*.c src/sdk/*/*.c)
+ASM_UNIT_SRCS := src/header.s $(wildcard src/game/*.s src/sdk/*/*.s)
 RETIRED_UNITS := $(shell sed -n 's|^INCLUDE_UNIT("\([A-Za-z0-9_/]*\)");$$|\1|p' $(MAIN_C))
 RETIRED_UNIT_OBJS := $(patsubst %,$(UNIT_BUILD)/%.o,$(RETIRED_UNITS))
 
@@ -142,7 +143,8 @@ FUNCTION_CCFLAGS := \
 # The Sony library (scripts/layout.py) was built with a Cygnus GCC 2.7.2
 # snapshot of March 1997 and no small data, and assembled by a GNU as that
 # schedules delay slots itself (reorder mode), not by ASPSX. Only its cc1 is
-# installed: the input is already preprocessed.
+# installed: the input is already preprocessed. That as pads each section of an
+# object to 16 bytes, which is the padding between the library's objects.
 SDK_CC1FLAGS := \
 	-quiet \
 	-O2 \
@@ -153,7 +155,6 @@ SDK_ASFLAGS := \
 	-EL \
 	-march=r3000 \
 	-mtune=r3000 \
-	-no-pad-sections \
 	-O2 \
 	-G0 \
 	-Iinclude
@@ -281,9 +282,9 @@ help:
 		'make link              Copy the all-assembly reference ELF to build/slus_004.25.elf' \
 		'make build             Patch every C function over the all-assembly image (build/SLUS_004.25)' \
 		'make verify            Compare build/SLUS_004.25 with the original' \
-		'make relink            Link the units of UNITS and one object per remaining function, and compare the image' \
+		'make relink            Link the executable from the translation units and compare the image' \
+		'  UNITS="..."          Translation units to link (default: all; the rest comes from the disassembly)' \
 		'make shift-test        Relink with padding (SHIFT_AT, SHIFT_BYTES) and check it moved' \
-		'  UNITS="..."          Translation units to link (default: the adopted ones; UNITS= for none)' \
 		'make sort-declarations Sort declarations in functions.h and globals.h' \
 		'make objdiff-config    Build the objdiff objects and write objdiff.json' \
 		'make objdiff-report    Write .decomp/report.json (needs objdiff-cli)' \
@@ -630,11 +631,13 @@ $(FUNCTION_BUILD)/%.s: \
 		echo "$*: unknown toolchain class" >&2; exit 1;; \
 	esac
 
+# A function file is compared alone, so the library's as flags get
+# -no-pad-sections here.
 $(FUNCTION_BUILD)/%.o: $(FUNCTION_BUILD)/%.s | $(TOOLCHAIN_STAMPS)
 	@mkdir -p "$(dir $@)"
 	@if [ "$(call function_toolchain,$*)" = sdk ]; then \
-		echo "$(AS) $(SDK_ASFLAGS) $< -o $@"; \
-		$(AS) $(SDK_ASFLAGS) "$<" -o "$@"; \
+		echo "$(AS) $(SDK_ASFLAGS) -no-pad-sections $< -o $@"; \
+		$(AS) $(SDK_ASFLAGS) -no-pad-sections "$<" -o "$@"; \
 	else \
 		echo "$(AS) $(ASFLAGS) $< -o $@"; \
 		$(AS) $(ASFLAGS) "$<" -o "$@"; \
@@ -659,7 +662,7 @@ $(FUNCTION_BUILD)/%.bin: \
 
 match:
 	@test -n "$(FUNCTION)" || { \
-		echo "Usage: make match FUNCTION=CdRead" >&2; \
+		echo "Usage: make match FUNCTION=func_800239D8" >&2; \
 		exit 1; \
 	}
 	@test -f "$(FUNCTION_C)" || { \
@@ -691,11 +694,11 @@ VALIDATE_ACCEPTED := MemMove
 validate:
 	@$(PY) scripts/validate_source.py --check \
 		$(patsubst %,--accept %,$(VALIDATE_ACCEPTED)) \
-		$(if $(FUNCTION),"$(FUNCTION_C)",$(if $(UNIT),"src/$(UNIT).c",$(FUNCTION_SRCS) $(UNIT_SRCS)))
+		$(if $(FUNCTION),"$(FUNCTION_C)",$(if $(UNIT),$(if $(wildcard src/$(UNIT).s),$(error src/$(UNIT).s is assembly: the source policy is for C),"src/$(UNIT).c"),$(FUNCTION_SRCS) $(UNIT_SRCS)))
 
 promote:
 	@test -n "$(FUNCTION)" || { \
-		echo "Usage: make promote FUNCTION=CdRead" >&2; \
+		echo "Usage: make promote FUNCTION=func_800239D8" >&2; \
 		exit 1; \
 	}
 	@test -f "$(FUNCTION_C)" || { \
@@ -919,11 +922,10 @@ objdiff-report: objdiff-config
 	objdiff-cli report generate -p . -o "$(OBJDIFF_REPORT)" -f json
 	@$(PY) -c 'import json; p="$(OBJDIFF_REPORT)"; d=json.load(open(p, encoding="utf-8")); fmt=lambda m: "%.2f%% code, %d/%d functions" % (m.get("matched_code_percent", 0.0), m.get("matched_functions", 0), m.get("total_functions", 0)); print("Objdiff: " + fmt(d["measures"])); [print("  %-12s %s" % (c["id"] + ":", fmt(c["measures"]))) for c in d.get("categories", []) if c["id"] != "main"]'
 
-# Real link: one object per function in ROM order, the C object of each
-# promoted function and the assembly object (the objdiff target) of each
-# INCLUDE_ASM entry, plus the header and data objects, linked by a generated
-# script. The image must equal the original: this is the gate. `make build`
-# still patches the original image and is kept as the per function check.
+# Real link: the units in the original link order, from src/ and config/ alone.
+# The image must equal the original: this is the gate. With a shorter UNITS the
+# rest comes from the disassembly, one object per function. `make build` still
+# patches the original image and is kept as the per function check.
 RELINK_BUILD := $(BUILD)/relink
 RELINK_LD_SCRIPT := $(RELINK_BUILD)/slus_004.25.ld
 RELINK_ELF := $(RELINK_BUILD)/slus_004.25.elf
@@ -937,91 +939,19 @@ RELINK_OBJS := \
 	$(patsubst %,$(FUNCTION_BUILD)/%.o,$(RELINK_C_FUNCS)) \
 	$(patsubst %,$(OBJDIFF_TARGET_BUILD)/%.o,$(RELINK_ASM_FUNCS))
 
-# Translation units: `make relink` links each src/<unit>.c of UNITS as one
-# object in place of the functions and data labels it defines and of the
-# labels config/unit_labels.txt gives it (scripts/gen_link_script.py --unit).
-# Its functions must be consecutive in the ROM. src/sdk/ builds with the Sony
-# library toolchain, src/sdk/libsn/ with LIBSN's, src/game/ with the game's,
-# where only the small data the unit defines, initialized or tentative, is
-# reached through $gp. A unit starts by including its function files, which
-# stay the per function check; once they are retired, src/main.c has an
-# INCLUDE_UNIT line in their place, `make match-unit` checks the unit and
-# objdiff counts it as one entry. `UNITS=` links one object per function, and
-# the assembly of a retired unit's functions.
-UNITS ?= \
-	sdk/libapi/counter \
-	sdk/libapi/first \
-	sdk/libapi/pad \
-	sdk/libc2/memcpy \
-	sdk/libc2/memset \
-	sdk/libc2/strcat \
-	sdk/libc2/strcmp \
-	sdk/libc2/strcpy \
-	sdk/libc2/strlen \
-	sdk/libc2/printf \
-	sdk/libc2/prnt \
-	sdk/libc2/ctype \
-	sdk/libc2/memchr \
-	sdk/libc2/putchar \
-	sdk/libc2/sprintf \
-	sdk/libc2/memmove \
-	sdk/libc2/puts \
-	sdk/libc2/strncmp \
-	sdk/libc2/bzero \
-	sdk/libcard/card \
-	sdk/libcard/init \
-	sdk/libds/dscb \
-	sdk/libetc/vmode \
-	sdk/libetc/vsync \
-	sdk/libetc/intr \
-	sdk/libetc/intr_vb \
-	sdk/libetc/intr_dma \
-	sdk/libgte/fog_02 \
-	sdk/libgte/ratan \
-	sdk/libpress/build \
-	sdk/libsn/read \
-	sdk/libsn/write \
-	game/pad \
-	game/frame \
-	game/lines \
-	game/main \
-	game/tiles \
-	game/level \
-	game/physics \
-	game/path \
-	game/world \
-	game/cd \
-	game/music \
-	game/heap \
-	game/rng \
-	game/cdd \
-	game/vram \
-	game/camera \
-	game/anim \
-	game/collision_box \
-	game/text \
-	game/sprite_table \
-	game/sprite \
-	game/particle \
-	game/solid \
-	game/actor \
-	game/collision \
-	game/entity_event \
-	game/script_native \
-	game/script \
-	game/ride \
-	game/entity_script \
-	game/trigger \
-	game/beam_trail \
-	game/entity_point \
-	game/sound \
-	game/particle_fx \
-	game/hud \
-	game/results \
-	game/script_globals \
-	game/prof \
-	game/card \
-	game/movie
+# Translation units: `make relink` links each src/<unit>.c or src/<unit>.s of
+# UNITS as one object. A unit's functions must be consecutive in the ROM.
+# src/sdk/ builds with the Sony library toolchain, src/sdk/libsn/ with LIBSN's,
+# src/game/ with the game's, where only the small data the unit defines,
+# initialized or tentative, is reached through $gp. A unit starts by including
+# its function files, which stay the per function check; once they are retired,
+# src/main.c has an INCLUDE_UNIT line in their place, `make match-unit` checks
+# the unit and objdiff counts it as one entry.
+# With a shorter UNITS each unit replaces the functions and data labels it
+# defines and the labels config/unit_labels.txt gives it
+# (scripts/gen_link_script.py --unit). `UNITS=` links one object per function,
+# and the assembly of a retired unit's functions.
+UNITS ?= $(RETIRED_UNITS)
 UNIT_OBJS := $(patsubst %,$(UNIT_BUILD)/%.o,$(UNITS))
 UNIT_LABELS := config/unit_labels.txt
 UNIT_SCRIPT_FLAGS := \
@@ -1029,6 +959,27 @@ UNIT_SCRIPT_FLAGS := \
 	$(if $(strip $(UNITS)),--unit-labels "$(UNIT_LABELS)")
 # A retired unit left out of UNITS links the assembly of its functions.
 RELINK_RETIRED_ASM := $(if $(filter-out $(UNITS),$(RETIRED_UNITS)),$(OBJDIFF_TARGET_OBJS))
+# The whole list links from the units alone (scripts/link_units.py). A shorter
+# one, or an INCLUDE_ASM line in src/main.c, takes the rest from the
+# disassembly (scripts/gen_link_script.py).
+COMMONS := config/commons.txt
+ifeq ($(sort $(UNITS) $(RELINK_ASM_FUNCS)),$(sort $(RETIRED_UNITS)))
+RELINK_SCRIPT := scripts/link_units.py
+RELINK_SCRIPT_ARGS = \
+	--main-c "$(MAIN_C)" \
+	--unit-dir "$(UNIT_BUILD)" \
+	--c-dir "$(FUNCTION_BUILD)" \
+	--header "$(UNIT_BUILD)/header.o" \
+	--commons "$(COMMONS)" \
+	--aliases "$(DATA_ALIASES)" \
+	--unit-labels "$(UNIT_LABELS)"
+RELINK_DEPS := \
+	$(patsubst %,$(FUNCTION_BUILD)/%.o,$(RELINK_C_FUNCS)) \
+	$(UNIT_BUILD)/header.o \
+	$(ASM_UNIT_SRCS) \
+	$(COMMONS)
+else
+RELINK_SCRIPT := scripts/gen_link_script.py
 RELINK_SCRIPT_ARGS = \
 	--main-c "$(MAIN_C)" \
 	--asm "$(MAIN_ASM_SRC)" \
@@ -1041,6 +992,17 @@ RELINK_SCRIPT_ARGS = \
 	--symbols "$(UNDEF_SYMS)" "$(UNDEF_FUNCS)" \
 	--aliases "$(DATA_ALIASES)" \
 	$(UNIT_SCRIPT_FLAGS)
+RELINK_DEPS := \
+	$(RELINK_OBJS) \
+	$(HEADER_OBJ) \
+	$(RELINK_DATA_OBJ) \
+	$(MAIN_ASM_SRC) \
+	$(UNDEF_SYMS) \
+	$(UNDEF_FUNCS) \
+	$(RELINK_RETIRED_ASM) \
+	$(DATA_SRCS) \
+	scripts/jump_tables.py
+endif
 # The relink script depends on the list itself, not only on the objects.
 UNITS_STAMP := $(RELINK_BUILD)/units.stamp
 
@@ -1082,6 +1044,15 @@ $(UNIT_BUILD)/game/%.s: \
 $(UNIT_BUILD)/game/%.o: $(UNIT_BUILD)/game/%.s | $(TOOLCHAIN_STAMPS)
 	$(AS) $(ASFLAGS) "$<" -o "$@"
 
+# The units handwritten in assembly, src/<unit>.s, and the PS-X EXE header.
+# The Sony library's flags pad each section to 16 bytes, as its original
+# assembler did; LIBSN's and the game's do not.
+ASM_UNIT_OBJS := $(patsubst src/%.s,$(UNIT_BUILD)/%.o,$(ASM_UNIT_SRCS))
+
+$(ASM_UNIT_OBJS): $(UNIT_BUILD)/%.o: src/%.s include/macro.inc include/gte_macros.inc | $(TOOLCHAIN_STAMPS)
+	@mkdir -p "$(dir $@)"
+	$(AS) $(if $(filter-out sdk/libsn/%,$(filter sdk/%,$*)),$(SDK_ASFLAGS),$(ASFLAGS)) "$<" -o "$@"
+
 # LIBSN objects build like a game unit with no small data (make picks these
 # rules over the src/sdk/ ones: their stem is shorter).
 $(UNIT_BUILD)/sdk/libsn/%.gcc.s: $(UNIT_BUILD)/sdk/libsn/%.i | $(TOOLCHAIN_STAMPS)
@@ -1111,7 +1082,7 @@ UNIT ?=
 match-unit: verify-input $(ORIGINAL_ELF) $(ORIGINAL_LD_SCRIPT)
 	@set -e; \
 	for unit in $(or $(UNIT),$(sort $(UNITS) $(RETIRED_UNITS))); do \
-		test -f "src/$$unit.c" || { echo "Missing src/$$unit.c" >&2; exit 1; }; \
+		test -f "src/$$unit.c" || test -f "src/$$unit.s" || { echo "Missing src/$$unit.c" >&2; exit 1; }; \
 		$(MAKE) --no-print-directory "$(UNIT_BUILD)/$$unit.o"; \
 		$(PY) scripts/match_unit.py "$$unit" "$(UNIT_BUILD)/$$unit.o" \
 			--original-exe "$(TARGET)" \
@@ -1137,26 +1108,19 @@ $(RELINK_DATA_OBJ): $(RELINK_DATA_SRC) | $(TOOLCHAIN_STAMPS)
 	$(AS) $(ASFLAGS) "$<" -o "$@"
 
 $(RELINK_LD_SCRIPT): \
-	$(RELINK_OBJS) \
-	$(HEADER_OBJ) \
-	$(RELINK_DATA_OBJ) \
+	$(RELINK_DEPS) \
 	$(MAIN_C) \
-	$(MAIN_ASM_SRC) \
-	$(UNDEF_SYMS) \
-	$(UNDEF_FUNCS) \
 	$(DATA_ALIASES) \
 	$(UNIT_OBJS) \
 	$(RETIRED_UNIT_OBJS) \
-	$(RELINK_RETIRED_ASM) \
 	$(UNITS_STAMP) \
 	$(UNIT_LABELS) \
-	$(DATA_SRCS) \
+	scripts/link_units.py \
 	scripts/gen_link_script.py \
-	scripts/jump_tables.py \
 	scripts/layout.py \
 	scripts/units.py \
 	| $(TOOLCHAIN_STAMPS)
-	$(PY) scripts/gen_link_script.py $(RELINK_SCRIPT_ARGS) -o "$@"
+	$(PY) $(RELINK_SCRIPT) $(RELINK_SCRIPT_ARGS) -o "$@"
 
 $(RELINK_ELF): $(RELINK_LD_SCRIPT) | $(TOOLCHAIN_STAMPS)
 	$(LD) -EL -nostdlib --no-check-sections --emit-relocs \
@@ -1184,12 +1148,15 @@ relink: verify-input $(RELINK_BIN)
 	fi
 
 # Shift test (scripts/shift_test.py): relink with SHIFT_BYTES zero bytes
-# before SHIFT_AT (a function or a data label) and check that every symbol,
-# reference, %gp_rel access and the header's entry point moved.
+# before SHIFT_AT and check that every symbol, reference, %gp_rel access and
+# the header's entry point moved. SHIFT_AT is a symbol at the start of a
+# unit's section, the first config/unit_labels.txt label of a unit or a common;
+# with a shorter UNITS, a function or a data label. The library's sections are
+# aligned to 16 bytes, so SHIFT_BYTES must be a multiple of 16.
 SHIFT_AT ?= firstfile
 SHIFT_BYTES ?= 16
 
 shift-test: relink
 	$(PY) scripts/shift_test.py --label "$(SHIFT_AT)" --bytes "$(SHIFT_BYTES)" \
 		--build "$(RELINK_BUILD)/shift" --base-elf "$(RELINK_ELF)" \
-		--script-args $(RELINK_SCRIPT_ARGS)
+		--script "$(RELINK_SCRIPT)" --script-args $(RELINK_SCRIPT_ARGS)

@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// CdReadAttr ported from psy-q-decomp src/cd/cdread.c (MIT, (c) 2024 the
-// psy-q-decomp contributors); the public types follow sotn-decomp
-// include/psxsdk/libcd.h (AGPL-3.0). Both derive from Sony's PsyQ libraries.
+// CdReadAttr, CdIntr, CdInitTab and the CdlMAX constants ported from
+// psy-q-decomp src/cd/cdread.c, src/cd/bios.c and src/cd/libcd.h (MIT, (c) 2024
+// the psy-q-decomp contributors); the names of the ring states from
+// eternal-silver-sssc-decomp decomp/SLUS_006.28/src/libcd_c_011_1.c, and
+// CdAlarm, CdlDIR and CdlLBA from its include/psyq_private.h (MIT, (c) 2026
+// Bash Alarmist); the public types follow sotn-decomp include/psxsdk/libcd.h
+// (AGPL-3.0). All derive from Sony's PsyQ libraries.
 
 #ifndef WILD9_PSYQ_LIBCD_H
 #define WILD9_PSYQ_LIBCD_H
@@ -13,9 +17,12 @@
 #define CdlPlay 0x03
 #define CdlReadN 0x06
 #define CdlPause 0x09
+#define CdlReset 0x0A
 #define CdlMute 0x0B
 #define CdlDemute 0x0C
 #define CdlSetmode 0x0E
+#define CdlGetTN 0x13
+#define CdlGetTD 0x14
 #define CdlReadS 0x1B
 
 #define CdlNoIntr 0x00
@@ -26,6 +33,7 @@
 #define CdlDiskError 0x05
 
 #define CdlModeDA 0x01
+#define CdlModeAP 0x02
 #define CdlModeRept 0x04
 #define CdlModeSize0 0x10
 #define CdlModeSize1 0x20
@@ -41,6 +49,19 @@
 #define CdlStatRead 0x20
 #define CdlStatSeek 0x40
 #define CdlStatPlay 0x80
+
+// The limits of CdSearchFile: files in a directory, directories, and levels.
+#define CdlMAXFILE 64
+#define CdlMAXDIR 128
+#define CdlMAXLEVEL 8
+
+// The state of a slot of the stream ring (StHEADER.id): free, the ring goes
+// back to its start here, the first slot of a complete frame, and written by
+// StCdInterrupt. 4 is a frame StGetNext gave out, until StFreeRing.
+#define StFREE 0
+#define StREWIND 1
+#define StCOMPLETE 2
+#define StBUSY 3
 
 // A BCD byte to an integer.
 #define btoi(b) ((b) / 16 * 10 + (b) % 16)
@@ -152,6 +173,29 @@ typedef union {
         u8 unk3;      /* 0x03 */
     } bytes;
 } DmaIcr;
+
+// The status register of the CD-ROM (0x1F801800): there are bytes of the
+// sector.
+#define CD_DATA_READY 0x40
+
+// The states of BIOS.OBJ: the last interrupt (Cdl*) for the command, for a
+// sector and for the end of the data. `sync` is 0 while a command runs and
+// CdlComplete once taken; the other two are 0 once taken.
+typedef struct {
+    u8 sync;  /* 0x0 */
+    u8 ready; /* 0x1 */
+    u8 end;   /* 0x2 */
+} CdIntr;
+
+// What CD_init prints the address of.
+typedef struct {
+    volatile CdIntr* intr; /* 0x00 */
+    u8 (*result)[8];       /* 0x04 */
+    u8* com;               /* 0x08 */
+    s32* status;           /* 0x0C */
+    u8* pos;               /* 0x10 */
+    char* rcsid;           /* 0x14 */
+} CdInitTab;
 
 // The command timeout of BIOS.OBJ.
 typedef struct {

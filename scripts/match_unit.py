@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Link one translation unit object in its ROM range and compare it (make match-unit).
 
-The unit's .text goes to the address of its first function, each data
+The unit's .text goes where its first known symbol says, each data
 section to the address of the symbols it defines: one object per section
 for a game unit (scripts/data_symbols.py), one section per kind for a Sony
 object. A section that defines no symbol holds anonymous data: the jump
@@ -27,7 +27,7 @@ import tempfile
 from pathlib import Path
 
 from jump_tables import function_tables
-from layout import data_address
+from layout import SEGMENT_SYMBOLS, data_address
 from link_function import (
     discard_script,
     nm_defined,
@@ -145,6 +145,8 @@ def link(
     for symbol in sorted(set(nm_undefined(obj)) | nm_commons(obj)):
         address = resolve_symbol_address(symbol, original)
         if address is None:
+            address = SEGMENT_SYMBOLS.get(symbol)
+        if address is None:
             raise RuntimeError(
                 f"undefined symbol '{symbol}' is not in the original ELF "
                 "(a stale name? see symbols/slus_004.25.txt)"
@@ -190,6 +192,8 @@ def link(
 def section_bytes(elf: Path, name: str, tmp: Path) -> bytes:
     out = tmp / "section.bin"
     out.unlink(missing_ok=True)
+    if name not in sections(elf):
+        return b""
     subprocess.run(
         [OBJCOPY, "-j", name, "-O", "binary", str(elf), str(out)], check=True
     )
@@ -210,7 +214,7 @@ def differences(expected: bytes, got: bytes, limit: int = 20) -> list[str]:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("unit", help="the unit's path under src/ without .c (game/pad)")
+    ap.add_argument("unit", help="the unit's path under src/ without its suffix (game/pad)")
     ap.add_argument("object", type=Path)
     ap.add_argument("--original-exe", type=Path, required=True)
     ap.add_argument("--original-elf", type=Path, required=True)
@@ -222,8 +226,6 @@ def main() -> int:
 
     original = nm_defined(args.original_elf)
     functions = unit_functions(args.object)
-    if not functions:
-        raise RuntimeError(f"{args.object} defines no function")
     missing = [
         name
         for name in functions
@@ -231,7 +233,17 @@ def main() -> int:
     ]
     if missing:
         raise RuntimeError(f"not functions of the original ELF: {', '.join(missing)}")
-    text_address = original[functions[0]][0]
+    # The .text may start before its first function (a version record), have no
+    # function (game/zero_block) or be empty (LIBSPU S_M).
+    text_address = next(
+        (
+            address - sym.value
+            for sym in symbols(args.object)
+            if sym.section == ".text"
+            and (address := symbol_address(sym.name, original)) is not None
+        ),
+        0,
+    )
     placed = place_sections(
         args.object, functions, unit_labels(args.unit_labels, args.unit), original
     )
@@ -278,11 +290,16 @@ def main() -> int:
     if misplaced:
         report += ["Symbols not at their original address:", *misplaced]
 
-    end = max(original[name][0] + original[name][1] for name in functions)
-    if text != rom_bytes(text_address, end - text_address):
-        if len(text) != end - text_address:
+    end = max(
+        (original[name][0] + original[name][1] for name in functions),
+        default=text_address,
+    )
+    # A Sony object's .text is padded to 16 bytes, and the ROM keeps that.
+    span = end - text_address
+    if len(text) < span or text != rom_bytes(text_address, len(text)):
+        if len(text) != span:
             report.append(
-                f".text: size 0x{len(text):X}, the functions span 0x{end - text_address:X} in the ROM"
+                f".text: size 0x{len(text):X}, the functions span 0x{span:X} in the ROM"
             )
         for name in functions:
             address, size, _ = original[name]
@@ -293,6 +310,11 @@ def main() -> int:
                 report.append(f"{name}: MATCH")
             else:
                 report += [f"{name}: MISMATCH", *differences(expected, got)]
+        if not any(line.endswith(": MISMATCH") for line in report):
+            report += [
+                "First differences (.text, outside the functions):",
+                *differences(rom_bytes(text_address, len(text)), text),
+            ]
 
     for name, contents in data.items():
         expected = rom_bytes(placed[name], len(contents))

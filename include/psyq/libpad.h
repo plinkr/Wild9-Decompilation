@@ -1,12 +1,60 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Ported from eternal-silver-sssc-decomp
 // decomp/SLUS_006.28/include/psyq_private.h (MIT, (c) 2026 Bash Alarmist),
-// derived from Sony's PsyQ libraries.
+// derived from Sony's PsyQ libraries. The PadState, InfoMode and InfoAct names
+// are those of Sony's libpad.h, from the comments of that project's
+// src/libpad_padentry_1.c and libpad_padentry_2.c.
 
 #ifndef WILD9_PSYQ_LIBPAD_H
 #define WILD9_PSYQ_LIBPAD_H
 
 #include "types.h"
+
+// PadGetState.
+#define PadStateDiscon 0
+#define PadStateFindPad 1
+#define PadStateFindCTP1 2
+#define PadStateFindCTP2 3
+#define PadStateReqInfo 4
+#define PadStateExecCmd 5
+#define PadStateStable 6
+
+// `term` of PadInfoMode.
+#define InfoModeCurID 1
+#define InfoModeCurExID 2
+#define InfoModeCurExOffs 3
+#define InfoModeIdTable 4
+
+// `term` of PadInfoAct.
+#define InfoActFunc 1
+#define InfoActSub 2
+#define InfoActSize 3
+#define InfoActCurr 4
+#define InfoActSign 5
+
+// PadInfo.cur_id of a multitap.
+#define PAD_ID_MTAP 8
+
+// First reply byte of a controller in configuration mode.
+#define PAD_REPLY_CONFIG 0xF3
+
+// Controller commands. All but PAD_CMD_READ and PAD_CMD_CONFIG are for the
+// configuration mode, which PAD_CMD_CONFIG enters and leaves.
+#define PAD_CMD_READ 0x42
+#define PAD_CMD_CONFIG 0x43
+#define PAD_CMD_MODE 0x44
+#define PAD_CMD_COUNTS 0x45
+#define PAD_CMD_ACT 0x46
+#define PAD_CMD_COMB 0x47
+#define PAD_CMD_COMB_REST 0x4B
+#define PAD_CMD_ID 0x4C
+#define PAD_CMD_ACT_ALIGN 0x4D
+
+// PadInfo.seq. The values between are the steps of a command sequence.
+#define PAD_SEQ_NEW 0
+#define PAD_SEQ_ENTER 1
+#define PAD_SEQ_LEAVE 0xFE
+#define PAD_SEQ_DONE 0xFF
 
 // An entry of the kernel's interrupt queues (SysEnqIntRP, SysDeqIntRP): the
 // kernel calls func1 and, when it returns non-zero, func2.
@@ -23,6 +71,10 @@ typedef struct {
     u32 mask; /* 0x04 I_MASK */
 } PadIntr;
 
+// PadIntr.stat and mask.
+#define PAD_INTR_VBLANK 0x1
+#define PAD_INTR_SIO0 0x80
+
 // SIO0 (controller and memory card port) registers at 0x1F801040.
 typedef struct {
     u8 data;      /* 0x00 */
@@ -34,6 +86,21 @@ typedef struct {
     u16 pad_0c;   /* 0x0C */
     u16 baud;     /* 0x0E */
 } PadSio;
+
+// PadSio.stat. PAD_SIO_ACK is the level of the controller's acknowledge line.
+#define PAD_SIO_TX_READY 0x1
+#define PAD_SIO_RX_READY 0x2
+#define PAD_SIO_ACK 0x80
+#define PAD_SIO_IRQ 0x200
+
+// PadSio.ctrl.
+#define PAD_SIO_CTRL_SELECT 0x2
+#define PAD_SIO_CTRL_CLEAR_IRQ 0x10
+#define PAD_SIO_CTRL_RESET 0x40
+
+// PadSio.baud. The rate is inverse to it.
+#define PAD_BAUD 0x88
+#define PAD_BAUD_FAST 0x22
 
 // Root counter 2 registers. The counter ticks at the system clock, or at the
 // system clock / 8 when RCNT2_MODE_CLOCK_DIV8 is set.

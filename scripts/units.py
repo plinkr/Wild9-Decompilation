@@ -1,6 +1,6 @@
 """Translation units: what an object defines and where src/main.c puts it.
 
-A unit is `src/<unit>.c` (`game/pad`, `sdk/libapi/counter`). While it
+A unit is `src/<unit>.c`, or `src/<unit>.s` if it was assembly. While it
 includes its functions' files, src/main.c lists those files like any other;
 once they are retired, one `INCLUDE_UNIT("<unit>");` line stands at the
 place of its functions, and the unit object says which functions they are.
@@ -9,8 +9,8 @@ Run as `units.py functions OBJECT` to print the functions an object defines
 in .text order, or `units.py retired MAIN_C` to print the units src/main.c
 includes with INCLUDE_UNIT.
 
-Shared by scripts/gen_link_script.py (make relink), scripts/match_unit.py
-(make match-unit) and scripts/generate_objdiff_config.py.
+Shared by scripts/link_units.py and gen_link_script.py (make relink),
+scripts/match_unit.py (make match-unit) and scripts/generate_objdiff_config.py.
 """
 
 from __future__ import annotations
@@ -89,7 +89,12 @@ def symbols(obj: Path) -> list[Symbol]:
 
 def unit_functions(obj: Path) -> list[str]:
     """Return the functions a unit object defines, in .text order."""
-    found = [s for s in symbols(obj) if s.kind == "FUNC" and s.section == ".text"]
+    # An inner entry point of an assembly unit (alabel) has no size.
+    found = [
+        s
+        for s in symbols(obj)
+        if s.kind == "FUNC" and s.section == ".text" and s.size
+    ]
     return [s.name for s in sorted(found, key=lambda s: s.value)]
 
 

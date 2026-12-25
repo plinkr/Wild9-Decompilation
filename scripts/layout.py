@@ -34,6 +34,18 @@ DATA_ALIASES = ROOT / "config" / "data_aliases.txt"
 # First data object: the code ends here and .rodata starts.
 RODATA_START = 0x80068378
 
+# The segment symbols scripts/link_units.py defines, at their original values.
+SEGMENT_SYMBOLS = {
+    "__text_start": 0x80010000,
+    "__text_length": 0x58378,
+    "__data_start": 0x80069D88,
+    "__data_length": 0xD6DC,
+    "__sbss_start": 0x800776D0,
+    "__bss_start": 0x80077C10,
+    "__bss_length": 0x96A8,
+    "__bss_end": 0x800812B8,
+}
+
 # First function of the Sony library: the libapi BIOS call stubs. Everything
 # before it is game code (the FMV player at MovieSliceCallback..MoviePlay still
 # calls game functions); everything from it on is PsyQ 4.2 library code

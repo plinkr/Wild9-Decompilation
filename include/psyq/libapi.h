@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Ported from eternal-silver-sssc-decomp
 // decomp/SLUS_006.28/include/psyq_private.h (MIT, (c) 2026 Bash Alarmist),
-// derived from Sony's PsyQ libraries. DeviceTable: Ported from psy-q-decomp
-// src/api/gnu/first.c (MIT, (c) 2024 the psy-q-decomp contributors).
+// derived from Sony's PsyQ libraries. DeviceTable, HwCdRom, HwSPU, EvSpCOMP and
+// EvSpDR: Ported from psy-q-decomp src/api/gnu/first.c and
+// include/psxsdk/kernel.h (MIT, (c) 2024 the psy-q-decomp contributors).
 
 #ifndef WILD9_PSYQ_LIBAPI_H
 #define WILD9_PSYQ_LIBAPI_H
@@ -17,12 +18,18 @@
 #define RCntMdINTR 0x1000
 #define RCntMdNOINTR 0x2000
 
-// Event sources of OpenEvent: the BIOS card file system and the card driver.
+// Event sources of OpenEvent: the BIOS card file system, the CD-ROM, the SPU
+// and the card driver.
 #define SwCARD 0xF4000001
+#define HwCdRom 0xF0000003
+#define HwSPU 0xF0000009
 #define HwCARD 0xF0000011
 
-// Event specs: end of I/O, error, timeout, new card.
+// Event specs: end of I/O, end of a command, data ready, error, timeout, new
+// card.
 #define EvSpIOE 0x0004
+#define EvSpCOMP 0x0020
+#define EvSpDR 0x0040
 #define EvSpERROR 0x8000
 #define EvSpTIMOUT 0x0100
 #define EvSpNEW 0x2000

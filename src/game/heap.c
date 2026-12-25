@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The heap module (HeapBlockCheck to ScreenInit): the game's allocator, a
-// first fit over the memory from the end of the bss (D_80075F0C) to HEAP_END,
+// first fit over the memory from the end of the bss (g_HeapBase) to HEAP_END,
 // with a deferred free per draw buffer for the GPU packets; then the ordering
 // tables' allocation and the screen setup, which LevelLoad and
 // LevelLoadingScreen call after HeapReset.
@@ -21,6 +21,9 @@
 // chain, free or used.
 static s32 s_HeapAllocCount = 0;
 static s32 s_HeapBlockCount = 0;
+// Not used here: every module reaches it as another's. Its place, before
+// frame's data, says heap or frame; heap is a choice.
+s32 g_ErrorCount = 0;
 
 // Tentative definitions: commons in the ROM. g_HeapDeferred holds a list per
 // draw buffer of the blocks HeapFreeDeferred took off the used list.
@@ -32,7 +35,7 @@ HeapLists g_HeapLists;
 s32 HeapBlockCheck(HeapBlock* block, s32 checkLists) {
     HeapBlock* cur;
 
-    for (cur = D_80075F0C; cur != NULL; cur = cur->next) {
+    for (cur = g_HeapBase; cur != NULL; cur = cur->next) {
         if (block == cur) {
             if ((cur->next != NULL) && (cur->next->prev != cur)) {
                 return -1;
@@ -145,13 +148,13 @@ void HeapFreeListInsert(HeapBlock* block) {
 }
 
 void HeapReset(void) {
-    g_HeapLists.freeHead = D_80075F0C;
-    D_80075F0C->next = NULL;
+    g_HeapLists.freeHead = g_HeapBase;
+    g_HeapBase->next = NULL;
     g_HeapLists.freeHead->prev = NULL;
     g_HeapLists.freeHead->listNext = NULL;
     g_HeapLists.freeHead->listPrev = NULL;
     g_HeapLists.freeHead->size =
-        -(HEAP_END - (s32)D_80075F0C - (s32)sizeof(HeapBlock));
+        -(HEAP_END - (s32)g_HeapBase - (s32)sizeof(HeapBlock));
     g_HeapLists.used = NULL;
     s_HeapAllocCount = 0;
     s_HeapBlockCount = 1;
@@ -501,7 +504,7 @@ s32 HeapLargestFree(void) {
 // Walks the address chain and does nothing else: a debug walk whose body is
 // compiled out. Nothing calls it.
 void HeapWalk(void) {
-    HeapBlock* block = D_80075F0C;
+    HeapBlock* block = g_HeapBase;
 
     if (block != NULL) {
         do {
@@ -510,7 +513,7 @@ void HeapWalk(void) {
     }
 }
 
-s32 HeapTotalBytes(void) { return HEAP_END - (s32)D_80075F0C; }
+s32 HeapTotalBytes(void) { return HEAP_END - (s32)g_HeapBase; }
 
 s32 HeapAllocCount(void) { return s_HeapAllocCount; }
 

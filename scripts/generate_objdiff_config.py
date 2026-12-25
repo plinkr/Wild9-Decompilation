@@ -3,9 +3,9 @@
 
 Every function belongs to the "main" category and to either "game" or "sdk"
 (the Sony library code linked after the game, see layout.SDK_START). Functions
-listed in config/handwritten_functions.txt were assembly in the original and
-also belong to "handwritten": their base object is the target object itself,
-so they count as matched and complete.
+listed in config/handwritten_functions.txt were assembly in the original: the
+units that hold them are assembly too (src/<unit>.s) and also belong to
+"handwritten".
 
 The functions are the `glabel`s of asm/800.s, so a file left under its old
 name after a rename (asm/nonmatchings/main/, src/functions/) is an error, not
@@ -15,8 +15,8 @@ A translation unit whose function files are retired (an INCLUDE_UNIT line in
 src/main.c) is one entry, `main/<unit>`, in place of its functions': its
 base is the unit object, its target the assembly of its functions in ROM
 order (build/objdiff/target/units/), so every function still counts once.
-It is complete when the link takes it (`--linked-units`, the Makefile's UNITS)
-and all its data is in C (DATA_IN_ASM lists the exceptions).
+It is complete when the link takes it (`--linked-units`, the Makefile's UNITS).
+A unit with no function (LIBSPU S_M) has no entry.
 """
 
 from __future__ import annotations
@@ -40,9 +40,6 @@ OUTPUT = ROOT / "objdiff.json"
 TARGET_DIR = "build/objdiff/target"
 BASE_DIR = "build/functions"
 UNIT_DIR = "build/units"
-# Units that leave data to the disassembly: the compressed table of BUILD is
-# binary data of the original, which the repository does not hold.
-DATA_IN_ASM = {"sdk/libpress/build"}
 
 
 GLABEL_RE = re.compile(r"^glabel ([A-Za-z_][A-Za-z0-9_]*)\s*$", re.MULTILINE)
@@ -81,7 +78,7 @@ def main() -> int:
         help="the units make relink links (UNITS in the Makefile)",
     )
     args = ap.parse_args()
-    complete_units = set(args.linked_units) - DATA_IN_ASM
+    complete_units = set(args.linked_units)
 
     if not MAIN_ASM.is_file():
         raise SystemExit(f"No {MAIN_ASM}. Run 'make split' first.")
@@ -121,16 +118,19 @@ def main() -> int:
         if not base.is_file():
             raise SystemExit(f"No {base}. Run 'make objdiff-base' first.")
         functions = unit_functions(base)
+        if not functions:
+            continue
+        assembly = (ROOT / "src" / f"{unit_name}.s").is_file()
         clash = sorted(
             name
             for name in functions
-            if name in handwritten
+            if (name in handwritten) != assembly
             or name not in known
             or (SRC_DIR / f"{name}.c").is_file()
         )
         if clash:
             raise SystemExit(
-                f"{unit_name}: functions also handwritten, unknown or with a function file: "
+                f"{unit_name}: functions unknown, with a function file, or handwritten in C (or the reverse): "
                 + ", ".join(clash)
             )
         unit_at[functions[0]] = (unit_name, functions)
@@ -143,8 +143,10 @@ def main() -> int:
             region = "sdk" if is_sdk_function(name) else "game"
             unit_metadata: Metadata = {
                 "progress_categories": ["main", region],
-                "source_path": f"src/{unit_name}.c",
+                "source_path": f"src/{unit_name}.{'s' if name in handwritten else 'c'}",
             }
+            if name in handwritten:
+                unit_metadata["progress_categories"].append("handwritten")
             if unit_name in complete_units:
                 unit_metadata["complete"] = True
             units.append(
@@ -171,12 +173,11 @@ def main() -> int:
         }
 
         if name in handwritten:
+            # Its source is an assembly unit: outside one it counts as unmatched.
             if source_path.is_file():
                 raise SystemExit(
                     f"{name} is listed as hand-written but has {source_path}"
                 )
-            unit["base_path"] = unit["target_path"]
-            metadata["complete"] = True
             metadata["progress_categories"].append("handwritten")
         elif source_path.is_file():
             unit["base_path"] = f"{BASE_DIR}/{name}.o"
@@ -218,7 +219,7 @@ def main() -> int:
     with_source = (
         sum("source_path" in unit["metadata"] for unit in units)
         - len(unit_at)
-        + len(in_unit)
+        + len(in_unit - handwritten)
     )
 
     print(f"Wrote {OUTPUT}")

@@ -8,6 +8,11 @@
 #include "types.h"
 #include "functions.h"
 
+// The version record of the library ("Ps", library 2, 4.2), which nothing
+// reads. Its place, after SPRINTF's data and before VMODE's, leaves MEMMOVE,
+// PUTS and two assembly objects; PUTS is a choice.
+static s32 D_80075408[2] = {0x21027350, 0x004237AD};
+
 void puts(char* s) {
     s8 c;
 

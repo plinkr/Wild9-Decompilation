@@ -2,9 +2,10 @@
 """Shift test of the relinked image, without an emulator.
 
 Links the relink objects twice: as `make relink` does, and with zero bytes
-inserted before one function, entry point or data label (.rodata, .data or
-.sdata), by its current name. Then checks, from the linked ELFs (`ld
---emit-relocs`):
+inserted before one point, which the link script writer (`--script`) places:
+scripts/link_units.py before a unit's section or a common, and
+scripts/gen_link_script.py (a shorter UNITS) before a function, an entry point
+or a data label. Then checks, from the linked ELFs (`ld --emit-relocs`):
 
 1. every symbol at or after the insertion point moved by the padding, every
    symbol before it stayed;
@@ -24,15 +25,12 @@ Exit status 1 when a check fails (make shift-test).
 from __future__ import annotations
 
 import argparse
-import re
 import struct
 import subprocess
 import sys
 from pathlib import Path
 
-from layout import RODATA_START, data_labels
-
-JTBL_RE = re.compile(r"jtbl_([0-9A-F]{8})")
+from layout import RODATA_START, data_address
 
 NM = "mipsel-linux-gnu-nm"
 READELF = "mipsel-linux-gnu-readelf"
@@ -76,18 +74,6 @@ def relocated(elf: Path) -> dict[int, str]:
     return sites
 
 
-def script_data_sources(script_args: list[str]) -> list[Path]:
-    """Return the --data-src files of the gen_link_script.py arguments."""
-    paths: list[Path] = []
-    taking = False
-    for arg in script_args:
-        if arg.startswith("--"):
-            taking = arg == "--data-src"
-        elif taking:
-            paths.append(Path(arg))
-    return paths
-
-
 def image(elf: Path, out: Path) -> bytes:
     subprocess.run([OBJCOPY, "-O", "binary", str(elf), str(out)], check=True)
     return out.read_bytes()
@@ -95,6 +81,7 @@ def image(elf: Path, out: Path) -> bytes:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--script", type=Path, required=True, help="link script writer")
     ap.add_argument("--script-args", nargs=argparse.REMAINDER, required=True)
     ap.add_argument("--function", "--label", dest="function", required=True)
     ap.add_argument("--bytes", type=lambda v: int(v, 0), default=16)
@@ -108,7 +95,7 @@ def main() -> int:
     subprocess.run(
         [
             sys.executable,
-            str(Path(__file__).with_name("gen_link_script.py")),
+            str(args.script),
             *args.script_args,
             "--pad-before",
             f"{args.function}={args.bytes}",
@@ -135,13 +122,12 @@ def main() -> int:
     base_syms = symbols(args.base_elf)
     new_syms = symbols(elf)
     point = base_syms.get(args.function)
-    if point is None and (m := JTBL_RE.fullmatch(args.function)):
-        # A C function's jump table is a local label of its object; jump
-        # tables keep the address in their name.
-        point = int(m.group(1), 16)
     if point is None:
-        # A label a unit replaces with an anonymous literal (unit_labels.txt).
-        point = data_labels(script_data_sources(args.script_args)).get(args.function)
+        # A jump table or an anonymous literal of a unit (unit_labels.txt).
+        try:
+            point = data_address(args.function)
+        except ValueError:
+            pass
     if point is None:
         print(f"error: {args.function} is not a symbol of the image", file=sys.stderr)
         return 1
@@ -243,4 +229,8 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    try:
+        raise SystemExit(main())
+    except subprocess.CalledProcessError as exc:
+        print(f"error: {exc.cmd[1]} failed", file=sys.stderr)
+        raise SystemExit(1)

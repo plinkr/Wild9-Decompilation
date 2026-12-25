@@ -7,8 +7,7 @@ symbols/slus_004.25.txt: splat writes it as a local label in the body, and
 it becomes a global `alabel` in the function's file, so the object that
 defines the function defines it too and either can be renamed alone. splat
 writes any other address inside a function as `function + 0xN`, which only
-assembly can use (`StopCARD2 + 0x10`, the LIBCARD patch code that
-_copy_memcard_patch copies).
+assembly can use.
 
 splat writes the address a `lui`/`ori` pair builds as a number
 (`(0x80081258 >> 16)`, only the hand-written functions do that). With the
@@ -16,7 +15,11 @@ data labels (`--data`) and the bss symbols (`--symbols`), such a pair
 becomes `%hi(sym)`/`%lo(sym)` (`sym + offset` inside an object), so the
 linker moves it. `%hi` assumes a sign extended low half: the pair is only
 right while the low half stays below 0x8000, which scripts/gen_link_script.py
-asserts.
+and scripts/link_units.py assert.
+
+splat also gives a `D_` name to an address outside the executable
+(`D_A000DF80`, in the kernel). No symbol defines it, so it is written back as
+the number.
 """
 
 from __future__ import annotations
@@ -32,6 +35,7 @@ GLABEL_RE = re.compile(r"^glabel ([A-Za-z_][A-Za-z0-9_]*)\s*$")
 ADDR_RE = re.compile(r"^\s*/\* [0-9A-F]+ ([0-9A-F]{8}) ")
 # A named label inside a body; splat's branch labels start with `.L`.
 INNER_LABEL_RE = re.compile(r"^\s+([A-Za-z_][A-Za-z0-9_]*):\s*$")
+OUTSIDE_RE = re.compile(r"%(hi|lo)\(D_([0-9A-F]{8})\)")
 LUI_RE = re.compile(r"^(.*\blui\s+(\$\w+),\s*)\((0x[0-9A-F]+) >> 16\)(.*)$")
 ORI_RE = re.compile(
     r"^(.*\bori\s+(\$\w+),\s*(\$\w+),\s*)\((0x[0-9A-F]+) & 0xFFFF\)(.*)$"
@@ -90,6 +94,14 @@ def relocate_pairs(body: list[str], objects: list[tuple[int, str]]) -> int:
     return count
 
 
+def number_outside(match: re.Match[str]) -> str:
+    """Return `%hi(0xA000DF80)` for `%hi(D_A000DF80)`, an address outside the
+    executable; any other operand as it is."""
+    if LOW_ADDRESS <= int(match.group(2), 16) < HIGH_ADDRESS:
+        return match.group(0)
+    return f"%{match.group(1)}(0x{match.group(2)})"
+
+
 def split(
     src: Path, out_dir: Path, objects: list[tuple[int, str]] | None = None
 ) -> int:
@@ -118,7 +130,7 @@ def split(
                 body.append(f"alabel {inner.group(1)}\n")
                 entries += 1
                 continue
-            body.append(line)
+            body.append(OUTSIDE_RE.sub(number_outside, line))
             if line.strip() == f"endlabel {name}":
                 break
 

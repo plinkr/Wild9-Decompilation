@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Write the linker script of the relinked executable (make relink).
+"""Write the linker script of a link with some units left out (make relink UNITS=).
+
+The full link is scripts/link_units.py's; this one takes the functions and the
+data of the units that are not listed from the disassembly.
 
 Every function is its own object, placed in ROM order: the C object of each
 function src/main.c includes, the assembly object of each INCLUDE_ASM entry
@@ -8,7 +11,7 @@ are retired), which a linked unit replaces.
 Words of asm/800.s that lie outside every function (padding between the
 original objects, and two data objects of the Sony library, D_80057FB4 and
 D_8005CE84) are emitted as LONGs after the function they follow, with their
-splat labels.
+splat labels, unless the `.text` of a linked unit covers them.
 
 The data segment comes from scripts/split_data.py, one section per data
 object, in ROM order: `.rodata` (strings and jump tables), `.data`, `.sdata`
@@ -28,7 +31,8 @@ data label of the same name or to the bss symbol defined here.
 Symbols of the splat symbol files are defined here: bss symbols relative to
 a `.sbss` label, so they move with the image, the others at their address. A
 second name of a bss symbol (config/data_aliases.txt) is defined with it;
-split_data.py defines the second names of the other data objects. Any other
+split_data.py defines the second names of the other data objects. The segment
+symbols SNMAIN uses (layout.SEGMENT_SYMBOLS) are defined here too. Any other
 undefined symbol is an error.
 
 Addresses come from names only through splat's output: the `dlabel`s of its
@@ -47,7 +51,7 @@ from pathlib import Path
 
 from data_symbols import split_section_symbol
 from jump_tables import function_tables
-from layout import data_address, data_labels
+from layout import SEGMENT_SYMBOLS, data_address, data_labels, function_address
 from units import main_c_entries, symbols, unit_functions
 
 NM = "mipsel-linux-gnu-nm"
@@ -541,7 +545,7 @@ def main() -> int:
             file=sys.stderr,
         )
         return 1
-    needed = sorted(undefined - defined - gap_labels - {"_gp", "__text_size"})
+    needed = sorted(undefined - defined - gap_labels - {"_gp", "__text_size", *SEGMENT_SYMBOLS})
     unresolved = [name for name in needed if name not in known]
     if unresolved:
         print(f"error: undefined symbols: {', '.join(unresolved)}", file=sys.stderr)
@@ -561,6 +565,15 @@ def main() -> int:
     ]
     # A unit's .text, then each (unit, kind) of its data sections.
     placed_units: set[Path | tuple[Path, str]] = set()
+    # The ROM range of each unit's .text: the words between its functions, before
+    # the first (a version record) and after the last (padding) are its own.
+    unit_text: list[tuple[int, int]] = []
+    for unit in args.unit:
+        for sym in symbols(unit):
+            if sym.name in unit_of_function:
+                start = function_address(sym.name) - sym.value
+                unit_text.append((start, start + dict(sections(unit))[".text"]))
+                break
     for (name, _), path in zip(functions, objects):
         unit = unit_of_function.get(name)
         # Only before a unit's first function: the rest are inside its .text.
@@ -574,6 +587,8 @@ def main() -> int:
             lines.append(f"        {unit}(.text);")
             placed_units.add(unit)
         for address, word, names in gaps.get(name, []):
+            if any(start <= address < end for start, end in unit_text):
+                continue
             lines += [
                 f"        {label} = .;" for label in names if label not in defined
             ]
@@ -610,7 +625,7 @@ def main() -> int:
             lines.append("        _gp = .;")
             gp_defined = True
         if kind == "sbss" and count == 0:
-            lines.append("        __bss_start = .;")
+            lines.append("        __sbss_start = .;")
         lines.extend(run)
         lines.append("    }")
         run = []
@@ -694,6 +709,18 @@ def main() -> int:
             count += 1
             continue
         unit = unit_of_label.get(label)
+        if unit is not None and kind == "sbss":
+            # An assembly unit's whole .sbss (SNMAIN's word).
+            if (unit, kind) not in placed_units:
+                placed_units.add((unit, kind))
+                if pad:
+                    run.append(f"        . += 0x{pad:X};")
+                    padded.add(label)
+                run.append(f"        {unit}(.sbss);")
+                run.append(
+                    f"        . += 0x{data_sizes[section] - dict(sections(unit))['.sbss']:X};"
+                )
+            continue
         if unit is not None:
             if (unit, kind) in placed_units:
                 continue
@@ -727,6 +754,9 @@ def main() -> int:
                 gp_defined = True
             lines.append(f"        {unit}(.{kind});")
             lines += [f"        BYTE(0x{b:02X});" for b in tail]
+            if unit_size > span:
+                # The section's padding covers a label of zeros after it.
+                covered_until = label_address + unit_size
             lines.append("    }")
             count += 1
             continue
@@ -806,7 +836,19 @@ def main() -> int:
         if section.startswith(".sbss.") and (label := section.split(".", 2)[2])
     ]
     tail = sbss[-1][0] + sbss[-1][2] if sbss else BSS_START
-    lines.append("    /* bss symbols move with the image. */")
+    # The segment symbols of SNMAIN (sdk/libsn/snmain); the first .data object is
+    # main's g_ScreenFeedbackColor.
+    bss = SEGMENT_SYMBOLS["__bss_start"] - tail
+    lines += [
+        "    __text_start = ADDR(.main);",
+        "    __text_length = SIZEOF(.main);",
+        "    __data_start = g_ScreenFeedbackColor;",
+        "    __data_length = _gp - __data_start;",
+        f"    __bss_start = __bss_tail + 0x{bss:X};",
+        f"    __bss_length = 0x{SEGMENT_SYMBOLS['__bss_length']:X};",
+        "    __bss_end = __bss_start + __bss_length;",
+        "    /* bss symbols move with the image. */",
+    ]
     for name in needed:
         address = known[name]
         holder = [entry for entry in sbss if entry[0] <= address]
@@ -816,7 +858,7 @@ def main() -> int:
             start, label, _ = holder[-1]
             lines.append(f"    {name} = {label} + 0x{address - start:X};")
         elif BSS_START <= address <= BSS_END:
-            lines.append(f"    {name} = __bss_start + 0x{address - BSS_START:X};")
+            lines.append(f"    {name} = __sbss_start + 0x{address - BSS_START:X};")
         else:
             lines.append(f"    {name} = 0x{address:08X};")
     lines += [

@@ -26,7 +26,7 @@ There are two exceptions:
 
 A cast at a use site usually means a wrong declaration: fix the member, the global or the prototype instead.
 
-`make validate` (`scripts/validate_source.py`) rejects these forms in the function files; `make promote` runs it on the function first.
+`make validate` (`scripts/validate_source.py`) rejects these forms in the function files and the C units; `make promote` runs it on the function first.
 
 ### Declaring a type
 
@@ -133,7 +133,7 @@ Use hexadecimal for addresses, bit masks (`& 0x80`), struct offset comments and 
 
 Names and structure say what the code does. A comment says why, and only when the code cannot. Keep comments short and specific.
 
-- A function whose name does not say what it does (most are still `func_XXXXXXXX`) may have a one or two line description above its definition. Leave it out when the body is as clear.
+- A function whose name does not say what it does (a `func_XXXXXXXX`, for example) may have a one or two line description above its definition. Leave it out when the body is as clear.
 - Explain any construction that looks odd but is needed for the match, so that nobody "simplifies" it. Name the instruction or register effect it produces.
 - Mark a fake with `// !FAKE:` and say what it fixes; it is open work, not a finished match.
 - Mark a bug of the original with `//! @bug` and describe it; continuation lines start with `//!`.
@@ -144,9 +144,9 @@ If you are not sure what something does, leave it unnamed and mention the doubt 
 
 ## Functions
 
-Each decompiled function lives in `src/functions/<function>.c` until its translation unit takes it (below). `src/main.c` includes the matched functions in original address order; unmatched functions stay as `INCLUDE_ASM` entries at the same position.
+A decompiled function lives in its translation unit (below); `src/functions/<function>.c` holds one only until a unit takes it, and `func_800239D8` is the one left. `src/main.c` lists the units and that file in link order.
 
-The files under `src/game/` and `src/sdk/<library>/` are translation units, one per original module or library object, with the object's data in C. A new unit first includes its functions' files from `src/functions/`. Once it matches as a whole, the files are retired: from then on the unit is where its functions are written, and `make match-unit` checks them (`README.md`, "Translation units"). In a retired unit:
+The files under `src/game/` and `src/sdk/<library>/` are translation units, one per original module or library object, with the object's data. They are C, or assembly (`.s`) when the original was: a header comment says what the file is, `glabel`/`endlabel` delimit each function and `dlabel`/`enddlabel` each datum (`include/macro.inc`), a branch label is `.L<function>_<n>` unless an upstream source names it, and every address inside the executable is a symbol. A new unit first includes its functions' files from `src/functions/`. Once it matches as a whole, the files are retired: from then on the unit is where its functions are written, and `make match-unit` checks them (`README.md`, "Translation units"). In a retired unit:
 
 - The function bodies are in ROM order, and `src/main.c` has one `INCLUDE_UNIT` line in place of the functions.
 - Data only its own functions use is `static`. A common in the original stays a tentative definition.

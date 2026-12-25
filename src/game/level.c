@@ -92,6 +92,9 @@ static LevelTableEntry s_LevelTable[LEVEL_COUNT] = {
 static s32 s_FogNear = 15000;
 static s32 s_FogFar = 24576;
 static s32 s_FogScreenDist = 261;
+// The GTE's DQA and DQB, which only func_800242D8 (blend) reads. Its place
+// says this module or physics; level is a choice.
+s32 D_80077514[2] = {-0x8000, 0x02A19489};
 
 // Tentative definition: a common in the ROM.
 Entity* g_CameraEntity;

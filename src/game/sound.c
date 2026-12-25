@@ -324,9 +324,7 @@ void SoundBankHeaderLoad(s32 bank, SoundBank* header) {
     }
 }
 
-// Uploads the samples of a bank to SPU RAM, bank 1 right after bank 0, with the
-// library's SpuWrite: the tree names it SpuRead, whose code is the same but for
-// its callee, and it calls the write one, _spu_Fw.
+// Uploads the samples of a bank to SPU RAM, bank 1 right after bank 0.
 void SoundBankDataUpload(s32 bank, u8* data) {
     SoundBank* header;
     Sound* snd;
@@ -340,7 +338,7 @@ void SoundBankDataUpload(s32 bank, u8* data) {
         SpuSetTransferMode(SPU_TRANSFER_BY_DMA);
         SpuSetTransferStartAddr(SPU_SAMPLES_START);
         base = SPU_SAMPLES_START;
-        SpuRead(data, s_SoundBank0Header->dataSize);
+        SpuWrite(data, s_SoundBank0Header->dataSize);
         SpuIsTransferCompleted(SPU_TRANSFER_WAIT);
         header = s_SoundBank0Header;
         snd = header->sounds;
@@ -360,7 +358,7 @@ void SoundBankDataUpload(s32 bank, u8* data) {
         base = s_SoundBank0Header->dataSize + SPU_SAMPLES_START;
         SpuSetTransferMode(SPU_TRANSFER_BY_DMA);
         SpuSetTransferStartAddr(base);
-        SpuRead(data, s_SoundBank1Header->dataSize);
+        SpuWrite(data, s_SoundBank1Header->dataSize);
         SpuIsTransferCompleted(SPU_TRANSFER_WAIT);
         header = s_SoundBank1Header;
         snd = header->sounds;

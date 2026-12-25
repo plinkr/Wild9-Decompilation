@@ -1,9 +1,9 @@
 # Functions that were hand-written assembly in the original executable.
 #
-# They stay as INCLUDE_ASM permanently. scripts/generate_objdiff_config.py
-# counts them as complete under the "handwritten" progress category (the
-# original assembly is their source) and stops if one has a file in
-# src/functions/.
+# Their source is assembly, in the unit of their module or library object
+# (src/<unit>.s). scripts/generate_objdiff_config.py counts those units under
+# the "handwritten" progress category and stops if one of these functions is
+# in a C unit or has a file in src/functions/.
 #
 # Format: one function per line, followed by the reason after "#".
 
@@ -51,8 +51,8 @@ StartCARD2           # BIOS B0h function 0x4B
 
 # libapi: jumps through a vector. GCC matches them with `goto *ptr`, which
 # clang rejects outside a function with labels.
-EnablePAD            # jr through the vector at jtbl_80078678
-DisablePAD           # jr through the vector at jtbl_8007867C
+EnablePAD            # jr through the vector at s_EnablePadFunc
+DisablePAD           # jr through the vector at s_DisablePadFunc
 
 # Hand-written vector helpers: GTE setup and transforms with fixed $t
 # registers, 64-bit mult plus a shift-right-double through $at, trapping
@@ -82,16 +82,17 @@ EnterCriticalSection # syscall with $a0 = 1 (A36.OBJ)
 ExitCriticalSection  # syscall with $a0 = 2 (A37.OBJ)
 _patch_pad           # patches BIOS code (libapi PATCH.OBJ)
 _remove_ChgclrPAD    # clears a BIOS table, $ra saved through $at (CHCLRPAD.OBJ)
-StopCARD2            # BIOS B0h function 0x4C plus a $t0 delay loop (A76.OBJ)
-func_80060154        # SIO0 polling with fixed registers (libcard PATCH.OBJ)
-func_80060198        # libcard PATCH.OBJ
+StopCARD2            # BIOS B0h function 0x4C
+_patch_wait_start    # delay loop copied into the kernel (libcard PATCH.OBJ)
+_check_dsr           # SIO0 polling with fixed registers (libcard PATCH.OBJ)
+_dsr_start           # libcard PATCH.OBJ
 _patch_card          # patches BIOS code (libcard PATCH.OBJ)
 _patch_card2         # libcard PATCH.OBJ
 _copy_memcard_patch  # libcard PATCH.OBJ
 _ExitCard            # restores BIOS vectors, $ra saved through $at (END.OBJ)
 InitGeom             # GTE setup with cop2 control moves (MSC00.OBJ)
 _patch_gte           # patches BIOS code (PATCHGTE.OBJ)
-func_8005D270        # PATCHGTE.OBJ
+oldbug               # PATCHGTE.OBJ
 
 # libgte register setters (REG03.OBJ, REG11.OBJ): one lwc2, mtc2 or ctc2 per
 # GTE register, no frame.

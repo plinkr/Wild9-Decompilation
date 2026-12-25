@@ -295,22 +295,22 @@ void func_8001DF7C(s32 port) {
     s32 buttons;
 
     if (port == 0) {
-        if (state == 6) {
+        if (state == PadStateStable) {
             D_8007B350.vars.unk60 = 10;
         } else if (D_8007B350.vars.unk60 > 0) {
             D_8007B350.vars.unk60--;
         }
     }
-    if (state == 1 || D_800776F0[port] != buf->unk1) {
+    if (state == PadStateFindPad || D_800776F0[port] != buf->unk1) {
         D_800776E8[port] = 0;
     }
     D_800776F0[port] = buf->unk1;
     if (D_800776E8[port] == 0) {
         PadSetAct(port << 4, D_800776F8[port], 2);
-        if (state == 2) {
+        if (state == PadStateFindCTP1) {
             D_800776E8[port] = 1;
-        } else if (
-            state == 6 && PadSetActAlign(port << 4, s_PadActAlign) != 0) {
+        } else if (state == PadStateStable &&
+                   PadSetActAlign(port << 4, s_PadActAlign) != 0) {
             D_800776E8[port] = 1;
         }
     }

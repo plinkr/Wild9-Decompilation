@@ -11,20 +11,20 @@ Matching decompilation of Wild 9 for the Sony PlayStation 1, NTSC-U executable `
 
 The project rewrites the Wild 9 executable (MIPS R3000A machine code) as C source that compiles to the same bytes as the original.
 
-`src/main.c` lists every function in ROM order: an `#include` of its C file under `src/functions/`, an `INCLUDE_ASM` entry that assembles its disassembly, or the `INCLUDE_UNIT` line of its translation unit. Every function except the hand-written assembly listed in `config/handwritten_functions.txt` is in C. The executable holds three kinds of code, each built with its own toolchain (see [Pipelines](#pipelines)): the game, the Sony PsyQ 4.2 library and the library's LIBSN objects.
+`src/main.c` lists the translation units in link order, one `INCLUDE_UNIT` line each, and the one function that still has its own file under `src/functions/`. The hand-written assembly of the original (`config/handwritten_functions.txt`) is assembly here too, in `.s` units; everything else is C. The executable holds three kinds of code, each built with its own toolchain (see [Pipelines](#pipelines)): the game, the Sony PsyQ 4.2 library and the library's LIBSN objects.
 
 Two images are built and compared with `SLUS_004.25`:
 
-- `make relink` links the translation units, one object per remaining function, the header and the data into a new executable. This is the gate.
+- `make relink` links the translation units and the header, all from `src/`, into a new executable. This is the gate. The original is only needed to compare the result.
 - `make build` patches each C function's bytes over an image assembled from the disassembly, as a per-function check.
 
 What is not done yet:
 
-- Most of the Sony library is still linked as one object per function. The translation units in `UNITS` (see [Translation units](#translation-units)) rebuild an original object whole: every C module of the game, the C of LIBETC and LIBC2 and a few other library objects.
-- The data segment is still assembled from the disassembly of the original (`asm/data/`). Only the translation units and a few function files define their data in C.
+- `make build` and the checks of one function or unit (`make match`, `make match-unit`, objdiff) still take the original addresses and the assembly to compare with from the disassembly.
+- The boundaries of some modules, and the module of some variables (`src/game/shared.c`), are not known.
 - A few functions keep a `// !FAKE:` workaround (`grep -rl '!FAKE' src` lists them).
 
-Progress is published on [decomp.dev](https://decomp.dev/plinkr/Wild9-Decompilation). For a playable native PC recompilation, see [Wild 9 Recomp](https://github.com/plinkr/Wild9Recomp).
+Progress is published on [decomp.dev](https://decomp.dev/plinkr/Wild9-Decompilation) and [bytematch.dev](https://bytematch.dev/plinkr/Wild9-Decompilation). For a playable native PC recompilation, see [Wild 9 Recomp](https://github.com/plinkr/Wild9Recomp).
 
 This repository is not a playable game. It contains no game executable or other copyrighted data; you need your own copy of the game to build it.
 
@@ -77,12 +77,6 @@ make relink
 
 The Makefile puts the private binutils in `PATH` for its recipes; to use them in your shell, run `source scripts/binutils-env.sh`.
 
-splat overwrites the tracked `include/include_asm.h` with its own template whenever it runs. Restore it before committing:
-
-```bash
-git checkout -- include/include_asm.h
-```
-
 ### Original executable
 
 `scripts/extract_psx_exe.py` (run by hand) extracts the boot executable from a Redump-style `.cue`/`.bin` or a 2048-byte-sector ISO by following `SYSTEM.CNF`:
@@ -102,7 +96,7 @@ make split            # splat: asm/800.s, asm/header.s, asm/data/, linker/; then
 make original-verify  # assemble the disassembly alone into build/SLUS_004.25.original and compare it
 make build            # build/SLUS_004.25: the reference image with every C function patched in
 make verify           # compare build/SLUS_004.25 with the original
-make relink           # link build/relink/SLUS_004.25 from per-function objects and units and compare it
+make relink           # link build/relink/SLUS_004.25 from the units and compare it
 make shift-test       # relink with padding inserted and check that every reference moved
 make match-unit       # link each translation unit in its ROM range and compare it
 ```
@@ -113,24 +107,26 @@ make match-unit       # link each translation unit in its ROM range and compare 
 
 `make build` copies that reference image and, for every function `src/main.c` includes as C, runs `make match` and writes the function's bytes at its ROM offset. The functions of a translation unit whose files are retired keep the reference bytes there: `make match-unit` and `make relink` check them.
 
-`make relink` links, in ROM order, the C object of every promoted function, the assembly object of every `INCLUDE_ASM` entry, the translation units of `UNITS`, the header (`scripts/prepare_header.py` turns its entry point and `.text` size into symbols) and the data segment split into one section per object (`scripts/split_data.py`, `config/data_aliases.txt`). `scripts/gen_link_script.py` writes the linker script. The output is padded to a 2048-byte boundary and compared with the original.
+`make relink` links the header (`src/header.s`) and the units in the order of `src/main.c`, which is the original link order. `scripts/link_units.py` writes the linker script: sections in that order, the alignment the original linker gave them, and the commons in the order of `config/commons.txt`. It reads neither the original nor its disassembly. The output is padded to a 2048-byte boundary and compared with the original.
 
-`make shift-test` relinks with `SHIFT_BYTES` zero bytes (default 16) before `SHIFT_AT` (default `firstfile`; a function, the first function of a unit, an entry point or a data label with a section of its own, by its current name; a bss symbol past the last `.sbss` label cannot take padding and moves with it) and checks that every symbol and reference after it moved, that every `%gp_rel` access still reaches its target and that the header follows. It lists the references the linker cannot move (`scripts/shift_test.py`).
+`make shift-test` relinks with `SHIFT_BYTES` zero bytes (default 16) before `SHIFT_AT` (default `firstfile`; a symbol at the start of a unit's section, the first `config/unit_labels.txt` label of a unit, or a common) and checks that every symbol and reference after it moved, that every `%gp_rel` access still reaches its target and that the header follows. It lists the references the linker cannot move (`scripts/shift_test.py`). Use a multiple of 16: the sections of the Sony library and the `.bss` variables are aligned to 16, so a smaller shift does not move them all by the same amount.
 
 Every C object depends on every header under `include/`, so a header change rebuilds every function on the next `make build`, `make verify` or `make relink`; `make match` rebuilds only its function. Nothing tracks the files of `tools/maspsx`: after changing maspsx, remove `build/functions/` and `build/units/`.
 
 ### Translation units
 
-A translation unit is one C file per original object: `src/sdk/<library>/<object>.c` for the Sony library or `src/game/<module>.c` for the game. `make relink` links each unit listed in `UNITS` in the `Makefile` in place of the functions and data labels it defines, and of the anonymous literals and jump tables (`jtbl_` labels) `config/unit_labels.txt` assigns to it. A string literal GCC puts in an initialized section after a named object stays in that object's section, so it covers the labels splat gave those literals (the main module's short strings in `.sdata`). Its functions must be consecutive in the ROM: the unit's `.text` takes the place of its first function. `src/sdk/` units build with the Sony library toolchain, `src/sdk/libsn/` units with LIBSN's and `src/game/` units with the game's.
+A translation unit is one source file per original object: `src/sdk/<library>/<object>` for the Sony library or `src/game/<module>` for the game, `.c` or, for the hand-written code, `.s`. `UNITS` in the `Makefile` is every unit of `src/main.c`. With a shorter list `make relink` takes the rest from the disassembly (`scripts/gen_link_script.py`): each unit then replaces the functions and data labels it defines, and the anonymous literals and jump tables (`jtbl_` labels) `config/unit_labels.txt` assigns to it. `src/sdk/` units build with the Sony library toolchain, `src/sdk/libsn/` units with LIBSN's and `src/game/` units with the game's.
 
-A unit defines its object's data in C and goes through two stages:
+A C unit defines its object's data and goes through two stages:
 
 1. It includes its functions' files from `src/functions/`, which stay the per-function check (`make match`, `make verify`, the objdiff report). Its data is global: the function files still build on their own against the externs in `include/globals.h`.
-2. Once it matches as a whole, its function files are retired: the unit holds the bodies in ROM order, the data only its functions use is `static` (a common stays a tentative definition) and leaves `globals.h`, a game unit's API (the data and functions other modules use) moves to `include/<module>.h` (`frame.h`, `lines.h`, `main.h`; `game/pad` has no header yet), and `src/main.c` has one `INCLUDE_UNIT("<unit>");` line in place of the functions. `make build` and `make verify` no longer cover them; `make match-unit` and `make relink` do, and objdiff counts the unit as one entry. Every unit of `UNITS` is at this stage, with one exception for data: the compressed table of `sdk/libpress/build`, a binary blob, still comes from the disassembly.
+2. Once it matches as a whole, its function files are retired: the unit holds the bodies in ROM order, the data only its functions use is `static` (a common stays a tentative definition) and leaves `globals.h`, a game unit's API (the data and functions other modules use) moves to `include/<module>.h` (`frame.h`, `lines.h`, `main.h`; `game/pad` has no header yet), and `src/main.c` has one `INCLUDE_UNIT("<unit>");` line in place of the functions. `make build` and `make verify` no longer cover them; `make match-unit` and `make relink` do, and objdiff counts the unit as one entry. Every unit is at this stage.
 
-A tentative definition (`s32 g_FileReadFlags;`) stays a common in the unit's object, as the original assembler left it: `scripts/prepare_function_asm.py` drops the storage maspsx gives it and emits `.comm`. Two units may define the same common (`g_FileReadFlags` in `game/cd` and `game/music`, which both reach it through `$gp`); the link resolves it to one address, the data label of the image that holds it or, past the image, the bss symbol `gen_link_script.py` defines, and `make match-unit` places it at its original address like an undefined symbol.
+Four units are not original objects as far as is known: `game/shared` (the commons whose module is not known), `game/sine_table`, `game/zero_block` (a 4 KB gap in the code) and, by its boundaries, `game/blend`, which follows the one function file left.
 
-`make match-unit UNIT=game/pad` compiles the unit, links it alone at its ROM range (its `.text` at its first function, each data section at the address of the symbols it defines, a section with no symbol at its jump tables or `unit_labels.txt` label) and compares its code and initialized data with the original, after checking that every function and data symbol lies at its original address. On a mismatch it prints a verdict and the first differing bytes for each function. Without `UNIT` it checks every unit.
+A tentative definition (`s32 g_FileReadFlags;`) stays a common in the unit's object, as the original assembler left it: `scripts/prepare_function_asm.py` drops the storage maspsx gives it and emits `.comm`. Two units may define the same common (`g_FileReadFlags` in `game/cd` and `game/music`, which both reach it through `$gp`); `scripts/link_units.py` gives it one address, in the order of `config/commons.txt`, and `make match-unit` places it at its original address like an undefined symbol.
+
+`make match-unit UNIT=game/pad` compiles the unit, links it alone at its ROM range (its `.text` where its first symbol lies in the original, each data section at the address of the symbols it defines, a section with no symbol at its jump tables or `unit_labels.txt` label) and compares its code and initialized data with the original, after checking that every function and data symbol lies at its original address. On a mismatch it prints a verdict and the first differing bytes for each function. Without `UNIT` it checks every unit. A unit of commons only (`game/shared`) has nothing to compare and prints `MATCH`; `make relink` checks it.
 
 ```bash
 make match-unit UNIT=sdk/libetc/vmode  # one unit
@@ -157,21 +153,21 @@ Nothing in the image names the game's modules. `scripts/module_bounds.py` derive
 
 ## Matching
 
-To build one function and compare it, with its jump tables and the data its file defines, with the original:
+`make match-unit` checks a function inside its unit ([Translation units](#translation-units)). `make match` is for a function that has its own file under `src/functions/`, which only `func_800239D8` does: it builds the function and compares it, with its jump tables and the data its file defines, with the original:
 
 ```bash
-make match FUNCTION=CdRead
+make match FUNCTION=func_800239D8
 ```
 
 ```text
-CdRead: MATCH
+func_800239D8: MATCH
 ```
 
 A mismatch prints `MISMATCH` and the first differing bytes: offset in the function counted from 1, original byte, built byte, in decimal. To compare instructions, disassemble the built object and read it next to `asm/nonmatchings/main/<function>.s`:
 
 ```bash
 source scripts/binutils-env.sh
-mipsel-linux-gnu-objdump -dr build/functions/CdRead.o
+mipsel-linux-gnu-objdump -dr build/functions/func_800239D8.o
 ```
 
 `make objdiff-config` writes `objdiff.json`, the project file of [objdiff](https://github.com/encounter/objdiff), which shows each function next to its target. `tools/m2c` gives a first draft to rewrite, not source to keep:
@@ -184,17 +180,9 @@ mipsel-linux-gnu-objdump -dr build/functions/CdRead.o
 
 ### Working on a function
 
-1. Edit `src/functions/<function>.c`. Follow [docs/STYLE.md](docs/STYLE.md); shared declarations live in the headers (prototypes in `include/functions.h`, globals in `include/globals.h`, game types in `include/decomp.h`, the API of a retired game unit in `include/<module>.h`, Sony's in `include/psyq/`).
-2. Run `make match FUNCTION=<function>` until it prints `MATCH`.
-3. For a function still included as `INCLUDE_ASM`, promote it:
-
-   ```bash
-   make promote FUNCTION=<function>
-   ```
-
-   `make promote` matches the function, checks it with `make validate`, replaces its `INCLUDE_ASM` line in `src/main.c` with `#include "functions/<function>.c"`, then runs `make check-prototypes`, `make c`, `make build`, `make verify`, `make relink` and `make objdiff-report`. If a step fails, it restores `src/main.c`. The updated `.decomp/report.json` is committed with the function.
-
-4. Before committing, run:
+1. Edit the function in its unit, `src/game/<module>.c` or `src/sdk/<library>/<object>.c`. Follow [docs/STYLE.md](docs/STYLE.md); shared declarations live in the headers (prototypes in `include/functions.h`, globals in `include/globals.h`, game types in `include/decomp.h`, the API of a retired game unit in `include/<module>.h`, Sony's in `include/psyq/`).
+2. Run `make match-unit UNIT=<unit>` until it prints `MATCH` (`make match FUNCTION=<function>` for a function file).
+3. Before committing, run:
 
    ```bash
    make format
@@ -207,35 +195,36 @@ mipsel-linux-gnu-objdump -dr build/functions/CdRead.o
 
    `make format` applies `.clang-format`, adds the SPDX line where it is missing and sorts the declarations of `functions.h` and `globals.h`; it must not change the generated code. `make c` compiles `src/main.c` as one translation unit to check that the functions compile together; its object is not linked.
 
-`make validate` checks every function file and translation unit against the source policy (`scripts/validate_source.py`): no inline assembly that emits instructions, no assembler directives, no fixed offsets and, in game code, no cast of a member's address to another type; a function file defines one function. `make validate FUNCTION=<function>` or `UNIT=<unit>` checks one. It reports the files listed in `VALIDATE_ACCEPTED` in the `Makefile` (a function, or a unit by its path under `src/`), whose instruction assembly the maintainer accepted, without failing; a function listed there stays accepted once its unit holds it, as long as the unit's instruction assembly lies in accepted functions only (`MemMove` in `game/cdd`). `make check-prototypes` compares the prototypes of `include/functions.h` and of the unit headers in `PROTOTYPE_HEADERS` (`Makefile`) with the definitions in `src/functions/` and in the units.
+`make promote FUNCTION=<function>` is for a function `src/main.c` includes as `INCLUDE_ASM`; none is left. It matches the function file, checks it with `make validate`, replaces the `INCLUDE_ASM` line with `#include "functions/<function>.c"`, then runs `make check-prototypes`, `make c`, `make build`, `make verify`, `make relink` and `make objdiff-report`. If a step fails, it restores `src/main.c`.
+
+`make validate` checks every function file and C translation unit against the source policy (`scripts/validate_source.py`): no inline assembly that emits instructions, no assembler directives, no fixed offsets and, in game code, no cast of a member's address to another type; a function file defines one function. `make validate FUNCTION=<function>` or `UNIT=<unit>` checks one. It reports the files listed in `VALIDATE_ACCEPTED` in the `Makefile` (a function, or a unit by its path under `src/`), whose instruction assembly the maintainer accepted, without failing; a function listed there stays accepted once its unit holds it, as long as the unit's instruction assembly lies in accepted functions only (`MemMove` in `game/cdd`). `make check-prototypes` compares the prototypes of `include/functions.h` and of the unit headers in `PROTOTYPE_HEADERS` (`Makefile`) with the definitions in `src/functions/` and in the units.
 
 ### Pipelines
 
 `scripts/layout.py` decides which toolchain builds a function (`.venv/bin/python scripts/layout.py toolchain <function>` prints it): everything from `_bu_init` (`0x800571C4`) on is the Sony library, everything before it is game code, and the `LIBSN.LIB` objects of `config/sdk_objects.txt` (`PCopen` to `__do_global_dtors`, `PCread` to `_SN_write`) form a third class. `scripts/psyq_map.py map` (run by hand) lists the library's objects and function names from `tools/psx_psyq_signatures`; `map --objects > config/sdk_objects.txt` regenerates that file.
 
-Game functions:
+Game units:
 
 ```text
-src/functions/<function>.c
+src/game/<module>.c
     -> cpp of GCC 2.8.1 PSX
     -> GCC 2.8.1 PSX, -O2 -G8 -fno-builtin
     -> scripts/prepare_function_asm.py: maspsx (ASPSX 2.67), one section per
        data object
     -> GNU as 2.42, -O1 -G0
-    -> scripts/link_function.py: link at the original address
-    -> scripts/match_function.py: compare with the original
+    -> scripts/match_unit.py: link at the original address and compare
 ```
 
-Sony library functions:
+Sony library units:
 
 ```text
-src/functions/<function>.c
+src/sdk/<library>/<object>.c
     -> cpp of GCC 2.8.1 PSX
     -> cc1 of GCC cygnus-2.7.2 pre970318, -O2 -G0 -fno-builtin
     -> scripts/prepare_sdk_asm.py: `move` as `addu`, `div`/`rem` expanded
        as the original assembler did
     -> GNU as 2.42 in reorder mode, -O2 -G0, no maspsx
-    -> scripts/link_function.py, scripts/match_function.py
+    -> scripts/match_unit.py
 ```
 
 LIBSN units (`sdk/libsn/read` and `sdk/libsn/write`, which hold `PCread` and `PCwrite`):
@@ -251,7 +240,9 @@ src/sdk/libsn/<object>.c
 
 In game code only the small data a file defines is reached through `$gp`, as in the original: a function file that needs `$gp` for a variable has to define it, or be built as part of its unit.
 
-A translation unit goes through the same steps as one object: the toolchain of its directory, then `scripts/match_unit.py` in place of the per-function link and compare.
+An assembly unit is only assembled, with the assembler flags of its directory. A function file under `src/functions/` goes through the steps of the toolchain its address selects, with `scripts/link_function.py` and `scripts/match_function.py` in place of `scripts/match_unit.py`.
+
+GNU as pads each section of a Sony library unit to 16 bytes, which is the padding between the library's objects in the original. A function file of the library is assembled with `-no-pad-sections`, since it is compared alone.
 
 Sony shipped the library prebuilt. Its compiler fills branch delay slots itself but leaves the `jr $ra` slot and global addressing to the assembler, so the library's `jr $ra` slots, `$at` addressing and load-delay `nop` placement differ from the game code. LIBSN is SN Systems' library, built like a game: the stock GCC 2.7.2 leaves empty a branch delay slot that the other two compilers fill, and ASPSX never fills the slot of `jr $ra`.
 
@@ -301,26 +292,27 @@ No function uses a flag and the allowed list is empty. Add a flag only when the 
 - `game`: game code, before `0x800571C4`.
 - `sdk`: the Sony library, including LIBSN, from `_bu_init` (`0x800571C4`) on.
 
-Functions listed in `config/handwritten_functions.txt` were hand-written assembly in the original (BIOS call stubs, vector jumps, GTE helpers with fixed registers, trapping arithmetic). They stay as `INCLUDE_ASM` permanently, are also tagged `handwritten` and count as matched and complete, because the original assembly is their source; the script stops if one of them has a file in `src/functions/`. Add a function there only when the assembly proves it cannot come from the compiler, with the reason on its line.
+Functions listed in `config/handwritten_functions.txt` were hand-written assembly in the original (BIOS call stubs, vector jumps, GTE helpers with fixed registers, trapping arithmetic). Their source is the assembly of their unit (`src/<unit>.s`), which is also tagged `handwritten`; the script stops if one of them is in a C unit or has a file in `src/functions/`. Add a function there only when the assembly proves it cannot come from the compiler, with the reason on its line.
 
-A translation unit whose function files are retired is one entry, `main/<unit>`: its base is the unit object and its target the assembly of its functions in ROM order, so each function still counts once. It counts as complete when `make relink` links it (it is in `UNITS`) and all its data is in C, that is, every unit but `sdk/libpress/build`. The functions that still have their own file are matched, not complete.
+A translation unit whose function files are retired is one entry, `main/<unit>`: its base is the unit object and its target the assembly of its functions in ROM order, so each function still counts once. It counts as complete when `make relink` links it (it is in `UNITS`). A unit with data only has no entry. The functions that still have their own file are matched, not complete.
 
 `make objdiff-report` writes `.decomp/report.json` and prints the totals of each category.
 
 ## Project structure
 
 ```text
-src/main.c                   Every function in ROM order: #include of its C file, INCLUDE_ASM
-                             or the INCLUDE_UNIT line of its translation unit
+src/main.c                   The translation units in link order (INCLUDE_UNIT)
+src/header.s                 The PS-X EXE header
 src/functions/               One C file per decompiled function not yet in a unit
-src/sdk/, src/game/          Translation units (UNITS)
+src/sdk/, src/game/          Translation units: C, and assembly where the original was
 include/                     types.h, decomp.h (game types), functions.h, globals.h,
                              game unit headers (frame.h, lines.h), helper headers
                              (gte.h, prim.h, rotate.h),
                              psyq/ (Sony's declarations),
                              include_asm.h and *.inc (written by splat)
 config/
-  handwritten_functions.txt  Functions that stay as assembly, with the reason
+  commons.txt                The order of the commons (make relink)
+  handwritten_functions.txt  Functions whose source is assembly, with the reason
   data_aliases.txt           Second names of data objects (make relink)
   game_modules.txt           The game's modules (scripts/module_bounds.py)
   sdk_objects.txt            The PsyQ objects (scripts/psyq_map.py map --objects)
@@ -359,7 +351,7 @@ config/slus_004.25/SLUS_004.25.sha1, .sha256   Checksums (make fingerprint)
 ```bash
 make info              # print the PS-X EXE header (scripts/inspect_psx_exe.py)
 make versions          # print the Python, splat and spimdisasm versions
-make generate-includes # rewrite src/main.c with INCLUDE_ASM for every function: discards every promoted function
+make generate-includes # rewrite src/main.c with INCLUDE_ASM for every function: discards its list of units
 make clean             # remove build/ and asm/nonmatchings/main/
 make distclean         # also remove .venv
 ```
@@ -367,7 +359,7 @@ make distclean         # also remove .venv
 ## Contributing
 
 - Follow [docs/STYLE.md](docs/STYLE.md): typed members instead of fixed offsets, names only on evidence, `// !FAKE:` on every workaround.
-- Keep one function per file under `src/functions/`; a translation unit holds its functions once its files are retired.
+- Write a function in its translation unit, in ROM order. `src/functions/` holds one file per function that no unit has taken yet.
 - Run the commands of [Working on a function](#working-on-a-function) before opening a pull request; `make relink` must print `MATCH`.
 - `.githooks/pre-commit` regenerates and stages `.decomp/report.json` when a commit touches `src/`, `include/`, `asm/`, `Makefile`, `config/` or `scripts/`. Enable it with `git config core.hooksPath .githooks`; it needs `objdiff-cli`.
 - Never commit game executables, disc images, extracted assets, generated assembly or build outputs ([docs/REPOSITORY.md](docs/REPOSITORY.md)).
