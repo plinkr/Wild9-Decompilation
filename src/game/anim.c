@@ -137,11 +137,11 @@ void EntityAnimTick(Entity* ent) {
     }
     for (part = ent->parts; part != NULL; part = part->next) {
         if (partA->flags & KXPS_PART_HIDDEN) {
-            part->unkC.half[0] |= PART_NOT_DRAWN;
+            part->flagsKind.half[0] |= PART_NOT_DRAWN;
         } else {
-            part->unkC.half[0] &= ~PART_NOT_DRAWN;
-            if (part->unkC.half[0] & PART_SCATTERED) {
-                sc = g_SinCosTable[part->unk3E & 0xFFF];
+            part->flagsKind.half[0] &= ~PART_NOT_DRAWN;
+            if (part->flagsKind.half[0] & PART_SCATTERED) {
+                sc = g_SinCosTable[part->rotX & 0xFFF];
                 m.m[0][0] = 0x1000;
                 m.m[1][0] = 0;
                 m.m[2][0] = 0;
@@ -161,51 +161,51 @@ void EntityAnimTick(Entity* ent) {
             //! @bug A locked part (ScriptOpAimAtEntity aimed it) gets no
             //! rotation here, so `m` still holds the last posed part's (unset
             //! for the first part) and replaces the aimed matrix below.
-            if (part->unk38.word != 0x10001000 || part->unk3C != 0x1000) {
+            if (part->scaleXY.word != 0x10001000 || part->scaleZ != 0x1000) {
                 gte_SetRotMatrix(&m);
-                column.vx = part->unk38.half[0];
+                column.vx = part->scaleXY.half[0];
                 column.vy = 0;
                 column.vz = 0;
                 gte_ldv0(&column);
                 gte_rtv0();
                 column.vx = 0;
-                column.vy = part->unk38.half[1];
+                column.vy = part->scaleXY.half[1];
                 gte_stclmv(&m.m[0][0]);
                 gte_ldv0(&column);
                 gte_rtv0();
                 column.vy = 0;
-                column.vz = part->unk3C;
+                column.vz = part->scaleZ;
                 gte_stclmv(&m.m[0][1]);
                 gte_ldv0(&column);
                 gte_rtv0();
                 gte_stclmv(&m.m[0][2]);
             }
-            // A scattered part moves by its velocity (unk44 to unk4C, 20.12)
+            // A scattered part moves by its velocity (velX to velZ, 20.12)
             // under gravity, spins, grows and trails a particle.
-            if (part->unkC.half[0] & PART_SCATTERED) {
-                m.t[0] = part->matrix.t[0] + (part->unk44 >> 12);
-                m.t[1] = part->matrix.t[1] + (part->unk48 >> 12);
-                m.t[2] = part->matrix.t[2] + (part->unk4C >> 12);
-                part->unk48 += fall;
-                part->unk3E += 0xAA;
+            if (part->flagsKind.half[0] & PART_SCATTERED) {
+                m.t[0] = part->matrix.t[0] + (part->velX >> 12);
+                m.t[1] = part->matrix.t[1] + (part->velY >> 12);
+                m.t[2] = part->matrix.t[2] + (part->velZ >> 12);
+                part->velY += fall;
+                part->rotX += 0xAA;
                 part->unk40 += 0xE3;
                 part->unk42 += 0x11C;
-                part->unk38.half[0] += 0xCC;
-                part->unk38.half[1] += 0xCC;
-                part->unk3C += 0xCC;
+                part->scaleXY.half[0] += 0xCC;
+                part->scaleXY.half[1] += 0xCC;
+                part->scaleZ += 0xCC;
                 pos.vx = ent->matrix.t[0] + (m.t[0] << 12);
                 pos.vy = ent->matrix.t[1] + (m.t[1] << 12);
                 pos.vz = ent->matrix.t[2] + (m.t[2] << 12);
                 if (g_LogicFrameCount & 1) {
-                    SpawnWarmGlow(&pos.vx, data->props.unk40);
+                    SpawnWarmGlow(&pos.vx, data->props.scatterGlowScale);
                 }
             } else {
                 translate(partA, partB, &m);
             }
             part->matrix = m;
         }
-        if (part->unkC.half[0] & PART_HIDE) {
-            part->unkC.half[0] |= PART_NOT_DRAWN;
+        if (part->flagsKind.half[0] & PART_HIDE) {
+            part->flagsKind.half[0] |= PART_NOT_DRAWN;
         }
         partA++;
         partB++;

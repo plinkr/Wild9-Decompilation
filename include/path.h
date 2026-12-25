@@ -31,10 +31,10 @@ void EntityListsTargetTick(void);
 void EntityTargetUpdateNow(EntityData* data);
 void EntityTargetUpdate(EntityData* data);
 s32 func_80018F0C(PathState* state, s32* pos);
-s32 func_80018FC4(PathState* state, u8 flags);
-s32 func_80019228(PathState* state, s32 index);
-s32 func_800192A0(PathState* state, s8 mode);
-s32 func_8001938C(EntityData* data, func_8001938C_Out* out);
+s32 PathDropDistance(PathState* state, u8 flags);
+s32 PathEndPointDistance(PathState* state, s32 index);
+s32 PathEndDistance(PathState* state, s8 mode);
+s32 PathFindLedge(EntityData* data, PathLedge* out);
 void CameraPathUpdate(EntityData* data, CameraPose* pose, s32 mode);
 void* PathLinkDraw(
     PathHeader* path, PathPoint* point, VECTOR* origin, void* prim);

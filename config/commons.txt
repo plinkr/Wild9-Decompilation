@@ -221,7 +221,7 @@ g_SoundNextIsBank1
 g_RideObstacleYaws
 g_RideGrid
 g_FreefallEnemyLungeVoice
-D_80077AD0
+g_RideSunDirection
 g_RideIceScrapeVoice
 g_CdReadRetries
 g_FreefallPrevPosition
@@ -290,7 +290,7 @@ g_RideBobPhase
 g_RideBikeVoice
 g_WorldTriCount
 g_RidePlayer
-D_80077BFC
+g_FreefallBubbleTimer
 g_RideHelpActor
 g_RideViewOrigin
 [bss]
@@ -318,7 +318,7 @@ g_RideEnemyGauge
 g_CdMusicToc
 g_PadRumbles
 g_CardTransferName
-D_8007C160
+g_RideObstacleShadows
 g_RideViewMatrix
 StFunc1
 StFunc2
@@ -326,7 +326,7 @@ g_BossGauge
 g_PadBuffers
 g_FileReadName
 StCdIntrFlag
-D_8007C2C0
+g_RideStars
 g_VramAreas
 g_Pads
 g_PrintBuffer
@@ -337,7 +337,7 @@ StCHANNEL
 StStartFrame
 g_ShakeSource
 g_ActorClasses
-D_8007D198
+g_RideStarTimers
 g_HeapLists
 g_CardTransferSector
 CChannel
@@ -346,7 +346,7 @@ g_FreefallPositionDelta
 g_ContinuesDigits
 g_FrameEnvs
 StFinalSector
-D_8007D3A8
+g_RideLensFlare
 g_RideLivesDigits
 g_RideEnemyPrevViewPosition
 g_RidePickupPosition

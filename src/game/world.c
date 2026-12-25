@@ -145,7 +145,8 @@ void MatrixCompose(MATRIX* m0, MATRIX* m1, MATRIX* out) {
 // A part (kind 3) without PART_NOT_DRAWN has a mesh as data. The u8 return's
 // truncation keeps the drawing loop long enough that the mask stays in it.
 static inline u8 PartDrawsMesh(Entity* ent) {
-    return ent->unkC.half[1] == 3 && !(ent->unkC.half[0] & PART_NOT_DRAWN);
+    return ent->flagsKind.half[1] == 3 &&
+           !(ent->flagsKind.half[0] & PART_NOT_DRAWN);
 }
 
 // Draws the meshes of a part list, each with `view` times the part's matrix,
@@ -200,8 +201,8 @@ void EntityPartsDraw(Entity* list, MATRIX* view) {
 
 // Draws the entities of a list until one of another kind: a sprite (kind 4)
 // gets its entity's position and angles, an actor (kind 5) composes its matrix
-// with the camera's `m`, projects its origin to `unk3F8` (screen xy) and
-// `unk3FC` (depth), and draws its parts with that matrix.
+// with the camera's `m`, projects its origin to `screenX`, `screenY` and
+// `screenZ`, and draws its parts with that matrix.
 void EntityListDraw(Entity* ent, MATRIX* m) {
     VECTOR pos;
     MATRIX mat;
@@ -214,7 +215,7 @@ void EntityListDraw(Entity* ent, MATRIX* m) {
         ScriptGlobalVars* base = &g_ScriptGlobals.vars;
         EntityData* data = ent->data;
 
-        switch (ent->unkC.half[1]) {
+        switch (ent->flagsKind.half[1]) {
         case 4:
             if (ent->sprite != NULL) {
                 if (!(ent->sprite->sprite->flags & SPRITE_SCREEN)) {
@@ -261,9 +262,9 @@ void EntityListDraw(Entity* ent, MATRIX* m) {
             origin.vz = 0;
             gte_ldv0(&origin);
             gte_rtps();
-            gte_stsxy(&obj->unk3F8);
-            gte_stlvnl2(&obj->unk3FC);
-            if (ent->unkC.half[0] & 4) {
+            gte_stsxy(&obj->screenX);
+            gte_stlvnl2(&obj->screenZ);
+            if (ent->flagsKind.half[0] & 4) {
                 mat.t[0] = 0;
                 mat.t[1] = 0;
                 mat.t[2] = 0;
@@ -275,7 +276,7 @@ void EntityListDraw(Entity* ent, MATRIX* m) {
         if (base->debugFlags & 1) {
             EntityBoxesDraw(ent);
         }
-        if (ent->parts != NULL && ent->unkC.half[1] == 5 &&
+        if (ent->parts != NULL && ent->flagsKind.half[1] == 5 &&
             !(data->flags.half[0] & ENTITY_HIDDEN)) {
             EntityPartsDraw(ent->parts, &mat);
         }
@@ -338,9 +339,9 @@ void EntityUpdateTransform(Entity* ent) {
         y = data->props.rot[1].angle;
         z = data->props.rot[2].angle;
     }
-    ent->matrix.t[0] = data->pathState.x + data->props.velocity[0].unk1C;
-    ent->matrix.t[1] = data->pathState.y + data->props.velocity[1].unk1C;
-    ent->matrix.t[2] = data->pathState.z + data->props.velocity[2].unk1C;
+    ent->matrix.t[0] = data->pathState.x + data->props.velocity[0].oscApplied;
+    ent->matrix.t[1] = data->pathState.y + data->props.velocity[1].oscApplied;
+    ent->matrix.t[2] = data->pathState.z + data->props.velocity[2].oscApplied;
     if (data->props.flags & 0x20) {
         m.m[0][0] = data->props.axisScale[0] << 4;
         m.m[0][1] = 0;
@@ -376,19 +377,19 @@ void EntityInit(Entity* ent) {
     ent->prev = NULL;
     ent->next = NULL;
     ent->parts = NULL;
-    ent->unkC.half[0] = 0;
-    ent->unkC.half[1] = 0;
+    ent->flagsKind.half[0] = 0;
+    ent->flagsKind.half[1] = 0;
     ent->data = NULL;
     ent->sprite = NULL;
-    ent->unk38.half[0] = 0x1000;
-    ent->unk38.half[1] = 0x1000;
-    ent->unk3C = 0x1000;
-    ent->unk3E = 0;
+    ent->scaleXY.half[0] = 0x1000;
+    ent->scaleXY.half[1] = 0x1000;
+    ent->scaleZ = 0x1000;
+    ent->rotX = 0;
     ent->unk40 = 0;
     ent->unk42 = 0;
-    ent->unk44 = 0;
-    ent->unk48 = 0;
-    ent->unk4C = 0;
+    ent->velX = 0;
+    ent->velY = 0;
+    ent->velZ = 0;
 }
 
 Entity* EntityAlloc(void) {

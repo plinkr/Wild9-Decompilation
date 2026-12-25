@@ -117,7 +117,7 @@ void BeamTrailStepAndEmit(BeamTrail* trail, BeamTrailStart* start) {
     point->pos[1] = start->pos[1];
     point->pathState.y = start->pos[1];
     point->pathState.height = 1;
-    point->pathState.unk3E = 0;
+    point->pathState.width = 0;
     point->pos[2] = start->pos[2];
     //! @bug `start` is in the path's axes and halfWidth in the world's. The
     //! turn above comes when the point first moves, so the newest two points

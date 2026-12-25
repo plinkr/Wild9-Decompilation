@@ -301,9 +301,9 @@ void PadRead(s32 port) {
 
     if (port == 0) {
         if (state == PadStateStable) {
-            g_ScriptGlobals.vars.unk60 = 10;
-        } else if (g_ScriptGlobals.vars.unk60 > 0) {
-            g_ScriptGlobals.vars.unk60--;
+            g_ScriptGlobals.vars.padPresentTimer = 10;
+        } else if (g_ScriptGlobals.vars.padPresentTimer > 0) {
+            g_ScriptGlobals.vars.padPresentTimer--;
         }
     }
     if (state == PadStateFindPad || s_PadTypes[port] != buf->type) {

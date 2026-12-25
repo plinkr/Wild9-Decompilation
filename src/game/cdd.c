@@ -822,8 +822,8 @@ void IrgbConvert(void) {
     s32 i;
 
     for (i = 0; i < g_WorldInstanceCount; i++, inst++) {
-        IrgbMeshConvert(
-            g_WorldMeshes[inst->mesh], (u16*)(g_InstanceColors + inst->unk20));
+        IrgbMeshConvert(g_WorldMeshes[inst->mesh],
+                        (u16*)(g_InstanceColors + inst->colorOffset));
     }
 }
 

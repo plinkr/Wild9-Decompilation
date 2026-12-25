@@ -39,10 +39,10 @@ void RotAxisInit(RotAxis* axis) {
 
 void EntityPropsInit(EntityProps* props) {
     props->flags = 0x40D6A;
-    props->unk44 = 1;
+    props->state = 1;
     props->facing = 1;
     props->turnRate = 0x80;
-    props->unk42 = 0;
+    props->hurtTimer = 0;
     props->facingAngle = 0;
     props->facingTarget = 0;
     props->turnSpeed = 0;
@@ -62,15 +62,15 @@ void EntityPropsInit(EntityProps* props) {
     props->velocity[0].maxSpeed = 0x320000;
     props->velocity[1].maxSpeed = 0x320000;
     props->velocity[2].maxSpeed = 0x320000;
-    props->velocity[0].unkC = 0;
-    props->velocity[1].unkC = 0;
-    props->velocity[2].unkC = 0;
-    props->velocity[0].unk10 = 0;
-    props->velocity[1].unk10 = 0;
-    props->velocity[2].unk10 = 0;
-    props->velocity[0].unk14 = 0;
-    props->velocity[1].unk14 = 0;
-    props->velocity[2].unk14 = 0;
+    props->velocity[0].speedAdd = 0;
+    props->velocity[1].speedAdd = 0;
+    props->velocity[2].speedAdd = 0;
+    props->velocity[0].moveAdd = 0;
+    props->velocity[1].moveAdd = 0;
+    props->velocity[2].moveAdd = 0;
+    props->velocity[0].motion = 0;
+    props->velocity[1].motion = 0;
+    props->velocity[2].motion = 0;
     RotAxisInit(&props->rot[0]);
     RotAxisInit(&props->rot[1]);
     RotAxisInit(&props->rot[2]);
@@ -78,16 +78,16 @@ void EntityPropsInit(EntityProps* props) {
     props->clipRequest = -1;
     props->clipSlopeNeg = -1;
     props->clipSlopePos = -1;
-    props->unk110.unk0 = 0xFFFF;
+    props->ledge.pathIndex = 0xFFFF;
     props->velocity[0].oscOffset = 0;
     props->velocity[1].oscOffset = 0;
     props->velocity[2].oscOffset = 0;
-    props->velocity[0].unk1C = 0;
-    props->velocity[1].unk1C = 0;
-    props->velocity[2].unk1C = 0;
+    props->velocity[0].oscApplied = 0;
+    props->velocity[1].oscApplied = 0;
+    props->velocity[2].oscApplied = 0;
     props->shadowWidth = 0x200;
     props->shadowLength = 0x200;
-    props->unk11C = 0;
+    props->edgeFlags = 0;
 }
 
 void EntityInitFromVcib(EntityProps* props, VcibRecord* rec) {
@@ -120,8 +120,8 @@ void EntityInitFromVcib(EntityProps* props, VcibRecord* rec) {
     props->unk38 = rec->unk36;
     props->hitPoints = rec->hitPoints;
     props->attack = rec->attack;
-    props->grabFlags = rec->unkC;
-    props->unk3C = rec->unkE;
+    props->grabFlags = rec->grabFlags;
+    props->heldImpactDamage = rec->heldImpactDamage;
     props->ignoreLists = rec->ignoreLists;
     EntityPropsInit(props);
 }
@@ -206,7 +206,7 @@ void EntityPropsTick(Entity* ent) {
     data->pathState.flags.half[1] = data->pathState.flags.half[0];
     data->pathState.flags.half[0] &= ~3;
     data->props.prevFlags = data->props.flags;
-    data->props.unk11C &= ~0xF2;
+    data->props.edgeFlags &= ~0xF2;
     for (i = 0; i < 3; i++) {
         if (data->props.oscAmplitude[i] != 0) {
             data->props.velocity[i].oscOffset =
@@ -216,8 +216,8 @@ void EntityPropsTick(Entity* ent) {
                 (data->props.oscPhase[i] + data->props.oscStep[i]) & 0xFFF;
         }
     }
-    if (data->props.unk42 > 0) {
-        data->props.unk42--;
+    if (data->props.hurtTimer > 0) {
+        data->props.hurtTimer--;
     }
     RotAxisStep(&data->props.rot[0]);
     RotAxisStep(&data->props.rot[1]);
@@ -301,15 +301,15 @@ void SurfaceSlide(EntityData* data) {
     s32 angle;
     register s32 result asm("a0");
 
-    if ((data->props.flags & PROPS_ON_GROUND) && (data->props.unk44 != 0x1B)) {
+    if ((data->props.flags & PROPS_ON_GROUND) && (data->props.state != 0x1B)) {
         angle = data->pathState.slope;
         if (angle > 0x800) {
             angle -= 0x1000;
         }
 
         result = FixedMulShift(angle, 0xB000, 8);
-        data->props.velocity[0].unkC += result;
-        data->props.velocity[1].unk10 += result;
+        data->props.velocity[0].speedAdd += result;
+        data->props.velocity[1].moveAdd += result;
     }
 }
 
@@ -384,25 +384,25 @@ void PhysicsVelocityFree(EntityData* data) {
     }
     z = ClampAbs(z, data->props.velocity[2].maxSpeed);
     if (!(data->props.flags & 0x1000)) {
-        x += data->props.velocity[0].unkC;
-        y += data->props.velocity[1].unkC;
-        z += data->props.velocity[2].unkC;
+        x += data->props.velocity[0].speedAdd;
+        y += data->props.velocity[1].speedAdd;
+        z += data->props.velocity[2].speedAdd;
     }
     data->props.velocity[0].speed = x;
     data->props.velocity[1].speed = y;
     data->props.velocity[2].speed = z;
-    x += data->props.velocity[0].unk10;
-    y += data->props.velocity[1].unk10;
-    z += data->props.velocity[2].unk10;
-    data->props.velocity[0].unk14 = x;
-    data->props.velocity[1].unk14 = y;
-    data->props.velocity[2].unk14 = z;
+    x += data->props.velocity[0].moveAdd;
+    y += data->props.velocity[1].moveAdd;
+    z += data->props.velocity[2].moveAdd;
+    data->props.velocity[0].motion = x;
+    data->props.velocity[1].motion = y;
+    data->props.velocity[2].motion = z;
     data->pathState.x += x;
     data->pathState.y += y;
     data->pathState.z += z;
-    data->props.velocity[0].unk1C = data->props.velocity[0].oscOffset;
-    data->props.velocity[1].unk1C = data->props.velocity[1].oscOffset;
-    data->props.velocity[2].unk1C = data->props.velocity[2].oscOffset;
+    data->props.velocity[0].oscApplied = data->props.velocity[0].oscOffset;
+    data->props.velocity[1].oscApplied = data->props.velocity[1].oscOffset;
+    data->props.velocity[2].oscApplied = data->props.velocity[2].oscOffset;
 }
 
 void PhysicsVelocityPath(EntityData* data) {
@@ -537,19 +537,19 @@ void PhysicsVelocityPath(EntityData* data) {
     }
 
     if (!(data->props.flags & 0x1000)) {
-        x += data->props.velocity[0].unkC;
-        y += data->props.velocity[1].unkC;
-        z += data->props.velocity[2].unkC;
+        x += data->props.velocity[0].speedAdd;
+        y += data->props.velocity[1].speedAdd;
+        z += data->props.velocity[2].speedAdd;
     }
     data->props.velocity[0].speed = x;
     data->props.velocity[1].speed = y;
     data->props.velocity[2].speed = z;
-    x += data->props.velocity[0].unk10;
-    y += data->props.velocity[1].unk10;
-    z += data->props.velocity[2].unk10;
-    data->props.velocity[0].unk14 = x;
-    data->props.velocity[1].unk14 = y;
-    data->props.velocity[2].unk14 = z;
+    x += data->props.velocity[0].moveAdd;
+    y += data->props.velocity[1].moveAdd;
+    z += data->props.velocity[2].moveAdd;
+    data->props.velocity[0].motion = x;
+    data->props.velocity[1].motion = y;
+    data->props.velocity[2].motion = z;
 }
 
 void EntityUpdateVelocity(Entity* ent) {

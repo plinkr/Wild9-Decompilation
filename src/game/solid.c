@@ -126,12 +126,14 @@ s32 EntitySolidCollide(Entity* solid, Entity* other, s32 top, s32 bottom) {
     if (other == g_RigHeldActor) {
         otherPrev.vx =
             ((otherBox->bounds.max[0] >> 1) + (otherBox->bounds.min[0] >> 1)) -
-            otherData->props.velocity[0].unk14 - data->props.velocity[0].unk14;
+            otherData->props.velocity[0].motion -
+            data->props.velocity[0].motion;
         otherPrev.vy =
             (otherBox->bounds.max[1] >> 1) + (otherBox->bounds.min[1] >> 1);
         otherPrev.vz =
             ((otherBox->bounds.max[2] >> 1) + (otherBox->bounds.min[2] >> 1)) -
-            otherData->props.velocity[2].unk14 - data->props.velocity[2].unk14;
+            otherData->props.velocity[2].motion -
+            data->props.velocity[2].motion;
         dist2 = SignedDist2d(&center, &otherPrev, otherData->pathState.angle);
     } else {
         dist2 = dist;
@@ -145,8 +147,8 @@ s32 EntitySolidCollide(Entity* solid, Entity* other, s32 top, s32 bottom) {
           ((otherData->props.prevFlags & PROPS_ON_SOLID) ||
            otherData->props.velocity[1].speed >=
                data->props.velocity[1].speed)) ||
-         (limit - otherData->props.velocity[1].unk14 <=
-              top - data->props.velocity[1].unk14 &&
+         (limit - otherData->props.velocity[1].motion <=
+              top - data->props.velocity[1].motion &&
           otherData->props.velocity[1].speed >=
               data->props.velocity[1].speed))) {
         data->props.flags |= PROPS_CONTACT_ABOVE;
@@ -158,60 +160,62 @@ s32 EntitySolidCollide(Entity* solid, Entity* other, s32 top, s32 bottom) {
         }
         otherData->props.flags |= PROPS_CONTACT_BELOW | PROPS_ON_SOLID;
         landY = top + g_Gravity * 2;
-        otherData->props.velocity[1].unk10 +=
+        otherData->props.velocity[1].moveAdd +=
             (landY - otherBox->bounds.max[1]) >> 1;
         if (otherData->classId == 0x63) {
-            otherData->props.velocity[1].unk10 +=
+            otherData->props.velocity[1].moveAdd +=
                 (landY - otherBox->bounds.max[1]) >> 2;
         }
-        if (otherData->props.velocity[1].unk14 >
-            data->props.velocity[1].unk14) {
+        if (otherData->props.velocity[1].motion >
+            data->props.velocity[1].motion) {
             otherData->props.velocity[1].speed = FixedMulShift(
                 otherData->props.velocity[1].speed, otherData->props.bounce, 8);
             if (-g_Gravity * 2 < otherData->props.velocity[1].speed) {
                 otherData->props.velocity[1].speed = 0;
             }
         }
-        if (otherData->props.unk120 != solid &&
-            ((otherData->props.unk11C & 1) || !(data->props.unk11C & 0xC))) {
+        if (otherData->props.edgeSolid != solid &&
+            ((otherData->props.edgeFlags & 1) ||
+             !(data->props.edgeFlags & 0xC))) {
             return 1;
         }
-        otherData->props.unk120 = solid;
-        otherData->props.unk124 = data->generation;
-        otherData->props.unk11C |= 2;
+        otherData->props.edgeSolid = solid;
+        otherData->props.edgeSolidGeneration = data->generation;
+        otherData->props.edgeFlags |= 2;
         if (dist > 0) {
-            otherData->props.unk128 = -1;
+            otherData->props.edgeSide = -1;
         } else {
-            otherData->props.unk128 = 1;
+            otherData->props.edgeSide = 1;
         }
         if (dist + (otherSize.vx >> 1) + (otherSize.vx >> 2) > (size.vx >> 1) &&
-            (data->props.unk11C & 8)) {
-            otherData->props.unk11C |= 0x20;
+            (data->props.edgeFlags & 8)) {
+            otherData->props.edgeFlags |= 0x20;
         }
         if (dist - (otherSize.vx >> 1) - (otherSize.vx >> 2) <
                 (-size.vx >> 1) &&
-            (data->props.unk11C & 4)) {
-            otherData->props.unk11C |= 0x10;
+            (data->props.edgeFlags & 4)) {
+            otherData->props.edgeFlags |= 0x10;
         }
         if (dist + (otherSize.vx >> 3) > (size.vx >> 1) &&
-            (data->props.unk11C & 8)) {
-            otherData->props.unk11C |= 0x80;
+            (data->props.edgeFlags & 8)) {
+            otherData->props.edgeFlags |= 0x80;
         }
         if (dist - (otherSize.vx >> 3) < (-size.vx >> 1) &&
-            (data->props.unk11C & 4)) {
-            otherData->props.unk11C |= 0x40;
+            (data->props.edgeFlags & 4)) {
+            otherData->props.edgeFlags |= 0x40;
         }
         return 1;
     }
 
     if (!(dist + (otherSize.vx >> 3) > (size.vx >> 1) &&
-          (data->props.unk11C & 8)) &&
+          (data->props.edgeFlags & 8)) &&
         !(dist - (otherSize.vx >> 3) < (-size.vx >> 1) &&
-          (data->props.unk11C & 4)) &&
-        !(otherData->props.unk120 == solid && (otherData->props.unk11C & 1)) &&
+          (data->props.edgeFlags & 4)) &&
+        !(otherData->props.edgeSolid == solid &&
+          (otherData->props.edgeFlags & 1)) &&
         !((limit = otherBox->bounds.min[1] + (otherSize.vy >> 2)) < bottom &&
-          limit - otherData->props.velocity[1].unk14 <
-              bottom - data->props.velocity[1].unk14) &&
+          limit - otherData->props.velocity[1].motion <
+              bottom - data->props.velocity[1].motion) &&
         otherData->props.velocity[1].speed <= data->props.velocity[1].speed) {
         data->props.flags |= PROPS_CONTACT_BELOW;
         otherData->props.flags |= PROPS_CONTACT_ABOVE;
@@ -224,7 +228,8 @@ s32 EntitySolidCollide(Entity* solid, Entity* other, s32 top, s32 bottom) {
         if (otherData->props.prevFlags & PROPS_ON_SOLID) {
             return 0;
         }
-        otherData->props.velocity[1].unk10 += bottom - otherBox->bounds.min[1];
+        otherData->props.velocity[1].moveAdd +=
+            bottom - otherBox->bounds.min[1];
         if (otherData->props.velocity[1].speed <
             data->props.velocity[1].speed) {
             otherData->props.velocity[1].speed = data->props.velocity[1].speed;
@@ -235,13 +240,13 @@ s32 EntitySolidCollide(Entity* solid, Entity* other, s32 top, s32 bottom) {
     if (dist2 <= 0) {
         data->props.flags |= PROPS_CONTACT_BEHIND;
         otherData->props.flags |= PROPS_CONTACT_AHEAD;
-        if ((otherData->props.unk120 == solid ||
-             !(otherData->props.unk11C & 1)) &&
-            (data->props.unk11C & 4)) {
-            otherData->props.unk120 = solid;
-            otherData->props.unk124 = data->generation;
-            otherData->props.unk128 = 1;
-            otherData->props.unk11C |= 0x42;
+        if ((otherData->props.edgeSolid == solid ||
+             !(otherData->props.edgeFlags & 1)) &&
+            (data->props.edgeFlags & 4)) {
+            otherData->props.edgeSolid = solid;
+            otherData->props.edgeSolidGeneration = data->generation;
+            otherData->props.edgeSide = 1;
+            otherData->props.edgeFlags |= 0x42;
         } else {
             if ((otherData->props.flags | otherData->props.prevFlags) &
                 0x1000) {
@@ -252,10 +257,10 @@ s32 EntitySolidCollide(Entity* solid, Entity* other, s32 top, s32 bottom) {
             }
             if (-dist < (size.vx + otherSize.vx) >> 1) {
                 if (other == g_RigHeldActor) {
-                    otherData->props.velocity[0].unk10 -=
+                    otherData->props.velocity[0].moveAdd -=
                         (otherSize.vx >> 1) + (size.vx >> 1) + dist;
                 } else {
-                    otherData->props.velocity[0].unk10 -=
+                    otherData->props.velocity[0].moveAdd -=
                         ((otherSize.vx >> 1) + (size.vx >> 1) + dist) >> 1;
                 }
             }
@@ -263,13 +268,13 @@ s32 EntitySolidCollide(Entity* solid, Entity* other, s32 top, s32 bottom) {
     } else {
         data->props.flags |= PROPS_CONTACT_AHEAD;
         otherData->props.flags |= PROPS_CONTACT_BEHIND;
-        if ((otherData->props.unk120 == solid ||
-             !(otherData->props.unk11C & 1)) &&
-            (data->props.unk11C & 8)) {
-            otherData->props.unk120 = solid;
-            otherData->props.unk124 = data->generation;
-            otherData->props.unk128 = -1;
-            otherData->props.unk11C |= 0x82;
+        if ((otherData->props.edgeSolid == solid ||
+             !(otherData->props.edgeFlags & 1)) &&
+            (data->props.edgeFlags & 8)) {
+            otherData->props.edgeSolid = solid;
+            otherData->props.edgeSolidGeneration = data->generation;
+            otherData->props.edgeSide = -1;
+            otherData->props.edgeFlags |= 0x82;
         } else {
             if ((otherData->props.flags | otherData->props.prevFlags) &
                 0x1000) {
@@ -280,10 +285,10 @@ s32 EntitySolidCollide(Entity* solid, Entity* other, s32 top, s32 bottom) {
             }
             if (dist < (size.vx + otherSize.vx) >> 1) {
                 if (other == g_RigHeldActor) {
-                    otherData->props.velocity[0].unk10 +=
+                    otherData->props.velocity[0].moveAdd +=
                         (otherSize.vx >> 1) + (size.vx >> 1) - dist;
                 } else {
-                    otherData->props.velocity[0].unk10 +=
+                    otherData->props.velocity[0].moveAdd +=
                         ((otherSize.vx >> 1) + (size.vx >> 1) - dist) >> 1;
                 }
             }
@@ -302,8 +307,10 @@ void EntitySolidFlat(Entity* solid, Entity* other) {
             solid, other, box->bounds.min[1], box->bounds.max[1])) {
         otherData->props.slope = 0;
         if ((otherData->props.flags & 0x81000) == 0x80000) {
-            otherData->props.velocity[0].unk10 += data->props.velocity[0].speed;
-            otherData->props.velocity[1].unk10 += data->props.velocity[1].speed;
+            otherData->props.velocity[0].moveAdd +=
+                data->props.velocity[0].speed;
+            otherData->props.velocity[1].moveAdd +=
+                data->props.velocity[1].speed;
         }
     }
 }

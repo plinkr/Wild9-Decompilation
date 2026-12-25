@@ -334,7 +334,7 @@ s32 SpriteDraw(Sprite* sprite, MATRIX* m, POLY_FT4* prim) {
         gte_ldrgb(&sprite->color);
         gte_dpcs();
         gte_strgb(&prim->r0);
-        gte_stsxy(&sprite->unk10);
+        gte_stsxy(&sprite->screenXY);
     }
     if (otz >= 2 && otz <= g_Screen.maxOtz) {
         copyUV0Clut(prim, frame);

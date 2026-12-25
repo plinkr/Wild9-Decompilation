@@ -98,7 +98,7 @@ void CollisionModelBoxTransform(Entity* ent, KxpsBox* rec, CollisionBox* box) {
     box->bounds.max[1] = pos.vy + extent.vy;
     box->bounds.max[2] = pos.vz + extent.vz;
     box->type = rec->type;
-    box->unk5 = rec->unk1;
+    box->id = rec->id;
     box->unk6 = rec->unk2;
     box->unk7 = rec->unk3;
 }
@@ -201,7 +201,7 @@ CollisionBox* CollisionBoxAdd(EntityData* data, s32* pos, KxpsBox* rec) {
     box->next = data->boxLists[rec->type];
     data->boxLists[rec->type] = box;
     box->type = rec->type;
-    box->unk5 = rec->unk1;
+    box->id = rec->id;
     box->unk6 = 0;
     box->unk7 = 0;
     box->bounds.min[0] = pos[0] + ((rec->centerX.half - rec->halfX) << 12);
@@ -226,22 +226,22 @@ void EntityBoxesDraw(Entity* ent) {
     data = ent->data;
     box = data->boxLists[1];
     for (i = 0; i < data->boxCounts[1]; i++) {
-        DrawWorldBox(box->bounds.min, box->bounds.max, 0, box->unk5);
+        DrawWorldBox(box->bounds.min, box->bounds.max, 0, box->id);
         box = box->next;
     }
     box = data->boxLists[2];
     for (i = 0; i < data->boxCounts[2]; i++) {
-        DrawWorldBox(box->bounds.min, box->bounds.max, 1, box->unk5);
+        DrawWorldBox(box->bounds.min, box->bounds.max, 1, box->id);
         box = box->next;
     }
     box = data->boxLists[3];
     for (i = 0; i < data->boxCounts[3]; i++) {
-        DrawWorldBox(box->bounds.min, box->bounds.max, 2, box->unk5);
+        DrawWorldBox(box->bounds.min, box->bounds.max, 2, box->id);
         box = box->next;
     }
     box = data->boxLists[4];
     for (i = 0; i < data->boxCounts[4]; i++) {
-        DrawWorldBox(box->bounds.min, box->bounds.max, 7, box->unk5);
+        DrawWorldBox(box->bounds.min, box->bounds.max, 7, box->id);
         box = box->next;
     }
 

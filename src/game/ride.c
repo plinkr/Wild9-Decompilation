@@ -116,7 +116,7 @@ s32 g_RideHeadingSin;
 s16* g_RideObstacleYaws;
 s32* g_RideGrid;
 s32 g_FreefallEnemyLungeVoice;
-s16 D_80077AD0[3];
+s16 g_RideSunDirection[3];
 s32 g_RideIceScrapeVoice;
 s16 g_FreefallPrevPosition[3];
 s32 g_FreefallContactRumble;
@@ -152,7 +152,7 @@ s32 g_RideWreckTimer;
 s32 g_RideBobPhase;
 s32 g_RideBikeVoice;
 Entity* g_RidePlayer;
-s32 D_80077BFC;
+s32 g_FreefallBubbleTimer;
 Entity* g_RideHelpActor;
 s16 g_RideViewOrigin[3];
 s32 g_FreefallEnemyDigits[3];
@@ -163,13 +163,13 @@ s32 g_RideCrashViewPosition[3];
 RideMissile g_RideMissiles[2];
 s32 g_RidePosition[3];
 HudGauge g_RideEnemyGauge;
-Particle* D_8007C160[35];
+Particle* g_RideObstacleShadows[35];
 MATRIX g_RideViewMatrix;
-Particle* D_8007C2C0[5];
+Particle* g_RideStars[5];
 FreefallBody g_FreefallPlayerBody;
-s32 D_8007D198[5];
+s32 g_RideStarTimers[5];
 s32 g_FreefallPositionDelta[3];
-Particle* D_8007D3A8[6];
+Particle* g_RideLensFlare[6];
 s32 g_RideLivesDigits[3];
 s32 g_RideEnemyPrevViewPosition[3];
 s32 g_RidePickupPosition[3];
@@ -338,11 +338,11 @@ static RideConfig s_RideConfigLevel3 = {
     0, // bgB
     {0},
     -4,                                     // bgOriginY
-    1,                                      // unk10
+    1,                                      // hasStars
     1,                                      // hasMissiles
-    0,                                      // unk18
+    0,                                      // hasObstacleLod
     -68,                                    // viewDepthOffset
-    0,                                      // unk20
+    0,                                      // hasLensFlare
     70,                                     // obstacleCount
     80,                                     // baseSpeed
     250,                                    // maxSpeed
@@ -354,11 +354,11 @@ static RideConfig s_RideConfigLevel3 = {
     2048,                                   // enemyNearDist
     5,                                      // enemyHits
     0,                                      // hasEnemyMirror
-    1,                                      // unk50
-    10,                                     // unk54
-    10,                                     // unk58
-    100,                                    // unk5C
-    {{0, -32, -352}, {0, 0, 0}, {0, 0, 0}}, // unk60
+    1,                                      // exhaustCount
+    10,                                     // exhaustR
+    10,                                     // exhaustG
+    100,                                    // exhaustB
+    {{0, -32, -352}, {0, 0, 0}, {0, 0, 0}}, // exhaustOffsets
     640,                                    // enemyViewMargin
     s_RideBikeClips,                        // playerClips
     s_RideEnemyClips,                       // enemyClips
@@ -396,11 +396,11 @@ static RideConfig s_RideConfigLevel6 = {
     0, // bgB
     {0},
     15,                                         // bgOriginY
-    1,                                          // unk10
+    1,                                          // hasStars
     1,                                          // hasMissiles
-    1,                                          // unk18
+    1,                                          // hasObstacleLod
     0,                                          // viewDepthOffset
-    1,                                          // unk20
+    1,                                          // hasLensFlare
     90,                                         // obstacleCount
     80,                                         // baseSpeed
     250,                                        // maxSpeed
@@ -412,11 +412,11 @@ static RideConfig s_RideConfigLevel6 = {
     2048,                                       // enemyNearDist
     5,                                          // enemyHits
     1,                                          // hasEnemyMirror
-    2,                                          // unk50
-    10,                                         // unk54
-    100,                                        // unk58
-    10,                                         // unk5C
-    {{-83, 0, -317}, {83, 0, -317}, {0, 0, 0}}, // unk60
+    2,                                          // exhaustCount
+    10,                                         // exhaustR
+    100,                                        // exhaustG
+    10,                                         // exhaustB
+    {{-83, 0, -317}, {83, 0, -317}, {0, 0, 0}}, // exhaustOffsets
     640,                                        // enemyViewMargin
     s_RideBikeClips,                            // playerClips
     s_RideEnemyClips,                           // enemyClips
@@ -454,11 +454,11 @@ static RideConfig s_RideConfigLevel9 = {
     122, // bgB
     {0},
     15,                                // bgOriginY
-    0,                                 // unk10
+    0,                                 // hasStars
     0,                                 // hasMissiles
-    0,                                 // unk18
+    0,                                 // hasObstacleLod
     -1200,                             // viewDepthOffset
-    1,                                 // unk20
+    1,                                 // hasLensFlare
     200,                               // obstacleCount
     50,                                // baseSpeed
     150,                               // maxSpeed
@@ -470,11 +470,11 @@ static RideConfig s_RideConfigLevel9 = {
     128,                               // enemyNearDist
     5,                                 // enemyHits
     0,                                 // hasEnemyMirror
-    0,                                 // unk50
-    0,                                 // unk54
-    0,                                 // unk58
-    0,                                 // unk5C
-    {{0, 0, 0}, {0, 0, 0}, {0, 0, 0}}, // unk60
+    0,                                 // exhaustCount
+    0,                                 // exhaustR
+    0,                                 // exhaustG
+    0,                                 // exhaustB
+    {{0, 0, 0}, {0, 0, 0}, {0, 0, 0}}, // exhaustOffsets
     1500,                              // enemyViewMargin
     s_RideBeastClips,                  // playerClips
     s_RideEnemyClips,                  // enemyClips
@@ -512,11 +512,11 @@ static RideConfig s_RideConfigLevel13 = {
     217, // bgB
     {0},
     5,                                                 // bgOriginY
-    0,                                                 // unk10
+    0,                                                 // hasStars
     1,                                                 // hasMissiles
-    0,                                                 // unk18
+    0,                                                 // hasObstacleLod
     0,                                                 // viewDepthOffset
-    0,                                                 // unk20
+    0,                                                 // hasLensFlare
     40,                                                // obstacleCount
     200,                                               // baseSpeed
     550,                                               // maxSpeed
@@ -528,11 +528,11 @@ static RideConfig s_RideConfigLevel13 = {
     3048,                                              // enemyNearDist
     5,                                                 // enemyHits
     1,                                                 // hasEnemyMirror
-    2,                                                 // unk50
-    100,                                               // unk54
-    10,                                                // unk58
-    10,                                                // unk5C
-    {{-80, 33, -352}, {80, 33, -352}, {0, 119, -352}}, // unk60
+    2,                                                 // exhaustCount
+    100,                                               // exhaustR
+    10,                                                // exhaustG
+    10,                                                // exhaustB
+    {{-80, 33, -352}, {80, 33, -352}, {0, 119, -352}}, // exhaustOffsets
     640,                                               // enemyViewMargin
     s_RideBikeClips,                                   // playerClips
     s_RideEnemyClips,                                  // enemyClips
@@ -636,7 +636,7 @@ void EntityPartsHideAll(Entity* ent) {
     Entity* child;
 
     for (child = ent->parts; child != NULL; child = child->next) {
-        child->unkC.half[0] |= PART_HIDE | PART_NOT_DRAWN;
+        child->flagsKind.half[0] |= PART_HIDE | PART_NOT_DRAWN;
     }
 }
 
@@ -644,7 +644,7 @@ void EntityPartsShowAll(Entity* ent) {
     Entity* child;
 
     for (child = ent->parts; child != NULL; child = child->next) {
-        child->unkC.half[0] &= ~(PART_HIDE | PART_NOT_DRAWN);
+        child->flagsKind.half[0] &= ~(PART_HIDE | PART_NOT_DRAWN);
     }
 }
 
@@ -656,10 +656,10 @@ void EntityPartSwap(Entity* ent, s32 showIndex, s32 hideIndex) {
          (showIndex >= 0 || hideIndex >= 0) && child != NULL;
          child = child->next) {
         if (--hideIndex == -1) {
-            child->unkC.half[0] |= PART_HIDE | PART_NOT_DRAWN;
+            child->flagsKind.half[0] |= PART_HIDE | PART_NOT_DRAWN;
         }
         if (--showIndex == -1) {
-            child->unkC.half[0] &= ~(PART_HIDE | PART_NOT_DRAWN);
+            child->flagsKind.half[0] &= ~(PART_HIDE | PART_NOT_DRAWN);
         }
     }
 }
@@ -702,26 +702,26 @@ void RideWorldShiftZ(s32 delta) {
     }
 }
 
-// The direction and scales of the six sprites func_8003C460 moves.
-void func_8003C398(void) {
-    D_80077AD0[0] = 0x4000;
-    D_80077AD0[1] = -0xD48;
-    D_80077AD0[2] = 0;
+// The direction of the sun and the scales of its sprite and its flare's.
+void RideLensFlareReset(void) {
+    g_RideSunDirection[0] = 0x4000;
+    g_RideSunDirection[1] = -0xD48;
+    g_RideSunDirection[2] = 0;
     if (g_RideConfig == &s_RideConfigLevel9) {
-        D_8007D3A8[0]->sprite->scale = 2560;
+        g_RideLensFlare[0]->sprite->scale = 2560;
     } else {
-        D_8007D3A8[0]->sprite->scale = 102;
+        g_RideLensFlare[0]->sprite->scale = 102;
     }
-    D_8007D3A8[1]->sprite->scale = 2560;
-    D_8007D3A8[2]->sprite->scale = 768;
-    D_8007D3A8[3]->sprite->scale = 180;
-    D_8007D3A8[4]->sprite->scale = 110;
-    D_8007D3A8[5]->sprite->scale = 60;
+    g_RideLensFlare[1]->sprite->scale = 2560;
+    g_RideLensFlare[2]->sprite->scale = 768;
+    g_RideLensFlare[3]->sprite->scale = 180;
+    g_RideLensFlare[4]->sprite->scale = 110;
+    g_RideLensFlare[5]->sprite->scale = 60;
 }
 
-// Six sprites on the line from the direction D_80077AD0 through the middle of
-// the view and a little past it, brighter the smaller its x.
-void func_8003C460(void) {
+// The sun and its flare, on the line from g_RideSunDirection through the
+// middle of the view and a little past it, brighter the smaller its x.
+void RideLensFlareUpdate(void) {
     SVECTOR dir;
     VECTOR pos;
     VECTOR step;
@@ -732,9 +732,9 @@ void func_8003C460(void) {
     s32 b;
     s32 i;
 
-    dir.vx = D_80077AD0[0];
-    dir.vy = D_80077AD0[1];
-    dir.vz = D_80077AD0[2];
+    dir.vx = g_RideSunDirection[0];
+    dir.vy = g_RideSunDirection[1];
+    dir.vz = g_RideSunDirection[2];
     gte_ldv0(&dir);
     gte_rtv0tr();
     gte_stlvl(&pos);
@@ -750,9 +750,9 @@ void func_8003C460(void) {
         shade = 0;
     }
     for (i = 0; i < 6; i++) {
-        D_8007D3A8[i]->x = pos.vx << 12;
-        D_8007D3A8[i]->y = pos.vy << 12;
-        D_8007D3A8[i]->z = pos.vz << 12;
+        g_RideLensFlare[i]->x = pos.vx << 12;
+        g_RideLensFlare[i]->y = pos.vy << 12;
+        g_RideLensFlare[i]->z = pos.vz << 12;
         switch (i) {
         case 1:
             r = shade * 2;
@@ -786,9 +786,9 @@ void func_8003C460(void) {
             }
             break;
         }
-        D_8007D3A8[i]->color.c.r = r;
-        D_8007D3A8[i]->color.c.g = g;
-        D_8007D3A8[i]->color.c.b = b;
+        g_RideLensFlare[i]->color.c.r = r;
+        g_RideLensFlare[i]->color.c.g = g;
+        g_RideLensFlare[i]->color.c.b = b;
         if (i != 1) {
             pos.vx -= step.vx;
             pos.vy -= step.vy;
@@ -801,7 +801,7 @@ void func_8003C460(void) {
     }
 }
 
-void func_8003C67C(void) {
+void RideLensFlareCreate(void) {
     s32 vel[3];
     s32 pos[3];
     s32 i;
@@ -816,29 +816,31 @@ void func_8003C67C(void) {
         //! @bug ParticleSpawn can return NULL (no node granted or no sheet); it
         //! is used unchecked.
         if (g_RideConfig == &s_RideConfigLevel9) {
-            D_8007D3A8[i] = ParticleSpawn(i < 2 ? 0x4D : 0x4E, pos, vel, 1);
+            g_RideLensFlare[i] =
+                ParticleSpawn(i < 2 ? 0x4D : 0x4E, pos, vel, 1);
         } else {
-            D_8007D3A8[i] = ParticleSpawn(i == 1 ? 0x4D : 0x4E, pos, vel, 1);
+            g_RideLensFlare[i] =
+                ParticleSpawn(i == 1 ? 0x4D : 0x4E, pos, vel, 1);
         }
-        D_8007D3A8[i]->sprite->frameStep = 0;
+        g_RideLensFlare[i]->sprite->frameStep = 0;
         if (g_RideConfig == &s_RideConfigLevel9 && i == 0) {
-            D_8007D3A8[0]->sprite->framePos = 0x100;
+            g_RideLensFlare[0]->sprite->framePos = 0x100;
         } else {
-            D_8007D3A8[i]->sprite->framePos = 0;
+            g_RideLensFlare[i]->sprite->framePos = 0;
         }
     }
-    func_8003C460();
+    RideLensFlareUpdate();
 }
 
-void func_8003C784(void) {
+void RideStarsReset(void) {
     s32 i;
 
     for (i = 0; i < 5; i++) {
-        D_8007D198[i] = -(RngNext() & 0x20);
+        g_RideStarTimers[i] = -(RngNext() & 0x20);
     }
 }
 
-void func_8003C7D4(void) {
+void RideStarsCreate(void) {
     s32 vel[3];
     s32 pos[3];
     s32 i;
@@ -852,47 +854,47 @@ void func_8003C7D4(void) {
     for (i = 0; i < 5; i++) {
         //! @bug ParticleSpawn can return NULL (no node granted or no sheet); it
         //! is used unchecked.
-        D_8007C2C0[i] = ParticleSpawn(0x4F, pos, vel, 1);
-        D_8007C2C0[i]->color.c.r = 0;
-        D_8007C2C0[i]->color.c.g = 0;
-        D_8007C2C0[i]->color.c.b = 0;
+        g_RideStars[i] = ParticleSpawn(0x4F, pos, vel, 1);
+        g_RideStars[i]->color.c.r = 0;
+        g_RideStars[i]->color.c.g = 0;
+        g_RideStars[i]->color.c.b = 0;
     }
 }
 
-// Five sprites: each waits a random time, brightens and fades in 16 frames in
+// Five stars: each waits a random time, brightens and fades in 16 frames in
 // the upper half of the view (in level 3, in either half), and waits again.
-void func_8003C860(void) {
+void RideStarsUpdate(void) {
     s32 y;
     s32 shade;
     s32 i;
 
     for (i = 0; i < 5; i++) {
-        if (D_8007D198[i] >= 0) {
-            if (D_8007D198[i] == 0) {
-                D_8007C2C0[i]->x = ((RngNext() & 0x1FFF) - 0x1000) << 12;
+        if (g_RideStarTimers[i] >= 0) {
+            if (g_RideStarTimers[i] == 0) {
+                g_RideStars[i]->x = ((RngNext() & 0x1FFF) - 0x1000) << 12;
                 if (g_RideConfig != &s_RideConfigLevel3 || (RngNext() & 1)) {
                     y = -(RngNext() & 0x7FF) - 0x300;
                 } else {
                     y = (RngNext() & 0x7FF) + 0x300;
                 }
-                D_8007C2C0[i]->y = y << 12;
-                D_8007C2C0[i]->sprite->scale = RngNext() & 0x7F;
+                g_RideStars[i]->y = y << 12;
+                g_RideStars[i]->sprite->scale = RngNext() & 0x7F;
             } else {
-                D_8007C2C0[i]->x += (g_RideSteer >> 1) << 12;
-                if (D_8007D198[i] < 9) {
-                    shade = D_8007D198[i] * 32 - 1;
-                } else if (D_8007D198[i] < 16) {
-                    shade = 512 - D_8007D198[i] * 32;
+                g_RideStars[i]->x += (g_RideSteer >> 1) << 12;
+                if (g_RideStarTimers[i] < 9) {
+                    shade = g_RideStarTimers[i] * 32 - 1;
+                } else if (g_RideStarTimers[i] < 16) {
+                    shade = 512 - g_RideStarTimers[i] * 32;
                 } else {
-                    D_8007D198[i] = -(RngNext() & 0x3F);
+                    g_RideStarTimers[i] = -(RngNext() & 0x3F);
                     shade = 0;
                 }
-                D_8007C2C0[i]->color.c.r = shade;
-                D_8007C2C0[i]->color.c.g = shade;
-                D_8007C2C0[i]->color.c.b = shade;
+                g_RideStars[i]->color.c.r = shade;
+                g_RideStars[i]->color.c.g = shade;
+                g_RideStars[i]->color.c.b = shade;
             }
         }
-        D_8007D198[i]++;
+        g_RideStarTimers[i]++;
     }
 }
 
@@ -979,9 +981,9 @@ void RideEnemyReset(void) {
     }
 }
 
-// Lays the 35 sprites of D_8007C160 beside the visible obstacles of kinds 0 and
-// 1; the ones left over go out of sight.
-void func_8003CD38(void) {
+// Lays the 35 shadows beside the visible obstacles of kinds 0 and 1; the ones
+// left over go out of sight.
+void RideObstacleShadowsUpdate(void) {
     s32 i;
     s32 j;
 
@@ -994,19 +996,22 @@ void func_8003CD38(void) {
             j++;
         }
         if (j < g_RideConfig->obstacleCount) {
-            D_8007C160[i]->x = (g_RideObstacleViewPositions[j].vx << 12) -
-                               SINE((-g_RideHeading + 0x400) & 0xFFF) * 268;
-            D_8007C160[i]->y = (g_RideObstacleViewPositions[j].vy - 16) << 12;
-            D_8007C160[i]->z = (g_RideObstacleViewPositions[j].vz << 12) -
-                               SINE((-g_RideHeading + 0x800) & 0xFFF) * 268;
-            D_8007C160[i]->sprite->scale = 128;
-            D_8007C160[i]->rotY = -g_RideHeading + 0x400;
+            g_RideObstacleShadows[i]->x =
+                (g_RideObstacleViewPositions[j].vx << 12) -
+                SINE((-g_RideHeading + 0x400) & 0xFFF) * 268;
+            g_RideObstacleShadows[i]->y =
+                (g_RideObstacleViewPositions[j].vy - 16) << 12;
+            g_RideObstacleShadows[i]->z =
+                (g_RideObstacleViewPositions[j].vz << 12) -
+                SINE((-g_RideHeading + 0x800) & 0xFFF) * 268;
+            g_RideObstacleShadows[i]->sprite->scale = 128;
+            g_RideObstacleShadows[i]->rotY = -g_RideHeading + 0x400;
             j++;
         } else {
-            D_8007C160[i]->x = 0;
-            D_8007C160[i]->y = -(10000 << 12);
-            D_8007C160[i]->z = 0;
-            D_8007C160[i]->sprite->scale = 1;
+            g_RideObstacleShadows[i]->x = 0;
+            g_RideObstacleShadows[i]->y = -(10000 << 12);
+            g_RideObstacleShadows[i]->z = 0;
+            g_RideObstacleShadows[i]->sprite->scale = 1;
         }
     }
 }
@@ -1112,7 +1117,7 @@ void RideObstaclesCreate(void) {
     pos[1] = 0;
     pos[2] = 0;
 
-    node = D_8007C160;
+    node = g_RideObstacleShadows;
     for (i = 0; i < 35; i++, node++) {
         //! @bug ActorCreate can return NULL (no free node or heap); it is used
         //! unchecked.
@@ -1201,9 +1206,9 @@ void RidePickupUpdate(void) {
     }
 }
 
-// Particle.update of the particles of func_8003D864 and func_8003D9F8: they
-// fall to particleFloorY, where level 6 leaves a flat one that grows.
-void func_8003D634(Particle* node) {
+// Particle.update of the particles of RideParticlesSpawn and RideParticlesFill:
+// they fall to particleFloorY, where level 6 leaves a flat one that grows.
+void RideParticleUpdate(Particle* node) {
     s32 vel[3];
     s32 pos[3];
     s32 floor;
@@ -1238,7 +1243,7 @@ void func_8003D634(Particle* node) {
             if (node == NULL) {
                 return;
             }
-            node->update = func_8003D634;
+            node->update = RideParticleUpdate;
             node->color.c.r = 84;
             node->color.c.g = 84;
             node->color.c.b = 148;
@@ -1275,7 +1280,7 @@ void func_8003D634(Particle* node) {
     ParticleFree(node);
 }
 
-void func_8003D864(void) {
+void RideParticlesSpawn(void) {
     s32 vel[3];
     s32 pos[3];
     Particle* node;
@@ -1301,7 +1306,7 @@ void func_8003D864(void) {
         }
         node = ParticleSpawn(g_RideConfig->particleSlot, pos, vel, 5);
         if (node != NULL) {
-            node->update = func_8003D634;
+            node->update = RideParticleUpdate;
             node->color.c.r = g_RideConfig->particleR;
             node->color.c.g = g_RideConfig->particleG;
             node->color.c.b = g_RideConfig->particleB;
@@ -1310,8 +1315,8 @@ void func_8003D864(void) {
     }
 }
 
-// The first fill: 30 frames' worth of func_8003D864's particles.
-void func_8003D9F8(void) {
+// The first fill: 30 frames' worth of RideParticlesSpawn's particles.
+void RideParticlesFill(void) {
     s32 vel[3];
     s32 pos[3];
     Particle* node;
@@ -1333,14 +1338,14 @@ void func_8003D9F8(void) {
                   g_RideConfig->fillOffsetZ)
                  << 12;
         if (g_RideConfig->spawnAddSpeed == 1) {
-            //! @bug Lacks the `<< 12` of func_8003D864. RideInit also calls
-            //! this before RideReset sets the speed and the view origin it
-            //! reads.
+            //! @bug Lacks the `<< 12` of RideParticlesSpawn. RideInit also
+            //! calls this before RideReset sets the speed and the view origin
+            //! it reads.
             pos[2] += g_RideSpeed;
         }
         node = ParticleSpawn(g_RideConfig->particleSlot, pos, vel, 5);
         if (node != NULL) {
-            node->update = func_8003D634;
+            node->update = RideParticleUpdate;
             node->color.c.r = g_RideConfig->particleR;
             node->color.c.g = g_RideConfig->particleG;
             node->color.c.b = g_RideConfig->particleB;
@@ -1377,7 +1382,7 @@ void RideExplosionSpawn(Entity* ent, s32* offset) {
     SfxPlayVoice(0x34, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
 }
 
-void func_8003DCC0(Entity* ent) {
+void RideObstacleExplosionSpawn(Entity* ent) {
     s32 vel[3];
     s32 pos[3];
     Particle* node;
@@ -1412,9 +1417,9 @@ void func_8003DCC0(Entity* ent) {
     SfxPlayVoice(0x58, 0xFFF, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
 }
 
-// 20 particles thrown toward +x (`side` 0), -x (1) or both, or with a negative
+// 20 sparks thrown toward +x (`side` 0), -x (1) or both, or with a negative
 // `burst` a single slow one, `offset[0]` then being cut by a quarter in place.
-void func_8003DE34(Entity* ent, s32* offset, s32 side, s32 burst) {
+void RideSparksSpawn(Entity* ent, s32* offset, s32 side, s32 burst) {
     s32 pos[3];
     s32 vel[3];
     Particle* node;
@@ -1462,8 +1467,8 @@ void func_8003DE34(Entity* ent, s32* offset, s32 side, s32 burst) {
     }
 }
 
-// A particle trailing from the player at `offset`, and its reflection.
-void func_8003DFE8(Entity* ent, s32* offset) {
+// A puff of exhaust behind the player at `offset`, and its reflection.
+void RidePlayerExhaustSpawn(Entity* ent, s32* offset) {
     s32 vel[3];
     s32 pos[3];
     Particle* node;
@@ -1511,8 +1516,8 @@ void func_8003DFE8(Entity* ent, s32* offset) {
     }
 }
 
-// A particle trailing from the enemy at `offset`, and its reflection.
-void func_8003E218(Entity* ent, s32* offset) {
+// A puff of exhaust behind the enemy at `offset`, and its reflection.
+void RideEnemyExhaustSpawn(Entity* ent, s32* offset) {
     s32 vel[3];
     s32 pos[3];
     EntityData* data = ent->data;
@@ -1536,9 +1541,9 @@ void func_8003E218(Entity* ent, s32* offset) {
     if (node != NULL) {
         node->sprite->scale = 100;
         node->scaleStep = -50;
-        node->color.c.r = g_RideConfig->unk54 << 1;
-        node->color.c.g = g_RideConfig->unk58 << 1;
-        node->color.c.b = g_RideConfig->unk5C << 1;
+        node->color.c.r = g_RideConfig->exhaustR << 1;
+        node->color.c.g = g_RideConfig->exhaustG << 1;
+        node->color.c.b = g_RideConfig->exhaustB << 1;
         node->rotY = -g_RideEnemyYaw;
     }
     if (g_RideConfig->hasEnemyMirror == 1) {
@@ -1547,15 +1552,15 @@ void func_8003E218(Entity* ent, s32* offset) {
         if (node != NULL) {
             node->sprite->scale = 100;
             node->scaleStep = -50;
-            node->color.c.r = g_RideConfig->unk54 >> 1;
-            node->color.c.g = g_RideConfig->unk58 >> 1;
-            node->color.c.b = g_RideConfig->unk5C >> 1;
+            node->color.c.r = g_RideConfig->exhaustR >> 1;
+            node->color.c.g = g_RideConfig->exhaustG >> 1;
+            node->color.c.b = g_RideConfig->exhaustB >> 1;
             node->rotY = -g_RideEnemyYaw;
         }
     }
 }
 
-void func_8003E46C(Entity* ent, s32* offset, s32 shade) {
+void RideSpraySpawn(Entity* ent, s32* offset, s32 shade) {
     s32 vel[3];
     s32 pos[3];
     Particle* node;
@@ -1672,11 +1677,11 @@ void RideReset(void) {
         g_ScriptGlobals.vars.homingAmmo = 0;
     }
     WeaponSelect(data, -1);
-    if (g_RideConfig->unk20 == 1) {
-        func_8003C398();
+    if (g_RideConfig->hasLensFlare == 1) {
+        RideLensFlareReset();
     }
-    if (g_RideConfig->unk10 == 1) {
-        func_8003C784();
+    if (g_RideConfig->hasStars == 1) {
+        RideStarsReset();
     }
     if (g_RideConfig->hasPlayerMirror == 1) {
         data = g_RidePlayerMirror->data;
@@ -1745,14 +1750,14 @@ void RideInit(ScriptCtx* ctx) {
             g_RideEnemyMirror = ActorCreate(ACTOR_CLASS_DBADDIE, 0);
         }
         RideObstaclesCreate();
-        if (g_RideConfig->unk20 == 1) {
-            func_8003C67C();
+        if (g_RideConfig->hasLensFlare == 1) {
+            RideLensFlareCreate();
         }
-        if (g_RideConfig->unk10 == 1) {
-            func_8003C7D4();
+        if (g_RideConfig->hasStars == 1) {
+            RideStarsCreate();
         }
         if (g_RideConfig->hasParticles == 1) {
-            func_8003D9F8();
+            RideParticlesFill();
         }
         RideReset();
         g_RideHelpActor = ActorCreate(ACTOR_CLASS_HELP, 2);
@@ -1944,7 +1949,7 @@ void RideObstaclesUpdate(void) {
     }
 }
 
-void func_8003F3C0(Entity* ent, s32 framesLeft) {
+void RideBurnSpawn(Entity* ent, s32 framesLeft) {
     s32 pos[3];
     s32 vel[3];
     Particle* node;
@@ -2059,7 +2064,7 @@ void RidePlayerUpdate(ScriptCtx* ctx) {
         }
         if (g_RideBurnTimer > 0) {
             g_RideBurnTimer--;
-            func_8003F3C0(ent, g_RideBurnTimer);
+            RideBurnSpawn(ent, g_RideBurnTimer);
             if (g_RideBurnTimer >= 31) {
                 EntityApplyDamage(data, -3);
                 RIDE_SMALL_MOTOR(127, 1);
@@ -2209,7 +2214,7 @@ void RidePlayerUpdate(ScriptCtx* ctx) {
                         pos[2] = data->pathState.z;
                         node = ParticleSpawn(9, pos, vel, 5);
                         if (node != NULL) {
-                            node->update = func_8003D634;
+                            node->update = RideParticleUpdate;
                             node->color.c.r = 84;
                             node->color.c.g = 84;
                             node->color.c.b = 148;
@@ -2508,35 +2513,35 @@ void RidePlayerUpdate(ScriptCtx* ctx) {
                     pos[1] = (ABS(g_RideYaw) >> 8) + 1;
                     pos[2] = pos[1] * 2 - 162;
                     if (g_RideLeftDamage < 3) {
-                        func_8003DFE8(ent, pos);
+                        RidePlayerExhaustSpawn(ent, pos);
                         if (g_RideConfig->hasPlayerMirror == 1) {
                             pos[0] += g_RideSteer >> 4;
-                            func_8003E46C(ent, pos,
-                                          (g_RideSteer >= -0xFF
-                                               ? (g_RideSteer + 0xFF) >> 3
-                                               : 0) >>
-                                              (g_RideJumpHeight >> 14));
+                            RideSpraySpawn(ent, pos,
+                                           (g_RideSteer >= -0xFF
+                                                ? (g_RideSteer + 0xFF) >> 3
+                                                : 0) >>
+                                               (g_RideJumpHeight >> 14));
                         }
                     } else {
                         VectorRotateY(pos, -g_RideYaw);
-                        func_8003DE34(ent, pos, 1, -1);
+                        RideSparksSpawn(ent, pos, 1, -1);
                         pos[1] = (ABS(g_RideYaw) >> 8) + 1;
                         pos[2] = pos[1] * 2 - 162;
                     }
                     pos[0] = 66 - (g_RideYaw >> 5);
                     if (g_RideRightDamage < 3) {
-                        func_8003DFE8(ent, pos);
+                        RidePlayerExhaustSpawn(ent, pos);
                         if (g_RideConfig->hasPlayerMirror == 1) {
                             pos[0] += g_RideSteer >> 4;
-                            func_8003E46C(ent, pos,
-                                          (g_RideSteer < 0x100
-                                               ? -((g_RideSteer - 0xFF) >> 3)
-                                               : 0) >>
-                                              (g_RideJumpHeight >> 14));
+                            RideSpraySpawn(ent, pos,
+                                           (g_RideSteer < 0x100
+                                                ? -((g_RideSteer - 0xFF) >> 3)
+                                                : 0) >>
+                                               (g_RideJumpHeight >> 14));
                         }
                     } else {
                         VectorRotateY(pos, -g_RideYaw);
-                        func_8003DE34(ent, pos, 0, -1);
+                        RideSparksSpawn(ent, pos, 0, -1);
                     }
                 }
             } else if (g_RideConfig->isBeast == 1) {
@@ -2852,17 +2857,17 @@ void RidePlayerUpdate(ScriptCtx* ctx) {
         gte_SetRotMatrix(&g_RideViewMatrix);
         gte_SetTransMatrix(&g_RideViewMatrix);
         RideObstaclesUpdate();
-        if (g_RideConfig->unk20 == 1) {
-            func_8003C460();
+        if (g_RideConfig->hasLensFlare == 1) {
+            RideLensFlareUpdate();
         }
-        if (g_RideConfig->unk10 == 1) {
-            func_8003C860();
+        if (g_RideConfig->hasStars == 1) {
+            RideStarsUpdate();
         }
         D_80077A28 += g_RideSpeed;
         if (g_RideConfig->hasParticles == 1) {
-            func_8003D864();
+            RideParticlesSpawn();
         } else if (g_RideConfig->isBeast == 1) {
-            func_8003CD38();
+            RideObstacleShadowsUpdate();
         }
         for (j = 0, missile = g_RideMissiles; j < 2; j++, missile++) {
             for (i = 0; i < 20; i++) {
@@ -3127,7 +3132,7 @@ void RidePlayerContact(ScriptCtx* ctx) {
                         pos[0] = 0;
                         pos[1] = 0;
                         pos[2] = 0;
-                        func_8003DE34(ent, pos, dx < 0, 15);
+                        RideSparksSpawn(ent, pos, dx < 0, 15);
                         switch (RngNext() & 3) {
                         case 0:
                             SfxPlayVoice(0x4F, SFX_VOLUME_FULL, SFX_PAN_CENTER,
@@ -3326,7 +3331,7 @@ void RideObstacleActorUpdate(ScriptCtx* ctx) {
             }
             data->flags.half[0] &= ~ENTITY_HIDDEN;
             data->props.flags |= PROPS_COLLIDABLE;
-            if (g_RideConfig->unk18 == 1) {
+            if (g_RideConfig->hasObstacleLod == 1) {
                 kind = g_RideObstacleKinds[index];
                 if (kind < 2) {
                     if (index == g_RideLastObstacle && g_RideCrashTimer >= 6) {
@@ -3364,7 +3369,7 @@ void RideObstacleActorUpdate(ScriptCtx* ctx) {
                     }
                 } else if ((RngNext() & 0xFFF) >= 0xFFB) {
                     g_RideObstacleKinds[index] = RIDE_OBSTACLE_DESTROYED;
-                    func_8003DCC0(ent);
+                    RideObstacleExplosionSpawn(ent);
                     g_RideObstacleFall[index] =
                         g_RideObstaclePositions[index].vy;
                     //! @bug ActorCreate can return NULL (no free node or heap);
@@ -3616,7 +3621,7 @@ void RideEnemyUpdate(ScriptCtx* ctx) {
     if (data->unk160[0] == 0) {
         if (g_RideEnemyBurnTimer > 0) {
             g_RideEnemyBurnTimer--;
-            func_8003F3C0(ent, g_RideEnemyBurnTimer);
+            RideBurnSpawn(ent, g_RideEnemyBurnTimer);
         }
         if (g_RideEnemyHits > 0) {
             HudGaugeUpdate(
@@ -3672,7 +3677,7 @@ void RideEnemyUpdate(ScriptCtx* ctx) {
                         if (g_RideConfig->isBeast == 1) {
                             pos[1] = -150;
                         }
-                        func_8003DE34(ent, pos, 2, 0);
+                        RideSparksSpawn(ent, pos, 2, 0);
                     }
                     g_RideEnemyDamageFxTimer = RngRange(16, 64);
                 }
@@ -3930,7 +3935,7 @@ void RideEnemyUpdate(ScriptCtx* ctx) {
             } else {
                 g_RideEnemyYaw -= g_RideEnemyYaw >> 3;
             }
-            if (g_RideConfig->unk50 != 0) {
+            if (g_RideConfig->exhaustCount != 0) {
                 if (g_RideFrameCount >= 31) {
                     volume = data->pathState.z;
                     //! @bug z is 20.12 and the 800 is not shifted: the sound is
@@ -4025,14 +4030,14 @@ void RideEnemyUpdate(ScriptCtx* ctx) {
                     pos[0] = 0;
                     pos[1] = 0;
                     pos[2] = 0;
-                    func_8003DE34(ent, pos, 0, 30);
-                    func_8003DE34(ent, pos, 1, 30);
+                    RideSparksSpawn(ent, pos, 0, 30);
+                    RideSparksSpawn(ent, pos, 1, 30);
                     pos[0] = -20;
-                    func_8003DE34(ent, pos, 0, 30);
-                    func_8003DE34(ent, pos, 1, 30);
+                    RideSparksSpawn(ent, pos, 0, 30);
+                    RideSparksSpawn(ent, pos, 1, 30);
                     pos[0] = 20;
-                    func_8003DE34(ent, pos, 0, 30);
-                    func_8003DE34(ent, pos, 1, 30);
+                    RideSparksSpawn(ent, pos, 0, 30);
+                    RideSparksSpawn(ent, pos, 1, 30);
                     if (g_RideConfig != &s_RideConfigLevel3 ||
                         g_RideEnemyHits >= -3999) {
                         SfxPlayVoice(0, SFX_VOLUME_FULL, SFX_PAN_CENTER,
@@ -4112,7 +4117,7 @@ void RideEnemyUpdate(ScriptCtx* ctx) {
                     pos[0] = 0;
                     pos[1] = 0;
                     pos[2] = 0;
-                    func_8003DE34(ent, pos, 0, 30);
+                    RideSparksSpawn(ent, pos, 0, 30);
                 }
             }
             g_RideFinishPosition[0] =
@@ -4167,9 +4172,9 @@ void RideEnemyUpdate(ScriptCtx* ctx) {
                 g_RideEnemyJumpAmplitude >>= 1;
             }
         }
-        if (g_RideEnemyHits > 0 && g_RideConfig->unk50 != 0) {
-            for (i = 0; i < g_RideConfig->unk50; i++) {
-                func_8003E218(ent, g_RideConfig->unk60[i]);
+        if (g_RideEnemyHits > 0 && g_RideConfig->exhaustCount != 0) {
+            for (i = 0; i < g_RideConfig->exhaustCount; i++) {
+                RideEnemyExhaustSpawn(ent, g_RideConfig->exhaustOffsets[i]);
             }
         }
     }
@@ -4494,7 +4499,7 @@ void RideMissileContact(ScriptCtx* ctx) {
     missile->state = RIDE_MISSILE_FREE;
 }
 
-void func_80045A68(Entity* ent, FreefallBody* body) {
+void FreefallSparksSpawn(Entity* ent, FreefallBody* body) {
     s32 vel[3];
     s32 pos[3];
     Particle* node;
@@ -4519,7 +4524,7 @@ void func_80045A68(Entity* ent, FreefallBody* body) {
     }
 }
 
-void func_80045B94(Particle* node) {
+void FreefallBubbleUpdate(Particle* node) {
     if (node->z < -(6400 << 12)) {
         ParticleFree(node);
     } else {
@@ -4528,13 +4533,14 @@ void func_80045B94(Particle* node) {
     }
 }
 
-// `delta` is not read: func_80045B94 takes g_FreefallPositionDelta itself.
-void func_80045C04(s32* delta) {
+// `delta` is not read: FreefallBubbleUpdate takes g_FreefallPositionDelta
+// itself.
+void FreefallBubbleSpawn(s32* delta) {
     s32 vel[3];
     s32 pos[3];
     Particle* node;
 
-    if (--D_80077BFC > 0) {
+    if (--g_FreefallBubbleTimer > 0) {
         return;
     }
     vel[0] = 0;
@@ -4553,12 +4559,12 @@ void func_80045C04(s32* delta) {
         node->color.c.r = 128;
         node->color.c.g = 128;
         node->color.c.b = 128;
-        node->update = func_80045B94;
+        node->update = FreefallBubbleUpdate;
     }
-    D_80077BFC = 5;
+    g_FreefallBubbleTimer = 5;
 }
 
-void func_80045CF8(Entity* ent, s16 r, s16 g, s16 b) {
+void FreefallHitBurstSpawn(Entity* ent, s16 r, s16 g, s16 b) {
     s32 vel[3];
     s32 pos[3];
     Particle* node;
@@ -4652,7 +4658,7 @@ void FreefallTrackReset(void) {
     }
     g_FreefallTrackFilling = 1;
     g_FreefallRecycleIndex = 0;
-    D_80077BFC = 0;
+    g_FreefallBubbleTimer = 0;
 }
 
 void FreefallTrackCreate(void) {
@@ -4709,7 +4715,7 @@ void FreefallBodyReset(FreefallBody* body) {
     body->recoilFrames = 0;
     body->targetZ = 500;
     body->tubeRadius = 0;
-    body->unk38 = 0;
+    body->segment = 0;
     body->collided = 0;
     body->lungeSide = FREEFALL_LUNGE_NONE;
 }
@@ -4730,7 +4736,7 @@ void FreefallEnemyReset(void) {
     g_FreefallEnemyAttackTimer = FREEFALL_ENEMY_ATTACK_DELAY;
     g_FreefallSegmentAhead = -1;
     FreefallBodyReset(&g_FreefallEnemyBody);
-    g_FreefallEnemyBody.unk34 = 1;
+    g_FreefallEnemyBody.isEnemy = 1;
     g_FreefallEnemyBody.z = -4000;
     //! @bug FreefallBodyReset has just zeroed tubeRadius: the target is always
     //! 0, 0.
@@ -4811,7 +4817,7 @@ void FreefallReset(void) {
     g_FreefallEndingCountdown = 0;
     g_FreefallEndingApproach = 0;
     FreefallBodyReset(&g_FreefallPlayerBody);
-    g_FreefallPlayerBody.unk34 = 0;
+    g_FreefallPlayerBody.isEnemy = 0;
     g_FreefallPlayerBody.x = -278;
     g_FreefallPlayerBody.y = 650;
     g_FreefallPlayerBody.z = 500;
@@ -4832,7 +4838,7 @@ void FreefallReset(void) {
     g_FreefallGrabTimer = 0;
     g_FreefallPushTimer = 0;
     g_FreefallPickupTimer = (RngNext() & 0x20) + 16;
-    D_80077BFC = 5;
+    g_FreefallBubbleTimer = 5;
     FreefallTrackReset();
     FreefallEnemyReset();
     g_RideHelpActor = NULL;
@@ -5406,7 +5412,7 @@ void FreefallPlayerUpdate(ScriptCtx* ctx) {
                         g_FreefallPlayerBody.scrapeFrames >= 25) {
                         if (g_FreefallPlayerBody.thrownFrames > 0) {
                             EntityApplyDamage(data, -150);
-                            func_80045A68(ent, &g_FreefallPlayerBody);
+                            FreefallSparksSpawn(ent, &g_FreefallPlayerBody);
                             SfxPlayVoice(0xB9, SFX_VOLUME_FULL, SFX_PAN_CENTER,
                                          SFX_NOT_POSITIONAL);
                             SfxPlayVoice(0xBA, SFX_VOLUME_FULL, SFX_PAN_CENTER,
@@ -5439,7 +5445,7 @@ void FreefallPlayerUpdate(ScriptCtx* ctx) {
                             !g_FreefallPlayerBody.dead) {
                             EntityApplyDamage(data, -5);
                             if (!(g_RideFrameCount & 7)) {
-                                func_80045A68(ent, &g_FreefallPlayerBody);
+                                FreefallSparksSpawn(ent, &g_FreefallPlayerBody);
                             }
                             RIDE_BIG_MOTOR(200, 3);
                         }
@@ -5589,7 +5595,7 @@ void FreefallPlayerUpdate(ScriptCtx* ctx) {
     if (g_FreefallPlayerBody.collided & FREEFALL_COLLIDED_OBSTACLE) {
         index = g_FreefallPlayerBody.hitBy->unk160[0];
         g_FreefallShakeTimer = 10;
-        func_80045CF8(
+        FreefallHitBurstSpawn(
             ent, g_FreefallSegments[index]->hitR,
             g_FreefallSegments[index]->hitG, g_FreefallSegments[index]->hitB);
         g_FreefallPlayerBody.hitBy->unk160[3] = g_FreefallSegments[index]->hitR;
@@ -5621,7 +5627,7 @@ void FreefallPlayerUpdate(ScriptCtx* ctx) {
     g_FreefallPositionDelta[1] =
         (g_FreefallPrevPosition[1] - g_RidePosition[1]) << 12;
     if (g_FreefallEnding == 0) {
-        func_80045C04(g_FreefallPositionDelta);
+        FreefallBubbleSpawn(g_FreefallPositionDelta);
     }
     g_FreefallPrevPosition[0] = g_RidePosition[0];
     g_FreefallPrevPosition[1] = g_RidePosition[1];
@@ -5699,7 +5705,7 @@ void FreefallPlayerContact(ScriptCtx* ctx) {
         return;
     }
     if (other->contactBox->type == BOX_HURT) {
-        g_FreefallPlayerBody.hitBoxes |= 1 << (data->contactBox->unk5 - 1);
+        g_FreefallPlayerBody.hitBoxes |= 1 << (data->contactBox->id - 1);
         g_FreefallPlayerBody.hitBy = other;
         RIDE_BIG_MOTOR(255, 3);
         g_FreefallContactRumble = 255;
@@ -6035,7 +6041,7 @@ void FreefallSegmentUpdate(ScriptCtx* ctx) {
     }
     if (z < g_FreefallPlayerBody.z + FREEFALL_SEGMENT_LENGTH / 2 &&
         g_FreefallPlayerBody.z - FREEFALL_SEGMENT_LENGTH / 2 < z) {
-        g_FreefallPlayerBody.unk38 = index;
+        g_FreefallPlayerBody.segment = index;
         radius = g_FreefallSegments[index]->radius;
         if (g_FreefallPlayerBody.tubeRadius != radius) {
             // 181/256 is the cosine of 45 degrees.
@@ -6052,7 +6058,7 @@ void FreefallSegmentUpdate(ScriptCtx* ctx) {
     }
     if (z < g_FreefallEnemyBody.z + FREEFALL_SEGMENT_LENGTH / 2 &&
         g_FreefallEnemyBody.z - FREEFALL_SEGMENT_LENGTH / 2 < z) {
-        g_FreefallEnemyBody.unk38 = index;
+        g_FreefallEnemyBody.segment = index;
         radius = g_FreefallSegments[index]->radius;
         if (g_FreefallEnemyBody.tubeRadius != radius) {
             diagonal = (radius * 181) >> 8;
@@ -6268,7 +6274,7 @@ void FreefallEnemyUpdate(ScriptCtx* ctx) {
                     g_FreefallEnemyAttackTimer = FREEFALL_ENEMY_ATTACK_DELAY;
                     g_FreefallSegmentAhead = -1;
                     FreefallBodyReset(&g_FreefallEnemyBody);
-                    g_FreefallEnemyBody.unk34 = 1;
+                    g_FreefallEnemyBody.isEnemy = 1;
                     g_FreefallEnemyBody.z = -1500;
                 } else {
                     if (g_FreefallEnding == 0) {
@@ -6311,7 +6317,7 @@ void FreefallEnemyUpdate(ScriptCtx* ctx) {
                     g_FreefallEnemyBody.scrapeFrames >= 25) {
                     if (g_FreefallEnemyBody.thrownFrames > 0) {
                         EntityApplyDamage(data, -150);
-                        func_80045A68(ent, &g_FreefallEnemyBody);
+                        FreefallSparksSpawn(ent, &g_FreefallEnemyBody);
                         switch (RngNext() & 3) {
                         case 1:
                             sound = 0x9A;
@@ -6358,7 +6364,7 @@ void FreefallEnemyUpdate(ScriptCtx* ctx) {
                     if (g_FreefallHold == FREEFALL_HOLD_PLAYER_PUSH) {
                         EntityApplyDamage(data, -5);
                         if (!(g_RideFrameCount & 7)) {
-                            func_80045A68(ent, &g_FreefallEnemyBody);
+                            FreefallSparksSpawn(ent, &g_FreefallEnemyBody);
                         }
                         RIDE_BIG_MOTOR(200, 3);
                     }
@@ -6400,9 +6406,9 @@ void FreefallEnemyUpdate(ScriptCtx* ctx) {
             }
         } else if (g_FreefallEnemyBody.collided & FREEFALL_COLLIDED_OBSTACLE) {
             value = g_FreefallEnemyBody.hitBy->unk160[0];
-            func_80045CF8(ent, g_FreefallSegments[value]->hitR,
-                          g_FreefallSegments[value]->hitG,
-                          g_FreefallSegments[value]->hitB);
+            FreefallHitBurstSpawn(ent, g_FreefallSegments[value]->hitR,
+                                  g_FreefallSegments[value]->hitG,
+                                  g_FreefallSegments[value]->hitB);
             if (!g_FreefallPlayerBody.dead && !g_FreefallEnemyBody.dead) {
                 EntityApplyDamage(data, -150);
             }
@@ -6690,8 +6696,8 @@ void FreefallEnemyContact(ScriptCtx* ctx) {
     if (box->type != BOX_ATTACK || other->contactBox->type != BOX_HURT) {
         return;
     }
-    if (box->unk5 != 4) {
-        g_FreefallEnemyBody.hitBoxes |= 1 << (box->unk5 - 1);
+    if (box->id != 4) {
+        g_FreefallEnemyBody.hitBoxes |= 1 << (box->id - 1);
         g_FreefallEnemyBody.hitBy = other;
         return;
     }

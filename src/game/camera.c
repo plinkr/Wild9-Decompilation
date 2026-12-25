@@ -450,7 +450,7 @@ Entity* CameraCreate(void) {
     s32 i;
 
     camera = EntityAlloc();
-    camera->unkC.half[1] = 1;
+    camera->flagsKind.half[1] = 1;
     camera->data = cam = HeapAlloc(sizeof(CameraEntityData));
     cam->viewX = 0;
     cam->viewY = 0;
@@ -504,7 +504,7 @@ void CameraUpdate(Entity* camera) {
     s32 q;
     EntityData* player;
 
-    if (camera != NULL && camera->unkC.half[1] == 1) {
+    if (camera != NULL && camera->flagsKind.half[1] == 1) {
         cam = camera->data;
         pitch = (cam->rotX + g_CamTweakRot[0]) & 0xFFF;
         yaw = (cam->rotY + g_CamTweakRot[1]) & 0xFFF;
@@ -890,10 +890,11 @@ void CameraOffsetsUpdate(CameraEntityData* cam, Entity* player) {
     }
     if (!(g_ScriptGlobals.vars.levelFlags & 0x800)) {
         if (!(g_ScriptGlobals.vars.levelFlags & 8) &&
-            g_ScriptGlobals.vars.unk12C == 0 &&
-            g_ScriptGlobals.vars.unk320 == 0 &&
-            g_ScriptGlobals.vars.unk324 == 0 &&
-            g_ScriptGlobals.vars.unk3D4 == 0 && g_CameraFocusEntity == NULL) {
+            g_ScriptGlobals.vars.walking == 0 &&
+            g_ScriptGlobals.vars.mountClass == 0 &&
+            g_ScriptGlobals.vars.rigSwinging == 0 &&
+            g_ScriptGlobals.vars.playerCondition == 0 &&
+            g_CameraFocusEntity == NULL) {
             // Up (1) and Down (2) held on the default button map; 0x10000 and
             // 0x20000 are their new presses, which delay the look 20 frames.
             if (g_Pads[0].defaultButtons & 1) {

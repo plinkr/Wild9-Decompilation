@@ -341,7 +341,7 @@ void HudStatsDraw(void) {
     if (g_ScriptGlobals.vars.rigRedBeam) {
         sprite.frame = 3;
     }
-    if (g_ScriptGlobals.vars.unk324) {
+    if (g_ScriptGlobals.vars.rigSwinging) {
         sprite.frame = 2;
     }
     if ((hud->energy < HUD_LOW) &&

@@ -184,7 +184,7 @@ void CollisionTestEntityPair(
         // Through `boxes`: stores to `body` itself give different code.
         boxes = &body;
         boxes->type = type;
-        boxes->unk5 = 0;
+        boxes->id = 0;
         boxes->unk6 = 0;
         boxes->unk7 = 0;
         boxes->bounds.min[0] = ent->matrix.t[0] - (data->props.width << 11);
@@ -209,7 +209,7 @@ void CollisionTestEntityPair(
     case BOX_BODY:
         otherBoxes = &otherBody;
         otherBoxes->type = otherType;
-        otherBoxes->unk5 = 0;
+        otherBoxes->id = 0;
         otherBoxes->unk6 = 0;
         otherBoxes->unk7 = 0;
         otherBoxes->bounds.min[0] =

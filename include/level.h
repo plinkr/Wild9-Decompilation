@@ -17,8 +17,9 @@
 // One of the 45 entries of s_LevelTable, indexed by level number.
 // `blocks` are the W9.CDD entries LevelLoad loads in order (0: none; 0x17 and
 // -2 stand for their copy in g_ScriptGlobals.vars.language), `screenBlocks` the
-// loading screen image of each language (LevelLoadingScreen), and `unk16`
-// the entry LevelLoad reads for PadReplaySetBuffer when g_PadReplayMode is 2.
+// loading screen image of each language (LevelLoadingScreen), and
+// `replayBlock` the entry LevelLoad reads for PadReplaySetBuffer when
+// g_PadReplayMode is 2.
 // `flags`: 0x1 a 512 pixel wide display (else 320); 0x2 a loading screen
 // without the level name, held 300 frames or, from frame 150, until button
 // 0x20000000; 0x8 with 0x2, held 300 frames whatever the buttons; 0x4 sets
@@ -26,7 +27,7 @@
 typedef struct {
     s16 blocks[6];       /* 0x00 */
     s16 screenBlocks[5]; /* 0x0C */
-    s16 unk16;           /* 0x16 */
+    s16 replayBlock;     /* 0x16 */
     s32 flags;           /* 0x18 */
 } LevelTableEntry;
 

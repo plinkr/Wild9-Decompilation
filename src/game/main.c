@@ -101,7 +101,7 @@ void IdleResetTimersTick(void) {
 
     base = &g_ScriptGlobals.vars;
 
-    if (base->unkF0 != 0) {
+    if (base->idleDemoOn != 0) {
         temp_v1 = g_Pads[0].defaultButtons;
         base->menuResetTimer = 0x3C;
 
@@ -367,8 +367,8 @@ void GameMain(void) {
                 }
 
                 if (object->levelEnd != 0) {
-                    if (object->unk114 == 0) {
-                        object->unk114 = one;
+                    if (object->levelEnding == 0) {
+                        object->levelEnding = one;
                         object->irisRequest = minusOne;
                     } else if (object->irisRequest == 0) {
                         object->levelDone = one;
@@ -654,7 +654,7 @@ void CamTweakSave(void) {
                 for (j = 0; j < anim->pointCount; j++, frame++, key++) {
                     if (j == 0 || j == anim->pointCount - 1 ||
                         (CamKeysClose(key - 1, frame - 1) == 0 &&
-                         !(frame->unkF & 1))) {
+                         !(frame->keyFlags & 1))) {
                         sprintf(
                             g_PrintBuffer,
                             "@PATH%d: CAM_MOD % 6ld % 6d % 6d % 5d % 5d\r\n",
@@ -689,7 +689,7 @@ void CamKeyCopyToNext(CameraKey* key, PathPoint* frame) {
 void CamKeysFillInterpolated(CameraKey* key, PathPoint* frame) {
     if (frame->steps != 0) {
         do {
-            if (frame[1].unkF & 1) {
+            if (frame[1].keyFlags & 1) {
                 CamKeyCopyToNext(key, frame);
             } else if (CamKeysClose(key, frame) == 0) {
                 return;
@@ -701,7 +701,7 @@ void CamKeysFillInterpolated(CameraKey* key, PathPoint* frame) {
 }
 
 // Interpolates the keys between the previous key (the last one whose frame
-// has flag 0x1 at unkF clear) and this one, by path distance.
+// has flag 0x1 of keyFlags clear) and this one, by path distance.
 void CamKeysInterpolate(CameraKey* key, PathPoint* frame) {
     CameraKey* prev;
     PathPoint* prevFrame;
@@ -716,11 +716,11 @@ void CamKeysInterpolate(CameraKey* key, PathPoint* frame) {
         return;
     }
     prevFrame = frame - 1;
-    if (frame->unkF & 1) {
+    if (frame->keyFlags & 1) {
         return;
     }
     prev = key - 1;
-    while (prevFrame->distance != 0 && (prevFrame->unkF & 1)) {
+    while (prevFrame->distance != 0 && (prevFrame->keyFlags & 1)) {
         prev--;
         prevFrame--;
     }
@@ -767,7 +767,7 @@ void CamTweakApply(void) {
             index = data->pathState.point;
             frame = &anim->points[index];
             key = &anim->cameraKeys[index];
-            while ((frame->unkF & 1) && index != 0) {
+            while ((frame->keyFlags & 1) && index != 0) {
                 index--;
                 frame--;
                 key--;
@@ -1121,19 +1121,19 @@ void PauseMenuUpdate(void) {
     if (g_ScriptGlobals.vars.levelEnd == 0 &&
         g_ScriptGlobals.vars.irisNotOpen == 0 &&
         g_ScriptGlobals.vars.irisRequest == 0) {
-        if (g_ScriptGlobals.vars.unk304 == 1 ||
-            g_ScriptGlobals.vars.unk304 < 0) {
+        if (g_ScriptGlobals.vars.pauseRequest == 1 ||
+            g_ScriptGlobals.vars.pauseRequest < 0) {
             RequestedPauseStart();
-            g_ScriptGlobals.vars.unk304 *= 2;
+            g_ScriptGlobals.vars.pauseRequest *= 2;
             goto check_state;
         }
-    } else if (g_ScriptGlobals.vars.unk304 < 0) {
+    } else if (g_ScriptGlobals.vars.pauseRequest < 0) {
         goto check_state;
     }
-    value = g_ScriptGlobals.vars.unk304;
+    value = g_ScriptGlobals.vars.pauseRequest;
     if (value >= 2 && !(g_ScriptGlobals.vars.pauseFlags & 1) &&
         (g_Pads[0].defaultButtons & 0x500000)) {
-        if ((g_ScriptGlobals.vars.unk304 = value - 2) == 0) {
+        if ((g_ScriptGlobals.vars.pauseRequest = value - 2) == 0) {
             RequestedPauseEnd();
         }
     }

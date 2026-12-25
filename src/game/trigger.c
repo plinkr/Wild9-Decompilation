@@ -179,14 +179,14 @@ void SpawnPointsInit(SpawnPointList* list) {
         switch (node->classId) {
         case ACTOR_CLASS_EXTRA_LIFE:
             if (node->variant == 0) {
-                g_ScriptGlobals.vars.unkFC++;
+                g_ScriptGlobals.vars.gearsInLevel++;
             }
             break;
         case ACTOR_CLASS_CRATEV:
-            g_ScriptGlobals.vars.unkFC += 5;
+            g_ScriptGlobals.vars.gearsInLevel += 5;
             break;
         case ACTOR_CLASS_CRATEX:
-            g_ScriptGlobals.vars.unkFC += 10;
+            g_ScriptGlobals.vars.gearsInLevel += 10;
             break;
         case ACTOR_CLASS_MIDBOSS:
             if (!(node->id & 0x100)) {
@@ -240,7 +240,7 @@ void SpawnPointsInit(SpawnPointList* list) {
             node->entity = ActorCreate(node->classId, 0);
             if (node->entity != NULL) {
                 ent = node->entity;
-                ent->unkC.half[0] |= 4;
+                ent->flagsKind.half[0] |= 4;
             }
         } else {
             *link = node;

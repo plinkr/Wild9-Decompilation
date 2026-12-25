@@ -49,7 +49,7 @@ void EntityFireEvent(EntityData* data, s32 event) {
         break;
     // Nothing fires event 4: the collision pass tests no type 4 box.
     case 4:
-        offset = data->mainThread.record->unk46;
+        offset = data->mainThread.record->event4Script;
         break;
     case BOX_BODY:
         offset = data->mainThread.record->bodyScript;

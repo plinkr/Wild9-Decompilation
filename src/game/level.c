@@ -398,7 +398,7 @@ s32 LevelLoad(void) {
     }
     buf = NULL;
     if (g_PadReplayMode == 2) {
-        buf = CddBlockRead("\\W9.CDD;1", offsets, level->unk16);
+        buf = CddBlockRead("\\W9.CDD;1", offsets, level->replayBlock);
         if (buf == NULL) {
             goto clear;
         }
@@ -451,7 +451,7 @@ s32 LevelLoad(void) {
     }
     HudStatsReset();
     g_CameraEntity = CameraCreate();
-    g_CameraPose.flags = g_ScriptGlobals.vars.unk328;
+    g_CameraPose.flags = g_ScriptGlobals.vars.cameraFlags;
     s_FogScreenDist = g_Screen.projDist;
     g_CameraPose.unk24 = 0;
     g_CameraPose.unk28 = 0;
@@ -756,7 +756,7 @@ s32 LevelLogicFrame(void) {
         g_ProfSpawnPoints = ProfTimerStart();
         SpawnPointsUpdate(g_SpawnPoints);
         g_ProfSpawnPoints = ProfTimerElapsed(g_ProfSpawnPoints);
-        g_ScriptGlobals.vars.unkE8 = g_RigHeldActor;
+        g_ScriptGlobals.vars.rigHeldActor = g_RigHeldActor;
         g_ProfFrameReset = ProfTimerStart();
         EntityListsFrameReset();
         g_ProfFrameReset = ProfTimerElapsed(g_ProfFrameReset);

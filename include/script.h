@@ -98,11 +98,11 @@ typedef struct {
 // markers "aaaa" and "zzzz". ScriptOpMemoryCard reads it with CardReadFile and
 // writes it with CardWriteFile; `words` mirrors g_ScriptGlobals.words[0..11].
 typedef struct {
-    s32 unk0;      /* 0x00 */
-    s32 unk4;      /* 0x04 */
-    s32 unk8;      /* 0x08 */
-    s32 words[12]; /* 0x0C */
-    s32 unk3C;     /* 0x3C */
+    s32 startMarker; /* 0x00 */
+    s32 unk4;        /* 0x04 */
+    s32 unk8;        /* 0x08 */
+    s32 words[12];   /* 0x0C */
+    s32 endMarker;   /* 0x3C */
 } CardSave;
 
 extern Entity* g_CameraFocusEntity;
@@ -123,7 +123,7 @@ s32 ScriptOpNop(ScriptCtx* ctx);
 s32 ScriptOpIfHeightAboveGround(ScriptCtx* ctx);
 s32 ScriptOpSetAnimSpeedImm(ScriptCtx* ctx);
 s32 ScriptOpSetAnimSpeedReg(ScriptCtx* ctx);
-s32 ScriptOpIfStepDistance(ScriptCtx* ctx);
+s32 ScriptOpIfDropDistance(ScriptCtx* ctx);
 s32 ScriptOpIfPathEndDistance(ScriptCtx* ctx);
 s32 ScriptOpSyncAnim(ScriptCtx* ctx);
 s32 ScriptOpSetAnim(ScriptCtx* ctx);
@@ -186,8 +186,8 @@ s32 ScriptOpIfFacing(ScriptCtx* ctx);
 s32 ScriptOpSetAnimFlags(ScriptCtx* ctx);
 s32 ScriptOpSpawnChild(ScriptCtx* ctx);
 s32 ScriptOpRemove(ScriptCtx* ctx);
-s32 func_800351D4(ScriptCtx* ctx);
-s32 func_800352E8(ScriptCtx* ctx);
+s32 ScriptOpIfFacingLedge(ScriptCtx* ctx);
+s32 ScriptOpPlaceOnLedge(ScriptCtx* ctx);
 s32 ScriptOpIfPad(ScriptCtx* ctx);
 s32 ScriptOpIfTarget(ScriptCtx* ctx);
 s32 ScriptOpWait(ScriptCtx* ctx);
@@ -214,7 +214,7 @@ s32 ScriptOpIfFallDistance(ScriptCtx* ctx);
 s32 ScriptOpSetPropsFlags(ScriptCtx* ctx);
 s32 ScriptOpIfSurface(ScriptCtx* ctx);
 s32 ScriptOpRestartThread(ScriptCtx* ctx);
-s32 func_800369E4(ScriptCtx* ctx);
+s32 ScriptOpState(ScriptCtx* ctx);
 s32 ScriptOpSetVisible(ScriptCtx* ctx);
 void EntityVarSet(u8* data, u8 field, s32 value);
 s32 EntityVarGet(u8* data, u8 field);
@@ -293,7 +293,7 @@ s32 ScriptOpSkipString(ScriptCtx* ctx);
 s32 ScriptOpAddRigEnergy(ScriptCtx* ctx);
 s32 ScriptOpSpawnPointId(ScriptCtx* ctx);
 s32 ScriptOpRigHeldImpact(ScriptCtx* ctx);
-s32 func_8003A8FC(ScriptCtx* ctx);
+s32 ScriptOpIfSpawnPointInitialized(ScriptCtx* ctx);
 s32 ScriptOpGetShakeProximity(ScriptCtx* ctx);
 s32 ScriptOpSetSpriteScreen(ScriptCtx* ctx);
 s32 ScriptOpIfHeldByRig(ScriptCtx* ctx);

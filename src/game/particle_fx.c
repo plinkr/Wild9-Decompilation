@@ -417,7 +417,7 @@ void BoltAddAttackBoxes(Bolt* bolt, EntityData* data) {
     pos[1] = bolt->pos[1] << 12;
     pos[2] = bolt->pos[2] << 12;
     box.type = BOX_ATTACK;
-    box.unk1 = 100;
+    box.id = 100;
     box.halfX = 192;
     box.halfY = 192;
     box.halfZ = 192;

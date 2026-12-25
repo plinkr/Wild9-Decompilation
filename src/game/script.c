@@ -72,7 +72,7 @@ static ScriptOpcode s_ScriptOpcodes[] = {
     {ScriptOpNop, 1},                      // 0x01
     {ScriptOpIfHeightAboveGround, 4},      // 0x02
     {ScriptOpSetAnimSpeedImm, 3},          // 0x03
-    {ScriptOpIfStepDistance, 5},           // 0x04
+    {ScriptOpIfDropDistance, 5},           // 0x04
     {ScriptOpSetAnim, 7},                  // 0x05
     {ScriptOpGetSlope, 2},                 // 0x06
     {ScriptOpIfOnPath, 5},                 // 0x07
@@ -115,8 +115,8 @@ static ScriptOpcode s_ScriptOpcodes[] = {
     {ScriptOpIfFacing, 2},                 // 0x2C
     {ScriptOpSetAnimFlags, 2},             // 0x2D
     {ScriptOpRemove, 2},                   // 0x2E
-    {func_800351D4, 1},                    // 0x2F
-    {func_800352E8, 3},                    // 0x30
+    {ScriptOpIfFacingLedge, 1},            // 0x2F
+    {ScriptOpPlaceOnLedge, 3},             // 0x30
     {ScriptOpIfPad, 6},                    // 0x31
     {ScriptOpIfTarget, 4},                 // 0x32
     {ScriptOpWait, 2},                     // 0x33
@@ -141,7 +141,7 @@ static ScriptOpcode s_ScriptOpcodes[] = {
     {ScriptOpRestartThread, 4},            // 0x46
     {ScriptOpSetAxisScale, 6},             // 0x47
     {ScriptOpWaitRandom, 3},               // 0x48
-    {func_800369E4, 3},                    // 0x49
+    {ScriptOpState, 3},                    // 0x49
     {ScriptOpSetVisible, 2},               // 0x4A
     {ScriptOpEntityVarGet, 4},             // 0x4B
     {ScriptOpEntityVarSetImm, 7},          // 0x4C
@@ -218,7 +218,7 @@ static ScriptOpcode s_ScriptOpcodes[] = {
     {ScriptOpRegShlImm, 6},                // 0x93
     {ScriptOpRegSin, 3},                   // 0x94
     {ScriptOpRigHeldImpact, 1},            // 0x95
-    {func_8003A8FC, 1},                    // 0x96
+    {ScriptOpIfSpawnPointInitialized, 1},  // 0x96
     {ScriptOpGetShakeProximity, 2},        // 0x97
     {ScriptOpCallRide, 3},                 // 0x98
     {ScriptOpSetSpriteScreen, 1},          // 0x99
@@ -287,8 +287,8 @@ static EntityVar s_EntityVars[] = {
     ENTITY_VAR(props.attack),                  // 0x12
     ENTITY_VAR(props.height),                  // 0x13
     ENTITY_VAR(props.unk38),                   // 0x14
-    ENTITY_VAR(props.unk42),                   // 0x15
-    ENTITY_VAR(props.unk44),                   // 0x16
+    ENTITY_VAR(props.hurtTimer),               // 0x15
+    ENTITY_VAR(props.state),                   // 0x16
     ENTITY_VAR(props.facing),                  // 0x17
     ENTITY_VAR(props.facingAngle),             // 0x18
     ENTITY_VAR(props.velocity[0].speed),       // 0x19
@@ -372,27 +372,27 @@ static EntityVar s_EntityVars[] = {
     ENTITY_VAR(props.velocity[0].maxSpeed),    // 0x67
     ENTITY_VAR(props.velocity[1].maxSpeed),    // 0x68
     ENTITY_VAR(props.velocity[2].maxSpeed),    // 0x69
-    ENTITY_VAR(props.velocity[0].unkC),        // 0x6A
-    ENTITY_VAR(props.velocity[1].unkC),        // 0x6B
-    ENTITY_VAR(props.velocity[2].unkC),        // 0x6C
-    ENTITY_VAR(props.velocity[0].unk10),       // 0x6D
-    ENTITY_VAR(props.velocity[1].unk10),       // 0x6E
-    ENTITY_VAR(props.velocity[2].unk10),       // 0x6F
-    ENTITY_VAR(props.velocity[0].unk14),       // 0x70
-    ENTITY_VAR(props.velocity[1].unk14),       // 0x71
-    ENTITY_VAR(props.velocity[2].unk14),       // 0x72
+    ENTITY_VAR(props.velocity[0].speedAdd),    // 0x6A
+    ENTITY_VAR(props.velocity[1].speedAdd),    // 0x6B
+    ENTITY_VAR(props.velocity[2].speedAdd),    // 0x6C
+    ENTITY_VAR(props.velocity[0].moveAdd),     // 0x6D
+    ENTITY_VAR(props.velocity[1].moveAdd),     // 0x6E
+    ENTITY_VAR(props.velocity[2].moveAdd),     // 0x6F
+    ENTITY_VAR(props.velocity[0].motion),      // 0x70
+    ENTITY_VAR(props.velocity[1].motion),      // 0x71
+    ENTITY_VAR(props.velocity[2].motion),      // 0x72
     ENTITY_VAR(pathState.x),                   // 0x73
     ENTITY_VAR(pathState.z),                   // 0x74
     ENTITY_VAR(props.facingTarget),            // 0x75
     ENTITY_VAR(props.turnSpeed),               // 0x76
-    ENTITY_VAR(props.unk3C),                   // 0x77
+    ENTITY_VAR(props.heldImpactDamage),        // 0x77
     ENTITY_VAR(pathState.groundY),             // 0x78
     ENTITY_VAR(dropCount),                     // 0x79
     ENTITY_VAR(ignoreClass),                   // 0x7A
     ENTITY_VAR(pathState.distance),            // 0x7B
     ENTITY_VAR(target.distance),               // 0x7C
     ENTITY_VAR(pathState.flags.half[1]),       // 0x7D
-    ENTITY_VAR(props.unk11C),                  // 0x7E
+    ENTITY_VAR(props.edgeFlags),               // 0x7E
     ENTITY_VAR(pathState.ceilingY),            // 0x7F
     ENTITY_VAR(pathState.pathIndex),           // 0x80
 };
@@ -736,10 +736,10 @@ s32 ScriptOpSetAnimSpeedReg(ScriptCtx* ctx) {
     return 1;
 }
 
-// Tests the path distance to the nearest step link (func_80018FC4) ahead of
+// Tests the path distance to the nearest link down (PathDropDistance) ahead of
 // the facing (SCRIPT_TEST_AHEAD), behind it (SCRIPT_TEST_BEHIND) or either
 // way. With bit 0x80 of the comparison byte, the path's end counts as one.
-s32 ScriptOpIfStepDistance(ScriptCtx* ctx) {
+s32 ScriptOpIfDropDistance(ScriptCtx* ctx) {
     u8 kind;
     s32 flags;
     u8 op;
@@ -757,18 +757,18 @@ s32 ScriptOpIfStepDistance(ScriptCtx* ctx) {
     mode = flags & 0x80;
     if (kind == SCRIPT_TEST_AHEAD) {
         if (data->props.facing == -1) {
-            dist = func_80018FC4(&data->pathState, mode | 1);
+            dist = PathDropDistance(&data->pathState, mode | 1);
         } else {
-            dist = func_80018FC4(&data->pathState, mode | 2);
+            dist = PathDropDistance(&data->pathState, mode | 2);
         }
     } else if (kind == SCRIPT_TEST_BEHIND) {
         if (data->props.facing == -1) {
-            dist = func_80018FC4(&data->pathState, mode | 2);
+            dist = PathDropDistance(&data->pathState, mode | 2);
         } else {
-            dist = func_80018FC4(&data->pathState, mode | 1);
+            dist = PathDropDistance(&data->pathState, mode | 1);
         }
     } else {
-        dist = func_80018FC4(&data->pathState, mode | 3);
+        dist = PathDropDistance(&data->pathState, mode | 3);
     }
     result = 0;
     switch (op) {
@@ -796,7 +796,7 @@ s32 ScriptOpIfStepDistance(ScriptCtx* ctx) {
         }
         break;
     }
-    g_ScriptGlobals.vars.unk31C = dist;
+    g_ScriptGlobals.vars.testDistance = dist;
     if (!result) {
         ScriptSkipInstruction();
     }
@@ -817,18 +817,18 @@ s32 ScriptOpIfPathEndDistance(ScriptCtx* ctx) {
     data = ctx->entity->data;
     if (kind == SCRIPT_TEST_AHEAD) {
         if (data->props.facing == -1) {
-            dist = func_800192A0(&data->pathState, 0);
+            dist = PathEndDistance(&data->pathState, 0);
         } else {
-            dist = func_800192A0(&data->pathState, 1);
+            dist = PathEndDistance(&data->pathState, 1);
         }
     } else if (kind == SCRIPT_TEST_BEHIND) {
         if (data->props.facing == -1) {
-            dist = func_800192A0(&data->pathState, 1);
+            dist = PathEndDistance(&data->pathState, 1);
         } else {
-            dist = func_800192A0(&data->pathState, 0);
+            dist = PathEndDistance(&data->pathState, 0);
         }
     } else {
-        dist = func_800192A0(&data->pathState, 2);
+        dist = PathEndDistance(&data->pathState, 2);
     }
     result = 0;
     switch (op) {
@@ -856,7 +856,7 @@ s32 ScriptOpIfPathEndDistance(ScriptCtx* ctx) {
         }
         break;
     }
-    g_ScriptGlobals.vars.unk31C = dist;
+    g_ScriptGlobals.vars.testDistance = dist;
     if (!result) {
         ScriptSkipInstruction();
     }
@@ -872,8 +872,8 @@ s32 ScriptOpSyncAnim(ScriptCtx* ctx) {
 
     data = ent->data;
     other = ScriptSelectEntity(ent, which);
-    if (ent->unkC.half[1] != 5 || other == NULL ||
-        other->unkC.half[1] != ent->unkC.half[1]) {
+    if (ent->flagsKind.half[1] != 5 || other == NULL ||
+        other->flagsKind.half[1] != ent->flagsKind.half[1]) {
         return 1;
     }
     otherData = other->data;
@@ -897,7 +897,7 @@ s32 ScriptOpSetAnim(ScriptCtx* ctx) {
     u16 indexReg;
     Particle* node;
 
-    if (ent->unkC.half[1] != 4) {
+    if (ent->flagsKind.half[1] != 4) {
         request = ScriptReadU16();
         slopeNeg = ScriptReadU16();
         slopePos = ScriptReadU16();
@@ -955,7 +955,7 @@ s32 ScriptOpGetAnimFrame(ScriptCtx* ctx) {
     EntityData* data;
     Particle* node;
 
-    switch (ent->unkC.half[1]) {
+    switch (ent->flagsKind.half[1]) {
     case 5:
         data = ent->data;
         if (dst & 0x80) {
@@ -1607,8 +1607,8 @@ s32 ScriptOpSetAxisScale(ScriptCtx* ctx) {
 }
 
 // Sets the scale of part `index` of the entity's parts: flags 1, 2 and 4 pick
-// unk38.half[0], unk38.half[1] and unk3C, and flag 0x80 takes the value from
-// a register.
+// scaleXY.half[0], scaleXY.half[1] and scaleZ, and flag 0x80 takes the value
+// from a register.
 s32 ScriptOpSetPartScale(ScriptCtx* ctx) {
     u8 index;
     u8 flags;
@@ -1636,13 +1636,13 @@ s32 ScriptOpSetPartScale(ScriptCtx* ctx) {
         return 1;
     }
     if (flags & 1) {
-        part->unk38.half[0] = value;
+        part->scaleXY.half[0] = value;
     }
     if (flags & 2) {
-        part->unk38.half[1] = value;
+        part->scaleXY.half[1] = value;
     }
     if (flags & 4) {
-        part->unk3C = value;
+        part->scaleZ = value;
     }
     return 1;
 }
@@ -1665,11 +1665,11 @@ s32 ScriptOpSetPartVisible(ScriptCtx* ctx) {
     }
     switch (mode) {
     case 0:
-        part->unkC.half[0] |= PART_HIDE;
+        part->flagsKind.half[0] |= PART_HIDE;
         break;
 
     case 1:
-        part->unkC.half[0] &= ~PART_HIDE;
+        part->flagsKind.half[0] &= ~PART_HIDE;
         break;
     }
     return 1;
@@ -1710,7 +1710,7 @@ s32 SfxVolumeFromEntity(ScriptCtx* ctx) {
 
 s32 SfxPanFromEntity(ScriptCtx* ctx) {
     EntityData* data = ctx->entity->data;
-    s32 value = ((data->unk3F8 - g_Screen.centerX) >> 2) + 0x40;
+    s32 value = ((data->screenX - g_Screen.centerX) >> 2) + 0x40;
 
     if (value < 0x20) {
         value = 0x20;
@@ -2050,14 +2050,16 @@ s32 ScriptOpRemove(ScriptCtx* ctx) {
     return mode == 2;
 }
 
-s32 func_800351D4(ScriptCtx* ctx) {
+// Looks for a ledge (PathFindLedge) on the side the entity faces and keeps it
+// in props.ledge.
+s32 ScriptOpIfFacingLedge(ScriptCtx* ctx) {
     EntityData* data = ctx->entity->data;
-    func_8001938C_Out out;
+    PathLedge out;
     s8 found = 0;
 
-    data->props.unk110.unk0 = 0xFFFF;
-    if (func_8001938C(data, &out)) {
-        if (out.unk6 == -1) {
+    data->props.ledge.pathIndex = 0xFFFF;
+    if (PathFindLedge(data, &out)) {
+        if (out.side == -1) {
             if (data->props.facing == -1) {
                 found = 1;
             }
@@ -2065,7 +2067,7 @@ s32 func_800351D4(ScriptCtx* ctx) {
             found = 1;
         }
         if (found) {
-            data->props.unk110 = out;
+            data->props.ledge = out;
         }
     }
     if (!found) {
@@ -2074,7 +2076,9 @@ s32 func_800351D4(ScriptCtx* ctx) {
     return 1;
 }
 
-s32 func_800352E8(ScriptCtx* ctx) {
+// Puts the entity at props.ledge, register `value` tenths of its height below
+// it (mode 1: 10 less; negative: its whole height), and stops it.
+s32 ScriptOpPlaceOnLedge(ScriptCtx* ctx) {
     s32 mode;
     s32 value;
     EntityData* data;
@@ -2084,23 +2088,23 @@ s32 func_800352E8(ScriptCtx* ctx) {
     value = ScriptReadU8();
     value = ctx->regs[value];
     data = ctx->entity->data;
-    if (data->pathState.paths == 0 || data->props.unk110.unk0 == 0xFFFF) {
+    if (data->pathState.paths == 0 || data->props.ledge.pathIndex == 0xFFFF) {
         return 1;
     }
-    PathPlace(&data->pathState, data->props.unk110.unk0,
-              data->props.unk110.unk2, data->props.unk110.unk4);
+    PathPlace(&data->pathState, data->props.ledge.pathIndex,
+              data->props.ledge.point, data->props.ledge.step);
     if (mode == 1) {
         value = 10 - value;
     }
     if (value < 0) {
         data->pathState.y =
-            data->props.unk110.unk8 + (data->pathState.height << 12);
+            data->props.ledge.y + (data->pathState.height << 12);
     } else {
-        data->pathState.y = data->props.unk110.unk8 +
-                            ((data->pathState.height * value / 10) << 12);
+        data->pathState.y =
+            data->props.ledge.y + ((data->pathState.height * value / 10) << 12);
     }
     delta = 0;
-    if (data->props.unk110.unk6 == -1) {
+    if (data->props.ledge.side == -1) {
         if (value >= 0 && value <= 5) {
             delta = (-(data->props.width << 12) * (5 - value)) / 5;
         }
@@ -2116,9 +2120,9 @@ s32 func_800352E8(ScriptCtx* ctx) {
     data->props.velocity[0].targetSpeed = 0;
     data->props.velocity[1].targetSpeed = 0;
     data->props.velocity[2].targetSpeed = 0;
-    data->props.velocity[0].unkC = 0;
-    data->props.velocity[1].unkC = 0;
-    data->props.velocity[2].unkC = 0;
+    data->props.velocity[0].speedAdd = 0;
+    data->props.velocity[1].speedAdd = 0;
+    data->props.velocity[2].speedAdd = 0;
     data->props.fallDistance = 0;
     return 1;
 }
@@ -2532,7 +2536,7 @@ s32 ScriptOpIfSprite(ScriptCtx* ctx) {
 
     ent = ScriptSelectEntity(ent, which & 0x7F);
     if (ent != NULL) {
-        result = ent->unkC.half[1] == 4;
+        result = ent->flagsKind.half[1] == 4;
     }
     if (which & 0x80) {
         result = !result;
@@ -2821,7 +2825,9 @@ s32 ScriptOpRestartThread(ScriptCtx* ctx) {
     return 1;
 }
 
-s32 func_800369E4(ScriptCtx* ctx) {
+// Mode 0 sets the entity's state; 1 and 2 test that it is or is not `value`, 3
+// and 4 the same of its target.
+s32 ScriptOpState(ScriptCtx* ctx) {
     EntityData* data = ctx->entity->data;
     EntityData* other;
     u8 op;
@@ -2841,30 +2847,30 @@ s32 func_800369E4(ScriptCtx* ctx) {
     result = 0;
     switch (op) {
     case 0:
-        data->props.unk44 = value;
+        data->props.state = value;
         result = 1;
         break;
 
     case 1:
-        if (data->props.unk44 == value) {
+        if (data->props.state == value) {
             result = 1;
         }
         break;
 
     case 2:
-        if (data->props.unk44 != value) {
+        if (data->props.state != value) {
             result = 1;
         }
         break;
 
     case 3:
-        if (other != NULL && other->props.unk44 == value) {
+        if (other != NULL && other->props.state == value) {
             result = 1;
         }
         break;
 
     case 4:
-        if (other != NULL && other->props.unk44 != value) {
+        if (other != NULL && other->props.state != value) {
             result = 1;
         }
         break;
@@ -3225,7 +3231,7 @@ s32 ScriptOpSetSpriteMode(ScriptCtx* ctx) {
 
     switch (ScriptReadU8()) {
     case 0:
-        ent->unkC.half[1] = 5;
+        ent->flagsKind.half[1] = 5;
         if (ent->sprite != NULL) {
             ParticleFree(ent->sprite);
             ent->sprite = NULL;
@@ -3233,12 +3239,12 @@ s32 ScriptOpSetSpriteMode(ScriptCtx* ctx) {
         break;
     case 1:
         if (ent->sprite != NULL) {
-            ent->unkC.half[1] = 4;
+            ent->flagsKind.half[1] = 4;
         } else {
             node = ParticleCreate(PARTICLE_PRIORITY_HIGH);
             if (node != NULL) {
                 node->flags |= PARTICLE_NO_LIFE;
-                ent->unkC.half[1] = 4;
+                ent->flagsKind.half[1] = 4;
                 ent->sprite = node;
             }
         }
@@ -3320,7 +3326,7 @@ s32 ScriptOpAddCollisionBoxImm(ScriptCtx* ctx) {
     EntityData* data;
 
     SCRIPT_READ8(box.type);
-    SCRIPT_READ8(box.unk1);
+    SCRIPT_READ8(box.id);
     offset.vx = ScriptReadS16();
     offset.vy = ScriptReadS16();
     offset.vz = ScriptReadS16();
@@ -4065,9 +4071,12 @@ s32 ScriptOpEditSpawnPoint(ScriptCtx* ctx) {
             node->pathIndex = data->pathState.pathIndex;
             node->point = data->pathState.point;
             node->step = data->pathState.step;
-            node->x = (ent->matrix.t[0] - data->props.velocity[0].unk1C) >> 12;
-            node->y = (ent->matrix.t[1] - data->props.velocity[1].unk1C) >> 12;
-            node->z = (ent->matrix.t[2] - data->props.velocity[2].unk1C) >> 12;
+            node->x =
+                (ent->matrix.t[0] - data->props.velocity[0].oscApplied) >> 12;
+            node->y =
+                (ent->matrix.t[1] - data->props.velocity[1].oscApplied) >> 12;
+            node->z =
+                (ent->matrix.t[2] - data->props.velocity[2].oscApplied) >> 12;
             break;
         case 1:
             node->variant = value;
@@ -4098,7 +4107,7 @@ s32 ScriptOpEditSpawnPoint(ScriptCtx* ctx) {
             node->rotY = ctx->regs[value];
             break;
         case 9:
-            node->flags |= 4;
+            node->flags |= SPAWN_INITIALIZED;
             break;
         case 11:
             node->flags &= ~SPAWN_ON_PATH;
@@ -4240,21 +4249,22 @@ s32 ScriptOpScatterParts(ScriptCtx* ctx) {
     spread = ScriptReadS16();
     data = ent->data;
     data->props.gravityScale = ScriptReadS16();
-    data->props.unk40 = FixedMulShift(data->props.scale, ScriptReadU16(), 8);
+    data->props.scatterGlowScale =
+        FixedMulShift(data->props.scale, ScriptReadU16(), 8);
     data->props.facingTarget = data->props.facingAngle;
     riseMin = rise >> 1;
     spreadMin = -spread;
     for (child = ent->parts; child != NULL; child = child->next) {
-        child->unk38.half[0] = 0x1000;
-        child->unk38.half[1] = 0x1000;
-        child->unk3C = 0x1000;
-        child->unk3E = 0;
+        child->scaleXY.half[0] = 0x1000;
+        child->scaleXY.half[1] = 0x1000;
+        child->scaleZ = 0x1000;
+        child->rotX = 0;
         child->unk40 = 0;
         child->unk42 = 0;
-        child->unkC.half[0] |= PART_SCATTERED;
-        child->unk44 = RngRange(spreadMin, spread) << 12;
-        child->unk48 = RngRange(riseMin, rise) << 12;
-        child->unk4C = RngRange(spreadMin, spread) << 12;
+        child->flagsKind.half[0] |= PART_SCATTERED;
+        child->velX = RngRange(spreadMin, spread) << 12;
+        child->velY = RngRange(riseMin, rise) << 12;
+        child->velZ = RngRange(spreadMin, spread) << 12;
     }
     SfxPlayVoice(0, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
     return 1;
@@ -4636,27 +4646,28 @@ s32 ScriptOpRigHeldImpact(ScriptCtx* ctx) {
     if (!(otherData->props.flags & 0x40000000) &&
         !(otherData->props.prevFlags & 0x40000000)) {
         if (!(otherData->props.flags & 0x1000)) {
-            otherData->props.velocity[0].unk10 +=
-                data->props.velocity[0].unk14 >> 1;
-            otherData->props.velocity[1].unk10 +=
-                data->props.velocity[1].unk14 >> 1;
-            otherData->props.velocity[2].unk10 +=
-                data->props.velocity[2].unk14 >> 1;
-            otherData->props.velocity[0].unkC +=
-                data->props.velocity[0].unk14 >> 2;
-            otherData->props.velocity[1].unkC +=
-                data->props.velocity[1].unk14 >> 2;
-            otherData->props.velocity[2].unkC +=
-                data->props.velocity[2].unk14 >> 2;
+            otherData->props.velocity[0].moveAdd +=
+                data->props.velocity[0].motion >> 1;
+            otherData->props.velocity[1].moveAdd +=
+                data->props.velocity[1].motion >> 1;
+            otherData->props.velocity[2].moveAdd +=
+                data->props.velocity[2].motion >> 1;
+            otherData->props.velocity[0].speedAdd +=
+                data->props.velocity[0].motion >> 2;
+            otherData->props.velocity[1].speedAdd +=
+                data->props.velocity[1].motion >> 2;
+            otherData->props.velocity[2].speedAdd +=
+                data->props.velocity[2].motion >> 2;
             otherData->props.flags &= ~0x1C0000;
             otherData->props.prevFlags &= ~0x1C0000;
         }
-        velocity.vx = data->props.velocity[0].unk14;
-        velocity.vy = data->props.velocity[1].unk14;
-        velocity.vz = data->props.velocity[2].unk14;
+        velocity.vx = data->props.velocity[0].motion;
+        velocity.vy = data->props.velocity[1].motion;
+        velocity.vz = data->props.velocity[2].motion;
         if (ApproxDist3d(&velocity) > 0x190000) {
             otherData->props.flags |= 0x10;
-            if (EntityApplyDamage(otherData, -0x14D - data->props.unk3C) == 0) {
+            if (EntityApplyDamage(
+                    otherData, -0x14D - data->props.heldImpactDamage) == 0) {
                 for (n = otherData->dropCount; n != 0; n--) {
                     ActorCreateAtParent(other, 0x25, 7);
                 }
@@ -4668,10 +4679,12 @@ s32 ScriptOpRigHeldImpact(ScriptCtx* ctx) {
     return 1;
 }
 
-s32 func_8003A8FC(ScriptCtx* ctx) {
+// Also holds for an entity without a spawn point.
+s32 ScriptOpIfSpawnPointInitialized(ScriptCtx* ctx) {
     EntityData* data = ctx->entity->data;
 
-    if (data->spawnPoint != NULL && !(data->spawnPoint->flags & 4)) {
+    if (data->spawnPoint != NULL &&
+        !(data->spawnPoint->flags & SPAWN_INITIALIZED)) {
         ScriptSkipInstruction();
     }
     return 1;
@@ -4707,7 +4720,7 @@ s32 ScriptOpSetSpriteScreen(ScriptCtx* ctx) {
     Entity* ent = ctx->entity;
     Particle* node;
 
-    if (ent->unkC.half[1] != 4) {
+    if (ent->flagsKind.half[1] != 4) {
         return 1;
     }
     node = ent->sprite;
@@ -4849,7 +4862,7 @@ s32 ScriptOpGetContactBox(ScriptCtx* ctx) {
         value = box->bounds.max[2];
         break;
     case 6:
-        value = box->unk5;
+        value = box->id;
         break;
     default:
         value = 0;
@@ -4885,15 +4898,15 @@ s32 ScriptOpGetDistance3d(ScriptCtx* ctx) {
     return 1;
 }
 
-// A test with an effect: when it holds it sets flag 1 of props.unk11C,
+// A test with an effect: when it holds it sets flag 1 of props.edgeFlags,
 // without which ScriptOpPlaceOnSolidEdge does nothing.
 s32 ScriptOpIfFacingSolidEdge(ScriptCtx* ctx) {
     EntityData* data = ctx->entity->data;
-    s32 flags = data->props.unk11C;
+    s32 flags = data->props.edgeFlags;
     s16 result = 0;
 
     if (flags & 2) {
-        if (data->props.unk128 == -1) {
+        if (data->props.edgeSide == -1) {
             if (data->props.facing == -1) {
                 result = (flags & 0x80) != 0;
             }
@@ -4904,12 +4917,12 @@ s32 ScriptOpIfFacingSolidEdge(ScriptCtx* ctx) {
     if (!result) {
         ScriptSkipInstruction();
     } else {
-        data->props.unk11C |= 1;
+        data->props.edgeFlags |= 1;
     }
     return 1;
 }
 
-// Puts the entity at the edge of the solid props.unk120 that
+// Puts the entity at the edge of the solid props.edgeSolid that
 // ScriptOpIfFacingSolidEdge found, `step` tenths of its height below the
 // solid's top (mode 1: 10 less; negative: its whole height), at its speeds.
 s32 ScriptOpPlaceOnSolidEdge(ScriptCtx* ctx) {
@@ -4924,10 +4937,10 @@ s32 ScriptOpPlaceOnSolidEdge(ScriptCtx* ctx) {
     step = ScriptReadU8();
     step = ctx->regs[step];
     data = ctx->entity->data;
-    if (data->pathState.paths == 0 || !(data->props.unk11C & 1)) {
+    if (data->pathState.paths == 0 || !(data->props.edgeFlags & 1)) {
         return 1;
     }
-    solid = data->props.unk120->data;
+    solid = data->props.edgeSolid->data;
     if (mode == 1) {
         step = 10 - step;
     }
@@ -4944,7 +4957,7 @@ s32 ScriptOpPlaceOnSolidEdge(ScriptCtx* ctx) {
     if (measure.side == -1) {
         dist = -dist;
     }
-    if (data->props.unk128 == -1) {
+    if (data->props.edgeSide == -1) {
         dist += (solid->props.width + data->props.width) << 11;
         if (step >= 0 && step < 6) {
             dist -= (data->props.width << 12) * (5 - step) / 5;
@@ -4962,9 +4975,9 @@ s32 ScriptOpPlaceOnSolidEdge(ScriptCtx* ctx) {
     data->props.velocity[0].targetSpeed = solid->props.velocity[0].targetSpeed;
     data->props.velocity[1].targetSpeed = solid->props.velocity[1].targetSpeed;
     data->props.velocity[2].targetSpeed = solid->props.velocity[2].targetSpeed;
-    data->props.velocity[0].unkC = 0;
-    data->props.velocity[1].unkC = 0;
-    data->props.velocity[2].unkC = 0;
+    data->props.velocity[0].speedAdd = 0;
+    data->props.velocity[1].speedAdd = 0;
+    data->props.velocity[2].speedAdd = 0;
     data->props.fallDistance = 0;
     return 1;
 }
@@ -5268,7 +5281,7 @@ s32 ScriptOpAddCollisionBoxReg(ScriptCtx* ctx) {
 
     ent = ctx->entity;
     box.type = ScriptReadU8();
-    box.unk1 = ScriptReadU8();
+    box.id = ScriptReadU8();
     // The third operand byte is unused.
     g_ScriptPc++;
     SCRIPT_READ8(widthIndex);

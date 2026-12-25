@@ -220,7 +220,7 @@ Sony shipped the library prebuilt. Its compiler fills branch delay slots itself 
 
 ### Naming
 
-A symbol keeps its placeholder until there is evidence for a name ([docs/STYLE.md](docs/STYLE.md), "Naming"): `func_XXXXXXXX` for a function or an entry point, `D_XXXXXXXX` for a data object, a type named after its global or function (`func_8001938C_Out`), `unkXX` for a member. The Sony library functions carry their PsyQ names.
+A symbol keeps its placeholder until there is evidence for a name ([docs/STYLE.md](docs/STYLE.md), "Naming"): `func_XXXXXXXX` for a function or an entry point, `D_XXXXXXXX` for a data object, a type named after its global or function (`func_XXXXXXXX_Out`), `unkXX` for a member. The Sony library functions carry their PsyQ names.
 
 `symbols/slus_004.25.txt` holds every name the image has, and splat writes them into the disassembly. A function is `type:func`, an entry point inside a function `type:label`, and a data object or a bss symbol has no type (splat accepts no data type there):
 

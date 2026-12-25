@@ -116,12 +116,13 @@ typedef struct MeshNode {
 // INST chunk record, 0x24 bytes: an instance of the world mesh
 // g_WorldMeshes[mesh] (CddChunkHandle, IrgbConvert, WorldRenderPathModels).
 // Laid out as a MATRIX with `mesh` in its padding: WorldRenderPathModels
-// rotates the columns of `unk0` and adds `unk14` to the translation.
+// rotates the columns of `m` and adds `t` to the translation. `colorOffset` is
+// where its colours start in g_InstanceColors.
 typedef struct {
-    s16 unk0[3][3]; /* 0x00 */
-    s16 mesh;       /* 0x12 */
-    s32 unk14[3];   /* 0x14 */
-    s32 unk20;      /* 0x20 */
+    s16 m[3][3];     /* 0x00 */
+    s16 mesh;        /* 0x12 */
+    s32 t[3];        /* 0x14 */
+    s32 colorOffset; /* 0x20 */
 } WorldInstance;
 
 // A centre coordinate of a KxpsBox, also read by bytes:
@@ -134,11 +135,11 @@ typedef union {
 
 // Box record of a KxpsFrame, 0x10 bytes, relative to the entity; scripts and
 // natives also build one for CollisionBoxAdd. `type` is its list in
-// EntityData.boxLists. CollisionModelBoxTransform copies `unk1` to `unk3`
-// into the CollisionBox, CollisionBoxAdd `unk1` only.
+// EntityData.boxLists. CollisionModelBoxTransform copies `id` to `unk3`
+// into the CollisionBox, CollisionBoxAdd `id` only.
 typedef struct {
     u8 type;              /* 0x00 */
-    u8 unk1;              /* 0x01 */
+    u8 id;                /* 0x01 */
     u8 unk2;              /* 0x02 */
     u8 unk3;              /* 0x03 */
     KxpsBoxCoord centerX; /* 0x04 */
@@ -198,6 +199,13 @@ typedef struct {
     KxpsFrame frames[1]; /* 0x04 */
 } KxpsClip;
 
+// PathLink.flags bits. Most links of W9.CDD come in pairs, there and back: of
+// 779 pairs the 0x2 side leads to a lower point in 756, to a level one in 18.
+// Bit 0x4 is always the opposite of 0x2, and nothing sets 0x80.
+#define PATH_LINK_FORWARD 0x1 // taken moving forward along the path, else back
+#define PATH_LINK_DOWN 0x2
+#define PATH_LINK_DISABLED 0x80
+
 // CLNK chunk record, 8 bytes: flags, then the path and the point
 // PathTakeLink links to.
 typedef struct {
@@ -213,47 +221,47 @@ typedef struct {
 // `viewMarginX` to `viewDepth` are the actor's view box (SpawnPoint).
 // `scriptEntry` is the byte offset in the class's VC_A where the actor's
 // main script starts (0xFFFF: none), and `attackScript` to `removeScript` are
-// those of the scripts EntityFireEvent runs for each event (0: none); `unk46`
-// is event 4's, which nothing fires.
+// those of the scripts EntityFireEvent runs for each event (0: none);
+// `event4Script` is event 4's, which nothing fires.
 typedef struct {
-    u16 scriptEntry;   /* 0x00 */
-    u16 viewMarginX;   /* 0x02 */
-    u16 viewTop;       /* 0x04 */
-    u16 viewBottom;    /* 0x06 */
-    u16 viewDepth;     /* 0x08 */
-    u8 dropCount;      /* 0x0A */
-    u8 padB[0x1];      /* 0x0B */
-    u16 unkC;          /* 0x0C */
-    u16 unkE;          /* 0x0E */
-    u16 ignoreLists;   /* 0x10 */
-    u8 list;           /* 0x12 */
-    u8 pad13[0x1];     /* 0x13 */
-    s16 moveSpeed;     /* 0x14 */
-    s16 slopeSpeedNeg; /* 0x16 */
-    s16 slopeSpeedPos; /* 0x18 */
-    s16 moveSpeedY;    /* 0x1A */
-    s16 jumpSpeed;     /* 0x1C */
-    s16 accel;         /* 0x1E */
-    s16 decel;         /* 0x20 */
-    s16 accelY;        /* 0x22 */
-    s16 decelY;        /* 0x24 */
-    s16 gravityScale;  /* 0x26 */
-    s16 unk28;         /* 0x28 */
-    s16 bounce;        /* 0x2A */
-    s16 width;         /* 0x2C */
-    s16 height;        /* 0x2E */
-    s16 scale;         /* 0x30 */
-    s16 hitPoints;     /* 0x32 */
-    s16 attack;        /* 0x34 */
-    s16 unk36;         /* 0x36 */
-    s16 targetPeriod;  /* 0x38 */
-    u16 attackScript;  /* 0x3A */
-    u16 touchScript;   /* 0x3C */
-    u16 hurtScript;    /* 0x3E */
-    u16 bodyScript;    /* 0x40 */
-    u16 deathScript;   /* 0x42 */
-    u16 removeScript;  /* 0x44 */
-    u16 unk46;         /* 0x46 */
+    u16 scriptEntry;      /* 0x00 */
+    u16 viewMarginX;      /* 0x02 */
+    u16 viewTop;          /* 0x04 */
+    u16 viewBottom;       /* 0x06 */
+    u16 viewDepth;        /* 0x08 */
+    u8 dropCount;         /* 0x0A */
+    u8 padB[0x1];         /* 0x0B */
+    u16 grabFlags;        /* 0x0C */
+    u16 heldImpactDamage; /* 0x0E */
+    u16 ignoreLists;      /* 0x10 */
+    u8 list;              /* 0x12 */
+    u8 pad13[0x1];        /* 0x13 */
+    s16 moveSpeed;        /* 0x14 */
+    s16 slopeSpeedNeg;    /* 0x16 */
+    s16 slopeSpeedPos;    /* 0x18 */
+    s16 moveSpeedY;       /* 0x1A */
+    s16 jumpSpeed;        /* 0x1C */
+    s16 accel;            /* 0x1E */
+    s16 decel;            /* 0x20 */
+    s16 accelY;           /* 0x22 */
+    s16 decelY;           /* 0x24 */
+    s16 gravityScale;     /* 0x26 */
+    s16 unk28;            /* 0x28 */
+    s16 bounce;           /* 0x2A */
+    s16 width;            /* 0x2C */
+    s16 height;           /* 0x2E */
+    s16 scale;            /* 0x30 */
+    s16 hitPoints;        /* 0x32 */
+    s16 attack;           /* 0x34 */
+    s16 unk36;            /* 0x36 */
+    s16 targetPeriod;     /* 0x38 */
+    u16 attackScript;     /* 0x3A */
+    u16 touchScript;      /* 0x3C */
+    u16 hurtScript;       /* 0x3E */
+    u16 bodyScript;       /* 0x40 */
+    u16 deathScript;      /* 0x42 */
+    u16 removeScript;     /* 0x44 */
+    u16 event4Script;     /* 0x46 */
 } VcibRecord;
 
 #define ACTOR_CLASS_MESH_MAX 32
@@ -376,7 +384,7 @@ typedef struct {
     u8 flags;           /* 0x0C */
     u8 frame;           /* 0x0D */
     u8 padE[0x2];       /* 0x0E */
-    s32 unk10;          /* 0x10 */
+    s32 screenXY;       /* 0x10 */
     u8 pad14[0x4];      /* 0x14 */
     SpriteSheet* sheet; /* 0x18 */
 } Sprite;
@@ -477,7 +485,7 @@ typedef union {
 // the camera's from the heap (EntityAlloc, EntityInit clears it). Actors sit
 // in the 15 lists of g_EntityLists, linked both ways; a free node is linked
 // into the pool's free list. `data` points to a block whose layout depends on
-// the kind of object (`unkC.half[1]`): EntityData for those built by
+// the kind of object (`flagsKind.half[1]`): EntityData for those built by
 // ActorCreate, CameraEntityData for the camera, a MeshNode for a part (kind 3)
 // of an actor (kind 5). An actor's parts are one heap block, chained through
 // `prev` and `next` from `parts`. CameraUpdate builds the camera's matrix at
@@ -486,23 +494,23 @@ typedef struct Entity {
     struct Entity* prev;     /* 0x00 */
     struct Entity* next;     /* 0x04 */
     struct Entity* parts;    /* 0x08 */
-    HalfwordPair unkC;       /* 0x0C */
+    HalfwordPair flagsKind;  /* 0x0C */
     void* data;              /* 0x10 */
     struct Particle* sprite; /* 0x14 */
     MATRIX matrix;           /* 0x18 */
-    HalfwordPair unk38;      /* 0x38 */
-    s16 unk3C;               /* 0x3C */
-    s16 unk3E;               /* 0x3E */
+    HalfwordPair scaleXY;    /* 0x38 */
+    s16 scaleZ;              /* 0x3C */
+    s16 rotX;                /* 0x3E */
     s16 unk40;               /* 0x40 */
     s16 unk42;               /* 0x42 */
-    s32 unk44;               /* 0x44 */
-    s32 unk48;               /* 0x48 */
-    s32 unk4C;               /* 0x4C */
+    s32 velX;                /* 0x44 */
+    s32 velY;                /* 0x48 */
+    s32 velZ;                /* 0x4C */
 } Entity;
 
-// Entity.unkC.half[0] bits of a part. EntityAnimTick recomputes PART_NOT_DRAWN
-// each tick from the frame's part record and PART_HIDE (script op 0x7D,
-// ScriptOpSetPartVisible); script op 0x75 (ScriptOpScatterParts) sets
+// Entity.flagsKind.half[0] bits of a part. EntityAnimTick recomputes
+// PART_NOT_DRAWN each tick from the frame's part record and PART_HIDE (script
+// op 0x7D, ScriptOpSetPartVisible); script op 0x75 (ScriptOpScatterParts) sets
 // PART_SCATTERED, which sends the parts flying.
 #define PART_NOT_DRAWN 0x2
 #define PART_HIDE 0x1000
@@ -573,10 +581,11 @@ typedef struct TexAnim {
 
 // SpawnPoint.flags bits. The records of the USA W9.CDD only have SPAWN_ON_PATH;
 // the others come from the code or from script op 0x70
-// (ScriptOpEditSpawnPoint). Bit 0x4 is a mark for the scripts: op 0x70 sets it
-// and func_8003A8FC tests it.
+// (ScriptOpEditSpawnPoint). Only scripts use SPAWN_INITIALIZED: op 0x70 sets it
+// and ScriptOpIfSpawnPointInitialized tests it.
 #define SPAWN_ON_PATH 0x1     // at pathIndex, point and step, not at x and z
 #define SPAWN_DISABLED 0x2    // SpawnPointsInit leaves it out; nothing sets it
+#define SPAWN_INITIALIZED 0x4 // its actor's script has set it up (LUCIE)
 #define SPAWN_DYNAMIC 0x8     // from EntityAddSpawnPoint, not the TRIG chunk
 #define SPAWN_DONE 0x10       // its entity went with ENTITY_NO_RESPAWN
 #define SPAWN_NO_RESTORE 0x20 // SpawnPointsRestore keeps its record
@@ -614,30 +623,30 @@ typedef struct SpawnPoint {
 
 // One axis (x, y, z) of EntityProps.velocity. PhysicsVelocityFree and
 // PhysicsVelocityPath step `speed` toward `targetSpeed`, clamp it to
-// +-`maxSpeed`, add `unkC` and leave `speed + unk10` in `unk14`;
+// +-`maxSpeed`, add `speedAdd` and leave `speed + moveAdd` in `motion`;
 // EntityPropsTick writes the oscillation into `oscOffset`, and
-// EntityApplyMotion adds last frame's (`unk1C`) to the position it gives the
-// object.
+// EntityApplyMotion adds this tick's (`oscApplied`, turned to the path's
+// direction on a path) to the position it gives the object.
 typedef struct {
     s32 speed;       /* 0x00 */
     s32 targetSpeed; /* 0x04 */
     s32 maxSpeed;    /* 0x08 */
-    s32 unkC;        /* 0x0C */
-    s32 unk10;       /* 0x10 */
-    s32 unk14;       /* 0x14 */
+    s32 speedAdd;    /* 0x0C */
+    s32 moveAdd;     /* 0x10 */
+    s32 motion;      /* 0x14 */
     s32 oscOffset;   /* 0x18 */
-    s32 unk1C;       /* 0x1C */
+    s32 oscApplied;  /* 0x1C */
 } VelocityAxis;
 
-// Record func_8001938C fills through its second argument (func_800351D4
+// Record PathFindLedge fills through its second argument (ScriptOpIfFacingLedge
 // copies it to EntityData + 0x2A0).
 typedef struct {
-    u16 unk0; /* 0x00 */
-    s16 unk2; /* 0x02 */
-    s16 unk4; /* 0x04 */
-    s16 unk6; /* 0x06 */
-    s32 unk8; /* 0x08 */
-} func_8001938C_Out;
+    u16 pathIndex; /* 0x00 */
+    s16 point;     /* 0x02 */
+    s16 step;      /* 0x04 */
+    s16 side;      /* 0x06 */
+    s32 y;         /* 0x08 */
+} PathLedge;
 
 // One of the three rotation axes at EntityData + 0x24E (x, y, z; selected by
 // the masks 1, 2 and 4 in EntityRotSet): a 12-bit angle. EntityPropsInit
@@ -740,11 +749,11 @@ typedef struct {
     s16 height;               /* 0x036 */
     s16 unk38;                /* 0x038 */
     u16 grabFlags;            /* 0x03A */
-    s16 unk3C;                /* 0x03C */
+    s16 heldImpactDamage;     /* 0x03C */
     s16 ignoreLists;          /* 0x03E */
-    u16 unk40;                /* 0x040 */
-    s16 unk42;                /* 0x042 */
-    u8 unk44;                 /* 0x044 */
+    u16 scatterGlowScale;     /* 0x040 */
+    s16 hurtTimer;            /* 0x042 */
+    u8 state;                 /* 0x044 */
     s8 facing;                /* 0x045 */
     s16 facingAngle;          /* 0x046 */
     s16 width;                /* 0x048 */
@@ -767,11 +776,11 @@ typedef struct {
     s16 oscStep[3];           /* 0x102 */
     s16 oscPhase[3];          /* 0x108 */
     s16 slope;                /* 0x10E */
-    func_8001938C_Out unk110; /* 0x110 */
-    s32 unk11C;               /* 0x11C */
-    struct Entity* unk120;    /* 0x120 */
-    s32 unk124;               /* 0x124 */
-    s32 unk128;               /* 0x128 */
+    PathLedge ledge;          /* 0x110 */
+    s32 edgeFlags;            /* 0x11C */
+    struct Entity* edgeSolid; /* 0x120 */
+    s32 edgeSolidGeneration;  /* 0x124 */
+    s32 edgeSide;             /* 0x128 */
     s32 anchor[3];            /* 0x12C */
     u16 shadowWidth;          /* 0x138 */
     u16 shadowLength;         /* 0x13A */
@@ -812,7 +821,7 @@ typedef struct {
     s16 slope;         /* 0x0A */
     s16 ceilingHeight; /* 0x0C */
     u8 link;           /* 0x0E */
-    u8 unkF;           /* 0x0F */
+    u8 keyFlags;       /* 0x0F */
     s32 x;             /* 0x10 */
     s32 y;             /* 0x14 */
     s32 z;             /* 0x18 */
@@ -852,7 +861,7 @@ typedef struct {
     u8 surface;         /* 0x39 */
     u8 pathFlags[2];    /* 0x3A */
     s16 height;         /* 0x3C */
-    s16 unk3E;          /* 0x3E */
+    s16 width;          /* 0x3E */
 } PathState;
 
 // Pose CameraPathUpdate writes, 0x40 bytes (g_CameraPose).
@@ -890,7 +899,7 @@ typedef struct {
 typedef struct CollisionBox {
     struct CollisionBox* next; /* 0x00 */
     u8 type;                   /* 0x04 */
-    u8 unk5;                   /* 0x05 */
+    u8 id;                     /* 0x05 */
     u8 unk6;                   /* 0x06 */
     u8 unk7;                   /* 0x07 */
     Aabb bounds;               /* 0x08 */
@@ -1090,9 +1099,9 @@ typedef struct {
     s16 viewDepth;                     /* 0x3EE */
     TexAnim* texAnims;                 /* 0x3F0 */
     s32 texAnimCount;                  /* 0x3F4 */
-    s16 unk3F8;                        /* 0x3F8 */
-    s16 unk3FA;                        /* 0x3FA */
-    s32 unk3FC;                        /* 0x3FC */
+    s16 screenX;                       /* 0x3F8 */
+    s16 screenY;                       /* 0x3FA */
+    s32 screenZ;                       /* 0x3FC */
     void (*pauseDraw)(struct Entity*); /* 0x400 */
 } EntityData;
 
@@ -1183,7 +1192,7 @@ typedef struct {
 // is 0 once that is done (0x80000000 while it runs); `irisNotOpen` is set from
 // a close to the end of the next opening. `pauseFlags` has 0x1 while the pause
 // menu is open (it also opens when pad 0 is missing or not supported) and 0x2
-// for the pause asked for through `unk304`, which cross or triangle ends.
+// for the pause asked for through `pauseRequest`, which cross or triangle ends.
 // `padStatus` is pad 0's: 0 digital, 1 analog, 2 not supported, 3 none.
 // `buttonMap` picks its button map (PadRead).
 //
@@ -1191,12 +1200,24 @@ typedef struct {
 // (SpawnPointsInit) and `enemiesKilled` how many the enemies' scripts have
 // counted as killed; GameMain makes the results percentage of them.
 // `spawnCenter` is an entity around which the spawn points are active, which
-// class CRYSTAL's script sets to itself. `unkFC` adds 1 per EXTRA_LIFE spawn
-// point of variant 0, 5 per CRATEV and 10 per CRATEX; nothing found reads it.
+// class CRYSTAL's script sets to itself. `gearsInLevel` adds 1 per EXTRA_LIFE
+// spawn point of variant 0, 5 per CRATEV and 10 per CRATEX; nothing found reads
+// it.
 //
 // `checkpointReached` is set by the checkpoints' script (class CONTINUE09);
 // Wex's script tests it after a respawn, to wait for the checkpoint's
 // animation.
+//
+// Wex's script sets `walking` to 1 while he walks (a crate that lands then is
+// silent, unless the Rig holds it), `rigSwinging` while he hangs from the Rig
+// and `mountClass` to the class of the creature he rides (HENRY, BEAST).
+// `playerCondition`, which the enemies' scripts test, is 0 in normal play, 1
+// after a respawn, 2 while he spins in state 0x20, 3 knocked down by a fall or
+// a hit, 4 on a GOODBIKE, -1 and -2 as he dies and -3 in the branch of WEX at
+// 0x2A80, which he can leave by a ledge. `pokkitFlags` has 0x2 from the class
+// POKKIT and 0x1 from Wex's button while that is set. `testDistance` is the
+// distance the last ScriptOpIfDropDistance or ScriptOpIfPathEndDistance
+// measured. BEAMBOX and NITRO count themselves in `unk2F8` and `unk2FC` alike.
 //
 // `footstepSurface` picks the footstep sounds, 3 + 4 * surface on: the FOOTSTEP
 // actors' script sets it to the id of their spawn point. A footstep sets
@@ -1204,97 +1225,97 @@ typedef struct {
 // SPLASH test. `chaseSpeedZ` is the z speed of Karn's chase, which only that
 // level's scripts (block 120) write.
 typedef struct {
-    s32 unk0;                   /* 0x000 */
-    s32 nextLevel;              /* 0x004 */
-    s32 continues;              /* 0x008 */
-    s32 lives;                  /* 0x00C */
-    s32 sfxVolume;              /* 0x010 */
-    s32 musicVolume;            /* 0x014 */
-    s32 stagesUnlocked;         /* 0x018 */
-    u8 pad1C[0x8];              /* 0x01C */
-    s32 difficulty;             /* 0x024 */
-    s32 buttonMap;              /* 0x028 */
-    s32 vibrationOn;            /* 0x02C */
-    s32 irisRequest;            /* 0x030 */
-    s32 prevLevel;              /* 0x034 */
-    u8 pad38[0x4];              /* 0x038 */
-    s32 menuResetTimer;         /* 0x03C */
-    s32 idleTimer;              /* 0x040 */
-    s32 padStatus;              /* 0x044 */
-    s32 levelResult;            /* 0x048 */
-    u8 pad4C[0x4];              /* 0x04C */
-    s32 stage;                  /* 0x050 */
-    s32 resultGears;            /* 0x054 */
-    s32 resultTorture;          /* 0x058 */
-    s32 irisNotOpen;            /* 0x05C */
-    s32 unk60;                  /* 0x060 */
-    s32 language;               /* 0x064 */
-    u8 pad68[0x60];             /* 0x068 */
-    s32 levelFlags;             /* 0x0C8 */
-    u8 padCC[0x18];             /* 0x0CC */
-    s32 weapon;                 /* 0x0E4 */
-    struct Entity* unkE8;       /* 0x0E8 */
-    s32 rigCableDist;           /* 0x0EC */
-    s32 unkF0;                  /* 0x0F0 */
-    s32 missiles;               /* 0x0F4 */
-    s32 grenades;               /* 0x0F8 */
-    s32 unkFC;                  /* 0x0FC */
-    s32 gears;                  /* 0x100 */
-    s32 debugFly;               /* 0x104 */
-    struct Entity* spawnCenter; /* 0x108 */
-    s32 levelDone;              /* 0x10C */
-    s32 levelEnd;               /* 0x110 */
-    s32 unk114;                 /* 0x114 */
-    u8 pad118[0x14];            /* 0x118 */
-    s32 unk12C;                 /* 0x12C */
-    s32 footstepTimer;          /* 0x130 */
-    u8 pad134[0x1AC];           /* 0x134 */
-    s32 rigEnergy;              /* 0x2E0 */
-    s32 rigEnergyMax;           /* 0x2E4 */
-    s32 rigRedBeam;             /* 0x2E8 */
-    u8 pad2EC[0x4];             /* 0x2EC */
-    s32 checkpointReached;      /* 0x2F0 */
-    u8 pad2F4[0x4];             /* 0x2F4 */
-    s32 unk2F8;                 /* 0x2F8 */
-    s32 unk2FC;                 /* 0x2FC */
-    s32 rideConfig;             /* 0x300 */
-    s32 unk304;                 /* 0x304 */
-    s32 pauseFlags;             /* 0x308 */
-    s32 missileAmmo;            /* 0x30C */
-    s32 homingAmmo;             /* 0x310 */
-    u8 pad314[0x8];             /* 0x314 */
-    s32 unk31C;                 /* 0x31C */
-    s32 unk320;                 /* 0x320 */
-    s32 unk324;                 /* 0x324 */
-    s32 unk328;                 /* 0x328 */
-    s32 debugFlags;             /* 0x32C */
-    u8 pad330[0x4];             /* 0x330 */
-    BgLayer bgLayers[3];        /* 0x334 */
-    s32 chaseSpeedZ;            /* 0x3B8 */
-    u8 pad3BC[0x4];             /* 0x3BC */
-    s32 unk3C0;                 /* 0x3C0 */
-    u8 pad3C4[0x10];            /* 0x3C4 */
-    s32 unk3D4;                 /* 0x3D4 */
-    s32 flashAddR;              /* 0x3D8 */
-    s32 flashAddG;              /* 0x3DC */
-    s32 flashAddB;              /* 0x3E0 */
-    s32 flashSubR;              /* 0x3E4 */
-    s32 flashSubG;              /* 0x3E8 */
-    s32 flashSubB;              /* 0x3EC */
-    s32 footstepSurface;        /* 0x3F0 */
-    u8 pad3F4[0x4];             /* 0x3F4 */
-    s32 enemiesKilled;          /* 0x3F8 */
-    s32 enemyCount;             /* 0x3FC */
-    u8 pad400[0xB0];            /* 0x400 */
-    s32 unk4B0;                 /* 0x4B0 */
-    u8 pad4B4[0x2C];            /* 0x4B4 */
-    s32 rigSparkTimer;          /* 0x4E0 */
-    s32 unk4E4;                 /* 0x4E4 */
-    s32 rigEnergyPickups;       /* 0x4E8 */
-    u8 pad4EC[0x8];             /* 0x4EC */
-    s32 warpId;                 /* 0x4F4 */
-    s32 firedWeapon;            /* 0x4F8 */
-    u8 pad4FC[0x7C];            /* 0x4FC */
+    s32 unk0;                    /* 0x000 */
+    s32 nextLevel;               /* 0x004 */
+    s32 continues;               /* 0x008 */
+    s32 lives;                   /* 0x00C */
+    s32 sfxVolume;               /* 0x010 */
+    s32 musicVolume;             /* 0x014 */
+    s32 stagesUnlocked;          /* 0x018 */
+    u8 pad1C[0x8];               /* 0x01C */
+    s32 difficulty;              /* 0x024 */
+    s32 buttonMap;               /* 0x028 */
+    s32 vibrationOn;             /* 0x02C */
+    s32 irisRequest;             /* 0x030 */
+    s32 prevLevel;               /* 0x034 */
+    u8 pad38[0x4];               /* 0x038 */
+    s32 menuResetTimer;          /* 0x03C */
+    s32 idleTimer;               /* 0x040 */
+    s32 padStatus;               /* 0x044 */
+    s32 levelResult;             /* 0x048 */
+    u8 pad4C[0x4];               /* 0x04C */
+    s32 stage;                   /* 0x050 */
+    s32 resultGears;             /* 0x054 */
+    s32 resultTorture;           /* 0x058 */
+    s32 irisNotOpen;             /* 0x05C */
+    s32 padPresentTimer;         /* 0x060 */
+    s32 language;                /* 0x064 */
+    u8 pad68[0x60];              /* 0x068 */
+    s32 levelFlags;              /* 0x0C8 */
+    u8 padCC[0x18];              /* 0x0CC */
+    s32 weapon;                  /* 0x0E4 */
+    struct Entity* rigHeldActor; /* 0x0E8 */
+    s32 rigCableDist;            /* 0x0EC */
+    s32 idleDemoOn;              /* 0x0F0 */
+    s32 missiles;                /* 0x0F4 */
+    s32 grenades;                /* 0x0F8 */
+    s32 gearsInLevel;            /* 0x0FC */
+    s32 gears;                   /* 0x100 */
+    s32 debugFly;                /* 0x104 */
+    struct Entity* spawnCenter;  /* 0x108 */
+    s32 levelDone;               /* 0x10C */
+    s32 levelEnd;                /* 0x110 */
+    s32 levelEnding;             /* 0x114 */
+    u8 pad118[0x14];             /* 0x118 */
+    s32 walking;                 /* 0x12C */
+    s32 footstepTimer;           /* 0x130 */
+    u8 pad134[0x1AC];            /* 0x134 */
+    s32 rigEnergy;               /* 0x2E0 */
+    s32 rigEnergyMax;            /* 0x2E4 */
+    s32 rigRedBeam;              /* 0x2E8 */
+    u8 pad2EC[0x4];              /* 0x2EC */
+    s32 checkpointReached;       /* 0x2F0 */
+    u8 pad2F4[0x4];              /* 0x2F4 */
+    s32 unk2F8;                  /* 0x2F8 */
+    s32 unk2FC;                  /* 0x2FC */
+    s32 rideConfig;              /* 0x300 */
+    s32 pauseRequest;            /* 0x304 */
+    s32 pauseFlags;              /* 0x308 */
+    s32 missileAmmo;             /* 0x30C */
+    s32 homingAmmo;              /* 0x310 */
+    u8 pad314[0x8];              /* 0x314 */
+    s32 testDistance;            /* 0x31C */
+    s32 mountClass;              /* 0x320 */
+    s32 rigSwinging;             /* 0x324 */
+    s32 cameraFlags;             /* 0x328 */
+    s32 debugFlags;              /* 0x32C */
+    u8 pad330[0x4];              /* 0x330 */
+    BgLayer bgLayers[3];         /* 0x334 */
+    s32 chaseSpeedZ;             /* 0x3B8 */
+    u8 pad3BC[0x4];              /* 0x3BC */
+    s32 pokkitFlags;             /* 0x3C0 */
+    u8 pad3C4[0x10];             /* 0x3C4 */
+    s32 playerCondition;         /* 0x3D4 */
+    s32 flashAddR;               /* 0x3D8 */
+    s32 flashAddG;               /* 0x3DC */
+    s32 flashAddB;               /* 0x3E0 */
+    s32 flashSubR;               /* 0x3E4 */
+    s32 flashSubG;               /* 0x3E8 */
+    s32 flashSubB;               /* 0x3EC */
+    s32 footstepSurface;         /* 0x3F0 */
+    u8 pad3F4[0x4];              /* 0x3F4 */
+    s32 enemiesKilled;           /* 0x3F8 */
+    s32 enemyCount;              /* 0x3FC */
+    u8 pad400[0xB0];             /* 0x400 */
+    s32 unk4B0;                  /* 0x4B0 */
+    u8 pad4B4[0x2C];             /* 0x4B4 */
+    s32 rigSparkTimer;           /* 0x4E0 */
+    s32 leverState;              /* 0x4E4 */
+    s32 rigEnergyPickups;        /* 0x4E8 */
+    u8 pad4EC[0x8];              /* 0x4EC */
+    s32 warpId;                  /* 0x4F4 */
+    s32 firedWeapon;             /* 0x4F8 */
+    u8 pad4FC[0x7C];             /* 0x4FC */
 } ScriptGlobalVars;
 
 // g_ScriptGlobals.vars.difficulty on easy (Ghidra's Wild9Difficulty EASY): the

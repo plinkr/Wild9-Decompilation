@@ -195,8 +195,8 @@ Entity* ActorCreate(s32 classId, u32 variant) {
     }
     data = ent->data;
     props = &data->props;
-    ent->unkC.half[1] = 5;
-    ent->unkC.half[0] = 0;
+    ent->flagsKind.half[1] = 5;
+    ent->flagsKind.half[0] = 0;
     ent->parts = part;
     data->flags.half[0] = ENTITY_NEW;
     //! @bug The record's list is not checked: from 15 up EntityListAppend
@@ -254,7 +254,7 @@ Entity* ActorCreate(s32 classId, u32 variant) {
     // Through `data`: props->flags changes the code.
     data->props.flags |= PROPS_ON_PATH;
     PathStateInit(&data->pathState, g_Paths);
-    data->pathState.unk3E = props->width;
+    data->pathState.width = props->width;
     data->pathState.height = props->height;
     ent->matrix.m[0][0] = 0x1000;
     ent->matrix.m[1][0] = 0;
@@ -277,19 +277,19 @@ Entity* ActorCreate(s32 classId, u32 variant) {
             prev = part;
             part->next = part + 1;
             part->parts = NULL;
-            part->unkC.half[0] = 0;
-            part->unkC.half[1] = 3;
+            part->flagsKind.half[0] = 0;
+            part->flagsKind.half[1] = 3;
             part->data = actorClass->meshes[i];
             part->sprite = NULL;
-            part->unk38.half[0] = 0x1000;
-            part->unk38.half[1] = 0x1000;
-            part->unk3C = 0x1000;
-            part->unk3E = 0;
+            part->scaleXY.half[0] = 0x1000;
+            part->scaleXY.half[1] = 0x1000;
+            part->scaleZ = 0x1000;
+            part->rotX = 0;
             part->unk40 = 0;
             part->unk42 = 0;
-            part->unk44 = 0;
-            part->unk48 = 0;
-            part->unk4C = 0;
+            part->velX = 0;
+            part->velY = 0;
+            part->velZ = 0;
             part++;
         }
         part[-1].next = NULL;
