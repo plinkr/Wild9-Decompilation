@@ -27,11 +27,11 @@ u32 g_CollisionBoxCount;
 CollisionBox g_CollisionBoxPool[COLLISION_POOL_SIZE];
 
 // Counts the mesh for the debug overlay and builds its polygons downwards from
-// `prim` with one of the handwritten builders (debug flags 0x18 choose the
-// variant).
+// `prim` with one of the handwritten builders (DEBUG_WIREFRAME and
+// DEBUG_GOURAUD choose the variant).
 void* WorldRenderModel(void* prim, MeshNode* model, u8* mrg) {
     g_DbgModelsProcessed++;
-    if (g_ScriptGlobals.vars.debugFlags & 2) {
+    if (g_ScriptGlobals.vars.debugFlags & DEBUG_MODEL_BOXES) {
         DrawBox(&model->boxMin, &model->boxMax, 7);
     }
     g_DbgPolyCounter += model->faceCount;
@@ -39,10 +39,11 @@ void* WorldRenderModel(void* prim, MeshNode* model, u8* mrg) {
     //! g_DbgModelsProcessed above: MODELS ON SCREEN always equals MODELS
     //! PROCESSED in the debug overlay.
     g_DbgModelsOnScreen++;
-    if (model->flags & 0x2000) {
-        if (!(g_ScriptGlobals.vars.debugFlags & 0x18)) {
+    if (model->flags & MESH_DRAWABLE) {
+        if (!(g_ScriptGlobals.vars.debugFlags &
+              (DEBUG_WIREFRAME | DEBUG_GOURAUD))) {
             return MeshDrawTextured(prim, model, mrg);
-        } else if (g_ScriptGlobals.vars.debugFlags & 8) {
+        } else if (g_ScriptGlobals.vars.debugFlags & DEBUG_WIREFRAME) {
             return MeshDrawWireframe(prim, model, mrg);
         } else {
             return MeshDrawGouraud(prim, model, mrg);
@@ -264,7 +265,7 @@ void EntityListDraw(Entity* ent, MATRIX* m) {
             gte_rtps();
             gte_stsxy(&obj->screenX);
             gte_stlvnl2(&obj->screenZ);
-            if (ent->flagsKind.half[0] & 4) {
+            if (ent->flagsKind.half[0] & ACTOR_AT_CAMERA) {
                 mat.t[0] = 0;
                 mat.t[1] = 0;
                 mat.t[2] = 0;
@@ -273,7 +274,7 @@ void EntityListDraw(Entity* ent, MATRIX* m) {
         default:
             return;
         }
-        if (base->debugFlags & 1) {
+        if (base->debugFlags & DEBUG_ENTITY_BOXES) {
             EntityBoxesDraw(ent);
         }
         if (ent->parts != NULL && ent->flagsKind.half[1] == 5 &&
@@ -312,9 +313,9 @@ void EntityListsDraw(void) {
 
 // Places the entity: position from its path state plus the motion offsets
 // (EntitySetPathPosition's three stores; that inline function is path.c's)
-// and, when flag 0x20 is set, its matrix: the scale `axisScale` rotated about
-// z, y and x by the angles `rot`, then about y again by the path angle (flag
-// 0x400).
+// and, with PROPS_BUILD_MATRIX, its matrix: the scale `axisScale` rotated about
+// z, y and x by the angles `rot`, then about y again by the path angle
+// (PROPS_PATH_YAW).
 void EntityUpdateTransform(Entity* ent) {
     MATRIX m;
     EntityData* data = ent->data;
@@ -324,14 +325,14 @@ void EntityUpdateTransform(Entity* ent) {
     s16 z;
     s16 y2 = 0;
 
-    if (flags & 0x80) {
+    if (flags & PROPS_ON_PATH) {
         x = data->props.rot[0].angle;
         y = data->props.rot[1].angle + data->props.facingAngle;
         z = data->props.rot[2].angle;
-        if (flags & 0x400) {
+        if (flags & PROPS_PATH_YAW) {
             y2 = data->pathState.angle;
         }
-        if (flags & 0x200) {
+        if (flags & PROPS_SLOPE_PITCH) {
             x += data->props.slope;
         }
     } else {
@@ -342,7 +343,7 @@ void EntityUpdateTransform(Entity* ent) {
     ent->matrix.t[0] = data->pathState.x + data->props.velocity[0].oscApplied;
     ent->matrix.t[1] = data->pathState.y + data->props.velocity[1].oscApplied;
     ent->matrix.t[2] = data->pathState.z + data->props.velocity[2].oscApplied;
-    if (data->props.flags & 0x20) {
+    if (data->props.flags & PROPS_BUILD_MATRIX) {
         m.m[0][0] = data->props.axisScale[0] << 4;
         m.m[0][1] = 0;
         m.m[0][2] = 0;
@@ -442,7 +443,8 @@ Entity* ScriptSelectEntity(Entity* ent, s32 which) {
     return ent;
 }
 
-// Puts `dst` where `src` is on its path (flag 1 keeps `dst`'s height).
+// Puts `dst` where `src` is on its path (TRANSFORM_KEEP_HEIGHT keeps `dst`'s
+// height).
 void EntityCopyTransform(Entity* src, Entity* dst, s32 flags) {
     EntityData* srcData = src->data;
     EntityData* dstData = dst->data;
@@ -450,8 +452,9 @@ void EntityCopyTransform(Entity* src, Entity* dst, s32 flags) {
     PathState* dstState = &dstData->pathState;
     s32 saved;
 
-    if ((srcData->props.flags & 0x80) && (dstData->props.flags & 0x80)) {
-        if (flags & 1) {
+    if ((srcData->props.flags & PROPS_ON_PATH) &&
+        (dstData->props.flags & PROPS_ON_PATH)) {
+        if (flags & TRANSFORM_KEEP_HEIGHT) {
             saved = dstState->y;
             PathStateCopy(srcState, dstState);
             dstState->y = saved;

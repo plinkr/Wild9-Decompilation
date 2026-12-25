@@ -10,6 +10,7 @@
 #include "physics.h"
 #include "path.h"
 #include "actor.h"
+#include "anim.h"
 #include "entity_script.h"
 
 s32 g_EntityPoolSize;
@@ -216,7 +217,7 @@ Entity* ActorCreate(s32 classId, u32 variant) {
     data->lockedParts = 0;
     data->animTime = 0;
     data->animSpeed = 0;
-    data->animFlags = 1;
+    data->animFlags = ANIM_LOOP;
     for (i = 0; i < 8; i++) {
         data->boxCounts[i] = 0;
     }

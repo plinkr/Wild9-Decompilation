@@ -30,6 +30,26 @@ extern FrameEnv* g_SubmitDrawEnv;
 extern u32* g_SubmitOt;
 extern s16 g_SpriteDrawCount;
 
+// The last word of the scratchpad (0x1F800000..0x1F8003FF).
+#define SPAD_STACK_ADDR 0x1F8003FC
+
+// Sony's macros to run with the stack in the scratchpad ("GTE Advanced Topics",
+// March 1996 developers' conference), as in mgs_reversing's psxdefs.h: `addr`
+// keeps the old $sp. GameMain has their instructions, one by one.
+#define SetSpadStack(addr)                                                     \
+    {                                                                          \
+        __asm__ volatile("move $8,%0" : : "r"(addr) : "$8", "memory");         \
+        __asm__ volatile("sw $29,0($8)" : : : "$8", "memory");                 \
+        __asm__ volatile("addiu $8,$8,-4" : : : "$8", "memory");               \
+        __asm__ volatile("move $29,$8" : : : "$8", "memory");                  \
+    }
+
+#define ResetSpadStack()                                                       \
+    {                                                                          \
+        __asm__ volatile("addiu $29,$29,4" : : : "$29", "memory");             \
+        __asm__ volatile("lw $29,0($29)" : : : "$29", "memory");               \
+    }
+
 void IdleResetTimersTick(void);
 void VSyncSubmitFrame(void);
 void DrawSyncGpuTime(void);

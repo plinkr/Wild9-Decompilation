@@ -42,51 +42,111 @@
 
 static s32 s_FarColor[3] = {0, 0, 0};
 static LevelTableEntry s_LevelTable[LEVEL_COUNT] = {
-    {{32, 33, 0, 0, 0, 0}, {0, 0, 0, 0, 0}, 0, 0x1},                    // 0
-    {{35, 36, 37, -2, 38, 39}, {34, 34, 34, 34, 34}, 40, 0x4},          // 1
-    {{42, 43, 44, -2, 45, 46}, {41, 41, 41, 41, 41}, 47, 0x4},          // 2
-    {{94, 84, 96, -2, 85, 86}, {93, 93, 93, 93, 93}, 0, 0x4},           // 3
-    {{73, 74, 75, 76, 77, 0}, {72, 72, 72, 72, 72}, 0, 0x4},            // 4
-    {{55, 84, 57, -2, 85, 86}, {54, 54, 54, 54, 54}, 0, 0x4},           // 5
-    {{100, 84, 102, -2, 85, 86}, {99, 99, 99, 99, 99}, 0, 0x4},         // 6
-    {{79, 80, 81, -2, 82, 83}, {78, 78, 78, 78, 78}, 0, 0x24},          // 7
-    {{67, 68, 69, -2, 70, 71}, {66, 66, 66, 66, 66}, 0, 0x4},           // 8
-    {{106, 84, 108, -2, 85, 86}, {105, 105, 105, 105, 105}, 0, 0x4},    // 9
-    {{48, 50, 51, -2, 52, 53}, {49, 49, 49, 49, 49}, 0, 0x4},           // 10
-    {{61, 84, 63, -2, 85, 86}, {60, 60, 60, 60, 60}, 0, 0x4},           // 11
-    {{0, 0, 0, 0, 0, 0}, {34, 34, 34, 34, 34}, 0, 0x4},                 // 12
-    {{112, 84, 114, -2, 85, 86}, {111, 111, 111, 111, 111}, 0, 0x14},   // 13
-    {{88, 89, 90, 91, 92, 0}, {87, 87, 87, 87, 87}, 0, 0x4},            // 14
-    {{0, 0, 0, 0, 0, 0}, {21, 21, 21, 21, 21}, 0, 0xA},                 // 15
-    {{0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0}, 0, 0x0},                      // 16
-    {{0, 0, 0, 0, 0, 0}, {13, 13, 13, 13, 13}, 0, 0x2},                 // 17
-    {{0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0}, 0, 0x0},                      // 18
-    {{0, 0, 0, 0, 0, 0}, {93, 93, 93, 93, 93}, 0, 0x0},                 // 19
-    {{0, 0, 0, 0, 0, 0}, {54, 54, 54, 54, 54}, 0, 0x0},                 // 20
-    {{0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0}, 0, 0x0},                      // 21
-    {{0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0}, 0, 0x0},                      // 22
-    {{0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0}, 0, 0x0},                      // 23
-    {{118, 119, 120, -2, 121, 122}, {117, 117, 117, 117, 117}, 0, 0x4}, // 24
-    {{0, 0, 0, 0, 0, 0}, {1, 1, 1, 1, 1}, 0, 0x0},                      // 25
-    {{0, 0, 0, 0, 0, 0}, {6, 6, 6, 6, 6}, 0, 0x0},                      // 26
-    {{0, 0, 0, 0, 0, 0}, {5, 5, 5, 5, 5}, 0, 0x0},                      // 27
-    {{0, 0, 0, 0, 0, 0}, {7, 7, 7, 7, 7}, 0, 0x0},                      // 28
-    {{0, 0, 0, 0, 0, 0}, {2, 2, 2, 2, 2}, 0, 0x0},                      // 29
-    {{0, 0, 0, 0, 0, 0}, {4, 4, 4, 4, 4}, 0, 0x0},                      // 30
-    {{0, 0, 0, 0, 0, 0}, {3, 3, 3, 3, 3}, 0, 0x0},                      // 31
-    {{0, 0, 0, 0, 0, 0}, {8, 8, 8, 8, 8}, 0, 0x0},                      // 32
-    {{0, 0, 0, 0, 0, 0}, {12, 12, 12, 12, 12}, 0, 0x2},                 // 33
-    {{0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0}, 0, 0x0},                      // 34
-    {{0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0}, 0, 0x0},                      // 35
-    {{0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0}, 0, 0x0},                      // 36
-    {{0, 0, 0, 0, 0, 0}, {9, 9, 9, 9, 9}, 0, 0x2},                      // 37
-    {{0, 0, 0, 0, 0, 0}, {10, 10, 10, 10, 10}, 0, 0x2},                 // 38
-    {{0, 0, 0, 0, 0, 0}, {11, 11, 11, 11, 11}, 0, 0x2},                 // 39
-    {{0, 0, 0, 0, 0, 0}, {14, 14, 14, 14, 14}, 0, 0xA},                 // 40
-    {{23, 28, 29, 30, 31, 0}, {22, 22, 22, 22, 22}, 0, 0x0},            // 41
-    {{15, 16, 0, 0, 0, 0}, {0, 0, 0, 0, 0}, 0, 0x0},                    // 42
-    {{19, 20, 0, 0, 0, 0}, {0, 0, 0, 0, 0}, 0, 0x0},                    // 43
-    {{17, 18, 0, 0, 0, 0}, {0, 0, 0, 0, 0}, 0, 0x0},                    // 44
+    {{32, 33, 0, 0, 0, 0}, {0, 0, 0, 0, 0}, 0, LEVEL_ENTRY_WIDE}, // 0
+    {{35, 36, 37, -2, 38, 39},
+     {34, 34, 34, 34, 34},
+     40,
+     LEVEL_ENTRY_RESULTS}, // 1
+    {{42, 43, 44, -2, 45, 46},
+     {41, 41, 41, 41, 41},
+     47,
+     LEVEL_ENTRY_RESULTS}, // 2
+    {{94, 84, 96, -2, 85, 86},
+     {93, 93, 93, 93, 93},
+     0,
+     LEVEL_ENTRY_RESULTS}, // 3
+    {{73, 74, 75, 76, 77, 0},
+     {72, 72, 72, 72, 72},
+     0,
+     LEVEL_ENTRY_RESULTS}, // 4
+    {{55, 84, 57, -2, 85, 86},
+     {54, 54, 54, 54, 54},
+     0,
+     LEVEL_ENTRY_RESULTS}, // 5
+    {{100, 84, 102, -2, 85, 86},
+     {99, 99, 99, 99, 99},
+     0,
+     LEVEL_ENTRY_RESULTS}, // 6
+    {{79, 80, 81, -2, 82, 83},
+     {78, 78, 78, 78, 78},
+     0,
+     LEVEL_ENTRY_RESULTS | LEVEL_ENTRY_BIG_POOL}, // 7
+    {{67, 68, 69, -2, 70, 71},
+     {66, 66, 66, 66, 66},
+     0,
+     LEVEL_ENTRY_RESULTS}, // 8
+    {{106, 84, 108, -2, 85, 86},
+     {105, 105, 105, 105, 105},
+     0,
+     LEVEL_ENTRY_RESULTS}, // 9
+    {{48, 50, 51, -2, 52, 53},
+     {49, 49, 49, 49, 49},
+     0,
+     LEVEL_ENTRY_RESULTS}, // 10
+    {{61, 84, 63, -2, 85, 86},
+     {60, 60, 60, 60, 60},
+     0,
+     LEVEL_ENTRY_RESULTS},                                              // 11
+    {{0, 0, 0, 0, 0, 0}, {34, 34, 34, 34, 34}, 0, LEVEL_ENTRY_RESULTS}, // 12
+    {{112, 84, 114, -2, 85, 86},
+     {111, 111, 111, 111, 111},
+     0,
+     LEVEL_ENTRY_RESULTS | 0x10}, // 13
+    {{88, 89, 90, 91, 92, 0},
+     {87, 87, 87, 87, 87},
+     0,
+     LEVEL_ENTRY_RESULTS}, // 14
+    {{0, 0, 0, 0, 0, 0},
+     {21, 21, 21, 21, 21},
+     0,
+     LEVEL_ENTRY_TIMED_SCREEN | LEVEL_ENTRY_NO_SKIP}, // 15
+    {{0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0}, 0, 0},      // 16
+    {{0, 0, 0, 0, 0, 0},
+     {13, 13, 13, 13, 13},
+     0,
+     LEVEL_ENTRY_TIMED_SCREEN},                       // 17
+    {{0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0}, 0, 0},      // 18
+    {{0, 0, 0, 0, 0, 0}, {93, 93, 93, 93, 93}, 0, 0}, // 19
+    {{0, 0, 0, 0, 0, 0}, {54, 54, 54, 54, 54}, 0, 0}, // 20
+    {{0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0}, 0, 0},      // 21
+    {{0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0}, 0, 0},      // 22
+    {{0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0}, 0, 0},      // 23
+    {{118, 119, 120, -2, 121, 122},
+     {117, 117, 117, 117, 117},
+     0,
+     LEVEL_ENTRY_RESULTS},                       // 24
+    {{0, 0, 0, 0, 0, 0}, {1, 1, 1, 1, 1}, 0, 0}, // 25
+    {{0, 0, 0, 0, 0, 0}, {6, 6, 6, 6, 6}, 0, 0}, // 26
+    {{0, 0, 0, 0, 0, 0}, {5, 5, 5, 5, 5}, 0, 0}, // 27
+    {{0, 0, 0, 0, 0, 0}, {7, 7, 7, 7, 7}, 0, 0}, // 28
+    {{0, 0, 0, 0, 0, 0}, {2, 2, 2, 2, 2}, 0, 0}, // 29
+    {{0, 0, 0, 0, 0, 0}, {4, 4, 4, 4, 4}, 0, 0}, // 30
+    {{0, 0, 0, 0, 0, 0}, {3, 3, 3, 3, 3}, 0, 0}, // 31
+    {{0, 0, 0, 0, 0, 0}, {8, 8, 8, 8, 8}, 0, 0}, // 32
+    {{0, 0, 0, 0, 0, 0},
+     {12, 12, 12, 12, 12},
+     0,
+     LEVEL_ENTRY_TIMED_SCREEN},                                         // 33
+    {{0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0}, 0, 0},                        // 34
+    {{0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0}, 0, 0},                        // 35
+    {{0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0}, 0, 0},                        // 36
+    {{0, 0, 0, 0, 0, 0}, {9, 9, 9, 9, 9}, 0, LEVEL_ENTRY_TIMED_SCREEN}, // 37
+    {{0, 0, 0, 0, 0, 0},
+     {10, 10, 10, 10, 10},
+     0,
+     LEVEL_ENTRY_TIMED_SCREEN}, // 38
+    {{0, 0, 0, 0, 0, 0},
+     {11, 11, 11, 11, 11},
+     0,
+     LEVEL_ENTRY_TIMED_SCREEN}, // 39
+    {{0, 0, 0, 0, 0, 0},
+     {14, 14, 14, 14, 14},
+     0,
+     LEVEL_ENTRY_TIMED_SCREEN | LEVEL_ENTRY_NO_SKIP},      // 40
+    {{23, 28, 29, 30, 31, 0}, {22, 22, 22, 22, 22}, 0, 0}, // 41
+    {{15, 16, 0, 0, 0, 0}, {0, 0, 0, 0, 0}, 0, 0},         // 42
+    {{19, 20, 0, 0, 0, 0}, {0, 0, 0, 0, 0}, 0, 0},         // 43
+    {{17, 18, 0, 0, 0, 0}, {0, 0, 0, 0, 0}, 0, 0},         // 44
 };
 
 static s32 s_FogNear = 15000;
@@ -211,7 +271,7 @@ s32 LevelLoadingScreen(void) {
         TiledLayerDraw(&g_ScriptGlobals.vars.bgLayers[0]);
         g_FrameEnvs[0].draw.isbg = 1;
         g_FrameEnvs[1].draw.isbg = 1;
-        if (i == 1 && !(level->flags & 2)) {
+        if (i == 1 && !(level->flags & LEVEL_ENTRY_TIMED_SCREEN)) {
             switch (g_ScriptGlobals.vars.nextLevel) {
             case 24:
                 x = 40;
@@ -251,24 +311,24 @@ s32 LevelLoadingScreen(void) {
         VSync(2);
     }
     SetDispMask(1);
-    //! @bug The loop only runs for the levels with flag 0x2, so its branches
-    //! for the others never do: no loading screen waits for button 0x400000
-    //! or blinks the prompt (sheet 88).
-    if (level->flags & 2) {
+    //! @bug The loop only runs for the levels with LEVEL_ENTRY_TIMED_SCREEN, so
+    //! its branches for the others never do: no loading screen waits for
+    //! cross or blinks the prompt (sheet 88).
+    if (level->flags & LEVEL_ENTRY_TIMED_SCREEN) {
         i = 1;
         do {
-            if (level->flags & 8) {
+            if (level->flags & LEVEL_ENTRY_NO_SKIP) {
                 if (i >= 300) {
                     goto done;
                 }
-            } else if (level->flags & 2) {
+            } else if (level->flags & LEVEL_ENTRY_TIMED_SCREEN) {
                 if (i >= 300) {
                     return 1;
                 }
-                if (i >= 150 && (g_Pads[0].defaultButtons & 0x20000000)) {
+                if (i >= 150 && (g_Pads[0].defaultButtons & PRESSED_START)) {
                     goto done;
                 }
-            } else if (g_Pads[0].defaultButtons & 0x400000) {
+            } else if (g_Pads[0].defaultButtons & PRESSED_CROSS) {
                 return 1;
             }
             FrameBeginSwapOt();
@@ -278,7 +338,7 @@ s32 LevelLoadingScreen(void) {
             TiledLayerDraw(&g_ScriptGlobals.vars.bgLayers[0]);
             g_FrameEnvs[0].draw.isbg = 1;
             g_FrameEnvs[1].draw.isbg = 1;
-            if (!(level->flags & 2) && !(i & 8)) {
+            if (!(level->flags & LEVEL_ENTRY_TIMED_SCREEN) && !(i & 8)) {
                 SpriteFrameDraw(33, 203, 88, 0);
             }
             TextDraw();
@@ -311,7 +371,7 @@ s32 LevelLoad(void) {
         return 0;
     }
     level = &s_LevelTable[g_ScriptGlobals.vars.prevLevel];
-    if (level->flags & 4) {
+    if (level->flags & LEVEL_ENTRY_RESULTS) {
         g_ScriptGlobals.vars.levelResult = 2;
     }
     rect.x = 512;
@@ -326,7 +386,7 @@ s32 LevelLoad(void) {
     ClearImage(&rect, 0, 0, 255);
     rect.y += 256;
     ClearImage(&rect, 0, 0, 255);
-    ScreenInit((level->flags & 1) ? 512 : 320, 240, 16);
+    ScreenInit((level->flags & LEVEL_ENTRY_WIDE) ? 512 : 320, 240, 16);
     if (level->blocks[0] == 0) {
         return 0;
     }
@@ -336,7 +396,7 @@ s32 LevelLoad(void) {
     HeapReset();
     OrderingTablesAlloc();
     TexAnimsReset();
-    EntityPoolInit((level->flags & 0x20) ? 60 : 50);
+    EntityPoolInit((level->flags & LEVEL_ENTRY_BIG_POOL) ? 60 : 50);
     IrisOpenFromClosed();
     PauseCodesReset();
     CddLoadReset();
@@ -397,7 +457,7 @@ s32 LevelLoad(void) {
         }
     }
     buf = NULL;
-    if (g_PadReplayMode == 2) {
+    if (g_PadReplayMode == PAD_REPLAY_PLAY) {
         buf = CddBlockRead("\\W9.CDD;1", offsets, level->replayBlock);
         if (buf == NULL) {
             goto clear;
@@ -414,7 +474,7 @@ s32 LevelLoad(void) {
     }
     PadReplaySetBuffer(buf);
     TextInit(500);
-    ent = ActorCreate(1, 0);
+    ent = ActorCreate(ACTOR_CLASS_STARTUP_CODE, 0);
     if (ent != NULL) {
         EntityRunScriptThreads(ent->data);
     }
@@ -430,18 +490,18 @@ s32 LevelLoad(void) {
             g_PlayerData->unk160[i] = 0;
         }
     }
-    if (g_ScriptGlobals.vars.levelFlags & 1) {
+    if (g_ScriptGlobals.vars.levelFlags & LEVEL_FLAG_WAVE_GRIDS) {
         WaveGridsInit();
     }
-    if (g_ScriptGlobals.vars.levelFlags & 4) {
-        ActorCreate(0x65, 0);
+    if (g_ScriptGlobals.vars.levelFlags & LEVEL_FLAG_SKY) {
+        ActorCreate(ACTOR_CLASS_SKY1, 0);
     }
     if (g_PlayerData != NULL) {
         u8 unkC;
         s16 unkE;
         s16 unk10;
 
-        CameraPathUpdate(g_PlayerData, &g_CameraPose, 1);
+        CameraPathUpdate(g_PlayerData, &g_CameraPose, CAMERA_PATH_SNAP);
         unkC = g_PlayerData->pathState.pathIndex;
         unkE = g_PlayerData->pathState.point;
         unk10 = g_PlayerData->pathState.step;
@@ -616,104 +676,226 @@ void EntityListsPauseDraw(void) {
     }
 }
 
-s32 LevelLogicFrame(void) {
-    Entity* obj;
-    EntityData* objData;
+// As SpawnPointsUpdate does, without the height and the angles:
+// EntityCopyTransform places the actor next.
+static inline void SpawnPointActorInit(SpawnPoint* spawn, Entity* actor) {
+    EntityData* actorData;
+    s32 value;
+
+    spawn->entity = actor;
+    actorData = actor->data;
+    actorData->spawnPoint = spawn;
+    actorData->flags.half[0] |= ENTITY_HAS_SPAWN_POINT;
+    actorData->viewMarginX = spawn->viewMarginX;
+    actorData->viewTop = spawn->viewTop;
+    actorData->viewBottom = spawn->viewBottom;
+    actorData->viewDepth = spawn->viewDepth;
+    if ((spawn->flags & SPAWN_ON_PATH) && spawn->pathIndex >= 0) {
+        actorData->props.flags |= PROPS_ON_PATH;
+        PathPlace(
+            &actorData->pathState, spawn->pathIndex, spawn->point, spawn->step);
+        actor->matrix.t[0] = actorData->pathState.x;
+        actor->matrix.t[2] = actorData->pathState.z;
+    } else {
+        actorData->props.flags &= ~PROPS_ON_PATH;
+        value = spawn->x << 12;
+        actor->matrix.t[0] = value;
+        actorData->pathState.x = value;
+        value = spawn->z << 12;
+        actor->matrix.t[2] = value;
+        actorData->pathState.z = value;
+    }
+}
+
+// Brings Pokkit to Wex: the level's actor, or one from a spawn point not used
+// yet.
+static inline void PauseCodeSpawnRescue(void) {
     SpawnPoint* spawn;
     Entity* actor;
-    EntityData* actorData;
-    EntityData* player;
-    Entity* found;
+
+    actor = EntityListFindClass(5, ACTOR_CLASS_POKKIT, 0);
+    if (actor == NULL) {
+        spawn = SpawnPointFindUnspawned(ACTOR_CLASS_POKKIT);
+        if (spawn != NULL) {
+            actor = ActorCreate(spawn->classId, spawn->variant);
+            if (actor != NULL) {
+                SpawnPointActorInit(spawn, actor);
+            }
+        }
+    }
+    if (actor != NULL) {
+        EntityCopyTransform(g_PlayerEntity, actor, 0);
+    }
+}
+
+// Each code's first word is 0 once PauseCodesMatch has seen it entered.
+static inline void PauseCodesApply(void) {
+    Entity* obj;
+    EntityData* objData;
+
+    if (g_PauseCodeDebugFly[0] == 0) {
+        g_PauseCodeDebugFly[0] = 1;
+        if (g_ScriptGlobals.vars.debugFly != 0) {
+            g_ScriptGlobals.vars.debugFly = 0;
+        } else {
+            g_ScriptGlobals.vars.debugFly = 1;
+        }
+    }
+    if (g_PauseCodeMissiles[0] == 0) {
+        g_PauseCodeMissiles[0] = 1;
+        obj = ActorCreateAtParent(g_PlayerEntity, ACTOR_CLASS_EXTRA_LIFE, 1);
+        if (obj != NULL) {
+            g_ScriptGlobals.vars.missiles += 10;
+            objData = obj->data;
+            objData->pathState.y -= 0x320000;
+        }
+    }
+    if (g_PauseCodeGrenades[0] == 0) {
+        g_PauseCodeGrenades[0] = 1;
+        obj = ActorCreateAtParent(g_PlayerEntity, ACTOR_CLASS_EXTRA_LIFE, 2);
+        if (obj != NULL) {
+            g_ScriptGlobals.vars.grenades += 10;
+            objData = obj->data;
+            objData->pathState.y -= 0x320000;
+        }
+    }
+    if (g_PauseCodeHealth[0] == 0 && g_PlayerData != 0) {
+        g_PauseCodeHealth[0] = 1;
+        g_PlayerData->props.hitPoints += 999;
+    }
+    if (g_PauseCodeRedBeam[0] == 0) {
+        g_PauseCodeRedBeam[0] = 1;
+        RigEnergyMaxAdd(10000);
+    }
+    if (g_PauseCodeSpawnRescue[0] == 0) {
+        g_PauseCodeSpawnRescue[0] = 1;
+        if (g_PlayerData != NULL) {
+            PauseCodeSpawnRescue();
+        }
+    }
+    if (g_PauseCodeUnlockLevels[0] == 0) {
+        g_PauseCodeUnlockLevels[0] = 1;
+        g_ScriptGlobals.vars.stagesUnlocked = 0xFF;
+    }
+}
+
+static inline void CameraPoseApply(EntityData* focus) {
     CameraPose* cam;
     CameraEntityData* state;
     s32 flags;
-    s32 value;
+
+    state = g_CameraEntity->data;
+    flags = g_CameraPose.flags;
+    state->flags = flags;
+    if (focus->flags.half[0] & ENTITY_NO_X_TRACK) {
+        state->flags = flags | CAMERA_NO_X_TRACK;
+    }
+    state->viewX = g_CameraPose.viewX << 12;
+    state->viewY = g_CameraPose.viewY << 12;
+    state->viewZ = g_CameraPose.viewZ << 12;
+    if (state->flags & CAMERA_NO_PIVOT) {
+        state->pivotX = 0;
+        state->pivotY = 0;
+        state->pivotZ = 0;
+    } else {
+        state->pivotX = g_CameraPose.pivotX << 12;
+        state->pivotY = g_CameraPose.pivotY << 12;
+        state->pivotZ = g_CameraPose.pivotZ << 12;
+    }
+    cam = &g_CameraPose;
+    state->rotX = cam->rotX;
+    state->rotY = cam->rotY;
+    state->pathAngle = cam->pathAngle;
+}
+
+static inline void EntitiesLogicFrame(void) {
+    g_ProfFrameReset = ProfTimerStart();
+    EntityListsFrameReset();
+    g_ProfFrameReset = ProfTimerElapsed(g_ProfFrameReset);
+    g_ProfTargets = ProfTimerStart();
+    EntityListsTargetTick();
+    g_ProfTargets = ProfTimerElapsed(g_ProfTargets);
+    g_ProfScripts = ProfTimerStart();
+    EntityListsRunScripts();
+    g_ProfScripts = ProfTimerElapsed(g_ProfScripts);
+    g_ProfProps = ProfTimerStart();
+    EntityListsPropsTick();
+    g_ProfProps = ProfTimerElapsed(g_ProfProps);
+    g_ProfVelocity = ProfTimerStart();
+    EntityListsUpdateVelocity();
+    g_ProfVelocity = ProfTimerElapsed(g_ProfVelocity);
+    g_ProfMotion = ProfTimerStart();
+    EntityListsApplyMotion();
+    g_ProfMotion = ProfTimerElapsed(g_ProfMotion);
+    g_ProfAnims = ProfTimerStart();
+    EntityListsAnimTick();
+    g_ProfAnims = ProfTimerElapsed(g_ProfAnims);
+    g_ProfModelBoxes = ProfTimerStart();
+    CollisionAddModelBoxes();
+    g_ProfModelBoxes = ProfTimerElapsed(g_ProfModelBoxes);
+    g_ProfPoints = ProfTimerStart();
+    EntityListsRunPoints();
+    g_ProfPoints = ProfTimerElapsed(g_ProfPoints);
+    g_ProfCollision = ProfTimerStart();
+    CollisionPass();
+    g_ProfCollision = ProfTimerElapsed(g_ProfCollision);
+}
+
+static inline void LevelHudDraw(void) {
+    if (!(g_ScriptGlobals.vars.levelFlags & LEVEL_FLAG_NO_HUD)) {
+        HudStatsDraw();
+        HudWeaponDraw();
+    }
+    if (g_ScriptGlobals.vars.levelFlags & LEVEL_FLAG_RIDE_HUD) {
+        RideHudDraw();
+        HudWeaponUpdate();
+        HudWeaponDraw();
+    }
+}
+
+static inline void LevelSceneDraw(EntityData* focus) {
+    g_ProfBackgrounds = ProfTimerStart();
+    BgLayersDraw();
+    if (g_ScriptGlobals.vars.pauseFlags == 0 && g_ScreenFeedbackBlend != -2) {
+        ScreenFeedbackPulseDraw();
+    }
+    g_ProfBackgrounds = ProfTimerElapsed(g_ProfBackgrounds);
+    g_ProfWorldDraw = ProfTimerStart();
+    if (focus != NULL) {
+        g_DbgPolyCounter = 0;
+        WorldRenderPathModels(&focus->pathState);
+        g_DbgWorldPolysOnScreen = g_DbgPolyCounter;
+    }
+    g_ProfWorldDraw = ProfTimerElapsed(g_ProfWorldDraw);
+    g_ProfEntityDraw = ProfTimerStart();
+    g_DbgPolyCounter = 0;
+    EntityListsDraw();
+    EntityShadowsDraw();
+    g_DbgActorPolysOnScreen = g_DbgPolyCounter;
+    g_ProfEntityDraw = ProfTimerElapsed(g_ProfEntityDraw);
+}
+
+static inline void LevelEffectsTick(void) {
+    g_ProfLevelEffects = ProfTimerStart();
+    if (g_ScriptGlobals.vars.levelFlags & LEVEL_FLAG_WAVE_GRIDS) {
+        WaveGridsUpdateDraw();
+    }
+    if (g_ScriptGlobals.vars.levelFlags & LEVEL_FLAG_GREEN_DROPS) {
+        SpawnGreenDrop();
+    }
+    g_ProfLevelEffects = ProfTimerElapsed(g_ProfLevelEffects);
+}
+
+s32 LevelLogicFrame(void) {
+    EntityData* player;
+    Entity* found;
 
     if (g_ScriptGlobals.vars.pauseFlags == 0) {
-        if (g_PauseCodeDebugFly[0] == 0) {
-            g_PauseCodeDebugFly[0] = 1;
-            if (g_ScriptGlobals.vars.debugFly != 0) {
-                g_ScriptGlobals.vars.debugFly = 0;
-            } else {
-                g_ScriptGlobals.vars.debugFly = 1;
-            }
-        }
-        if (g_PauseCodeMissiles[0] == 0) {
-            g_PauseCodeMissiles[0] = 1;
-            obj = ActorCreateAtParent(g_PlayerEntity, 0x25, 1);
-            if (obj != NULL) {
-                g_ScriptGlobals.vars.missiles += 10;
-                objData = obj->data;
-                objData->pathState.y -= 0x320000;
-            }
-        }
-        if (g_PauseCodeGrenades[0] == 0) {
-            g_PauseCodeGrenades[0] = 1;
-            obj = ActorCreateAtParent(g_PlayerEntity, 0x25, 2);
-            if (obj != NULL) {
-                g_ScriptGlobals.vars.grenades += 10;
-                objData = obj->data;
-                objData->pathState.y -= 0x320000;
-            }
-        }
-        if (g_PauseCodeHealth[0] == 0 && g_PlayerData != 0) {
-            g_PauseCodeHealth[0] = 1;
-            g_PlayerData->props.hitPoints += 999;
-        }
-        if (g_PauseCodeRedBeam[0] == 0) {
-            g_PauseCodeRedBeam[0] = 1;
-            RigEnergyMaxAdd(10000);
-        }
-        if (g_PauseCodeSpawnRescue[0] == 0) {
-            g_PauseCodeSpawnRescue[0] = 1;
-            if (g_PlayerData != NULL) {
-                actor = EntityListFindClass(5, ACTOR_CLASS_POKKIT, 0);
-                if (actor == NULL) {
-                    spawn = SpawnPointFindUnspawned(ACTOR_CLASS_POKKIT);
-                    if (spawn != NULL) {
-                        actor = ActorCreate(spawn->classId, spawn->variant);
-                        if (actor != NULL) {
-                            spawn->entity = actor;
-                            actorData = actor->data;
-                            actorData->spawnPoint = spawn;
-                            actorData->flags.half[0] |= ENTITY_HAS_SPAWN_POINT;
-                            actorData->viewMarginX = spawn->viewMarginX;
-                            actorData->viewTop = spawn->viewTop;
-                            actorData->viewBottom = spawn->viewBottom;
-                            actorData->viewDepth = spawn->viewDepth;
-                            if ((spawn->flags & SPAWN_ON_PATH) &&
-                                spawn->pathIndex >= 0) {
-                                actorData->props.flags |= PROPS_ON_PATH;
-                                PathPlace(&actorData->pathState,
-                                          spawn->pathIndex, spawn->point,
-                                          spawn->step);
-                                actor->matrix.t[0] = actorData->pathState.x;
-                                actor->matrix.t[2] = actorData->pathState.z;
-                            } else {
-                                actorData->props.flags &= ~PROPS_ON_PATH;
-                                value = spawn->x << 12;
-                                actor->matrix.t[0] = value;
-                                actorData->pathState.x = value;
-                                value = spawn->z << 12;
-                                actor->matrix.t[2] = value;
-                                actorData->pathState.z = value;
-                            }
-                        }
-                    }
-                }
-                if (actor != NULL) {
-                    EntityCopyTransform(g_PlayerEntity, actor, 0);
-                }
-            }
-        }
-        if (g_PauseCodeUnlockLevels[0] == 0) {
-            g_PauseCodeUnlockLevels[0] = 1;
-            g_ScriptGlobals.vars.stagesUnlocked = 0xFF;
-        }
-        if (g_ScriptGlobals.vars.levelFlags & 2) {
+        PauseCodesApply();
+        if (g_ScriptGlobals.vars.levelFlags & LEVEL_FLAG_CAMERA_SWAY) {
             CameraSwayTick();
         }
-        if (g_ScriptGlobals.vars.levelFlags & 0x4000) {
+        if (g_ScriptGlobals.vars.levelFlags & LEVEL_FLAG_CAMERA_BOB) {
             CameraBobTick();
         }
         player = NULL;
@@ -724,31 +906,10 @@ s32 LevelLogicFrame(void) {
             if (player != NULL) {
                 g_FocusPathState = &player->pathState;
                 if (g_ScriptGlobals.vars.pauseFlags == 0) {
-                    CameraPathUpdate(
-                        player, &g_CameraPose, g_CameraPathMode | 2);
+                    CameraPathUpdate(player, &g_CameraPose,
+                                     g_CameraPathMode | CAMERA_PATH_TRACK_HIGH);
                 }
-                state = g_CameraEntity->data;
-                flags = g_CameraPose.flags;
-                state->flags = flags;
-                if (player->flags.half[0] & 0x20) {
-                    state->flags = flags | 1;
-                }
-                state->viewX = g_CameraPose.viewX << 12;
-                state->viewY = g_CameraPose.viewY << 12;
-                state->viewZ = g_CameraPose.viewZ << 12;
-                if (state->flags & 4) {
-                    state->pivotX = 0;
-                    state->pivotY = 0;
-                    state->pivotZ = 0;
-                } else {
-                    state->pivotX = g_CameraPose.pivotX << 12;
-                    state->pivotY = g_CameraPose.pivotY << 12;
-                    state->pivotZ = g_CameraPose.pivotZ << 12;
-                }
-                cam = &g_CameraPose;
-                state->rotX = cam->rotX;
-                state->rotY = cam->rotY;
-                state->pathAngle = cam->pathAngle;
+                CameraPoseApply(player);
             }
         }
         CameraUpdate(g_CameraEntity);
@@ -757,38 +918,9 @@ s32 LevelLogicFrame(void) {
         SpawnPointsUpdate(g_SpawnPoints);
         g_ProfSpawnPoints = ProfTimerElapsed(g_ProfSpawnPoints);
         g_ScriptGlobals.vars.rigHeldActor = g_RigHeldActor;
-        g_ProfFrameReset = ProfTimerStart();
-        EntityListsFrameReset();
-        g_ProfFrameReset = ProfTimerElapsed(g_ProfFrameReset);
-        g_ProfTargets = ProfTimerStart();
-        EntityListsTargetTick();
-        g_ProfTargets = ProfTimerElapsed(g_ProfTargets);
-        g_ProfScripts = ProfTimerStart();
-        EntityListsRunScripts();
-        g_ProfScripts = ProfTimerElapsed(g_ProfScripts);
-        g_ProfProps = ProfTimerStart();
-        EntityListsPropsTick();
-        g_ProfProps = ProfTimerElapsed(g_ProfProps);
-        g_ProfVelocity = ProfTimerStart();
-        EntityListsUpdateVelocity();
-        g_ProfVelocity = ProfTimerElapsed(g_ProfVelocity);
-        g_ProfMotion = ProfTimerStart();
-        EntityListsApplyMotion();
-        g_ProfMotion = ProfTimerElapsed(g_ProfMotion);
-        g_ProfAnims = ProfTimerStart();
-        EntityListsAnimTick();
-        g_ProfAnims = ProfTimerElapsed(g_ProfAnims);
-        g_ProfModelBoxes = ProfTimerStart();
-        CollisionAddModelBoxes();
-        g_ProfModelBoxes = ProfTimerElapsed(g_ProfModelBoxes);
-        g_ProfPoints = ProfTimerStart();
-        EntityListsRunPoints();
-        g_ProfPoints = ProfTimerElapsed(g_ProfPoints);
-        g_ProfCollision = ProfTimerStart();
-        CollisionPass();
-        g_ProfCollision = ProfTimerElapsed(g_ProfCollision);
+        EntitiesLogicFrame();
         g_ProfHudUpdate = ProfTimerStart();
-        if (!(g_ScriptGlobals.vars.levelFlags & 0x20)) {
+        if (!(g_ScriptGlobals.vars.levelFlags & LEVEL_FLAG_NO_HUD)) {
             HudStatsUpdate();
             HudWeaponUpdate();
         }
@@ -802,47 +934,14 @@ s32 LevelLogicFrame(void) {
         EntityListsRunScriptsPaused();
         EntityListsPauseDraw();
     }
-    if (g_PadReplayMode == 6 && (g_LogicFrameCount & 0x10)) {
+    if (g_PadReplayMode == PAD_REPLAY_PLAYING && (g_LogicFrameCount & 0x10)) {
         SpriteFrameDraw(200, 40, 91, g_ScriptGlobals.vars.language);
     }
     ScreenFlashDraw();
-    if (!(g_ScriptGlobals.vars.levelFlags & 0x20)) {
-        HudStatsDraw();
-        HudWeaponDraw();
-    }
-    if (g_ScriptGlobals.vars.levelFlags & 0x200) {
-        RideHudDraw();
-        HudWeaponUpdate();
-        HudWeaponDraw();
-    }
-    g_ProfBackgrounds = ProfTimerStart();
-    BgLayersDraw();
-    if (g_ScriptGlobals.vars.pauseFlags == 0 && g_ScreenFeedbackBlend != -2) {
-        ScreenFeedbackPulseDraw();
-    }
-    g_ProfBackgrounds = ProfTimerElapsed(g_ProfBackgrounds);
-    g_ProfWorldDraw = ProfTimerStart();
-    if (player != NULL) {
-        g_DbgPolyCounter = 0;
-        WorldRenderPathModels(&player->pathState);
-        g_DbgWorldPolysOnScreen = g_DbgPolyCounter;
-    }
-    g_ProfWorldDraw = ProfTimerElapsed(g_ProfWorldDraw);
-    g_ProfEntityDraw = ProfTimerStart();
-    g_DbgPolyCounter = 0;
-    EntityListsDraw();
-    EntityShadowsDraw();
-    g_DbgActorPolysOnScreen = g_DbgPolyCounter;
-    g_ProfEntityDraw = ProfTimerElapsed(g_ProfEntityDraw);
+    LevelHudDraw();
+    LevelSceneDraw(player);
     if (g_ScriptGlobals.vars.pauseFlags == 0) {
-        g_ProfLevelEffects = ProfTimerStart();
-        if (g_ScriptGlobals.vars.levelFlags & 1) {
-            WaveGridsUpdateDraw();
-        }
-        if (g_ScriptGlobals.vars.levelFlags & 0x40) {
-            SpawnGreenDrop();
-        }
-        g_ProfLevelEffects = ProfTimerElapsed(g_ProfLevelEffects);
+        LevelEffectsTick();
     }
     return 1;
 }

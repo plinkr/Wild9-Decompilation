@@ -3,9 +3,10 @@
 // The particle_fx module (src/game/particle_fx.c): the jagged bolts of the
 // frame points (entity_point.c), the particles that scattered model parts and
 // the Rig's beam give off, and two effects a level turns on in vars.levelFlags,
-// which stop while the game is paused. Bit 0 draws the wave grids over the
-// bottom of the screen; no script found on the disc sets it. Bit 6 runs
-// SpawnGreenDrop each frame; only block 81 (level 7) sets it.
+// which stop while the game is paused. LEVEL_FLAG_WAVE_GRIDS draws the wave
+// grids over the bottom of the screen; no script found on the disc sets it.
+// LEVEL_FLAG_GREEN_DROPS runs SpawnGreenDrop each frame; only block 81 (level
+// 7) sets it.
 
 #ifndef WILD9_PARTICLE_FX_H
 #define WILD9_PARTICLE_FX_H

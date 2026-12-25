@@ -18,9 +18,6 @@
 #include "particle.h"
 #include "actor.h"
 
-// pathState.flags: the entity casts a shadow (script object field 0x61 of
-// s_EntityVars; 0x62 and 0x63 are props.shadowWidth and shadowLength).
-#define PATH_STATE_SHADOW 0x40
 #define SHADOW_SHEET 29
 
 // Shadows are frame 0 of sheet SHADOW_SHEET, laid on the ground and shrunk as
@@ -59,7 +56,7 @@ void EntityShadowsDraw(void) {
                 data->pathState.surface == SURFACE_DEATH_FALL) {
                 continue;
             }
-            if (data->props.flags & 0x80000) {
+            if (data->props.flags & PROPS_ON_SOLID) {
                 ground = data->pathState.y >> 12;
             } else {
                 ground = data->pathState.groundY >> 12;
@@ -97,7 +94,7 @@ void EntityShadowsDraw(void) {
             ROT_X(m, pitch);
 
             yaw = data->props.rot[1].angle + data->props.facingAngle;
-            if (data->props.flags & 0x400) {
+            if (data->props.flags & PROPS_PATH_YAW) {
                 yaw += data->pathState.angle;
             }
             ROT_Y(m, yaw);

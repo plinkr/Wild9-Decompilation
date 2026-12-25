@@ -219,7 +219,7 @@ Entity* EntityFindNearestInList(Entity* ent, s32 list) {
 
 // The collidable entity of the enemy lists nearest to `ent` in x and z
 // (script op 0xA4). It skips what EntityFindNearestInList skips, except
-// ignoreClass, and also class 137 (an invisible generator, per Map-Exporter).
+// ignoreClass, and also class LGM.
 Entity* EntityFindNearestEnemy(Entity* ent) {
     s32 best = 0x7FFFFFFF;
     Entity* found = NULL;
@@ -243,14 +243,15 @@ Entity* EntityFindNearestEnemy(Entity* ent) {
             }
             data = other->data;
             if ((data->flags.half[0] & (ENTITY_DEAD | ENTITY_REMOVE)) ||
-                (data->classId == 137)) {
+                (data->classId == ACTOR_CLASS_LGM)) {
                 continue;
             }
+            // Negative: PROPS_PLAYER_ON_TOP.
             if (!(data->props.flags & PROPS_COLLIDABLE) ||
                 (data->props.flags < 0)) {
                 continue;
             }
-            if (data->pathState.flags.half[0] & 0x80) {
+            if (data->pathState.flags.half[0] & PATH_STATE_NOT_TARGETED) {
                 continue;
             }
             delta.vx = other->matrix.t[0] - ent->matrix.t[0];

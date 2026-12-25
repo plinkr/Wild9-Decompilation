@@ -223,7 +223,9 @@ void SpawnPointsInit(SpawnPointList* list) {
                     data = ent->data;
                     g_PlayerEntity = ent;
                     data->props.flags |=
-                        PROPS_COLLIDABLE | PROPS_ON_PATH | 0xC22;
+                        PROPS_COLLIDABLE | PROPS_ON_PATH |
+                        PROPS_SURFACE_PHYSICS | PROPS_PATH_YAW |
+                        PROPS_BUILD_MATRIX | PROPS_TURN_SCALED;
                     g_PlayerData = data;
                     PathPlace(&data->pathState, node->pathIndex, node->point,
                               node->step);
@@ -240,7 +242,7 @@ void SpawnPointsInit(SpawnPointList* list) {
             node->entity = ActorCreate(node->classId, 0);
             if (node->entity != NULL) {
                 ent = node->entity;
-                ent->flagsKind.half[0] |= 4;
+                ent->flagsKind.half[0] |= ACTOR_AT_CAMERA;
             }
         } else {
             *link = node;

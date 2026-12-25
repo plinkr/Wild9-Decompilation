@@ -113,7 +113,7 @@ Every C object depends on every header under `include/`, so a header change reco
 
 A translation unit is one source file per original object: `src/sdk/<library>/<object>` for the Sony library or `src/game/<module>` for the game, `.c` or, for the hand-written code, `.s`. Its directory selects its toolchain. To add one, create the file and give it a line in `config/link_order.txt`.
 
-A C unit holds its functions in ROM order and its object's data. The data only its functions use is `static` (a common stays a tentative definition), and a game unit's API, the data and functions other modules use, is in `include/<module>.h` (the prototypes of `game/pad` and `game/blend` are in `functions.h`).
+A C unit holds its functions in ROM order and its object's data. The data only its functions use is `static` (a common stays a tentative definition), and a game unit's API, the data and functions other modules use, is in `include/<module>.h` (the prototypes of `game/pad`, `game/polys` and `game/blend` are in `functions.h`).
 
 Five units are not original objects as far as is known: `game/shared` (the commons whose module is not known), `game/sine_table`, `game/zero_block` (a 4 KB gap in the code), and `game/mod_800239D8` and `game/blend`. `mod_800239D8` is one empty function between the gap and the hand-written `blend`; it may belong to that assembly file.
 

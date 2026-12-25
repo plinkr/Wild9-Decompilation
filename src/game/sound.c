@@ -475,6 +475,82 @@ s32 SoundBankIdCount(s32 bank) {
         }                                                                      \
     }
 
+// Adds one axis's Doppler shift: up when the source comes nearer. `scale` is
+// the function's: with a local of its own the registers change.
+#define DOPPLER_SHIFT(shift, scale, snd, voice, axis)                          \
+    if (s_SourceDistance.axis != 0) {                                          \
+        s32 move;                                                              \
+                                                                               \
+        scale = (snd)->pitch >> 4;                                             \
+        if (s_SourceDistance.axis < s_DopplerRange) {                          \
+            scale = (scale * s_SourceDistance.axis) / s_DopplerRange;          \
+        }                                                                      \
+        if (s_VoicePrevDistance[voice].axis < s_SourceDistance.axis) {         \
+            scale = -scale;                                                    \
+        }                                                                      \
+        move = s_SourcePos.axis - s_VoicePrevSourcePos[voice].axis;            \
+        move = ABS(move);                                                      \
+        shift += (scale * move) / s_DopplerDivisor;                            \
+    }
+
+static inline void SfxVoiceStart(s32 voice, Sound* snd, s32 id) {
+    s_SfxVoices[voice].soundId = id;
+    if (snd->held != 0) {
+        s_SfxVoices[voice].state = SFX_VOICE_HELD_STARTING;
+    } else {
+        s_SfxVoices[voice].state = SFX_VOICE_STARTING;
+    }
+    s_SfxVoices[voice].keyOnFrames = 0;
+}
+
+static inline void SfxVolumeCutSet(
+    s32 voice, Sound* snd, s32 volume, s32 flags) {
+    if (flags & SFX_NO_VOLUME_JITTER) {
+        s_SfxVoices[voice].volumeCut = 0;
+    } else {
+        s_SfxVoices[voice].volumeCut =
+            ((((RngNext() & 0x7FFF) * (volume >> 1)) >> 16) *
+             snd->volumeJitter) >>
+            7;
+    }
+}
+
+static inline void SfxPitchOffsetSet(s32 voice, Sound* snd, s32 flags) {
+    if (flags & SFX_NO_PITCH_JITTER) {
+        s_SfxVoices[voice].pitchOffset = 0;
+    } else {
+        s_SfxVoices[voice].pitchOffset =
+            ((((RngNext() & 0x7FFF) - 0x4000) * (snd->pitch >> 1)) >> 16) *
+                snd->pitchJitter >>
+            7;
+    }
+}
+
+static inline void SfxVoiceKeyOn(s32 voice, Sound* snd, s32 shift) {
+    s32 arMode;
+    s32 srMode;
+    s32 rrMode;
+
+    SpuSetVoicePitch(
+        voice, snd->pitch + s_SfxVoices[voice].pitchOffset + shift);
+    SpuSetVoiceStartAddr(voice, snd->addr);
+    arMode = (snd->adsr1 >> 15) == 0 ? SPU_VOICE_LINEARIncN : SPU_VOICE_EXPIncN;
+    rrMode =
+        ((snd->adsr2 >> 5) & 1) == 0 ? SPU_VOICE_LINEARDecN : SPU_VOICE_EXPDec;
+    //! @bug The direction is bit 14 of adsr2, not of adsr1, and the linear and
+    //! exponential modes are swapped. Nearly every sound has sustain rate 0x7F,
+    //! which does not move the level.
+    srMode = (snd->adsr2 >> 15) == 0
+                 ? (((snd->adsr1 >> 14) & 1) == 0 ? SPU_VOICE_EXPIncN
+                                                  : SPU_VOICE_EXPDec)
+                 : SPU_VOICE_LINEARIncN;
+    SpuSetVoiceADSRAttr(
+        voice, (snd->adsr1 >> 8) & 0x7F, (snd->adsr1 >> 4) & 0xF,
+        (snd->adsr2 >> 6) & 0x7F, snd->adsr2 & 0x1F, snd->adsr1 & 0xF, arMode,
+        srMode, rrMode);
+    SpuSetKey(SPU_ON, 1 << voice);
+}
+
 // Plays sound `id` and returns the voice in the low half and the id in the high
 // one, or -1. With no voice free it takes another sound's.
 //! @bug At maxVoices it should take a voice of the same sound, but the search
@@ -492,12 +568,6 @@ s32 SfxPlayVoice(s32 id, s32 volume, s32 pan, s32 flags) {
     s16 volR;
     s32 shift;
     s32 scale;
-    s32 moveX;
-    s32 moveY;
-    s32 moveZ;
-    s32 arMode;
-    s32 srMode;
-    s32 rrMode;
 
     idx = id;
     if (id & SOUND_BANK1) {
@@ -578,21 +648,8 @@ s32 SfxPlayVoice(s32 id, s32 volume, s32 pan, s32 flags) {
         }
         counts[idx]++;
     }
-    s_SfxVoices[voice].soundId = id;
-    if (snd->held != 0) {
-        s_SfxVoices[voice].state = SFX_VOICE_HELD_STARTING;
-    } else {
-        s_SfxVoices[voice].state = SFX_VOICE_STARTING;
-    }
-    s_SfxVoices[voice].keyOnFrames = 0;
-    if (flags & SFX_NO_VOLUME_JITTER) {
-        s_SfxVoices[voice].volumeCut = 0;
-    } else {
-        s_SfxVoices[voice].volumeCut =
-            ((((RngNext() & 0x7FFF) * (volume >> 1)) >> 16) *
-             snd->volumeJitter) >>
-            7;
-    }
+    SfxVoiceStart(voice, snd, id);
+    SfxVolumeCutSet(voice, snd, volume, flags);
     volL = ((snd->volumeL * volume) >> 14) - s_SfxVoices[voice].volumeCut;
     if (volL < 0) {
         volL = 0;
@@ -610,54 +667,13 @@ s32 SfxPlayVoice(s32 id, s32 volume, s32 pan, s32 flags) {
         volL = (volL * g_ScriptGlobals.vars.sfxVolume) >> 8;
         volR = (volR * g_ScriptGlobals.vars.sfxVolume) >> 8;
     }
-    if (flags & SFX_NO_PITCH_JITTER) {
-        s_SfxVoices[voice].pitchOffset = 0;
-    } else {
-        s_SfxVoices[voice].pitchOffset =
-            ((((RngNext() & 0x7FFF) - 0x4000) * (snd->pitch >> 1)) >> 16) *
-                snd->pitchJitter >>
-            7;
-    }
-    // The Doppler shift, one axis at a time: up when the source comes nearer.
+    SfxPitchOffsetSet(voice, snd, flags);
     //! @bug The flags are the voice's previous ones, set only below.
     shift = 0;
     if (!(s_SfxVoices[voice].flags & SFX_NOT_POSITIONAL)) {
-        if (s_SourceDistance.vx != 0) {
-            scale = snd->pitch >> 4;
-            if (s_SourceDistance.vx < s_DopplerRange) {
-                scale = (scale * s_SourceDistance.vx) / s_DopplerRange;
-            }
-            if (s_VoicePrevDistance[voice].vx < s_SourceDistance.vx) {
-                scale = -scale;
-            }
-            moveX = s_SourcePos.vx - s_VoicePrevSourcePos[voice].vx;
-            moveX = ABS(moveX);
-            shift = (scale * moveX) / s_DopplerDivisor;
-        }
-        if (s_SourceDistance.vy != 0) {
-            scale = snd->pitch >> 4;
-            if (s_SourceDistance.vy < s_DopplerRange) {
-                scale = (scale * s_SourceDistance.vy) / s_DopplerRange;
-            }
-            if (s_VoicePrevDistance[voice].vy < s_SourceDistance.vy) {
-                scale = -scale;
-            }
-            moveY = s_SourcePos.vy - s_VoicePrevSourcePos[voice].vy;
-            moveY = ABS(moveY);
-            shift += (scale * moveY) / s_DopplerDivisor;
-        }
-        if (s_SourceDistance.vz != 0) {
-            scale = snd->pitch >> 4;
-            if (s_SourceDistance.vz < s_DopplerRange) {
-                scale = (scale * s_SourceDistance.vz) / s_DopplerRange;
-            }
-            if (s_VoicePrevDistance[voice].vz < s_SourceDistance.vz) {
-                scale = -scale;
-            }
-            moveZ = s_SourcePos.vz - s_VoicePrevSourcePos[voice].vz;
-            moveZ = ABS(moveZ);
-            shift += (scale * moveZ) / s_DopplerDivisor;
-        }
+        DOPPLER_SHIFT(shift, scale, snd, voice, vx);
+        DOPPLER_SHIFT(shift, scale, snd, voice, vy);
+        DOPPLER_SHIFT(shift, scale, snd, voice, vz);
         if (s_SourceCoordSum < s_FalloffDistance) {
             volL = (volL * (s_FalloffDistance - s_SourceCoordSum)) /
                    s_FalloffDistance;
@@ -674,24 +690,7 @@ s32 SfxPlayVoice(s32 id, s32 volume, s32 pan, s32 flags) {
     s_SfxVoices[voice].group = snd->group;
     s_SfxVoices[voice].exclusive = snd->exclusive;
     SpuSetVoiceVolume(voice, volL, volR);
-    SpuSetVoicePitch(
-        voice, snd->pitch + s_SfxVoices[voice].pitchOffset + shift);
-    SpuSetVoiceStartAddr(voice, snd->addr);
-    arMode = (snd->adsr1 >> 15) == 0 ? SPU_VOICE_LINEARIncN : SPU_VOICE_EXPIncN;
-    rrMode =
-        ((snd->adsr2 >> 5) & 1) == 0 ? SPU_VOICE_LINEARDecN : SPU_VOICE_EXPDec;
-    //! @bug The direction is bit 14 of adsr2, not of adsr1, and the linear and
-    //! exponential modes are swapped. Nearly every sound has sustain rate 0x7F,
-    //! which does not move the level.
-    srMode = (snd->adsr2 >> 15) == 0
-                 ? (((snd->adsr1 >> 14) & 1) == 0 ? SPU_VOICE_EXPIncN
-                                                  : SPU_VOICE_EXPDec)
-                 : SPU_VOICE_LINEARIncN;
-    SpuSetVoiceADSRAttr(
-        voice, (snd->adsr1 >> 8) & 0x7F, (snd->adsr1 >> 4) & 0xF,
-        (snd->adsr2 >> 6) & 0x7F, snd->adsr2 & 0x1F, snd->adsr1 & 0xF, arMode,
-        srMode, rrMode);
-    SpuSetKey(SPU_ON, 1 << voice);
+    SfxVoiceKeyOn(voice, snd, shift);
     return voice | (id << 16);
 }
 
@@ -707,9 +706,6 @@ void SfxVoiceUpdate(s32 voice, s32 id, s32 volume, s32 pan, s32 pitch) {
     s32 shift;
     s32 freq;
     s32 scale;
-    s32 moveX;
-    s32 moveY;
-    s32 moveZ;
 
     if (voice == -1) {
         return;
@@ -747,42 +743,9 @@ void SfxVoiceUpdate(s32 voice, s32 id, s32 volume, s32 pan, s32 pitch) {
     }
     shift = 0;
     if (!(s_SfxVoices[voice].flags & SFX_NOT_POSITIONAL)) {
-        if (s_SourceDistance.vx != 0) {
-            scale = snd->pitch >> 4;
-            if (s_SourceDistance.vx < s_DopplerRange) {
-                scale = (scale * s_SourceDistance.vx) / s_DopplerRange;
-            }
-            if (s_VoicePrevDistance[voice].vx < s_SourceDistance.vx) {
-                scale = -scale;
-            }
-            moveX = s_SourcePos.vx - s_VoicePrevSourcePos[voice].vx;
-            moveX = ABS(moveX);
-            shift = (scale * moveX) / s_DopplerDivisor;
-        }
-        if (s_SourceDistance.vy != 0) {
-            scale = snd->pitch >> 4;
-            if (s_SourceDistance.vy < s_DopplerRange) {
-                scale = (scale * s_SourceDistance.vy) / s_DopplerRange;
-            }
-            if (s_VoicePrevDistance[voice].vy < s_SourceDistance.vy) {
-                scale = -scale;
-            }
-            moveY = s_SourcePos.vy - s_VoicePrevSourcePos[voice].vy;
-            moveY = ABS(moveY);
-            shift += (scale * moveY) / s_DopplerDivisor;
-        }
-        if (s_SourceDistance.vz != 0) {
-            scale = snd->pitch >> 4;
-            if (s_SourceDistance.vz < s_DopplerRange) {
-                scale = (scale * s_SourceDistance.vz) / s_DopplerRange;
-            }
-            if (s_VoicePrevDistance[voice].vz < s_SourceDistance.vz) {
-                scale = -scale;
-            }
-            moveZ = s_SourcePos.vz - s_VoicePrevSourcePos[voice].vz;
-            moveZ = ABS(moveZ);
-            shift += (scale * moveZ) / s_DopplerDivisor;
-        }
+        DOPPLER_SHIFT(shift, scale, snd, voice, vx);
+        DOPPLER_SHIFT(shift, scale, snd, voice, vy);
+        DOPPLER_SHIFT(shift, scale, snd, voice, vz);
         if (s_SourceCoordSum < s_FalloffDistance) {
             volL = (volL * (s_FalloffDistance - s_SourceCoordSum)) /
                    s_FalloffDistance;

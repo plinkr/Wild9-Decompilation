@@ -10,6 +10,7 @@
 #include "world.h"
 #include "path.h"
 #include "solid.h"
+#include "actor.h"
 #include "script_native.h"
 
 // Approximate length of `v`: its largest absolute component plus 5/16 of the
@@ -79,6 +80,169 @@ s32 SignedDist2d(VECTOR* a, VECTOR* b, s32 angle) {
     return dist;
 }
 
+static inline void BoxSize(CollisionBox* box, VECTOR* size) {
+    size->vx = box->bounds.max[0] - box->bounds.min[0];
+    size->vy = box->bounds.max[1] - box->bounds.min[1];
+}
+
+static inline void OtherPrevCenter(EntityData* data, EntityData* otherData,
+                                   CollisionBox* otherBox, VECTOR* center) {
+    center->vx =
+        ((otherBox->bounds.max[0] >> 1) + (otherBox->bounds.min[0] >> 1)) -
+        otherData->props.velocity[0].motion - data->props.velocity[0].motion;
+    center->vy =
+        (otherBox->bounds.max[1] >> 1) + (otherBox->bounds.min[1] >> 1);
+    center->vz =
+        ((otherBox->bounds.max[2] >> 1) + (otherBox->bounds.min[2] >> 1)) -
+        otherData->props.velocity[2].motion - data->props.velocity[2].motion;
+}
+
+static inline void SolidEdgeReach(Entity* solid, EntityData* data,
+                                  EntityData* otherData, s32 side, s32 flag) {
+    otherData->props.edgeSolid = solid;
+    otherData->props.edgeSolidGeneration = data->generation;
+    otherData->props.edgeSide = side;
+    otherData->props.edgeFlags |= flag | EDGE_FOUND;
+}
+
+// Moves `other` each frame half of the way (CRYSTAL three quarters) to twice
+// g_Gravity below the top. One falling faster than the solid bounces, or stops
+// when the bounce is weaker than that.
+static inline void SolidLand(
+    EntityData* data, EntityData* otherData, CollisionBox* otherBox, s32 top) {
+    s32 landY;
+
+    otherData->props.flags |= PROPS_CONTACT_BELOW | PROPS_ON_SOLID;
+    landY = top + g_Gravity * 2;
+    otherData->props.velocity[1].moveAdd +=
+        (landY - otherBox->bounds.max[1]) >> 1;
+    if (otherData->classId == ACTOR_CLASS_CRYSTAL) {
+        otherData->props.velocity[1].moveAdd +=
+            (landY - otherBox->bounds.max[1]) >> 2;
+    }
+    if (otherData->props.velocity[1].motion > data->props.velocity[1].motion) {
+        otherData->props.velocity[1].speed = FixedMulShift(
+            otherData->props.velocity[1].speed, otherData->props.bounce, 8);
+        if (-g_Gravity * 2 < otherData->props.velocity[1].speed) {
+            otherData->props.velocity[1].speed = 0;
+        }
+    }
+}
+
+static inline void SolidEdgeFind(
+    Entity* solid, EntityData* data, EntityData* otherData, s32 dist) {
+    otherData->props.edgeSolid = solid;
+    otherData->props.edgeSolidGeneration = data->generation;
+    otherData->props.edgeFlags |= EDGE_FOUND;
+    if (dist > 0) {
+        otherData->props.edgeSide = -1;
+    } else {
+        otherData->props.edgeSide = 1;
+    }
+}
+
+// Which of the edges that can be held `other` is near or at.
+static inline void SolidEdgeFlagsSet(
+    EntityData* data, EntityData* otherData, s32 dist, VECTOR* size,
+    VECTOR* otherSize) {
+    if (dist + (otherSize->vx >> 1) + (otherSize->vx >> 2) > (size->vx >> 1) &&
+        (data->props.edgeFlags & EDGE_HOLD_FRONT)) {
+        otherData->props.edgeFlags |= EDGE_NEAR_FRONT;
+    }
+    if (dist - (otherSize->vx >> 1) - (otherSize->vx >> 2) < (-size->vx >> 1) &&
+        (data->props.edgeFlags & EDGE_HOLD_BACK)) {
+        otherData->props.edgeFlags |= EDGE_NEAR_BACK;
+    }
+    if (dist + (otherSize->vx >> 3) > (size->vx >> 1) &&
+        (data->props.edgeFlags & EDGE_HOLD_FRONT)) {
+        otherData->props.edgeFlags |= EDGE_AT_FRONT;
+    }
+    if (dist - (otherSize->vx >> 3) < (-size->vx >> 1) &&
+        (data->props.edgeFlags & EDGE_HOLD_BACK)) {
+        otherData->props.edgeFlags |= EDGE_AT_BACK;
+    }
+}
+
+static inline void SolidStopBelow(EntityData* data, EntityData* otherData,
+                                  CollisionBox* otherBox, s32 bottom) {
+    data->props.flags |= PROPS_CONTACT_BELOW;
+    otherData->props.flags |= PROPS_CONTACT_ABOVE;
+    if (data->props.velocity[1].speed > 0x40000) {
+        otherData->props.flags |= PROPS_HIT_FROM_ABOVE;
+    }
+    if (otherData->props.flags &
+        (PROPS_ON_GROUND | PROPS_ON_SOLID | PROPS_NO_PUSH)) {
+        return;
+    }
+    if (otherData->props.prevFlags & PROPS_ON_SOLID) {
+        return;
+    }
+    otherData->props.velocity[1].moveAdd += bottom - otherBox->bounds.min[1];
+    if (otherData->props.velocity[1].speed < data->props.velocity[1].speed) {
+        otherData->props.velocity[1].speed = data->props.velocity[1].speed;
+    }
+}
+
+// `other`, on that side of the solid, is at an edge it can hold or is pushed
+// out.
+static inline void SolidStopBehind(
+    Entity* solid, Entity* other, EntityData* data, EntityData* otherData,
+    s32 dist, VECTOR* size, VECTOR* otherSize) {
+    data->props.flags |= PROPS_CONTACT_BEHIND;
+    otherData->props.flags |= PROPS_CONTACT_AHEAD;
+    if ((otherData->props.edgeSolid == solid ||
+         !(otherData->props.edgeFlags & EDGE_HANGING)) &&
+        (data->props.edgeFlags & EDGE_HOLD_BACK)) {
+        SolidEdgeReach(solid, data, otherData, 1, EDGE_AT_BACK);
+    } else {
+        if ((otherData->props.flags | otherData->props.prevFlags) &
+            PROPS_NO_PUSH) {
+            return;
+        }
+        if (data->props.flags & PROPS_NO_SIDE_PUSH) {
+            return;
+        }
+        if (-dist < (size->vx + otherSize->vx) >> 1) {
+            if (other == g_RigHeldActor) {
+                otherData->props.velocity[0].moveAdd -=
+                    (otherSize->vx >> 1) + (size->vx >> 1) + dist;
+            } else {
+                otherData->props.velocity[0].moveAdd -=
+                    ((otherSize->vx >> 1) + (size->vx >> 1) + dist) >> 1;
+            }
+        }
+    }
+}
+
+static inline void SolidStopAhead(
+    Entity* solid, Entity* other, EntityData* data, EntityData* otherData,
+    s32 dist, VECTOR* size, VECTOR* otherSize) {
+    data->props.flags |= PROPS_CONTACT_AHEAD;
+    otherData->props.flags |= PROPS_CONTACT_BEHIND;
+    if ((otherData->props.edgeSolid == solid ||
+         !(otherData->props.edgeFlags & EDGE_HANGING)) &&
+        (data->props.edgeFlags & EDGE_HOLD_FRONT)) {
+        SolidEdgeReach(solid, data, otherData, -1, EDGE_AT_FRONT);
+    } else {
+        if ((otherData->props.flags | otherData->props.prevFlags) &
+            PROPS_NO_PUSH) {
+            return;
+        }
+        if (data->props.flags & PROPS_NO_SIDE_PUSH) {
+            return;
+        }
+        if (dist < (size->vx + otherSize->vx) >> 1) {
+            if (other == g_RigHeldActor) {
+                otherData->props.velocity[0].moveAdd +=
+                    (otherSize->vx >> 1) + (size->vx >> 1) - dist;
+            } else {
+                otherData->props.velocity[0].moveAdd +=
+                    ((otherSize->vx >> 1) + (size->vx >> 1) - dist) >> 1;
+            }
+        }
+    }
+}
+
 // `solid`'s box, from `top` to `bottom`, stops `other`'s box, which met it:
 // `other` lands on the top (1), or is stopped from below or pushed out to a
 // side (0). An attack box passes through.
@@ -95,7 +259,6 @@ s32 EntitySolidCollide(Entity* solid, Entity* other, s32 top, s32 bottom) {
     s32 dist;
     s32 dist2;
     s32 limit;
-    s32 landY;
 
     otherData = other->data;
     otherBox = otherData->contactBox;
@@ -109,31 +272,20 @@ s32 EntitySolidCollide(Entity* solid, Entity* other, s32 top, s32 bottom) {
     center.vx = (box->bounds.max[0] >> 1) + (box->bounds.min[0] >> 1);
     center.vy = (box->bounds.max[1] >> 1) + (box->bounds.min[1] >> 1);
     center.vz = (box->bounds.max[2] >> 1) + (box->bounds.min[2] >> 1);
-    size.vx = box->bounds.max[0] - box->bounds.min[0];
-    size.vy = box->bounds.max[1] - box->bounds.min[1];
+    BoxSize(box, &size);
     otherCenter.vx =
         (otherBox->bounds.max[0] >> 1) + (otherBox->bounds.min[0] >> 1);
     otherCenter.vy =
         (otherBox->bounds.max[1] >> 1) + (otherBox->bounds.min[1] >> 1);
     otherCenter.vz =
         (otherBox->bounds.max[2] >> 1) + (otherBox->bounds.min[2] >> 1);
-    otherSize.vx = otherBox->bounds.max[0] - otherBox->bounds.min[0];
-    otherSize.vy = otherBox->bounds.max[1] - otherBox->bounds.min[1];
+    BoxSize(otherBox, &otherSize);
     dist = SignedDist2d(&center, &otherCenter, otherData->pathState.angle);
     // The actor the Rig holds is sorted by its centre less its own and the
     // solid's motion this frame, and pushed out by the whole overlap instead
     // of half.
     if (other == g_RigHeldActor) {
-        otherPrev.vx =
-            ((otherBox->bounds.max[0] >> 1) + (otherBox->bounds.min[0] >> 1)) -
-            otherData->props.velocity[0].motion -
-            data->props.velocity[0].motion;
-        otherPrev.vy =
-            (otherBox->bounds.max[1] >> 1) + (otherBox->bounds.min[1] >> 1);
-        otherPrev.vz =
-            ((otherBox->bounds.max[2] >> 1) + (otherBox->bounds.min[2] >> 1)) -
-            otherData->props.velocity[2].motion -
-            data->props.velocity[2].motion;
+        OtherPrevCenter(data, otherData, otherBox, &otherPrev);
         dist2 = SignedDist2d(&center, &otherPrev, otherData->pathState.angle);
     } else {
         dist2 = dist;
@@ -153,146 +305,40 @@ s32 EntitySolidCollide(Entity* solid, Entity* other, s32 top, s32 bottom) {
               data->props.velocity[1].speed))) {
         data->props.flags |= PROPS_CONTACT_ABOVE;
         if (other == g_PlayerEntity) {
-            data->props.flags |= 0x80000000;
+            data->props.flags |= PROPS_PLAYER_ON_TOP;
         }
-        if (otherData->props.flags & 0x1000) {
+        if (otherData->props.flags & PROPS_NO_PUSH) {
             return 0;
         }
-        otherData->props.flags |= PROPS_CONTACT_BELOW | PROPS_ON_SOLID;
-        landY = top + g_Gravity * 2;
-        otherData->props.velocity[1].moveAdd +=
-            (landY - otherBox->bounds.max[1]) >> 1;
-        if (otherData->classId == 0x63) {
-            otherData->props.velocity[1].moveAdd +=
-                (landY - otherBox->bounds.max[1]) >> 2;
-        }
-        if (otherData->props.velocity[1].motion >
-            data->props.velocity[1].motion) {
-            otherData->props.velocity[1].speed = FixedMulShift(
-                otherData->props.velocity[1].speed, otherData->props.bounce, 8);
-            if (-g_Gravity * 2 < otherData->props.velocity[1].speed) {
-                otherData->props.velocity[1].speed = 0;
-            }
-        }
+        SolidLand(data, otherData, otherBox, top);
         if (otherData->props.edgeSolid != solid &&
-            ((otherData->props.edgeFlags & 1) ||
-             !(data->props.edgeFlags & 0xC))) {
+            ((otherData->props.edgeFlags & EDGE_HANGING) ||
+             !(data->props.edgeFlags & (EDGE_HOLD_BACK | EDGE_HOLD_FRONT)))) {
             return 1;
         }
-        otherData->props.edgeSolid = solid;
-        otherData->props.edgeSolidGeneration = data->generation;
-        otherData->props.edgeFlags |= 2;
-        if (dist > 0) {
-            otherData->props.edgeSide = -1;
-        } else {
-            otherData->props.edgeSide = 1;
-        }
-        if (dist + (otherSize.vx >> 1) + (otherSize.vx >> 2) > (size.vx >> 1) &&
-            (data->props.edgeFlags & 8)) {
-            otherData->props.edgeFlags |= 0x20;
-        }
-        if (dist - (otherSize.vx >> 1) - (otherSize.vx >> 2) <
-                (-size.vx >> 1) &&
-            (data->props.edgeFlags & 4)) {
-            otherData->props.edgeFlags |= 0x10;
-        }
-        if (dist + (otherSize.vx >> 3) > (size.vx >> 1) &&
-            (data->props.edgeFlags & 8)) {
-            otherData->props.edgeFlags |= 0x80;
-        }
-        if (dist - (otherSize.vx >> 3) < (-size.vx >> 1) &&
-            (data->props.edgeFlags & 4)) {
-            otherData->props.edgeFlags |= 0x40;
-        }
+        SolidEdgeFind(solid, data, otherData, dist);
+        SolidEdgeFlagsSet(data, otherData, dist, &size, &otherSize);
         return 1;
     }
 
     if (!(dist + (otherSize.vx >> 3) > (size.vx >> 1) &&
-          (data->props.edgeFlags & 8)) &&
+          (data->props.edgeFlags & EDGE_HOLD_FRONT)) &&
         !(dist - (otherSize.vx >> 3) < (-size.vx >> 1) &&
-          (data->props.edgeFlags & 4)) &&
+          (data->props.edgeFlags & EDGE_HOLD_BACK)) &&
         !(otherData->props.edgeSolid == solid &&
-          (otherData->props.edgeFlags & 1)) &&
+          (otherData->props.edgeFlags & EDGE_HANGING)) &&
         !((limit = otherBox->bounds.min[1] + (otherSize.vy >> 2)) < bottom &&
           limit - otherData->props.velocity[1].motion <
               bottom - data->props.velocity[1].motion) &&
         otherData->props.velocity[1].speed <= data->props.velocity[1].speed) {
-        data->props.flags |= PROPS_CONTACT_BELOW;
-        otherData->props.flags |= PROPS_CONTACT_ABOVE;
-        if (data->props.velocity[1].speed > 0x40000) {
-            otherData->props.flags |= 0x04000000;
-        }
-        if (otherData->props.flags & 0xC1000) {
-            return 0;
-        }
-        if (otherData->props.prevFlags & PROPS_ON_SOLID) {
-            return 0;
-        }
-        otherData->props.velocity[1].moveAdd +=
-            bottom - otherBox->bounds.min[1];
-        if (otherData->props.velocity[1].speed <
-            data->props.velocity[1].speed) {
-            otherData->props.velocity[1].speed = data->props.velocity[1].speed;
-        }
+        SolidStopBelow(data, otherData, otherBox, bottom);
         return 0;
     }
 
     if (dist2 <= 0) {
-        data->props.flags |= PROPS_CONTACT_BEHIND;
-        otherData->props.flags |= PROPS_CONTACT_AHEAD;
-        if ((otherData->props.edgeSolid == solid ||
-             !(otherData->props.edgeFlags & 1)) &&
-            (data->props.edgeFlags & 4)) {
-            otherData->props.edgeSolid = solid;
-            otherData->props.edgeSolidGeneration = data->generation;
-            otherData->props.edgeSide = 1;
-            otherData->props.edgeFlags |= 0x42;
-        } else {
-            if ((otherData->props.flags | otherData->props.prevFlags) &
-                0x1000) {
-                return 0;
-            }
-            if (data->props.flags & 0x8000) {
-                return 0;
-            }
-            if (-dist < (size.vx + otherSize.vx) >> 1) {
-                if (other == g_RigHeldActor) {
-                    otherData->props.velocity[0].moveAdd -=
-                        (otherSize.vx >> 1) + (size.vx >> 1) + dist;
-                } else {
-                    otherData->props.velocity[0].moveAdd -=
-                        ((otherSize.vx >> 1) + (size.vx >> 1) + dist) >> 1;
-                }
-            }
-        }
+        SolidStopBehind(solid, other, data, otherData, dist, &size, &otherSize);
     } else {
-        data->props.flags |= PROPS_CONTACT_AHEAD;
-        otherData->props.flags |= PROPS_CONTACT_BEHIND;
-        if ((otherData->props.edgeSolid == solid ||
-             !(otherData->props.edgeFlags & 1)) &&
-            (data->props.edgeFlags & 8)) {
-            otherData->props.edgeSolid = solid;
-            otherData->props.edgeSolidGeneration = data->generation;
-            otherData->props.edgeSide = -1;
-            otherData->props.edgeFlags |= 0x82;
-        } else {
-            if ((otherData->props.flags | otherData->props.prevFlags) &
-                0x1000) {
-                return 0;
-            }
-            if (data->props.flags & 0x8000) {
-                return 0;
-            }
-            if (dist < (size.vx + otherSize.vx) >> 1) {
-                if (other == g_RigHeldActor) {
-                    otherData->props.velocity[0].moveAdd +=
-                        (otherSize.vx >> 1) + (size.vx >> 1) - dist;
-                } else {
-                    otherData->props.velocity[0].moveAdd +=
-                        ((otherSize.vx >> 1) + (size.vx >> 1) - dist) >> 1;
-                }
-            }
-        }
+        SolidStopAhead(solid, other, data, otherData, dist, &size, &otherSize);
     }
     return 0;
 }
@@ -306,7 +352,8 @@ void EntitySolidFlat(Entity* solid, Entity* other) {
     if (EntitySolidCollide(
             solid, other, box->bounds.min[1], box->bounds.max[1])) {
         otherData->props.slope = 0;
-        if ((otherData->props.flags & 0x81000) == 0x80000) {
+        if ((otherData->props.flags & (PROPS_ON_SOLID | PROPS_NO_PUSH)) ==
+            PROPS_ON_SOLID) {
             otherData->props.velocity[0].moveAdd +=
                 data->props.velocity[0].speed;
             otherData->props.velocity[1].moveAdd +=

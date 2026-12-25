@@ -19,7 +19,7 @@
 // One surface of s_SurfacePhysics. PhysicsVelocityPath interpolates the
 // acceleration and friction factors (16.16) by the path's slope in the
 // entity's facing (props.slope), from level ground to a slope of 0x200;
-// `hook` runs every frame while props flag 0x800 is set.
+// `hook` runs every frame with PROPS_SURFACE_PHYSICS.
 typedef struct {
     s32 accel;                      /* 0x00 */
     s32 accelSlope;                 /* 0x04 */

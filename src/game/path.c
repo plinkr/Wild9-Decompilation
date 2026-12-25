@@ -59,7 +59,7 @@ s32 PathStep(PathState* state, PathHeader* path, s32 count, s32* moved) {
             *moved = 1;
         } else if (state->point == 0) {
             state->step = 0;
-            state->flags.half[0] |= 2;
+            state->flags.half[0] |= PATH_STATE_AT_START;
             *moved = 0;
         } else {
             state->point--;
@@ -78,7 +78,7 @@ s32 PathStep(PathState* state, PathHeader* path, s32 count, s32* moved) {
         *moved = 1;
         if (!PathTakeLink(state, path, point, count) &&
             state->point >= path->pointCount - 1) {
-            state->flags.half[0] |= 1;
+            state->flags.half[0] |= PATH_STATE_AT_END;
             state->point = path->pointCount - 2;
             point = &path->points[state->point];
             state->step = point->steps;
@@ -219,30 +219,30 @@ void EntityMoveOnPath(Entity* ent, EntityData* data) {
     gravity = (data->props.gravityScale * g_Gravity) >> 8;
     if (data->pathState.surface == SURFACE_DEATH_FALL) {
         if (diff > 0x100000) {
-            data->props.flags &= ~(0x100000 | PROPS_ON_GROUND);
+            data->props.flags &= ~(PROPS_LANDED | PROPS_ON_GROUND);
         } else if (!(data->props.flags & PROPS_ON_GROUND)) {
-            data->props.flags |= 0x100000 | PROPS_ON_GROUND;
+            data->props.flags |= PROPS_LANDED | PROPS_ON_GROUND;
         } else {
             data->props.flags =
-                (data->props.flags | PROPS_ON_GROUND) & ~0x100000;
+                (data->props.flags | PROPS_ON_GROUND) & ~PROPS_LANDED;
         }
-    } else if (!(flags & 0x100) || diff > 0x100000) {
-        data->props.flags &= ~(0x100000 | PROPS_ON_GROUND);
+    } else if (!(flags & PROPS_HITS_GROUND) || diff > 0x100000) {
+        data->props.flags &= ~(PROPS_LANDED | PROPS_ON_GROUND);
     } else if (diff > 0) {
         if (data->props.flags & PROPS_ON_GROUND) {
-            data->props.flags &= ~0x100000;
+            data->props.flags &= ~PROPS_LANDED;
             data->props.fallDistance = 0;
         }
     } else {
         if (!(data->props.flags & PROPS_ON_GROUND)) {
-            data->props.flags |= 0x100000 | PROPS_ON_GROUND;
+            data->props.flags |= PROPS_LANDED | PROPS_ON_GROUND;
         } else {
-            data->props.flags &= ~0x100000;
+            data->props.flags &= ~PROPS_LANDED;
             data->props.fallDistance = 0;
         }
         data->pathState.y = data->pathState.groundY;
         if (dy > 0 && ent != g_RigHeldActor) {
-            if ((data->props.flags & 0x100000) && data->props.bounce != 0) {
+            if ((data->props.flags & PROPS_LANDED) && data->props.bounce != 0) {
                 dy = FixedMulShift(dy, data->props.bounce, 8);
                 if (-gravity * 2 < dy) {
                     dy = 0;
@@ -253,12 +253,14 @@ void EntityMoveOnPath(Entity* ent, EntityData* data) {
             }
         }
     }
-    if (data->pathState.flags.half[0] & 3) {
+    if (data->pathState.flags.half[0] &
+        (PATH_STATE_AT_END | PATH_STATE_AT_START)) {
         data->props.velocity[0].speed = 0;
     }
     minY = data->pathState.ceilingY + (data->props.height << 12) -
            data->props.velocity[1].oscApplied;
-    if (data->pathState.y < minY && !(data->pathState.flags.half[0] & 0x20)) {
+    if (data->pathState.y < minY &&
+        !(data->pathState.flags.half[0] & PATH_STATE_NO_CEILING)) {
         data->pathState.y = minY;
         data->props.flags |= PROPS_CEILING;
         if (data->props.velocity[1].speed < 0) {
@@ -277,8 +279,8 @@ void EntityApplyMotion(Entity* ent) {
     EntityData* data = ent->data;
     Entity* target;
 
-    if (data->props.flags & 0x80) {
-        if ((data->props.flags & 0x4000) &&
+    if (data->props.flags & PROPS_ON_PATH) {
+        if ((data->props.flags & PROPS_FOLLOW_TARGET) &&
             (target = ScriptSelectEntity(ent, SELECT_TARGET)) != NULL) {
             EntityCopyTransform(target, ent, 0);
         } else {
@@ -292,7 +294,9 @@ void EntityApplyMotion(Entity* ent) {
     data->props.velocity[0].moveAdd = 0;
     data->props.velocity[1].moveAdd = 0;
     data->props.velocity[2].moveAdd = 0;
-    data->props.flags &= 0x383FFFEF;
+    data->props.flags &=
+        ~(PROPS_CONTACTS | PROPS_HIT_FROM_ABOVE | PROPS_RIG_CONTACT |
+          PROPS_RIG_IMPACT | PROPS_PLAYER_ON_TOP);
 }
 
 void EntityListsApplyMotion(void) {
@@ -328,7 +332,7 @@ void PathPointEval(PathState* state) {
         state->groundY = point->y;
         state->pathZ = point->z;
         state->angle = point->angle;
-        if (!(state->flags.half[0] & 0x10)) {
+        if (!(state->flags.half[0] & PATH_STATE_KEEP_SLOPE)) {
             state->slope = point->slope;
         }
         state->ceilingY = (state->groundY - point->ceilingHeight) << 12;
@@ -361,7 +365,7 @@ void PathPointEval(PathState* state) {
         gte_gpf12();
         gte_stlvnl(&v);
         state->angle = point->angle + v.vx;
-        if (!(state->flags.half[0] & 0x10)) {
+        if (!(state->flags.half[0] & PATH_STATE_KEEP_SLOPE)) {
             state->slope = point->slope + v.vy;
         }
         state->ceilingY =
@@ -577,8 +581,8 @@ s32 func_80018F0C(PathState* state, s32* pos) {
 }
 
 // Path distance to the nearest link that drops more than an eighth of the
-// height: back (`flags` 1), forward (2) or the nearer. With 0x80 the end of the
-// path counts as one.
+// height: back (PATH_DROP_BACK), forward (PATH_DROP_FORWARD) or the nearer.
+// With PATH_DROP_END the end of the path counts as one.
 s32 PathDropDistance(PathState* state, u8 flags) {
     PathHeader* path = state->path;
     PathPoint* point;
@@ -590,7 +594,7 @@ s32 PathDropDistance(PathState* state, u8 flags) {
         return 0x7FFFFFFF;
     }
     best = 0x7FFFFFFF;
-    if (flags & 1) {
+    if (flags & PATH_DROP_BACK) {
         i = state->point;
         point = &path->points[i];
         for (; i >= 0; point--, i--) {
@@ -609,7 +613,7 @@ s32 PathDropDistance(PathState* state, u8 flags) {
                 }
             }
         }
-        if ((flags & 0x80) && i == -1) {
+        if ((flags & PATH_DROP_END) && i == -1) {
             point++;
             i = 0;
         }
@@ -620,7 +624,7 @@ s32 PathDropDistance(PathState* state, u8 flags) {
             }
         }
     }
-    if (flags & 2) {
+    if (flags & PATH_DROP_FORWARD) {
         i = state->point + 1;
         point = &path->points[i];
         for (; i < path->pointCount; point++, i++) {
@@ -639,7 +643,7 @@ s32 PathDropDistance(PathState* state, u8 flags) {
                 }
             }
         }
-        if ((flags & 0x80) && i == path->pointCount) {
+        if ((flags & PATH_DROP_END) && i == path->pointCount) {
             point--;
             i--;
         }
@@ -826,16 +830,16 @@ void CameraPathUpdate(EntityData* data, CameraPose* pose, s32 mode) {
         state = &data->pathState;
         path = state->path;
         if (path != NULL) {
-            // A point flagged 1 (NO_X_TRACK) sets bit 0 and clears it again
-            // at once; any other point leaves the bit as it was.
+            // A PATH_FLAG_NO_X_TRACK point sets CAMERA_NO_X_TRACK and clears
+            // it again at once; any other point leaves the bit as it was.
             for (i = 0; i < 2; i++) {
-                if (state->pathFlags[i] == 1) {
-                    pose->flags |= 1;
+                if (state->pathFlags[i] == PATH_FLAG_NO_X_TRACK) {
+                    pose->flags |= CAMERA_NO_X_TRACK;
                     break;
                 }
             }
             if (i < 2) {
-                pose->flags &= ~1;
+                pose->flags &= ~CAMERA_NO_X_TRACK;
             }
             pose->pathAngle = state->angle;
             key = &path->cameraKeys[state->point];
@@ -858,7 +862,7 @@ void CameraPathUpdate(EntityData* data, CameraPose* pose, s32 mode) {
             y0 = d * state->step / steps + key->viewY;
             d = next->pivotY + nextPoint->y - key->pivotY - point->y;
             py = d * state->step / steps + key->pivotY + point->y;
-            if (mode & 4) {
+            if (mode & CAMERA_PATH_TRACK_HEIGHT) {
                 d = (groundY - data->props.anchor[1]) >> 12;
                 py -= d;
             } else {
@@ -866,7 +870,7 @@ void CameraPathUpdate(EntityData* data, CameraPose* pose, s32 mode) {
                 d = dist >> 12;
                 if (d >= 2500) {
                     if (d >= 5000) {
-                        if (mode & 2) {
+                        if (mode & CAMERA_PATH_TRACK_HIGH) {
                             py -= d;
                         } else {
                             py -= dist >> 13;
@@ -893,7 +897,7 @@ void CameraPathUpdate(EntityData* data, CameraPose* pose, s32 mode) {
                 d -= 0x1000;
             }
             ry = d * state->step / steps + key->rotY;
-            if (mode & 1) {
+            if (mode & CAMERA_PATH_SNAP) {
                 pose->viewX = x0;
                 pose->viewY = y0;
                 pose->viewZ = z0;

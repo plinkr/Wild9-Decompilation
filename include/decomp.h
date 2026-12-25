@@ -69,7 +69,7 @@ typedef struct {
 
 // FAC2 chunk face, 0x20 bytes: a textured triangle. CddChunkHandle moves its
 // texture coordinates, CLUT and texture page to where the VDAT image was
-// loaded. Bit 0 of `flags` marks a quad (MeshQuad).
+// loaded.
 typedef struct {
     u8 pad0[0x6];  /* 0x00 */
     u8 flags;      /* 0x06 */
@@ -85,6 +85,11 @@ typedef struct {
     u8 u2;         /* 0x1E */
     u8 v2;         /* 0x1F */
 } MeshFace;
+
+// MeshFace.flags bits. The mesh builders (polys.s, blend.s) also draw both
+// sides of a face with bit 0x2, which no C code tests.
+#define FACE_QUAD 0x1       // a MeshQuad
+#define FACE_SEMI_TRANS 0x4 // drawn semi-transparent
 
 // FAC2 quad, 0x28 bytes: a face followed by its fourth vertex.
 typedef struct {
@@ -112,6 +117,9 @@ typedef struct MeshNode {
     SVECTOR boxMin;        /* 0x1C */
     SVECTOR boxMax;        /* 0x24 */
 } MeshNode;
+
+// MeshNode.flags bit: WorldRenderModel draws only the meshes with it.
+#define MESH_DRAWABLE 0x2000
 
 // INST chunk record, 0x24 bytes: an instance of the world mesh
 // g_WorldMeshes[mesh] (CddChunkHandle, IrgbConvert, WorldRenderPathModels).
@@ -163,8 +171,7 @@ typedef struct {
 // (EntityAnimTick): the handwritten blend helpers ExpandKeyRot and
 // BlendKeyRotHalf read `m` as a 3x3 rotation of s8 values (`lb 0x1..0x9`, each
 // << 5 a 4.12 value), ExpandKeyTrans and BlendKeyTransHalf `t` as the
-// translation
-// (`lh 0xA..0xE`). Bit 0 of `flags` hides the part for the frame.
+// translation (`lh 0xA..0xE`). Bit 0 of `flags` hides the part for the frame.
 typedef struct {
     u8 flags; /* 0x00 */
     s8 m[9];  /* 0x01 */
@@ -331,10 +338,10 @@ typedef struct SpriteSheet {
 } SpriteSheet;
 
 // Particle.arg, the word a particle's `update` reads. ParticleEmit stores in
-// it, by its emitter's mode (`flags & 0xFF00`), the Entity it was given
-// (0x100), the entity's facing (0x200), an emitter pointer (0x300) or the
-// emitter's `arg` as it is; ParticleUpdateBurstOnEnd passes it on as an
-// angle, ParticleUpdateEmitOnEnd as an emitter.
+// it, by its emitter's EMITTER_ARG_MODE (script_native.h), the Entity it was
+// given, the entity's facing, an emitter pointer or the emitter's `arg` as it
+// is; ParticleUpdateBurstOnEnd passes it on as an angle,
+// ParticleUpdateEmitOnEnd as an emitter.
 typedef union {
     void* ptr; /* 0x00 */
     s32 val;   /* 0x00 */
@@ -516,6 +523,10 @@ typedef struct Entity {
 #define PART_HIDE 0x1000
 #define PART_SCATTERED 0x2000
 
+// Entity.flagsKind.half[0] bit of an actor: EntityListDraw leaves out its
+// distance to the camera, so it is always drawn around it (class BACKGROUND).
+#define ACTOR_AT_CAMERA 0x4
+
 // Data block of the camera object g_CameraEntity (0x6C bytes, CameraCreate).
 // LevelLogicFrame copies the camera path's pose into it every frame; the
 // angles are in 4096ths of a turn. CameraUpdate turns `pivot` (a point
@@ -541,6 +552,14 @@ typedef struct {
     s32 offsetSpeed[3];  /* 0x60 */
 } CameraEntityData;
 
+// Bits of CameraEntityData.flags, CameraPose.flags and vars.cameraFlags, which
+// LevelLoad and LevelLogicFrame copy from the last to the first.
+// CameraOffsetsUpdate gives no side lead with either of NO_X_TRACK (the name of
+// path flag 1 in s_PathFlagNames) and NO_LEAD.
+#define CAMERA_NO_X_TRACK 0x1
+#define CAMERA_NO_PIVOT 0x4 // the pivot stays at the world's origin
+#define CAMERA_NO_LEAD 0x8
+
 // Frame of an ATX2 animated texture, 0x18 bytes: a CLUT run and a texel
 // rectangle, each copied in VRAM from its source to its destination (VRAM
 // words; TexAnimInit adds the VDAT's position to the eight coordinates).
@@ -564,7 +583,7 @@ typedef struct {
 // ActorClass.texAnims a class's, which ActorCreate copies to
 // EntityData.texAnims; ScriptOpSetTexAnim walks them through `next`. `frame`
 // and the scroll offsets are 8.8 fixed point, stepped once a frame by
-// TexAnimsTick; bit 0 of `flags` makes it copy the current frame again.
+// TexAnimsTick.
 typedef struct TexAnim {
     struct TexAnim* next;   /* 0x00 */
     u8 flags;               /* 0x04 */
@@ -578,6 +597,10 @@ typedef struct TexAnim {
     s16 scrollStepY;        /* 0x12 */
     TexAnimFrame frames[1]; /* 0x14 */
 } TexAnim;
+
+// TexAnim.flags bit: TexAnimsTick copies the current frame again, and clears
+// it.
+#define TEX_ANIM_REFRESH 0x1
 
 // SpawnPoint.flags bits. The records of the USA W9.CDD only have SPAWN_ON_PATH;
 // the others come from the code or from script op 0x70
@@ -648,10 +671,18 @@ typedef struct {
     s32 y;         /* 0x08 */
 } PathLedge;
 
+// The bits by which scripts pick axes: one of `rot` (EntityRotSet), of a move
+// (ScriptOpMove, x along the path), of a position (ScriptOpSetPositionImm) or
+// of a speed (ScriptOpSetTargetSpeedFromPad), or any of a scale
+// (ScriptOpSetAxisScale, ScriptOpSetPartScale) or a wave (NativeOscillate).
+#define AXIS_X 0x1
+#define AXIS_Y 0x2
+#define AXIS_Z 0x4
+
 // One of the three rotation axes at EntityData + 0x24E (x, y, z; selected by
-// the masks 1, 2 and 4 in EntityRotSet): a 12-bit angle. EntityPropsInit
-// initializes them with RotAxisInit; EntityPropsTick passes each to
-// RotAxisStep, which reads every member with `lh` but `flags` (`lhu`).
+// an AXIS_* bit in EntityRotSet): a 12-bit angle. EntityPropsInit initializes
+// them with RotAxisInit; EntityPropsTick passes each to RotAxisStep, which
+// reads every member with `lh` but `flags` (`lhu`).
 typedef struct {
     u16 flags;    /* 0x00 */
     s16 angle;    /* 0x02 */
@@ -665,6 +696,12 @@ typedef struct {
 // RotAxis.flags bit: `target` is a speed RotAxisStep keeps adding to `angle`
 // (a spin), not an angle to turn to.
 #define ROT_SPIN 0x1
+
+// The other bits, all read by RotAxisStep.
+#define ROT_STOP_AT_TARGET 0x2 // stays there; without damping, not past it
+#define ROT_CAMERA_ROLL 0x4    // the target is relative to the camera's roll
+#define ROT_PENDULUM 0x8       // accel scaled by the sine of the angle left
+#define ROT_ACTIVE 0x4000      // without it the axis does not move
 
 // EntityProps.flags bits. CollisionAddModelBoxes gives the entity its
 // animation frame's points with PROPS_POINTS and boxes with PROPS_COLLIDABLE;
@@ -689,6 +726,32 @@ typedef struct {
 #define PROPS_CONTACT_AHEAD 0x800000
 #define PROPS_CONTACT_ABOVE 0x1000000
 #define PROPS_CONTACT_BELOW 0x2000000
+#define PROPS_CONTACTS                                                         \
+    (PROPS_CONTACT_BEHIND | PROPS_CONTACT_AHEAD | PROPS_CONTACT_ABOVE |        \
+     PROPS_CONTACT_BELOW)
+
+// EntityProps.flags bits that choose how the entity moves and is placed. The
+// two low bits are a number, the turn mode of ScriptOpSetFacing.
+#define PROPS_TURN_MODE 0x3
+#define PROPS_TURN_SCALED 0x2       // mode 2: a speed in proportion to the turn
+#define PROPS_BUILD_MATRIX 0x20     // EntityUpdateTransform builds its matrix
+#define PROPS_HITS_GROUND 0x100     // the path's ground stops it
+#define PROPS_SLOPE_PITCH 0x200     // pitched by the slope it is on
+#define PROPS_PATH_YAW 0x400        // turned by the path's angle
+#define PROPS_SURFACE_PHYSICS 0x800 // the surface's accel, friction and hook
+#define PROPS_NO_PUSH 0x1000        // solids, hits and the Rig do not move it
+#define PROPS_FOLLOW_TARGET 0x4000  // on a path, placed where its target is
+#define PROPS_NO_SIDE_PUSH 0x8000   // as a solid, its sides push nothing out
+
+// EntityProps.flags bits set by what happened in the tick. EntityMoveOnPath
+// keeps PROPS_LANDED for the first tick on the ground; EntityApplyMotion clears
+// the others. A Rig impact is a hit of or by the actor the Rig holds, fast
+// enough to do damage.
+#define PROPS_RIG_IMPACT 0x10
+#define PROPS_LANDED 0x100000
+#define PROPS_HIT_FROM_ABOVE 0x4000000 // by a solid falling faster than 0x40000
+#define PROPS_RIG_CONTACT 0x40000000 // both the held actor and what it touched
+#define PROPS_PLAYER_ON_TOP 0x80000000 // a solid Wex stands on
 
 // EntityProps.flags bits a script sets with a target speed (velocity[n].
 // targetSpeed): PhysicsVelocityFree and PhysicsVelocityPath step that axis'
@@ -702,12 +765,17 @@ typedef struct {
 // the entity (Wild 9 Recomp's wild9_beam_color_plugin.c: W9_GRABBED_SWING).
 // The beam's point stops at a GRAB_STOPS_BEAM entity. The beam does not grab
 // a GRAB_IMMUNE entity and drops a held one that becomes it; Wex hangs from a
-// GRAB_SWING one (RigSwingCableUpdate). Bits 1, 2 and 0x20 are unnamed:
-// RigCarrySpring swings no entity with 2, nor one with 1 unless the beam is
-// red, and RigBeamStateUpdate reads 0x20 too.
+// GRAB_SWING one (RigSwingCableUpdate). RigCarrySpring does not move a held
+// GRAB_NO_CARRY entity (BIGCRATE in level 4, CRATE in level 7), nor a
+// GRAB_CARRY_RED_ONLY one (no record or script found has it) unless the beam is
+// red. The red beam pulls a GRAB_NO_RED_BEAM one (HENRY, NITRO, VOLSTAG) as the
+// normal beam does, and is drawn with the normal beam's sprite.
+#define GRAB_CARRY_RED_ONLY 0x1
+#define GRAB_NO_CARRY 0x2
 #define GRAB_IMMUNE 0x4
 #define GRAB_STOPS_BEAM 0x8
 #define GRAB_SWING 0x10
+#define GRAB_NO_RED_BEAM 0x20
 
 // The props block at EntityData + 0x190, 0x13C bytes (up to
 // EntityData.pathState): ActorCreate passes its address to
@@ -715,10 +783,8 @@ typedef struct {
 // EntityPropsInit initialize the rest. `prevFlags` is `flags` as
 // EntityPropsTick found it, before this tick's moves and collisions; the
 // scripts run before it, so they see the last tick's contacts in `flags` and
-// those of the tick before in `prevFlags`. `flags` 0x80 puts the
-// entity on a path (EntityUpdateVelocity). `scale` is the record's (0x100 is
-// 1.0);
-// EntityPropsTick eases each `axisScale` toward its `axisScaleTarget` by
+// those of the tick before in `prevFlags`. `scale` is the record's (0x100 is
+// 1.0); EntityPropsTick eases each `axisScale` toward its `axisScaleTarget` by
 // `axisScaleStep` and drives each axis' oscillation
 // (`oscPhase` advances by `oscStep`, `oscAmplitude` its size). Bit n of
 // `ignoreLists` keeps the collision pass from testing the entity against list
@@ -786,6 +852,21 @@ typedef struct {
     u16 shadowLength;         /* 0x13A */
 } EntityProps;
 
+// EntityProps.edgeFlags bits, for hanging from the edge of a solid. The solid
+// has EDGE_HOLD_* on the sides that can be held (class PTPLAT's script).
+// EntitySolidCollide sets the others on the entity that met it, back and front
+// along the path: EDGE_NEAR_* standing by that edge and EDGE_AT_* at it.
+// ScriptOpIfFacingSolidEdge and Wex's script set EDGE_HANGING, and his script
+// clears it.
+#define EDGE_HANGING 0x1
+#define EDGE_FOUND 0x2 // edgeSolid and edgeSide are this tick's
+#define EDGE_HOLD_BACK 0x4
+#define EDGE_HOLD_FRONT 0x8
+#define EDGE_NEAR_BACK 0x10
+#define EDGE_NEAR_FRONT 0x20
+#define EDGE_AT_BACK 0x40
+#define EDGE_AT_FRONT 0x80
+
 // Variable length list at CameraKey.models (CddChunkHandle relocates
 // it from g_CameraModelLists): `count`, then that many indexes into
 // g_WorldInstances, the world instances WorldRenderPathModels draws for that
@@ -828,6 +909,14 @@ typedef struct {
     s32 distance;      /* 0x1C */
 } PathPoint;
 
+// A value of PathPoint.flags and PathState.pathFlags, which hold numbers, not
+// bits (s_PathFlagNames).
+#define PATH_FLAG_NO_X_TRACK 1
+
+// PathPoint.keyFlags bit: the camera tweak interpolates the point's key from
+// its neighbours'.
+#define CAM_KEY_INTERPOLATED 0x1
+
 typedef struct {
     u16 pointCount;        /* 0x00 */
     u16 id;                /* 0x02 */
@@ -863,6 +952,19 @@ typedef struct {
     s16 height;         /* 0x3C */
     s16 width;          /* 0x3E */
 } PathState;
+
+// PathState.flags.half[0] bits; half[1] keeps those of the tick before.
+// PathStep sets the first two when the path stops the move. Scripts set the
+// others (entity variable 0x61). Bit 0x100 is unnamed: the scripts of FGRUNT,
+// GRUNTH, GEARGUY and BIGYELLOWGRUNT set it, and Wex's hurt script tests it on
+// his target.
+#define PATH_STATE_AT_END 0x1
+#define PATH_STATE_AT_START 0x2
+#define PATH_STATE_KEEP_SLOPE 0x10     // PathPointEval leaves `slope` alone
+#define PATH_STATE_NO_CEILING 0x20     // the path's ceiling does not stop it
+#define PATH_STATE_SHADOW 0x40         // it casts a shadow
+#define PATH_STATE_NOT_TARGETED 0x80   // EntityFindNearestEnemy skips it
+#define PATH_STATE_NO_RIG_IMPACT 0x200 // the held actor's hits do nothing to it
 
 // Pose CameraPathUpdate writes, 0x40 bytes (g_CameraPose).
 typedef struct {
@@ -997,11 +1099,21 @@ typedef struct {
     s32 buttons;  /* 0x04 */
 } PadReplayEntry;
 
+// g_PadReplayMode. IdleResetTimersTick asks for a replay (PAD_REPLAY_PLAY):
+// LevelLoad reads the level's record for PadReplaySetBuffer, and
+// PadReplayStart adds PAD_REPLAY_RUNNING once the level runs. PadStateUpdate
+// replays pad 0 from the record while PAD_REPLAY_PLAYING and writes the record
+// while PAD_REPLAY_RECORDING; no code found sets the 1 that needs.
+#define PAD_REPLAY_PLAY 0x2
+#define PAD_REPLAY_RUNNING 0x4
+#define PAD_REPLAY_PLAYING (PAD_REPLAY_PLAY | PAD_REPLAY_RUNNING)
+#define PAD_REPLAY_RECORDING (0x1 | PAD_REPLAY_RUNNING)
+
 // State of a pad (g_Pads; PadRead fills one per port): the buttons held in the
 // low half and those pressed this frame in the high one, through the player's
 // button map and through the default one, and the sticks, centred on 0.
-// While pad 0 is recorded or replayed (g_PadReplayMode 5 and 6), its `buttons`
-// go through the default map, and in a replay come from the record.
+// While pad 0 is recorded or replayed (g_PadReplayMode), its `buttons` go
+// through the default map, and in a replay come from the record.
 typedef struct {
     s32 buttons;        /* 0x00 */
     s32 defaultButtons; /* 0x04 */
@@ -1011,9 +1123,42 @@ typedef struct {
     s16 leftY;          /* 0x0E */
 } PadInput;
 
-// Bits of PadInput.defaultButtons: the button went down this frame.
+// Bits of PadInput.buttons and defaultButtons: the button is held, by the names
+// it has in the default map (s_ButtonMapDefault in pad.c). In the player's map
+// only the face buttons, L1 and R1 can be others.
+#define BUTTON_UP 0x1
+#define BUTTON_DOWN 0x2
+#define BUTTON_LEFT 0x4
+#define BUTTON_RIGHT 0x8
+#define BUTTON_TRIANGLE 0x10
+#define BUTTON_CIRCLE 0x20
+#define BUTTON_CROSS 0x40
+#define BUTTON_SQUARE 0x80
+#define BUTTON_L2 0x100
+#define BUTTON_R2 0x200
+#define BUTTON_L1 0x400
+#define BUTTON_R1 0x800
+#define BUTTON_SELECT 0x1000
+#define BUTTON_START 0x2000
+#define BUTTON_L3 0x4000
+#define BUTTON_R3 0x8000
+
+// The same buttons in the high half: it went down this frame.
+#define PRESSED_UP 0x10000
+#define PRESSED_DOWN 0x20000
+#define PRESSED_LEFT 0x40000
+#define PRESSED_RIGHT 0x80000
+#define PRESSED_TRIANGLE 0x100000
+#define PRESSED_CIRCLE 0x200000
 #define PRESSED_CROSS 0x400000
+#define PRESSED_SQUARE 0x800000
+#define PRESSED_L2 0x1000000
+#define PRESSED_R2 0x2000000
+#define PRESSED_L1 0x4000000
+#define PRESSED_R1 0x8000000
+#define PRESSED_SELECT 0x10000000
 #define PRESSED_START 0x20000000
+#define PRESSED_ANY 0xFFFF0000
 
 // Block at EntityData + 0x3B4, 0x1C bytes: PathStateMeasure compares two
 // path states and writes `distance`, `heightDiff` and `side`, returning the
@@ -1121,12 +1266,16 @@ typedef struct {
 // Rig holds (with PROPS_HELD). EntityListDraw does not draw the parts of an
 // ENTITY_HIDDEN actor (script op 0x4A, ScriptOpSetVisible). The scripts of an
 // ENTITY_RUN_PAUSED entity run while the game is paused too; only class HELP's
-// script sets it, on itself.
+// script sets it, on itself. While the camera follows an ENTITY_NO_X_TRACK
+// entity it has CAMERA_NO_X_TRACK. Bit 0x400 is unnamed: SpawnPointsUpdate does
+// not cull an entity with it (BIGYELLOWGRUNT, GEARGUY, GENERATOR) while
+// vars.unk2FC is set.
 #define ENTITY_DEAD 0x1
 #define ENTITY_NO_RESPAWN 0x2
 #define ENTITY_HIDDEN 0x4
 #define ENTITY_DEATH_FIRED 0x8
 #define ENTITY_REMOVE 0x10
+#define ENTITY_NO_X_TRACK 0x20
 #define ENTITY_HELD 0x40
 #define ENTITY_HAS_SPAWN_POINT 0x80
 #define ENTITY_NO_CULL 0x100
@@ -1139,19 +1288,16 @@ typedef struct {
         (data)->props.clipRequest = (n);                                       \
         (data)->props.clipSlopeNeg = (n);                                      \
         (data)->props.clipSlopePos = (n);                                      \
-        (data)->animFlags &= 0x7F;                                             \
+        (data)->animFlags &= ~ANIM_ENDED;                                      \
         (data)->animTime = 0;                                                  \
     }
 
 // One of the three background layers at g_ScriptGlobals.vars.bgLayers that
 // BgLayersDraw scrolls and draws by `type` (1 to 6, 0 none), from the sprite
-// sheet g_SpriteTable[sheetIndex]. `flags`: 0x1 flashes all three layers
-// (LayerFlashTick), 0x4 keeps the layer from scrolling with the camera, 0x8
-// scrolls it with the frame count, 0x10 bobs it, 0x20 moves it by a sine of
-// the camera's rotX, 0x40 changes how TiledLayerDraw fills the screen
-// vertically. `unkC` and `unk10` depend on the type: the wrap width of
-// StripLayerDraw (StripLayerInit defaults them to the screen's size), the
-// split row and the dim flag of ReflectLayerDraw.
+// sheet g_SpriteTable[sheetIndex]. `flags` are the BG_* bits below. `unkC` and
+// `unk10` depend on the type: the wrap width of StripLayerDraw (StripLayerInit
+// defaults them to the screen's size), the split row and the dim flag of
+// ReflectLayerDraw.
 typedef struct {
     s32 sheetIndex; /* 0x00 */
     s32 type;       /* 0x04 */
@@ -1165,6 +1311,14 @@ typedef struct {
     s32 brightness; /* 0x24 */
     u8 pad28[0x4];  /* 0x28 */
 } BgLayer;
+
+// BgLayer.flags bits.
+#define BG_FLASH 0x1            // on any layer, flashes the three
+#define BG_NO_CAMERA_SCROLL 0x4 // does not scroll with the camera's yaw
+#define BG_AUTO_SCROLL 0x8      // scrolls with the frame count and the yaw
+#define BG_BOB 0x10
+#define BG_PITCH_SCROLL 0x20 // moves in y with the camera's pitch
+#define BG_NO_REPEAT_Y 0x40  // TiledLayerDraw does not repeat it in y
 
 // Game state block, 0x578 bytes (g_TextStrings follows it), which the scripts
 // read and write as words (op 0x59). Its first 50 words are cleared only at
@@ -1185,16 +1339,16 @@ typedef struct {
 // and `resultTorture`, 0 to 99, for the results screen. `levelEnd` ends the
 // level: the iris closes and GameMain goes on to `nextLevel`. `levelResult`
 // says what comes first: 1 the continue screen (the ride code sets it with no
-// life left), 2 the results screen (LevelLoad sets it for the levels with flag
-// 4), 0 neither.
+// life left), 2 the results screen (LevelLoad sets it for the levels with
+// LEVEL_ENTRY_RESULTS), 0 neither.
 //
 // `irisRequest` asks IrisTransitionTick to close (-1) or open (1) the iris, and
 // is 0 once that is done (0x80000000 while it runs); `irisNotOpen` is set from
-// a close to the end of the next opening. `pauseFlags` has 0x1 while the pause
-// menu is open (it also opens when pad 0 is missing or not supported) and 0x2
-// for the pause asked for through `pauseRequest`, which cross or triangle ends.
-// `padStatus` is pad 0's: 0 digital, 1 analog, 2 not supported, 3 none.
-// `buttonMap` picks its button map (PadRead).
+// a close to the end of the next opening. `pauseFlags` has PAUSE_MENU while the
+// pause menu is open (it also opens when pad 0 is missing or not supported) and
+// PAUSE_REQUESTED for the pause asked for through `pauseRequest`, which cross
+// or triangle ends. `padStatus` is pad 0's: 0 digital, 1 analog, 2 not
+// supported, 3 none. `buttonMap` picks its button map (PadRead).
 //
 // `enemyCount` is how many enemies the level's spawn points hold
 // (SpawnPointsInit) and `enemiesKilled` how many the enemies' scripts have
@@ -1317,6 +1471,39 @@ typedef struct {
     s32 firedWeapon;             /* 0x4F8 */
     u8 pad4FC[0x7C];             /* 0x4FC */
 } ScriptGlobalVars;
+
+// ScriptGlobalVars.levelFlags bits. The script of class STARTUP_CODE sets them
+// as a level starts, that of MIDBOSS BOSS_BAR_TOP and NO_LOOK, and GameMain
+// LEVEL_FLAG_NO_RESULTS after a recording or replay. No script found sets
+// WAVE_GRIDS, SKY or DEFAULT_BUTTONS. With LOOK_BY_DEPTH, Up and Down do not
+// move the camera, and with CAMERA_NO_LEAD or CAMERA_NO_X_TRACK its height
+// follows its depth offset.
+#define LEVEL_FLAG_WAVE_GRIDS 0x1  // WaveGridsUpdateDraw
+#define LEVEL_FLAG_CAMERA_SWAY 0x2 // CameraSwayTick
+#define LEVEL_FLAG_SKY 0x4         // LevelLoad creates an actor of class SKY1
+#define LEVEL_FLAG_NO_LOOK 0x8     // Up and Down do not move the camera
+#define LEVEL_FLAG_NO_PAUSE_MENU 0x10
+#define LEVEL_FLAG_NO_HUD 0x20
+#define LEVEL_FLAG_GREEN_DROPS 0x40 // SpawnGreenDrop
+#define LEVEL_FLAG_NO_PAUSE_CODES 0x80
+#define LEVEL_FLAG_NO_STEP_QUAKE 0x100 // BEAST's steps do not shake the camera
+#define LEVEL_FLAG_RIDE_HUD 0x200      // RideHudDraw
+#define LEVEL_FLAG_BOSS_BAR_TOP 0x400  // the boss's bar goes at the top
+#define LEVEL_FLAG_LOOK_BY_DEPTH 0x800
+#define LEVEL_FLAG_DEFAULT_BUTTONS 0x1000 // ignores vars.buttonMap
+#define LEVEL_FLAG_NO_RESULTS 0x2000 // to the main menu, not the results screen
+#define LEVEL_FLAG_CAMERA_BOB 0x4000 // CameraBobTick
+
+// ScriptGlobalVars.pauseFlags bits.
+#define PAUSE_MENU 0x1
+#define PAUSE_REQUESTED 0x2
+
+// ScriptGlobalVars.debugFlags bits; nothing found sets them.
+#define DEBUG_ENTITY_BOXES 0x1
+#define DEBUG_MODEL_BOXES 0x2
+#define DEBUG_PATHS 0x4
+#define DEBUG_WIREFRAME 0x8 // over DEBUG_GOURAUD
+#define DEBUG_GOURAUD 0x10  // meshes without textures
 
 // g_ScriptGlobals.vars.difficulty on easy (Ghidra's Wild9Difficulty EASY): the
 // player, Wex, takes half damage (EntityApplyDamage).

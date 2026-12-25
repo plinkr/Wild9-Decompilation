@@ -114,13 +114,14 @@ void IdleResetTimersTick(void) {
         base->idleTimer = temp_v0;
         if (temp_v0 <= 0) {
             base->levelEnd = 1;
-            g_PadReplayMode = 2;
+            g_PadReplayMode = PAD_REPLAY_PLAY;
         }
     } else {
         base->idleTimer = 0x384;
 
-        if ((g_Pads[0].defaultButtons & 0x30000000) ||
-            (((g_Pads[0].defaultButtons & 0x3000) == 0x3000) &&
+        if ((g_Pads[0].defaultButtons & (PRESSED_SELECT | PRESSED_START)) ||
+            (((g_Pads[0].defaultButtons & (BUTTON_SELECT | BUTTON_START)) ==
+              (BUTTON_SELECT | BUTTON_START)) &&
              (base->menuResetTimer < 0x3C))) {
             if (base->menuResetTimer > 0) {
                 base->menuResetTimer = base->menuResetTimer - 1;
@@ -226,16 +227,7 @@ void DrawScreenBorder(void) {
     }
 }
 
-void GameMain(void) {
-    ScriptGlobalVars* object;
-    s32 one;
-    s32 minusOne;
-    register s32* spSave asm("sp");
-    s32 result;
-    s32 two;
-    s32 t1;
-
-    __main();
+static inline void GameSystemInit(void) {
     ResetCallback();
     SetDispMask(0);
     CdInit();
@@ -251,58 +243,247 @@ void GameMain(void) {
     g_FrameReadyToSubmit = 0;
     VSyncCallback(VSyncSubmitFrame);
     DrawSyncCallback(DrawSyncGpuTime);
+}
+
+static inline void GameDefaultsSet(void) {
+    g_ScriptGlobals.vars.stagesUnlocked = 1;
+    g_ScriptGlobals.vars.lives = 4;
+    g_ScriptGlobals.vars.musicVolume = 0x100;
+    g_ScriptGlobals.vars.sfxVolume = 0x100;
+    g_ScriptGlobals.vars.language = 2;
+    g_ScriptGlobals.vars.stage = -1;
+    g_ScriptGlobals.vars.vibrationOn = 1;
+}
+
+// Leaves VSyncSubmitFrame nothing to draw.
+static inline void FrameSubmitCancel(void) {
+    g_FrameReadyToSubmit = 0;
+    g_SubmitDrawEnv = 0;
+    g_SubmitOt = 0;
+}
+
+// LevelLoadingScreen draws the screen of vars.nextLevel.
+static inline void LoadingScreenShow(s32 level) {
+    FrameSubmitCancel();
+    g_ScriptGlobals.vars.nextLevel = level;
+    LevelLoadingScreen();
+}
+
+// A demo ends at any button, at its recorded Start or at a pause, a recording
+// at Start and any level, to the main menu, when menuResetTimer runs out. The
+// iris closes before levelDone.
+static inline void LevelEndUpdate(void) {
+    if (g_PadReplayMode == PAD_REPLAY_PLAYING) {
+        if ((g_Pads[0].defaultButtons != 0) ||
+            (g_Pads[0].buttons & BUTTON_START)) {
+            g_ScriptGlobals.vars.levelEnd = 1;
+        }
+        if ((g_PadReplayMode == PAD_REPLAY_PLAYING) &&
+            (g_ScriptGlobals.vars.pauseFlags != 0)) {
+            g_ScriptGlobals.vars.levelEnd = 1;
+        }
+    }
+
+    if ((g_PadReplayMode == PAD_REPLAY_RECORDING) &&
+        (g_Pads[0].defaultButtons & BUTTON_START)) {
+        g_ScriptGlobals.vars.levelEnd = 1;
+    }
+
+    if (g_ScriptGlobals.vars.menuResetTimer <= 0) {
+        g_ScriptGlobals.vars.menuResetTimer = 0x3C;
+        g_ScriptGlobals.vars.stage = -1;
+        g_ScriptGlobals.vars.nextLevel = LEVEL_MAIN_MENU;
+        g_ScriptGlobals.vars.levelEnd = 1;
+        g_ScriptGlobals.vars.levelResult = 0;
+    }
+
+    if (g_ScriptGlobals.vars.levelEnd != 0) {
+        if (g_ScriptGlobals.vars.levelEnding == 0) {
+            g_ScriptGlobals.vars.levelEnding = 1;
+            g_ScriptGlobals.vars.irisRequest = -1;
+        } else if (g_ScriptGlobals.vars.irisRequest == 0) {
+            g_ScriptGlobals.vars.levelDone = 1;
+        }
+    }
+}
+
+static inline void LevelFrame(void) {
+    IdleResetTimersTick();
+    PadRumblesTick();
+    LevelEndUpdate();
+
+    FrameBeginSwapOt();
+    D_8007797C = 0;
+    g_DbgPolyCounter = 0;
+    g_DbgModelsOnScreen = 0;
+    g_DbgModelsProcessed = 0;
+    g_DbgActorsProcessed = 0;
+    g_SpriteDrawCount = 0;
+
+    g_ProfHeapFlush = ProfTimerStart();
+    HeapFlushDeferred();
+    g_ProfHeapFlush = ProfTimerElapsed(g_ProfHeapFlush);
+    g_ProfTextReset = ProfTimerStart();
+    TextReset();
+    g_ProfTextReset = ProfTimerElapsed(g_ProfTextReset);
+    g_ProfSpriteTable = ProfTimerStart();
+    SpriteTableTickFrames();
+    g_ProfSpriteTable = ProfTimerElapsed(g_ProfSpriteTable);
+    g_ProfCollisionPoolReset = ProfTimerStart();
+    CollisionPoolReset();
+    g_ProfCollisionPoolReset = ProfTimerElapsed(g_ProfCollisionPoolReset);
+    g_ProfPauseCodes = ProfTimerStart();
+    PauseCodesMatch();
+    g_ProfPauseCodes = ProfTimerElapsed(g_ProfPauseCodes);
+    g_ProfSfxVoices = ProfTimerStart();
+    SfxVoicesTick();
+    g_ProfSfxVoices = ProfTimerElapsed(g_ProfSfxVoices);
+    g_ProfPadRead = ProfTimerStart();
+    PadRead(0);
+    PadRead(1);
+    g_ProfPadRead = ProfTimerElapsed(g_ProfPadRead);
+    LevelLogicFrame();
+    g_ProfIris = ProfTimerStart();
+    IrisTransitionTick();
+    g_ProfIris = ProfTimerElapsed(g_ProfIris);
+    func_80011B24();
+
+    if (g_ScriptGlobals.vars.pauseFlags == 0) {
+        g_ProfParticles = ProfTimerStart();
+        ParticlesTickFrames();
+    }
+    ParticlesUpdateDraw();
+    if (g_ScriptGlobals.vars.pauseFlags == 0) {
+        g_ProfParticles = ProfTimerElapsed(g_ProfParticles);
+    }
+
+    PauseMenuUpdate();
+    if (g_ScriptGlobals.vars.debugFlags & DEBUG_PATHS) {
+        PathsDraw(s_DrawAllPaths);
+    }
+
+    if (g_ScriptGlobals.vars.pauseFlags == 0) {
+        g_ProfTexAnims = ProfTimerStart();
+        TexAnimsTick();
+        g_ProfTexAnims = ProfTimerElapsed(g_ProfTexAnims);
+    }
+
+    TextDraw();
+    g_FrameHblanks = VSync(1) - g_FrameStartHcount;
+    g_DrawSyncWait = ProfTimerStart();
+    DrawSync(0);
+    g_DrawSyncWait = ProfTimerElapsed(g_DrawSyncWait);
+    g_FrameReadyToSubmit = 1;
+    g_SubmitDrawEnv = g_CurDrawEnv;
+    g_SubmitOt = &g_CurOt[OT_LENGTH - 1];
+    VSync(2);
+    g_FrameStartHcount = VSync(1);
+}
+
+static inline void LevelReplayStop(void) {
+    s32 mode = g_PadReplayMode;
+
+    if ((mode != 0) && (g_ScriptGlobals.vars.prevLevel != LEVEL_MAIN_MENU)) {
+        if (mode & PAD_REPLAY_RUNNING) {
+            g_ScriptGlobals.vars.levelResult = 0;
+            g_ScriptGlobals.vars.stage = -1;
+            g_ScriptGlobals.vars.levelFlags |= LEVEL_FLAG_NO_RESULTS;
+        }
+        PadReplayStop();
+    }
+}
+
+// The results screen's gears and torture percentage, up to 99.
+static inline void ResultsCountsSet(void) {
+    s32 torture;
+    s32 gears;
+
+    gears = g_ScriptGlobals.vars.gears;
+    g_ScriptGlobals.vars.levelResult = 0;
+    g_ScriptGlobals.vars.resultGears = gears;
+
+    if (gears >= 100) {
+        g_ScriptGlobals.vars.resultGears = 99;
+    } else if (gears < 0) {
+        g_ScriptGlobals.vars.resultGears = 0;
+    }
+
+    //! @bug enemyCount is not checked: a kill in a level whose spawn points
+    //! hold no enemy divides by 0.
+    if (g_ScriptGlobals.vars.enemiesKilled != 0) {
+        torture = g_ScriptGlobals.vars.enemiesKilled * 100 /
+                      g_ScriptGlobals.vars.enemyCount +
+                  2;
+        g_ScriptGlobals.vars.resultTorture = torture;
+        if (torture >= 100) {
+            g_ScriptGlobals.vars.resultTorture = 99;
+        }
+    } else {
+        g_ScriptGlobals.vars.resultTorture = 0;
+    }
+}
+
+// Level 44 is the results screen. After the last level (24) come the ending and
+// a new game.
+static inline void ResultsNextLevelSet(void) {
+    if (g_ScriptGlobals.vars.prevLevel == 24) {
+        MoviePlay(MOVIE_FLIC);
+        MoviePlay(MOVIE_CRED);
+        LoadingScreenShow(15);
+        g_ScriptGlobals.vars.lives = 4;
+        g_ScriptGlobals.vars.stage = -1;
+        g_ScriptGlobals.vars.continues = 0;
+        g_ScriptGlobals.vars.stagesUnlocked = 1;
+        g_ScriptGlobals.vars.nextLevel = LEVEL_MAIN_MENU;
+    } else if (!(g_ScriptGlobals.vars.levelFlags & LEVEL_FLAG_NO_RESULTS)) {
+        g_ScriptGlobals.vars.nextLevel = 44;
+    } else {
+        g_ScriptGlobals.vars.nextLevel = LEVEL_MAIN_MENU;
+    }
+}
+
+// Once idleTimer runs out, the demos of levels 1 and 2 play in turn.
+static inline void ReplayLevelNext(void) {
+    if (s_ReplayLevel == 2) {
+        g_ScriptGlobals.vars.nextLevel = 1;
+        s_ReplayLevel = 1;
+    } else {
+        g_ScriptGlobals.vars.nextLevel = 2;
+        s_ReplayLevel = 2;
+    }
+}
+
+void GameMain(void) {
+    __main();
+    GameSystemInit();
     ScriptGlobalsClearGame();
-    object = &g_ScriptGlobals.vars;
-    __asm__ volatile("" : "+r"(object));
-    __asm__("" : "=r"(t1) : "0"(1) : "memory");
-    object->lives = 4;
-    object->musicVolume = 0x100;
-    object->sfxVolume = 0x100;
-    object->language = 2;
-    object->stagesUnlocked = t1;
-    object->stage = -1;
-    object->vibrationOn = t1;
+    GameDefaultsSet();
 
     MoviePlay(MOVIE_IPLOG);
     MoviePlay(MOVIE_SLOGO);
     MoviePlay(MOVIE_TTS);
 
-    g_FrameReadyToSubmit = 0;
-    g_SubmitDrawEnv = 0;
-    g_SubmitOt = 0;
-    object->nextLevel = 17;
-    LevelLoadingScreen();
+    LoadingScreenShow(17);
+    LoadingScreenShow(40);
 
-    g_FrameReadyToSubmit = 0;
-    g_SubmitDrawEnv = 0;
-    g_SubmitOt = 0;
-    object->nextLevel = 40;
-    LevelLoadingScreen();
-
-    object->nextLevel = LEVEL_MAIN_MENU;
-    object->nextLevel = LEVEL_MAIN_MENU;
+    g_ScriptGlobals.vars.nextLevel = LEVEL_MAIN_MENU;
     g_Pads[0].buttons = 0;
     g_Pads[0].defaultButtons = 0;
 
     while (1) {
-        one = 1;
-        minusOne = -1;
         SetDispMask(0);
         ScriptGlobalsClearLevel();
 
-        g_FrameReadyToSubmit = 0;
-        g_SubmitDrawEnv = 0;
-        g_SubmitOt = 0;
-        g_FrameReadyToSubmit = 0;
-        g_SubmitDrawEnv = 0;
-        g_SubmitOt = 0;
+        // Twice in the ROM.
+        FrameSubmitCancel();
+        FrameSubmitCancel();
         LevelLoadingScreen();
 
-        s_LoadingFlipTimer = one;
+        s_LoadingFlipTimer = 1;
         ScriptGlobalsClearLevel();
         ScriptGlobalsClearLife();
         RngSeed();
-        s_PauseMenuDelay = minusOne;
+        s_PauseMenuDelay = -1;
 
         if (LevelLoad() == 0) {
             s_LoadingFlipTimer = 0;
@@ -319,229 +500,46 @@ void GameMain(void) {
         DrawSync(0);
         VSync(0);
 
-        if (object->prevLevel == LEVEL_MAIN_MENU) {
+        if (g_ScriptGlobals.vars.prevLevel == LEVEL_MAIN_MENU) {
             g_PadReplayMode = 0;
         } else {
             PadReplayStart();
         }
 
         SetDispMask(1);
-        {
-            register s32* scratch asm("t0");
-            register s32* addr asm("a2");
-            addr = (s32*)0x1F8003FC;
-            __asm__ volatile("" : "+r"(addr));
-            scratch = addr;
-            *(s32**)scratch = spSave;
-            scratch = scratch - 1;
-            __asm__ volatile("" : "+r"(scratch));
-            spSave = scratch;
+        SetSpadStack(SPAD_STACK_ADDR);
+
+        while (g_ScriptGlobals.vars.levelDone == 0) {
+            LevelFrame();
         }
 
-        if (object->levelDone == 0) {
-            do {
-                IdleResetTimersTick();
-                PadRumblesTick();
-
-                if (g_PadReplayMode == 6) {
-                    if ((g_Pads[0].defaultButtons != 0) ||
-                        (g_Pads[0].buttons & 0x2000)) {
-                        object->levelEnd = one;
-                    }
-                    if ((g_PadReplayMode == 6) && (object->pauseFlags != 0)) {
-                        object->levelEnd = one;
-                    }
-                }
-
-                if ((g_PadReplayMode == 5) &&
-                    (g_Pads[0].defaultButtons & 0x2000)) {
-                    object->levelEnd = one;
-                }
-
-                if (object->menuResetTimer <= 0) {
-                    object->menuResetTimer = 0x3C;
-                    object->stage = minusOne;
-                    object->nextLevel = LEVEL_MAIN_MENU;
-                    object->levelEnd = one;
-                    object->levelResult = 0;
-                }
-
-                if (object->levelEnd != 0) {
-                    if (object->levelEnding == 0) {
-                        object->levelEnding = one;
-                        object->irisRequest = minusOne;
-                    } else if (object->irisRequest == 0) {
-                        object->levelDone = one;
-                    }
-                }
-
-                FrameBeginSwapOt();
-                D_8007797C = 0;
-                g_DbgPolyCounter = 0;
-                g_DbgModelsOnScreen = 0;
-                g_DbgModelsProcessed = 0;
-                g_DbgActorsProcessed = 0;
-                g_SpriteDrawCount = 0;
-
-                g_ProfHeapFlush = ProfTimerStart();
-                HeapFlushDeferred();
-                g_ProfHeapFlush = ProfTimerElapsed(g_ProfHeapFlush);
-                g_ProfTextReset = ProfTimerStart();
-                TextReset();
-                g_ProfTextReset = ProfTimerElapsed(g_ProfTextReset);
-                g_ProfSpriteTable = ProfTimerStart();
-                SpriteTableTickFrames();
-                g_ProfSpriteTable = ProfTimerElapsed(g_ProfSpriteTable);
-                g_ProfCollisionPoolReset = ProfTimerStart();
-                CollisionPoolReset();
-                g_ProfCollisionPoolReset =
-                    ProfTimerElapsed(g_ProfCollisionPoolReset);
-                g_ProfPauseCodes = ProfTimerStart();
-                PauseCodesMatch();
-                g_ProfPauseCodes = ProfTimerElapsed(g_ProfPauseCodes);
-                g_ProfSfxVoices = ProfTimerStart();
-                SfxVoicesTick();
-                g_ProfSfxVoices = ProfTimerElapsed(g_ProfSfxVoices);
-                g_ProfPadRead = ProfTimerStart();
-                PadRead(0);
-                PadRead(1);
-                g_ProfPadRead = ProfTimerElapsed(g_ProfPadRead);
-                LevelLogicFrame();
-                g_ProfIris = ProfTimerStart();
-                IrisTransitionTick();
-                g_ProfIris = ProfTimerElapsed(g_ProfIris);
-                func_80011B24();
-
-                if (object->pauseFlags == 0) {
-                    g_ProfParticles = ProfTimerStart();
-                    ParticlesTickFrames();
-                }
-                ParticlesUpdateDraw();
-                if (object->pauseFlags == 0) {
-                    g_ProfParticles = ProfTimerElapsed(g_ProfParticles);
-                }
-
-                PauseMenuUpdate();
-                if (object->debugFlags & 4) {
-                    PathsDraw(s_DrawAllPaths);
-                }
-
-                if (object->pauseFlags == 0) {
-                    g_ProfTexAnims = ProfTimerStart();
-                    TexAnimsTick();
-                    g_ProfTexAnims = ProfTimerElapsed(g_ProfTexAnims);
-                }
-
-                TextDraw();
-                g_FrameHblanks = VSync(1) - g_FrameStartHcount;
-                g_DrawSyncWait = ProfTimerStart();
-                DrawSync(0);
-                g_DrawSyncWait = ProfTimerElapsed(g_DrawSyncWait);
-                g_FrameReadyToSubmit = 1;
-                g_SubmitDrawEnv = g_CurDrawEnv;
-                g_SubmitOt = &g_CurOt[0x3FF];
-                VSync(2);
-                g_FrameStartHcount = VSync(1);
-            } while (object->levelDone == 0);
-        }
-
-        {
-            s32 flag = g_PadReplayMode;
-
-            if ((flag != 0) && (object->prevLevel != LEVEL_MAIN_MENU)) {
-                if (flag & 4) {
-                    object->levelResult = 0;
-                    object->stage = minusOne;
-                    object->levelFlags |= 0x2000;
-                }
-                PadReplayStop();
-            }
-        }
+        LevelReplayStop();
 
         PadRumblesClear();
         SfxVoicesStop();
         CdMusicStop();
-        spSave = spSave + 1;
-        spSave = *(s32**)spSave;
+        ResetSpadStack();
         ParticlePoolFree();
 
-        if (object->levelResult == one) {
-            object->lives = 4;
-            object->levelResult = 0;
-            object->nextLevel = 43;
-            object->stage = 0;
+        if (g_ScriptGlobals.vars.levelResult == 1) {
+            g_ScriptGlobals.vars.lives = 4;
+            g_ScriptGlobals.vars.levelResult = 0;
+            g_ScriptGlobals.vars.nextLevel = 43;
+            g_ScriptGlobals.vars.stage = 0;
         }
 
-        if (object->levelResult == 2) {
-            s32 countdown;
-            register s32 nextState asm("v0");
-
-            countdown = object->gears;
-            object->levelResult = 0;
-            object->resultGears = countdown;
-
-            if (countdown >= 0x64) {
-                object->resultGears = 0x63;
-            } else if (countdown < 0) {
-                object->resultGears = 0;
-            }
-
-            //! @bug enemyCount is not checked: a kill in a level whose spawn
-            //! points hold no enemy divides by 0.
-            if (object->enemiesKilled != 0) {
-                result =
-                    ((object->enemiesKilled * 0x64) / object->enemyCount) + 2;
-                object->resultTorture = result;
-                if (result >= 0x64) {
-                    object->resultTorture = 0x63;
-                }
-            } else {
-                object->resultTorture = 0;
-            }
-
-            if (object->prevLevel == 24) {
-                MoviePlay(MOVIE_FLIC);
-                MoviePlay(MOVIE_CRED);
-                g_FrameReadyToSubmit = 0;
-                g_SubmitDrawEnv = 0;
-                g_SubmitOt = 0;
-                object->nextLevel = 15;
-                LevelLoadingScreen();
-                object->lives = 4;
-                __asm__ volatile("" ::: "memory");
-                object->stage = minusOne;
-                object->continues = 0;
-                nextState = LEVEL_MAIN_MENU;
-                __asm__ volatile("" : "+r"(nextState));
-                object->stagesUnlocked = one;
-            } else {
-                register s32 flag asm("v0");
-                flag = object->levelFlags & 0x2000;
-                if (!flag) {
-                    nextState = 44;
-                } else {
-                    nextState = LEVEL_MAIN_MENU;
-                }
-            }
-            object->nextLevel = nextState;
+        if (g_ScriptGlobals.vars.levelResult == 2) {
+            ResultsCountsSet();
+            ResultsNextLevelSet();
         }
 
-        if (object->idleTimer > 0) {
+        if (g_ScriptGlobals.vars.idleTimer > 0) {
             continue;
         }
 
-        object->idleTimer = 0x384;
+        g_ScriptGlobals.vars.idleTimer = 0x384;
 
-        two = 2;
-        if (s_ReplayLevel == two) {
-            object->nextLevel = one;
-            s_ReplayLevel = one;
-            continue;
-        }
-
-        object->nextLevel = two;
-        s_ReplayLevel = two;
-        continue;
+        ReplayLevelNext();
     }
 }
 
@@ -654,7 +652,7 @@ void CamTweakSave(void) {
                 for (j = 0; j < anim->pointCount; j++, frame++, key++) {
                     if (j == 0 || j == anim->pointCount - 1 ||
                         (CamKeysClose(key - 1, frame - 1) == 0 &&
-                         !(frame->keyFlags & 1))) {
+                         !(frame->keyFlags & CAM_KEY_INTERPOLATED))) {
                         sprintf(
                             g_PrintBuffer,
                             "@PATH%d: CAM_MOD % 6ld % 6d % 6d % 5d % 5d\r\n",
@@ -689,7 +687,7 @@ void CamKeyCopyToNext(CameraKey* key, PathPoint* frame) {
 void CamKeysFillInterpolated(CameraKey* key, PathPoint* frame) {
     if (frame->steps != 0) {
         do {
-            if (frame[1].keyFlags & 1) {
+            if (frame[1].keyFlags & CAM_KEY_INTERPOLATED) {
                 CamKeyCopyToNext(key, frame);
             } else if (CamKeysClose(key, frame) == 0) {
                 return;
@@ -700,8 +698,8 @@ void CamKeysFillInterpolated(CameraKey* key, PathPoint* frame) {
     }
 }
 
-// Interpolates the keys between the previous key (the last one whose frame
-// has flag 0x1 of keyFlags clear) and this one, by path distance.
+// Interpolates the keys between the previous key (the last one whose frame is
+// not CAM_KEY_INTERPOLATED) and this one, by path distance.
 void CamKeysInterpolate(CameraKey* key, PathPoint* frame) {
     CameraKey* prev;
     PathPoint* prevFrame;
@@ -716,11 +714,12 @@ void CamKeysInterpolate(CameraKey* key, PathPoint* frame) {
         return;
     }
     prevFrame = frame - 1;
-    if (frame->keyFlags & 1) {
+    if (frame->keyFlags & CAM_KEY_INTERPOLATED) {
         return;
     }
     prev = key - 1;
-    while (prevFrame->distance != 0 && (prevFrame->keyFlags & 1)) {
+    while (prevFrame->distance != 0 &&
+           (prevFrame->keyFlags & CAM_KEY_INTERPOLATED)) {
         prev--;
         prevFrame--;
     }
@@ -767,7 +766,7 @@ void CamTweakApply(void) {
             index = data->pathState.point;
             frame = &anim->points[index];
             key = &anim->cameraKeys[index];
-            while ((frame->keyFlags & 1) && index != 0) {
+            while ((frame->keyFlags & CAM_KEY_INTERPOLATED) && index != 0) {
                 index--;
                 frame--;
                 key--;
@@ -988,7 +987,7 @@ void ScreenFeedbackPulseDraw(void) {
         prim->tpage = ((vram.x + x) >> 6) | ((vramY & 0x100) >> 4) | 0x100;
         if (g_ScreenFeedbackBlend == -1) {
             prim->code = 0x2C;
-            addPrimLen(&g_CurOt[0x3FF], prim, 9);
+            addPrimLen(&g_CurOt[OT_LENGTH - 1], prim, 9);
         } else {
             prim->code = 0x2E;
             prim->tpage |= g_ScreenFeedbackBlend << 5;
@@ -1017,106 +1016,75 @@ void AdjustDisplayPosition(void) {
     env.pad0 = 0;
     env.pad1 = 0;
 
-    if (g_Pads[0].defaultButtons & 0x80) {
+    if (g_Pads[0].defaultButtons & BUTTON_SQUARE) {
         do {
             VSync(0);
             PadRead(0);
 
             buttons = g_Pads[0].defaultButtons;
-            if (buttons & 4) {
+            if (buttons & BUTTON_LEFT) {
                 env.disp.x -= 8;
             }
-            if (buttons & 8) {
+            if (buttons & BUTTON_RIGHT) {
                 env.disp.x += 8;
             }
-            if (buttons & 1) {
+            if (buttons & BUTTON_UP) {
                 env.disp.y -= 8;
             }
-            if (buttons & 2) {
+            if (buttons & BUTTON_DOWN) {
                 env.disp.y += 8;
             }
 
             PutDispEnv(&env);
-        } while (g_Pads[0].defaultButtons & 0x80);
+        } while (g_Pads[0].defaultButtons & BUTTON_SQUARE);
     }
 }
 
 void RequestedPauseStart(void) {
-    ScriptGlobalVars* base = &g_ScriptGlobals.vars;
-    register s32 flags asm("v1");
-    register s32 value asm("v0");
-
-    flags = base->pauseFlags;
-    value = flags & 2;
-    if (value == 0) {
-        value = flags | 2;
-        base->pauseFlags = value;
+    if (!(g_ScriptGlobals.vars.pauseFlags & PAUSE_REQUESTED)) {
+        g_ScriptGlobals.vars.pauseFlags |= PAUSE_REQUESTED;
         PadSetMotors(0, 0, 0);
-
-        value = base->pauseFlags & 1;
-        if (value == 0) {
+        if (!(g_ScriptGlobals.vars.pauseFlags & PAUSE_MENU)) {
             SfxVoicesPause();
         }
     }
 }
 
 void RequestedPauseEnd(void) {
-    ScriptGlobalVars* base = &g_ScriptGlobals.vars;
-    register s32 flags asm("v0");
-    s32 original;
-
-    original = base->pauseFlags;
-    if (original & 2) {
-        flags = original & ~2;
-        base->pauseFlags = flags;
-        if (flags == 0) {
+    if (g_ScriptGlobals.vars.pauseFlags & PAUSE_REQUESTED) {
+        g_ScriptGlobals.vars.pauseFlags &= ~PAUSE_REQUESTED;
+        if (g_ScriptGlobals.vars.pauseFlags == 0) {
             SfxVoicesResume();
         }
     }
 }
 
 void PauseMenuOpen(void) {
-    ScriptGlobalVars* base = &g_ScriptGlobals.vars;
-    register s32 flags asm("v1");
-    register s32 value asm("v0");
-
-    flags = base->pauseFlags;
-    value = flags & 1;
-    if (value == 0) {
-        value = flags | 1;
-        base->pauseFlags = value;
+    if (!(g_ScriptGlobals.vars.pauseFlags & PAUSE_MENU)) {
+        g_ScriptGlobals.vars.pauseFlags |= PAUSE_MENU;
         CdMusicUserMute();
         PadSetMotors(0, 0, 0);
-
-        value = base->pauseFlags & 2;
-        if (value == 0) {
+        if (!(g_ScriptGlobals.vars.pauseFlags & PAUSE_REQUESTED)) {
             SfxVoicesPause();
         }
     }
 }
 
 void PauseMenuClose(void) {
-    ScriptGlobalVars* base = &g_ScriptGlobals.vars;
-    register s32 flags asm("v1");
-    register s32 value asm("v0");
-
-    flags = base->pauseFlags;
-    value = flags & 1;
-    if (value != 0) {
-        value = flags & ~1;
-        base->pauseFlags = value;
+    if (g_ScriptGlobals.vars.pauseFlags & PAUSE_MENU) {
+        g_ScriptGlobals.vars.pauseFlags &= ~PAUSE_MENU;
         CdMusicUserDemute();
-
-        value = base->pauseFlags;
-        if (value == 0) {
+        if (g_ScriptGlobals.vars.pauseFlags == 0) {
             SfxVoicesResume();
         }
     }
 }
 
-void PauseMenuUpdate(void) {
+// vars.pauseRequest: 1 pauses the game and becomes 2; Triangle or Cross takes 2
+// off, and at 0 the pause ends. A negative one pauses too, but is doubled every
+// frame and the buttons do not end it.
+static inline void PauseRequestUpdate(void) {
     s32 value;
-    s32 mode;
 
     if (g_ScriptGlobals.vars.levelEnd == 0 &&
         g_ScriptGlobals.vars.irisNotOpen == 0 &&
@@ -1125,20 +1093,137 @@ void PauseMenuUpdate(void) {
             g_ScriptGlobals.vars.pauseRequest < 0) {
             RequestedPauseStart();
             g_ScriptGlobals.vars.pauseRequest *= 2;
-            goto check_state;
+            return;
         }
     } else if (g_ScriptGlobals.vars.pauseRequest < 0) {
-        goto check_state;
+        return;
     }
     value = g_ScriptGlobals.vars.pauseRequest;
-    if (value >= 2 && !(g_ScriptGlobals.vars.pauseFlags & 1) &&
-        (g_Pads[0].defaultButtons & 0x500000)) {
+    if (value >= 2 && !(g_ScriptGlobals.vars.pauseFlags & PAUSE_MENU) &&
+        (g_Pads[0].defaultButtons & (PRESSED_TRIANGLE | PRESSED_CROSS))) {
         if ((g_ScriptGlobals.vars.pauseRequest = value - 2) == 0) {
             RequestedPauseEnd();
         }
     }
+}
 
-check_state:
+static inline void PadMessageLine(char* text, s32 y) {
+    TextQueue(text, 0x23, y, TEXT_COLOR_TOP, 0x56);
+}
+
+static inline void PadUnsupportedDraw(void) {
+    TextBoxDraw(0x19, 0x3C, 0x10E, 0x42, TEXT_BOX_FRONT);
+    switch (g_ScriptGlobals.vars.language) {
+    case 0:
+        PadMessageLine("CONTROLLER NON SUPPORTATO RILEVATO", 0x46);
+        PadMessageLine("NELL'INGRESSO CONTROLLER 1.", 0x54);
+        PadMessageLine("INSERIRE CONTROLLER VALIDO.", 0x70);
+        break;
+
+    case 1:
+        PadMessageLine("DETECTADO MANDO INCOMPATIBLE", 0x46);
+        PadMessageLine("EN EL PUERTO DEL MANDO 1.", 0x54);
+        PadMessageLine("INTRODUCIR MANDO APROPIADO.", 0x70);
+        break;
+
+    case 3:
+        PadMessageLine("CONTROLLER IN CONTROLLER STECKPLATZ 1", 0x46);
+        PadMessageLine("NICHT UNTERST\334TZT.", 0x54);
+        PadMessageLine("BITTE UNTERST\334TZTEN CONTROLLER", 0x62);
+        PadMessageLine("ANSCHLIE\337EN.", 0x70);
+        break;
+
+    case 4:
+        PadMessageLine("LE PORT DE MANETTE N\2601 NE SUPPORTE", 0x46);
+        PadMessageLine("PAS LA MANETTE ACTUELLE.", 0x54);
+        PadMessageLine("VEUILLEZ INS\311RER UNE MANETTE VALIDE.", 0x70);
+        break;
+
+    default:
+        PadMessageLine("THE CONTROLLER PLUGGED INTO", 0x46);
+        PadMessageLine("CONTROLLER PORT 1 IS NOT SUPPORTED.", 0x54);
+        PadMessageLine("PLEASE INSERT A SUPPORTED CONTROLLER.", 0x70);
+        break;
+    }
+}
+
+static inline void PadMissingDraw(void) {
+    TextBoxDraw(0x19, 0x3C, 0x10E, 0x42, TEXT_BOX_FRONT);
+    switch (g_ScriptGlobals.vars.language) {
+    case 0:
+        PadMessageLine("NESSUN CONTROLLER RILEVATO", 0x46);
+        PadMessageLine("NELL'INGRESSO CONTROLLER 1.", 0x54);
+        PadMessageLine("INSERIRE CONTROLLER VALIDO.", 0x70);
+        break;
+
+    case 1:
+        PadMessageLine("NO SE HA DETECTADO NING\332N MANDO", 0x46);
+        PadMessageLine("EN EL PUERTO DEL MANDO 1.", 0x54);
+        PadMessageLine("INTRODUCIR MANDO APROPIADO.", 0x70);
+        break;
+
+    case 3:
+        PadMessageLine("KEIN CONTROLLER IN CONTROLLER ", 0x46);
+        PadMessageLine("STECKPLATZ 1.", 0x54);
+        PadMessageLine("BITTE UNTERST\334TZTEN CONTROLLER", 0x62);
+        PadMessageLine("ANSCHLIE\337EN.", 0x70);
+        break;
+
+    case 4:
+        PadMessageLine("LE PORT DE MANETTE N\2601 NE D\311TECTE", 0x46);
+        PadMessageLine("AUCUNE MANETTE.", 0x54);
+        PadMessageLine("VEUILLEZ INS\311RER UNE MANETTE VALIDE.", 0x70);
+        break;
+
+    default:
+        PadMessageLine("THERE IS NO CONTROLLER PLUGGED INTO", 0x46);
+        PadMessageLine("CONTROLLER PORT 1.", 0x54);
+        PadMessageLine("PLEASE INSERT A SUPPORTED CONTROLLER.", 0x70);
+        break;
+    }
+}
+
+static inline void PauseMenuSoundPlay(s32 id) {
+    SfxPlayVoice(id, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
+}
+
+// `frame` is the text of a menu state, five languages for each; frame 15 goes
+// with all of them.
+static inline void PauseMenuTextDraw(s32 frame) {
+    SpriteFrameDraw(0x82, 0x32, 0x26, frame);
+    SpriteFrameDraw(0x96, 0x5A, 0x26, 0xF);
+}
+
+static inline void PauseMenuCursorDraw(void) {
+    if (s_PauseMenuChoice == 0) {
+        SpriteFrameDraw(0x87, 0x44, 0x26, 0x10);
+    } else if (s_PauseMenuChoice == 1) {
+        SpriteFrameDraw(0x88, 0x50, 0x26, 0x10);
+    }
+}
+
+static inline void PauseMenuChoiceMove(void) {
+    if (g_Pads[0].defaultButtons & (PRESSED_UP | PRESSED_DOWN)) {
+        PauseMenuSoundPlay(0x2D);
+    }
+    if (g_Pads[0].defaultButtons & PRESSED_UP) {
+        s_PauseMenuChoice--;
+        if (s_PauseMenuChoice < 0) {
+            s_PauseMenuChoice = 1;
+        }
+    }
+    if (g_Pads[0].defaultButtons & PRESSED_DOWN) {
+        s_PauseMenuChoice++;
+        if (s_PauseMenuChoice >= 2) {
+            s_PauseMenuChoice = 0;
+        }
+    }
+}
+
+void PauseMenuUpdate(void) {
+    s32 mode;
+
+    PauseRequestUpdate();
     if ((u32)(g_ScriptGlobals.vars.padStatus - 2) < 2) {
         s_PauseMenuDelay = 1;
     }
@@ -1154,12 +1239,12 @@ check_state:
         s_PauseMenuState = 0;
         s_PauseMenuChoice = 0;
         PauseMenuOpen();
-    } else if (
-        s_PauseMenuDelay != 0 && !(g_ScriptGlobals.vars.levelFlags & 0x10) &&
-        (g_Pads[0].defaultButtons & 0x20000000) &&
-        g_ScriptGlobals.vars.levelEnd == 0 &&
-        g_ScriptGlobals.vars.irisNotOpen == 0 &&
-        g_ScriptGlobals.vars.irisRequest == 0) {
+    } else if (s_PauseMenuDelay != 0 &&
+               !(g_ScriptGlobals.vars.levelFlags & LEVEL_FLAG_NO_PAUSE_MENU) &&
+               (g_Pads[0].defaultButtons & PRESSED_START) &&
+               g_ScriptGlobals.vars.levelEnd == 0 &&
+               g_ScriptGlobals.vars.irisNotOpen == 0 &&
+               g_ScriptGlobals.vars.irisRequest == 0) {
         s_PauseMenuDelay = 2;
     }
     if (s_PauseMenuDelay != 0) {
@@ -1168,78 +1253,11 @@ check_state:
 
     mode = g_ScriptGlobals.vars.padStatus;
     if (mode == 2) {
-        TextBoxDraw(0x19, 0x3C, 0x10E, 0x42, 2);
-        switch (g_ScriptGlobals.vars.language) {
-        case 0:
-            TextQueue(
-                "CONTROLLER NON SUPPORTATO RILEVATO", 0x23, 0x46, 8, 0x56);
-            TextQueue("NELL'INGRESSO CONTROLLER 1.", 0x23, 0x54, 8, 0x56);
-            TextQueue("INSERIRE CONTROLLER VALIDO.", 0x23, 0x70, 8, 0x56);
-            break;
-        case 1:
-            TextQueue("DETECTADO MANDO INCOMPATIBLE", 0x23, 0x46, 8, 0x56);
-            TextQueue("EN EL PUERTO DEL MANDO 1.", 0x23, 0x54, 8, 0x56);
-            TextQueue("INTRODUCIR MANDO APROPIADO.", 0x23, 0x70, 8, 0x56);
-            break;
-        case 3:
-            TextQueue(
-                "CONTROLLER IN CONTROLLER STECKPLATZ 1", 0x23, 0x46, 8, 0x56);
-            TextQueue("NICHT UNTERST\334TZT.", 0x23, 0x54, 8, 0x56);
-            TextQueue("BITTE UNTERST\334TZTEN CONTROLLER", 0x23, 0x62, 8, 0x56);
-            TextQueue("ANSCHLIE\337EN.", 0x23, 0x70, 8, 0x56);
-            break;
-        case 4:
-            TextQueue(
-                "LE PORT DE MANETTE N\2601 NE SUPPORTE", 0x23, 0x46, 8, 0x56);
-            TextQueue("PAS LA MANETTE ACTUELLE.", 0x23, 0x54, 8, 0x56);
-            TextQueue(
-                "VEUILLEZ INS\311RER UNE MANETTE VALIDE.", 0x23, 0x70, 8, 0x56);
-            break;
-        default:
-            TextQueue("THE CONTROLLER PLUGGED INTO", 0x23, 0x46, 8, 0x56);
-            TextQueue(
-                "CONTROLLER PORT 1 IS NOT SUPPORTED.", 0x23, 0x54, 8, 0x56);
-            TextQueue(
-                "PLEASE INSERT A SUPPORTED CONTROLLER.", 0x23, 0x70, 8, 0x56);
-            break;
-        }
+        PadUnsupportedDraw();
     } else if (mode == 3) {
-        TextBoxDraw(0x19, 0x3C, 0x10E, 0x42, 2);
-        switch (g_ScriptGlobals.vars.language) {
-        case 0:
-            TextQueue("NESSUN CONTROLLER RILEVATO", 0x23, 0x46, 8, 0x56);
-            TextQueue("NELL'INGRESSO CONTROLLER 1.", 0x23, 0x54, 8, 0x56);
-            TextQueue("INSERIRE CONTROLLER VALIDO.", 0x23, 0x70, 8, 0x56);
-            break;
-        case 1:
-            TextQueue(
-                "NO SE HA DETECTADO NING\332N MANDO", 0x23, 0x46, 8, 0x56);
-            TextQueue("EN EL PUERTO DEL MANDO 1.", 0x23, 0x54, 8, 0x56);
-            TextQueue("INTRODUCIR MANDO APROPIADO.", 0x23, 0x70, 8, 0x56);
-            break;
-        case 3:
-            TextQueue("KEIN CONTROLLER IN CONTROLLER ", 0x23, 0x46, 8, 0x56);
-            TextQueue("STECKPLATZ 1.", 0x23, 0x54, 8, 0x56);
-            TextQueue("BITTE UNTERST\334TZTEN CONTROLLER", 0x23, 0x62, 8, 0x56);
-            TextQueue("ANSCHLIE\337EN.", 0x23, 0x70, 8, 0x56);
-            break;
-        case 4:
-            TextQueue(
-                "LE PORT DE MANETTE N\2601 NE D\311TECTE", 0x23, 0x46, 8, 0x56);
-            TextQueue("AUCUNE MANETTE.", 0x23, 0x54, 8, 0x56);
-            TextQueue(
-                "VEUILLEZ INS\311RER UNE MANETTE VALIDE.", 0x23, 0x70, 8, 0x56);
-            break;
-        default:
-            TextQueue(
-                "THERE IS NO CONTROLLER PLUGGED INTO", 0x23, 0x46, 8, 0x56);
-            TextQueue("CONTROLLER PORT 1.", 0x23, 0x54, 8, 0x56);
-            TextQueue(
-                "PLEASE INSERT A SUPPORTED CONTROLLER.", 0x23, 0x70, 8, 0x56);
-            break;
-        }
+        PadMissingDraw();
     } else {
-        if (g_ScriptGlobals.vars.levelFlags & 0x10) {
+        if (g_ScriptGlobals.vars.levelFlags & LEVEL_FLAG_NO_PAUSE_MENU) {
             goto quit;
         }
         if (s_ScreenshotDelay != 0) {
@@ -1249,41 +1267,22 @@ check_state:
             }
         }
         if (s_ScreenshotDelay == 0) {
-            TextBoxDraw(0x78, 0x28, 0x5A, 0x64, 2);
+            TextBoxDraw(0x78, 0x28, 0x5A, 0x64, TEXT_BOX_FRONT);
         }
         switch (s_PauseMenuState) {
         case 0:
             if (s_ScreenshotDelay == 0) {
-                SpriteFrameDraw(
-                    0x82, 0x32, 0x26, g_ScriptGlobals.vars.language);
-                SpriteFrameDraw(0x96, 0x5A, 0x26, 0xF);
+                PauseMenuTextDraw(g_ScriptGlobals.vars.language);
             }
-            if (g_Pads[0].defaultButtons & 0x10000000) {
-                SfxPlayVoice(
-                    0x2E, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
+            if (g_Pads[0].defaultButtons & PRESSED_SELECT) {
+                PauseMenuSoundPlay(0x2E);
                 s_PauseMenuState = 1;
             }
             break;
         case 1:
-            if (g_Pads[0].defaultButtons & 0x30000) {
-                SfxPlayVoice(
-                    0x2D, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
-            }
-            if (g_Pads[0].defaultButtons & 0x10000) {
-                s_PauseMenuChoice--;
-                if (s_PauseMenuChoice < 0) {
-                    s_PauseMenuChoice = 1;
-                }
-            }
-            if (g_Pads[0].defaultButtons & 0x20000) {
-                s_PauseMenuChoice++;
-                if (s_PauseMenuChoice >= 2) {
-                    s_PauseMenuChoice = 0;
-                }
-            }
-            if (g_Pads[0].defaultButtons & 0x400000) {
-                SfxPlayVoice(
-                    0x2E, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
+            PauseMenuChoiceMove();
+            if (g_Pads[0].defaultButtons & PRESSED_CROSS) {
+                PauseMenuSoundPlay(0x2E);
                 if (s_PauseMenuChoice != 1) {
                     goto quit;
                 }
@@ -1291,28 +1290,20 @@ check_state:
             }
             if (s_ScreenshotDelay == 0) {
                 if (!(s_PauseMenuBlink & 8)) {
-                    if (s_PauseMenuChoice == 0) {
-                        SpriteFrameDraw(0x87, 0x44, 0x26, 0x10);
-                    } else if (s_PauseMenuChoice == 1) {
-                        SpriteFrameDraw(0x88, 0x50, 0x26, 0x10);
-                    }
+                    PauseMenuCursorDraw();
                 }
-                SpriteFrameDraw(
-                    0x82, 0x32, 0x26, g_ScriptGlobals.vars.language + 5);
-                SpriteFrameDraw(0x96, 0x5A, 0x26, 0xF);
+                PauseMenuTextDraw(g_ScriptGlobals.vars.language + 5);
             }
             break;
         case 2:
             if (g_ScriptGlobals.vars.levelEnd == 0) {
-                if (g_Pads[0].defaultButtons & 0x30000) {
-                    SfxPlayVoice(0x2D, SFX_VOLUME_FULL, SFX_PAN_CENTER,
-                                 SFX_NOT_POSITIONAL);
+                if (g_Pads[0].defaultButtons & (PRESSED_UP | PRESSED_DOWN)) {
+                    PauseMenuSoundPlay(0x2D);
                     s_PauseMenuChoice ^= 1;
                 }
                 if (g_ScriptGlobals.vars.levelEnd == 0 &&
-                    (g_Pads[0].defaultButtons & 0x400000)) {
-                    SfxPlayVoice(0x2E, SFX_VOLUME_FULL, SFX_PAN_CENTER,
-                                 SFX_NOT_POSITIONAL);
+                    (g_Pads[0].defaultButtons & PRESSED_CROSS)) {
+                    PauseMenuSoundPlay(0x2E);
                     if (s_PauseMenuChoice != 0) {
                         goto quit;
                     }
@@ -1325,21 +1316,15 @@ check_state:
             if (s_ScreenshotDelay == 0) {
                 if (!(s_PauseMenuBlink & 8) ||
                     g_ScriptGlobals.vars.levelEnd != 0) {
-                    if (s_PauseMenuChoice == 0) {
-                        SpriteFrameDraw(0x87, 0x44, 0x26, 0x10);
-                    } else if (s_PauseMenuChoice == 1) {
-                        SpriteFrameDraw(0x88, 0x50, 0x26, 0x10);
-                    }
+                    PauseMenuCursorDraw();
                 }
-                SpriteFrameDraw(
-                    0x82, 0x32, 0x26, g_ScriptGlobals.vars.language + 10);
-                SpriteFrameDraw(0x96, 0x5A, 0x26, 0xF);
+                PauseMenuTextDraw(g_ScriptGlobals.vars.language + 10);
             }
             break;
         }
         s_PauseMenuBlink++;
         if (g_ScriptGlobals.vars.levelEnd == 0 &&
-            (g_Pads[0].defaultButtons & 0x20000000)) {
+            (g_Pads[0].defaultButtons & PRESSED_START)) {
             goto quit;
         }
     }

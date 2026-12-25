@@ -49,10 +49,10 @@ void EntityAnimTick(Entity* ent) {
     data = ent->data;
     clipIndex = data->props.clipRequest;
     data->animFlags &= ~ANIM_ENDED;
-    // Standing on a path (flags 0xC0000; EntityMoveOnPath sets 0x40000 on the
-    // ground), a slope of 0x156 (30 degrees) or more plays one of the two
-    // alternates of the requested clip.
-    if ((data->props.flags & PROPS_ON_PATH) && (data->props.flags & 0xC0000)) {
+    // On a path, standing on its ground or on a solid, a slope of 0x156 (30
+    // degrees) or more plays one of the two alternates of the requested clip.
+    if ((data->props.flags & PROPS_ON_PATH) &&
+        (data->props.flags & (PROPS_ON_GROUND | PROPS_ON_SOLID))) {
         if (data->props.facing == -1) {
             slope = -data->props.slope & 0xFFF;
         } else {

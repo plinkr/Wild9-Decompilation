@@ -22,9 +22,8 @@ static u16 s_ButtonMap2[16] = {
     0x0004, 0x0001, 0x0008, 0x0002, 0x0800, 0x0100, 0x0200, 0x0400,
 };
 
-// The actuator alignment PadRead passes to PadSetActAlign, and the mode
-// word (5 records pad 0, 6 replays it), which other modules reach through
-// lui/%lo, not $gp.
+// The actuator alignment PadRead passes to PadSetActAlign, and the replay
+// mode (PAD_REPLAY_*), which other modules reach through lui/%lo, not $gp.
 static u8 s_PadActAlign[6] = {0, 1, 0xFF, 0xFF, 0xFF, 0xFF};
 s32 g_PadReplayMode = 0;
 
@@ -47,14 +46,16 @@ u16* g_ButtonMap;
 // inlined although it comes first. The u8 parameter is the `andi 0xFF`
 // PadSetMotors applies to its s32 arguments.
 static inline void PadSetSmallMotorInline(s32 port, u8 value) {
-    if ((g_ScriptGlobals.vars.vibrationOn != 0 && g_PadReplayMode != 6) ||
+    if ((g_ScriptGlobals.vars.vibrationOn != 0 &&
+         g_PadReplayMode != PAD_REPLAY_PLAYING) ||
         value == 0) {
         s_SmallMotorLevel[port] = value;
     }
 }
 
 static inline void PadSetBigMotorInline(s32 port, u8 value) {
-    if ((g_ScriptGlobals.vars.vibrationOn != 0 && g_PadReplayMode != 6) ||
+    if ((g_ScriptGlobals.vars.vibrationOn != 0 &&
+         g_PadReplayMode != PAD_REPLAY_PLAYING) ||
         value == 0) {
         s_PadActData[port][1] = value;
     }
@@ -63,7 +64,7 @@ static inline void PadSetBigMotorInline(s32 port, u8 value) {
 void PadReplaySetBuffer(PadReplayEntry* buffer) {
     g_PadReplay = buffer;
     if (buffer != NULL) {
-        g_PadReplayMode = 2;
+        g_PadReplayMode = PAD_REPLAY_PLAY;
     } else {
         g_PadReplayMode = 0;
     }
@@ -72,7 +73,7 @@ void PadReplaySetBuffer(PadReplayEntry* buffer) {
 void PadReplayStart(void) {
     if (g_PadReplay != 0) {
         g_PadReplayIndex = 0;
-        g_PadReplayMode |= 4;
+        g_PadReplayMode |= PAD_REPLAY_RUNNING;
         g_PadReplayStartFrame = g_LogicFrameCount;
     }
 }
@@ -151,62 +152,62 @@ s32 PadMapButtons(u16* flags, u16 mask) {
 
     result = (flags[0] & mask) != 0;
     if (flags[1] & mask) {
-        result |= 0x2;
+        result |= BUTTON_DOWN;
     }
     if (flags[2] & mask) {
-        result |= 0x4;
+        result |= BUTTON_LEFT;
     }
     if (flags[3] & mask) {
-        result |= 0x8;
+        result |= BUTTON_RIGHT;
     }
     if (flags[7] & mask) {
-        result |= 0x40;
+        result |= BUTTON_CROSS;
     }
     if (flags[6] & mask) {
-        result |= 0x20;
+        result |= BUTTON_CIRCLE;
     }
     if (flags[4] & mask) {
-        result |= 0x10;
+        result |= BUTTON_TRIANGLE;
     }
     if (flags[5] & mask) {
-        result |= 0x80;
+        result |= BUTTON_SQUARE;
     }
     if (flags[9] & mask) {
-        result |= 0x100;
+        result |= BUTTON_L2;
     }
     if (flags[11] & mask) {
-        result |= 0x200;
+        result |= BUTTON_R2;
     }
     if (flags[8] & mask) {
-        result |= 0x400;
+        result |= BUTTON_L1;
     }
     if (mask & flags[10]) {
-        result |= 0x800;
+        result |= BUTTON_R1;
     }
     if (mask & flags[13]) {
-        result |= 0x1000;
+        result |= BUTTON_SELECT;
     }
     if (mask & flags[12]) {
-        result |= 0x2000;
+        result |= BUTTON_START;
     }
     if (mask & flags[14]) {
-        result |= 0x4000;
+        result |= BUTTON_L3;
     }
     if (mask & flags[15]) {
-        result |= 0x8000;
+        result |= BUTTON_R3;
     }
     return result;
 }
 
 // Updates a pad state from its raw buttons: the low half holds the buttons
 // held, the high half those pressed this frame. Pad 0 is recorded to or
-// replayed from g_PadReplay in modes 5 and 6 of g_PadReplayMode.
+// replayed from g_PadReplay, by g_PadReplayMode.
 void PadStateUpdate(PadInput* pad, u16 raw) {
     s32 buttons;
     s32 frame;
     s32 old;
 
-    if (pad == g_Pads && g_PadReplayMode == 6) {
+    if (pad == g_Pads && g_PadReplayMode == PAD_REPLAY_PLAYING) {
         if (g_LogicFrameCount - g_PadReplayStartFrame >=
             g_PadReplay[g_PadReplayIndex].endFrame) {
             if (++g_PadReplayIndex >= 10000) {
@@ -215,7 +216,7 @@ void PadStateUpdate(PadInput* pad, u16 raw) {
         }
         buttons = PadMapButtons(
             s_ButtonMapDefault, g_PadReplay[g_PadReplayIndex].buttons);
-    } else if (pad == g_Pads && g_PadReplayMode == 5) {
+    } else if (pad == g_Pads && g_PadReplayMode == PAD_REPLAY_RECORDING) {
         g_PadReplay[g_PadReplayIndex].endFrame = frame =
             g_LogicFrameCount - g_PadReplayStartFrame;
         if (raw != g_PadReplay[g_PadReplayIndex].buttons) {
@@ -258,18 +259,18 @@ void PadInit(s32 arg0) {
 void PadSticksFromButtons(PadInput* pad) {
     s32 buttons = pad->buttons;
 
-    if (buttons & 4) {
+    if (buttons & BUTTON_LEFT) {
         pad->leftX = -0x80;
-    } else if (buttons & 8) {
+    } else if (buttons & BUTTON_RIGHT) {
         pad->leftX = 0x80;
     } else {
         pad->leftX = 0;
     }
     buttons = pad->buttons;
 
-    if (buttons & 1) {
+    if (buttons & BUTTON_UP) {
         pad->leftY = -0x80;
-    } else if (buttons & 2) {
+    } else if (buttons & BUTTON_DOWN) {
         pad->leftY = 0x80;
     } else {
         pad->leftY = 0;
@@ -328,7 +329,8 @@ void PadRead(s32 port) {
     }
     if (buf->status == 0) {
         g_ButtonMap = s_ButtonMapDefault;
-        if (port == 0 && !(g_ScriptGlobals.vars.levelFlags & 0x1000)) {
+        if (port == 0 &&
+            !(g_ScriptGlobals.vars.levelFlags & LEVEL_FLAG_DEFAULT_BUTTONS)) {
             switch (g_ScriptGlobals.vars.buttonMap) {
             case 1:
                 g_ButtonMap = s_ButtonMap1;
@@ -370,7 +372,7 @@ void PadRead(s32 port) {
                 buttons |= 0x4000;
             }
             PadStateUpdate(pad, buttons);
-            if (g_PadReplayMode == 6) {
+            if (g_PadReplayMode == PAD_REPLAY_PLAYING) {
                 PadSticksFromButtons(pad);
             }
             break;

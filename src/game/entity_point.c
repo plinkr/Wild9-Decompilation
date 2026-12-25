@@ -142,7 +142,8 @@ void PointBeastStep(Entity* ent, EntityData* data, EntityPoint* spot) {
     sound = base + g_ScriptGlobals.vars.footstepSurface * 4;
     SfxPlayVoice(sound, SFX_VOLUME_FULL, SfxPanFromEntity(&data->mainThread),
                  SFX_NOT_POSITIONAL);
-    if (!(g_ScriptGlobals.vars.levelFlags & 0x100) && g_QuakeStrength < 0xC0) {
+    if (!(g_ScriptGlobals.vars.levelFlags & LEVEL_FLAG_NO_STEP_QUAKE) &&
+        g_QuakeStrength < 0xC0) {
         g_QuakeStrength = 0xC0;
     }
     PadRumbleSmall(0, 8, RngRange(100, 140));

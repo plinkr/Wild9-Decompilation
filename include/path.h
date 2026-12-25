@@ -10,6 +10,18 @@
 #include "types.h"
 #include "decomp.h"
 
+// PathDropDistance's flags: the ways it looks for a drop, and whether the end
+// of the path counts as one.
+#define PATH_DROP_BACK 0x1
+#define PATH_DROP_FORWARD 0x2
+#define PATH_DROP_END 0x80
+
+// CameraPathUpdate's mode. The camera follows the entity's height above the
+// ground only from 2500 on, and from 5000 on by half of it, without these.
+#define CAMERA_PATH_SNAP 0x1         // the pose at once, not eased
+#define CAMERA_PATH_TRACK_HIGH 0x2   // from 5000 on, by the whole height
+#define CAMERA_PATH_TRACK_HEIGHT 0x4 // at any height, by the whole of it
+
 extern s32 g_PathCount;
 extern u8* g_InstanceColors;
 extern PathHeader* g_Paths;

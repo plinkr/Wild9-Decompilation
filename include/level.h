@@ -19,17 +19,22 @@
 // -2 stand for their copy in g_ScriptGlobals.vars.language), `screenBlocks` the
 // loading screen image of each language (LevelLoadingScreen), and
 // `replayBlock` the entry LevelLoad reads for PadReplaySetBuffer when
-// g_PadReplayMode is 2.
-// `flags`: 0x1 a 512 pixel wide display (else 320); 0x2 a loading screen
-// without the level name, held 300 frames or, from frame 150, until button
-// 0x20000000; 0x8 with 0x2, held 300 frames whatever the buttons; 0x4 sets
-// g_ScriptGlobals.vars.levelResult to 2; 0x20 60 entities instead of 50.
+// g_PadReplayMode is PAD_REPLAY_PLAY.
 typedef struct {
     s16 blocks[6];       /* 0x00 */
     s16 screenBlocks[5]; /* 0x0C */
     s16 replayBlock;     /* 0x16 */
     s32 flags;           /* 0x18 */
 } LevelTableEntry;
+
+// LevelTableEntry.flags bits. Level 13 also has 0x10, which nothing reads.
+#define LEVEL_ENTRY_WIDE 0x1 // a 512 pixel wide display, else 320
+// A loading screen without the level's name, held 300 frames or, from frame
+// 150, until start is pressed.
+#define LEVEL_ENTRY_TIMED_SCREEN 0x2
+#define LEVEL_ENTRY_RESULTS 0x4   // asks for the results screen (levelResult 2)
+#define LEVEL_ENTRY_NO_SKIP 0x8   // start does not end the timed screen
+#define LEVEL_ENTRY_BIG_POOL 0x20 // 60 entities instead of 50
 
 // SPRT and texture page SpriteFrameDraw allocates (0x1C bytes) and links in
 // the ordering table.

@@ -269,7 +269,7 @@ DISPENV* MovieStep(void) {
         g_MoviePlayer->skipDelay--;
     } else {
         if (g_MoviePlayer->skipDelay < 0 &&
-            (g_Pads[0].defaultButtons & 0xFFFF0000)) {
+            (g_Pads[0].defaultButtons & PRESSED_ANY)) {
             return NULL;
         }
         if (g_Pads[0].defaultButtons & (PRESSED_START | PRESSED_CROSS)) {

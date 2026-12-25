@@ -17,6 +17,7 @@
 #include "rng.h"
 #include "world.h"
 #include "solid.h"
+#include "actor.h"
 #include "script_native.h"
 #include "script.h"
 
@@ -486,6 +487,143 @@ Entity* CameraCreate(void) {
     return camera;
 }
 
+static inline void CameraMatrixReset(void) {
+    g_CameraMatrix->m[0][0] = 0x1000;
+    g_CameraMatrix->m[0][1] = 0;
+    g_CameraMatrix->m[0][2] = 0;
+    g_CameraMatrix->m[1][0] = 0;
+    g_CameraMatrix->m[1][1] = 0x1000;
+    g_CameraMatrix->m[1][2] = 0;
+    g_CameraMatrix->m[2][0] = 0;
+    g_CameraMatrix->m[2][1] = 0;
+    g_CameraMatrix->m[2][2] = 0x1000;
+    g_CameraMatrix->pad = 0;
+}
+
+// About the y axis. ROT_Y and its siblings (rotate.h) do the same, but their
+// code is another here and in the two below.
+static inline void CameraMatrixYaw(s32 angle) {
+    s32 sinCos;
+    s32 sine;
+    s32 cosine;
+    s32 old;
+
+    if (angle != 0) {
+        sinCos = g_SinCosTable[angle];
+        sine = sinCos >> 16;
+        cosine = (s16)sinCos;
+        old = g_CameraMatrix->m[0][0];
+        g_CameraMatrix->m[0][0] =
+            (old * cosine + g_CameraMatrix->m[2][0] * sine) >> 12;
+        g_CameraMatrix->m[2][0] =
+            (g_CameraMatrix->m[2][0] * cosine - old * sine) >> 12;
+        old = g_CameraMatrix->m[0][1];
+        g_CameraMatrix->m[0][1] =
+            (old * cosine + g_CameraMatrix->m[2][1] * sine) >> 12;
+        g_CameraMatrix->m[2][1] =
+            (g_CameraMatrix->m[2][1] * cosine - old * sine) >> 12;
+        old = g_CameraMatrix->m[0][2];
+        g_CameraMatrix->m[0][2] =
+            (old * cosine + g_CameraMatrix->m[2][2] * sine) >> 12;
+        g_CameraMatrix->m[2][2] =
+            (g_CameraMatrix->m[2][2] * cosine - old * sine) >> 12;
+    }
+}
+
+// About the x axis.
+static inline void CameraMatrixPitch(s32 angle) {
+    s32 sinCos;
+    s32 sine;
+    s32 cosine;
+    s32 old;
+
+    if (angle != 0) {
+        sinCos = g_SinCosTable[angle];
+        sine = sinCos >> 16;
+        cosine = (s16)sinCos;
+        old = g_CameraMatrix->m[1][0];
+        g_CameraMatrix->m[1][0] =
+            (old * cosine - g_CameraMatrix->m[2][0] * sine) >> 12;
+        g_CameraMatrix->m[2][0] =
+            (old * sine + g_CameraMatrix->m[2][0] * cosine) >> 12;
+        old = g_CameraMatrix->m[1][1];
+        g_CameraMatrix->m[1][1] =
+            (old * cosine - g_CameraMatrix->m[2][1] * sine) >> 12;
+        g_CameraMatrix->m[2][1] =
+            (old * sine + g_CameraMatrix->m[2][1] * cosine) >> 12;
+        old = g_CameraMatrix->m[1][2];
+        g_CameraMatrix->m[1][2] =
+            (old * cosine - g_CameraMatrix->m[2][2] * sine) >> 12;
+        g_CameraMatrix->m[2][2] =
+            (old * sine + g_CameraMatrix->m[2][2] * cosine) >> 12;
+    }
+}
+
+// About the z axis.
+static inline void CameraMatrixRoll(s32 angle) {
+    s32 sinCos;
+    s32 sine;
+    s32 cosine;
+    s32 old;
+
+    if (angle != 0) {
+        sinCos = g_SinCosTable[angle];
+        sine = sinCos >> 16;
+        cosine = (s16)sinCos;
+        old = g_CameraMatrix->m[0][0];
+        g_CameraMatrix->m[0][0] =
+            (old * cosine - g_CameraMatrix->m[1][0] * sine) >> 12;
+        g_CameraMatrix->m[1][0] =
+            (old * sine + g_CameraMatrix->m[1][0] * cosine) >> 12;
+        old = g_CameraMatrix->m[0][1];
+        g_CameraMatrix->m[0][1] =
+            (old * cosine - g_CameraMatrix->m[1][1] * sine) >> 12;
+        g_CameraMatrix->m[1][1] =
+            (old * sine + g_CameraMatrix->m[1][1] * cosine) >> 12;
+        old = g_CameraMatrix->m[0][2];
+        g_CameraMatrix->m[0][2] =
+            (old * cosine - g_CameraMatrix->m[1][2] * sine) >> 12;
+        g_CameraMatrix->m[1][2] =
+            (old * sine + g_CameraMatrix->m[1][2] * cosine) >> 12;
+    }
+}
+
+static inline void CameraMatrixTranspose(MATRIX* inverse) {
+    inverse->m[0][0] = g_CameraMatrix->m[0][0];
+    inverse->m[0][1] = g_CameraMatrix->m[1][0];
+    inverse->m[0][2] = g_CameraMatrix->m[2][0];
+    inverse->m[1][0] = g_CameraMatrix->m[0][1];
+    inverse->m[1][1] = g_CameraMatrix->m[1][1];
+    inverse->m[1][2] = g_CameraMatrix->m[2][1];
+    inverse->m[2][0] = g_CameraMatrix->m[0][2];
+    inverse->m[2][1] = g_CameraMatrix->m[1][2];
+    inverse->m[2][2] = g_CameraMatrix->m[2][2];
+}
+
+// The 512 wide mode projects 1.6 times larger (ScreenInit), which only x needs:
+// the y row goes back by 0.625 (0xA00), the others by 1.0, which changes
+// nothing.
+static inline void CameraMatrixShrinkY(void) {
+    g_CameraMatrix->m[0][0] =
+        FixedMulShift(0x1000, g_CameraMatrix->m[0][0], 12);
+    g_CameraMatrix->m[0][1] =
+        FixedMulShift(0x1000, g_CameraMatrix->m[0][1], 12);
+    g_CameraMatrix->m[0][2] =
+        FixedMulShift(0x1000, g_CameraMatrix->m[0][2], 12);
+    g_CameraMatrix->m[1][0] = FixedMulShift(0xA00, g_CameraMatrix->m[1][0], 12);
+    g_CameraMatrix->m[1][1] = FixedMulShift(0xA00, g_CameraMatrix->m[1][1], 12);
+    g_CameraMatrix->m[1][2] = FixedMulShift(0xA00, g_CameraMatrix->m[1][2], 12);
+    g_CameraMatrix->m[2][0] =
+        FixedMulShift(0x1000, g_CameraMatrix->m[2][0], 12);
+    g_CameraMatrix->m[2][1] =
+        FixedMulShift(0x1000, g_CameraMatrix->m[2][1], 12);
+    g_CameraMatrix->m[2][2] =
+        FixedMulShift(0x1000, g_CameraMatrix->m[2][2], 12);
+    g_CameraMatrix->t[0] = FixedMulShift(0x1000, g_CameraMatrix->t[0], 12);
+    g_CameraMatrix->t[1] = FixedMulShift(0xA00, g_CameraMatrix->t[1], 12);
+    g_CameraMatrix->t[2] = FixedMulShift(0x1000, g_CameraMatrix->t[2], 12);
+}
+
 // Builds g_CameraMatrix from the camera's angles and position, then adds the
 // quake, the shake and the player's offsets. Leaves it in the GTE's light
 // matrix, which MatrixComposeLight composes each actor's matrix with.
@@ -510,106 +648,10 @@ void CameraUpdate(Entity* camera) {
         yaw = (cam->rotY + g_CamTweakRot[1]) & 0xFFF;
         g_CameraMatrix = &camera->matrix;
         g_CameraData = cam;
-        g_CameraMatrix->m[0][0] = 0x1000;
-        g_CameraMatrix->m[0][1] = 0;
-        g_CameraMatrix->m[0][2] = 0;
-        g_CameraMatrix->m[1][0] = 0;
-        g_CameraMatrix->m[1][1] = 0x1000;
-        g_CameraMatrix->m[1][2] = 0;
-        g_CameraMatrix->m[2][0] = 0;
-        g_CameraMatrix->m[2][1] = 0;
-        g_CameraMatrix->m[2][2] = 0x1000;
-        g_CameraMatrix->pad = 0;
-        // The yaw, about the y axis.
-        {
-            s32 ang;
-            s32 sc;
-            s32 s;
-            s32 c;
-            s32 t;
-
-            ang = -yaw & 0xFFF;
-            if (ang != 0) {
-                sc = g_SinCosTable[ang];
-                s = sc >> 16;
-                c = (s16)sc;
-                t = g_CameraMatrix->m[0][0];
-                g_CameraMatrix->m[0][0] =
-                    (t * c + g_CameraMatrix->m[2][0] * s) >> 12;
-                g_CameraMatrix->m[2][0] =
-                    (g_CameraMatrix->m[2][0] * c - t * s) >> 12;
-                t = g_CameraMatrix->m[0][1];
-                g_CameraMatrix->m[0][1] =
-                    (t * c + g_CameraMatrix->m[2][1] * s) >> 12;
-                g_CameraMatrix->m[2][1] =
-                    (g_CameraMatrix->m[2][1] * c - t * s) >> 12;
-                t = g_CameraMatrix->m[0][2];
-                g_CameraMatrix->m[0][2] =
-                    (t * c + g_CameraMatrix->m[2][2] * s) >> 12;
-                g_CameraMatrix->m[2][2] =
-                    (g_CameraMatrix->m[2][2] * c - t * s) >> 12;
-            }
-        }
-        // The pitch, with the bob, about the x axis.
-        {
-            s32 ang;
-            s32 sc;
-            s32 s;
-            s32 c;
-            s32 t;
-
-            ang = (g_CameraBobPitch - pitch) & 0xFFF;
-            if (ang != 0) {
-                sc = g_SinCosTable[ang];
-                s = sc >> 16;
-                c = (s16)sc;
-                t = g_CameraMatrix->m[1][0];
-                g_CameraMatrix->m[1][0] =
-                    (t * c - g_CameraMatrix->m[2][0] * s) >> 12;
-                g_CameraMatrix->m[2][0] =
-                    (t * s + g_CameraMatrix->m[2][0] * c) >> 12;
-                t = g_CameraMatrix->m[1][1];
-                g_CameraMatrix->m[1][1] =
-                    (t * c - g_CameraMatrix->m[2][1] * s) >> 12;
-                g_CameraMatrix->m[2][1] =
-                    (t * s + g_CameraMatrix->m[2][1] * c) >> 12;
-                t = g_CameraMatrix->m[1][2];
-                g_CameraMatrix->m[1][2] =
-                    (t * c - g_CameraMatrix->m[2][2] * s) >> 12;
-                g_CameraMatrix->m[2][2] =
-                    (t * s + g_CameraMatrix->m[2][2] * c) >> 12;
-            }
-        }
-        // The roll, about the z axis.
-        {
-            s32 ang;
-            s32 sc;
-            s32 s;
-            s32 c;
-            s32 t;
-
-            ang = g_CameraData->roll & 0xFFF;
-            if (ang != 0) {
-                sc = g_SinCosTable[ang];
-                s = sc >> 16;
-                c = (s16)sc;
-                t = g_CameraMatrix->m[0][0];
-                g_CameraMatrix->m[0][0] =
-                    (t * c - g_CameraMatrix->m[1][0] * s) >> 12;
-                g_CameraMatrix->m[1][0] =
-                    (t * s + g_CameraMatrix->m[1][0] * c) >> 12;
-                t = g_CameraMatrix->m[0][1];
-                g_CameraMatrix->m[0][1] =
-                    (t * c - g_CameraMatrix->m[1][1] * s) >> 12;
-                g_CameraMatrix->m[1][1] =
-                    (t * s + g_CameraMatrix->m[1][1] * c) >> 12;
-                t = g_CameraMatrix->m[0][2];
-                g_CameraMatrix->m[0][2] =
-                    (t * c - g_CameraMatrix->m[1][2] * s) >> 12;
-                g_CameraMatrix->m[1][2] =
-                    (t * s + g_CameraMatrix->m[1][2] * c) >> 12;
-            }
-        }
+        CameraMatrixReset();
+        CameraMatrixYaw(-yaw & 0xFFF);
+        CameraMatrixPitch((g_CameraBobPitch - pitch) & 0xFFF);
+        CameraMatrixRoll(g_CameraData->roll & 0xFFF);
         // Halved so that the sums stay in range. The translation is
         // `-(view + R * pivot)`, so the camera stands at `pivot + R^T * view`.
         pivot.vx = cam->pivotX >> 1;
@@ -624,47 +666,14 @@ void CameraUpdate(Entity* camera) {
         g_CameraMatrix->t[1] = (-view.vy - rotated.vy) >> 11;
         g_CameraMatrix->t[2] = (-view.vz - rotated.vz) >> 11;
         g_CameraMatrix->t[1] += g_CameraBobY;
-        inverse.m[0][0] = g_CameraMatrix->m[0][0];
-        inverse.m[0][1] = g_CameraMatrix->m[1][0];
-        inverse.m[0][2] = g_CameraMatrix->m[2][0];
-        inverse.m[1][0] = g_CameraMatrix->m[0][1];
-        inverse.m[1][1] = g_CameraMatrix->m[1][1];
-        inverse.m[1][2] = g_CameraMatrix->m[2][1];
-        inverse.m[2][0] = g_CameraMatrix->m[0][2];
-        inverse.m[2][1] = g_CameraMatrix->m[1][2];
-        inverse.m[2][2] = g_CameraMatrix->m[2][2];
+        CameraMatrixTranspose(&inverse);
         gte_SetRotMatrix(&inverse);
         RotateVectorLarge(&view, &rotated);
         g_CameraPosition[0] = (rotated.vx + pivot.vx) * 2;
         g_CameraPosition[1] = (rotated.vy + pivot.vy) * 2;
         g_CameraPosition[2] = (rotated.vz + pivot.vz) * 2;
-        // In the 512 wide mode the y row is scaled by 0.625 (0xA00); the
-        // other rows by 1.0, which changes nothing.
         if (g_Screen.width > 320) {
-            g_CameraMatrix->m[0][0] =
-                FixedMulShift(0x1000, g_CameraMatrix->m[0][0], 12);
-            g_CameraMatrix->m[0][1] =
-                FixedMulShift(0x1000, g_CameraMatrix->m[0][1], 12);
-            g_CameraMatrix->m[0][2] =
-                FixedMulShift(0x1000, g_CameraMatrix->m[0][2], 12);
-            g_CameraMatrix->m[1][0] =
-                FixedMulShift(0xA00, g_CameraMatrix->m[1][0], 12);
-            g_CameraMatrix->m[1][1] =
-                FixedMulShift(0xA00, g_CameraMatrix->m[1][1], 12);
-            g_CameraMatrix->m[1][2] =
-                FixedMulShift(0xA00, g_CameraMatrix->m[1][2], 12);
-            g_CameraMatrix->m[2][0] =
-                FixedMulShift(0x1000, g_CameraMatrix->m[2][0], 12);
-            g_CameraMatrix->m[2][1] =
-                FixedMulShift(0x1000, g_CameraMatrix->m[2][1], 12);
-            g_CameraMatrix->m[2][2] =
-                FixedMulShift(0x1000, g_CameraMatrix->m[2][2], 12);
-            g_CameraMatrix->t[0] =
-                FixedMulShift(0x1000, g_CameraMatrix->t[0], 12);
-            g_CameraMatrix->t[1] =
-                FixedMulShift(0xA00, g_CameraMatrix->t[1], 12);
-            g_CameraMatrix->t[2] =
-                FixedMulShift(0x1000, g_CameraMatrix->t[2], 12);
+            CameraMatrixShrinkY();
         }
         CameraQuakeTick();
         CameraShakeTick();
@@ -782,9 +791,9 @@ void CameraQuakeTick(void) {
     }
 }
 
-// The sway of the levels with flag 2 of vars.levelFlags: rolls the camera by
-// one sine and moves it up and down by another, whose amplitude is drawn again
-// once a cycle.
+// The sway of the levels with LEVEL_FLAG_CAMERA_SWAY: rolls the camera by one
+// sine and moves it up and down by another, whose amplitude is drawn again once
+// a cycle.
 //! @bug The vertical offset goes into g_QuakeOffset[1], which CameraQuakeTick
 //! overwrites (with the quake's offset or 0) before CameraUpdate adds it:
 //! only the roll shows.
@@ -817,8 +826,8 @@ void CameraSwayTick(void) {
     }
 }
 
-// The bob of the levels with flag 0x4000 of vars.levelFlags: a pitch and a
-// height from two sines of the frame count.
+// The bob of the levels with LEVEL_FLAG_CAMERA_BOB: a pitch and a height from
+// two sines of the frame count.
 void CameraBobTick(void) {
     g_CameraBobPitch = g_SinCosTable[(g_LogicFrameCount << 5) & 0xFE0] >> 24;
     g_CameraBobY =
@@ -851,7 +860,7 @@ void CameraOffsetsUpdate(CameraEntityData* cam, Entity* player) {
     }
     playerData = player->data;
     if (g_RigHeldActor != NULL &&
-        (held = g_RigHeldActor->data)->classId == 0xE4) {
+        (held = g_RigHeldActor->data)->classId == ACTOR_CLASS_KARN) {
         cam->offsetTarget[0] = 0;
         cam->offsetTarget[2] = 10000;
         cam->offsetTarget[1] = cam->offset[2] / 7 + 250;
@@ -861,10 +870,10 @@ void CameraOffsetsUpdate(CameraEntityData* cam, Entity* player) {
     } else if (g_RigHeldActor != NULL) {
         cam->offsetTarget[0] = 0;
         cam->offsetTarget[2] = 2000;
-    } else if (cam->flags & 9) {
+    } else if (cam->flags & (CAMERA_NO_LEAD | CAMERA_NO_X_TRACK)) {
         cam->offsetTarget[0] = 0;
         cam->offsetTarget[2] = 0;
-        if (g_ScriptGlobals.vars.levelFlags & 0x800) {
+        if (g_ScriptGlobals.vars.levelFlags & LEVEL_FLAG_LOOK_BY_DEPTH) {
             cam->offsetTarget[1] = cam->offset[2] / 7 + 250;
         }
     } else {
@@ -888,25 +897,24 @@ void CameraOffsetsUpdate(CameraEntityData* cam, Entity* player) {
         }
         s_LeadFacing = playerData->props.facing;
     }
-    if (!(g_ScriptGlobals.vars.levelFlags & 0x800)) {
-        if (!(g_ScriptGlobals.vars.levelFlags & 8) &&
+    if (!(g_ScriptGlobals.vars.levelFlags & LEVEL_FLAG_LOOK_BY_DEPTH)) {
+        if (!(g_ScriptGlobals.vars.levelFlags & LEVEL_FLAG_NO_LOOK) &&
             g_ScriptGlobals.vars.walking == 0 &&
             g_ScriptGlobals.vars.mountClass == 0 &&
             g_ScriptGlobals.vars.rigSwinging == 0 &&
             g_ScriptGlobals.vars.playerCondition == 0 &&
             g_CameraFocusEntity == NULL) {
-            // Up (1) and Down (2) held on the default button map; 0x10000 and
-            // 0x20000 are their new presses, which delay the look 20 frames.
-            if (g_Pads[0].defaultButtons & 1) {
+            // A new press delays the look 20 frames.
+            if (g_Pads[0].defaultButtons & BUTTON_UP) {
                 cam->offsetTarget[1] = 800;
                 if (cam->offsetSpeed[1] == 0 && cam->offset[1] == 0 &&
-                    (g_Pads[0].defaultButtons & 0x10000)) {
+                    (g_Pads[0].defaultButtons & PRESSED_UP)) {
                     cam->offsetDelay[1] = 20;
                 }
-            } else if (g_Pads[0].defaultButtons & 2) {
+            } else if (g_Pads[0].defaultButtons & BUTTON_DOWN) {
                 cam->offsetTarget[1] = -800;
                 if (cam->offsetSpeed[1] == 0 && cam->offset[1] == 0 &&
-                    (g_Pads[0].defaultButtons & 0x20000)) {
+                    (g_Pads[0].defaultButtons & PRESSED_DOWN)) {
                     cam->offsetDelay[1] = 20;
                 }
             } else {

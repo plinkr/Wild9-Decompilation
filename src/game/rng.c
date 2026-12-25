@@ -16,50 +16,88 @@
 #define RNG_SEED_STATE 0x047AE927
 #define RNG_SEED_ACC 13
 
-// Each button is a game pad word shifted to the high half, where pad 0's
-// state keeps the buttons pressed this frame (1 Up, 2 Down, 4 Left, 8 Right,
-// 0x10 Triangle, 0x20 Circle, 0x40 Cross, 0x80 Square, 0x200 R2, 0x400 L1,
-// 0x800 R1).
-
-// Left Up Left Triangle Down Triangle Circle.
 u32 g_PauseCodeDebugFly[] = {
-    0,          0x00040000, 0x00010000, 0x00040000, 0x00100000,
-    0x00020000, 0x00100000, 0x00200000, 0,
+    0,
+    PRESSED_LEFT,
+    PRESSED_UP,
+    PRESSED_LEFT,
+    PRESSED_TRIANGLE,
+    PRESSED_DOWN,
+    PRESSED_TRIANGLE,
+    PRESSED_CIRCLE,
+    0,
 };
-// Cross Circle R1 Right Triangle Cross Triangle.
 u32 g_PauseCodeMissiles[] = {
-    0,          0x00400000, 0x00200000, 0x08000000, 0x00080000,
-    0x00100000, 0x00400000, 0x00100000, 0,
+    0,
+    PRESSED_CROSS,
+    PRESSED_CIRCLE,
+    PRESSED_R1,
+    PRESSED_RIGHT,
+    PRESSED_TRIANGLE,
+    PRESSED_CROSS,
+    PRESSED_TRIANGLE,
+    0,
 };
-// R1 Cross R1 Right Square Right Square.
 u32 g_PauseCodeGrenades[] = {
-    0,          0x08000000, 0x00400000, 0x08000000, 0x00080000,
-    0x00800000, 0x00080000, 0x00800000, 0,
+    0,
+    PRESSED_R1,
+    PRESSED_CROSS,
+    PRESSED_R1,
+    PRESSED_RIGHT,
+    PRESSED_SQUARE,
+    PRESSED_RIGHT,
+    PRESSED_SQUARE,
+    0,
 };
-// R1 Triangle L1 Left Triangle Circle Cross.
 u32 g_PauseCodeHealth[] = {
-    0,          0x08000000, 0x00100000, 0x04000000, 0x00040000,
-    0x00100000, 0x00200000, 0x00400000, 0,
+    0,
+    PRESSED_R1,
+    PRESSED_TRIANGLE,
+    PRESSED_L1,
+    PRESSED_LEFT,
+    PRESSED_TRIANGLE,
+    PRESSED_CIRCLE,
+    PRESSED_CROSS,
+    0,
 };
-// Right Up Left Circle Up Circle Circle.
 u32 g_PauseCodeRedBeam[] = {
-    0,          0x00080000, 0x00010000, 0x00040000, 0x00200000,
-    0x00010000, 0x00200000, 0x00200000, 0,
+    0,
+    PRESSED_RIGHT,
+    PRESSED_UP,
+    PRESSED_LEFT,
+    PRESSED_CIRCLE,
+    PRESSED_UP,
+    PRESSED_CIRCLE,
+    PRESSED_CIRCLE,
+    0,
 };
-// Cross Right Down Triangle Up Cross Triangle.
 u32 g_PauseCodeSpawnRescue[] = {
-    0,          0x00400000, 0x00080000, 0x00020000, 0x00100000,
-    0x00010000, 0x00400000, 0x00100000, 0,
+    0,
+    PRESSED_CROSS,
+    PRESSED_RIGHT,
+    PRESSED_DOWN,
+    PRESSED_TRIANGLE,
+    PRESSED_UP,
+    PRESSED_CROSS,
+    PRESSED_TRIANGLE,
+    0,
 };
-// Up Left Down R2 Right Square Cross.
 u32 g_PauseCodeUnlockLevels[] = {
-    0,          0x00010000, 0x00040000, 0x00020000, 0x02000000,
-    0x00080000, 0x00800000, 0x00400000, 0,
+    0,          PRESSED_UP,    PRESSED_LEFT,   PRESSED_DOWN,
+    PRESSED_R2, PRESSED_RIGHT, PRESSED_SQUARE, PRESSED_CROSS,
+    0,
 };
-// Circle Down Down Circle Up R2 Triangle: LevelLogicFrame never checks it.
+// LevelLogicFrame never checks it.
 static u32 s_PauseCodeUnused[] = {
-    0,          0x00200000, 0x00020000, 0x00020000, 0x00200000,
-    0x00010000, 0x02000000, 0x00100000, 0,
+    0,
+    PRESSED_CIRCLE,
+    PRESSED_DOWN,
+    PRESSED_DOWN,
+    PRESSED_CIRCLE,
+    PRESSED_UP,
+    PRESSED_R2,
+    PRESSED_TRIANGLE,
+    0,
 };
 static u32* s_PauseCodes[] = {
     g_PauseCodeDebugFly,     g_PauseCodeMissiles, g_PauseCodeGrenades,
@@ -89,8 +127,7 @@ void PauseCodesMatch(void) {
     u32* seq;
     u32 want;
 
-    // A flag the level's script sets where the codes are off.
-    if (g_ScriptGlobals.vars.levelFlags & 0x80) {
+    if (g_ScriptGlobals.vars.levelFlags & LEVEL_FLAG_NO_PAUSE_CODES) {
         return;
     }
     for (code = s_PauseCodes; *code != NULL; code++) {
@@ -105,7 +142,7 @@ void PauseCodesMatch(void) {
                                  SFX_NOT_POSITIONAL);
                     seq[0] = 0;
                 }
-            } else if (g_Pads[0].buttons & 0xFFFF0000) {
+            } else if (g_Pads[0].buttons & PRESSED_ANY) {
                 seq[0] = 1;
             }
         }

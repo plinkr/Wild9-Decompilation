@@ -228,7 +228,7 @@ void TiledLayerDraw(BgLayer* layer) {
         scrollX--;
     }
     flag = 0;
-    if (layer->flags & 0x40) {
+    if (layer->flags & BG_NO_REPEAT_Y) {
         if (scrollY > 0) {
             flag = 1;
             rows = ((g_Screen.height - scrollY + 31) >> 5) + 1;
@@ -681,20 +681,20 @@ void BgLayersDraw(void) {
         if (!g_ScriptGlobals.vars.pauseFlags) {
             layer->scrollX = layer->originX;
             layer->scrollY = layer->originY;
-            if (layer->flags & 0x8) {
+            if (layer->flags & BG_AUTO_SCROLL) {
                 layer->scrollX += -(data->rotY >> 3) + (g_LogicFrameCount >> 1);
-            } else if (!(layer->flags & 0x4)) {
+            } else if (!(layer->flags & BG_NO_CAMERA_SCROLL)) {
                 layer->scrollX -= data->rotY >> 3;
             }
-            if (layer->flags & 0x10) {
+            if (layer->flags & BG_BOB) {
                 layer->scrollY +=
                     ((SINE((g_LogicFrameCount << 6) & 0xFC0) + 0x100) >> 9) - 8;
             }
-            if (layer->flags & 0x20) {
+            if (layer->flags & BG_PITCH_SCROLL) {
                 layer->scrollY +=
                     g_SinCosTable[(data->rotX + 0xEC) & 0xFFF] >> 20;
             }
-            if (flags & 0x1) {
+            if (flags & BG_FLASH) {
                 LayerFlashTick(i, layer);
             }
         }

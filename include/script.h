@@ -76,6 +76,34 @@ enum {
     SCRIPT_MASK_NOT_ALL
 };
 
+// High bits of the operand bytes, over a register, selector or mode number.
+// Each handler gives the bit one of these meanings.
+#define SCRIPT_REG 0x80          // the value is the number of a register
+#define SCRIPT_NOT 0x80          // the test is negated
+#define SCRIPT_CALL 0x80         // the jump keeps a return address
+#define SCRIPT_STORE 0x80        // from the register, not into it
+#define SCRIPT_CONTACT 0x80      // of the contact, not of the entity
+#define SCRIPT_ANIM_CURRENT 0x80 // the current frame, not the frame count
+#define SCRIPT_DAMAGE_VALUE 0x80 // the damage itself, not an attacker
+#define SCRIPT_SHAKE_ANY 0x80    // a negative shake counts too
+#define SCRIPT_CLIP_REG 0x4000   // SCRIPT_REG of ScriptOpSetAnim's halfwords
+#define SCRIPT_INDEX_REG 0x8000  // SCRIPT_REG of ScriptOpIfGlobalMask's index
+
+// ScriptOpPlaySound, over the voice's register. ScriptOpUpdateSound reads only
+// ID_REG and CENTERED.
+#define SCRIPT_SOUND_ID_REG 0x10     // the id is the number of a register
+#define SCRIPT_SOUND_POSITIONAL 0x20 // without SFX_NOT_POSITIONAL
+#define SCRIPT_SOUND_NO_VOICE 0x40 // keeps no voice, plays nothing at volume 0
+#define SCRIPT_SOUND_CENTERED 0x80 // full volume and centred
+
+// ScriptOpIfPad, over the number of the pad.
+#define SCRIPT_PAD_NONE 0x2        // holds with none of the buttons
+#define SCRIPT_PAD_DEFAULT_MAP 0x4 // reads defaultButtons
+
+// ScriptOpSetTexAnim, over the field.
+#define SCRIPT_TEX_ANIM_REG 0x40
+#define SCRIPT_TEX_ANIM_LEVEL 0x80
+
 // Opcode of the script interpreter (s_ScriptOpcodes, 0xBC entries): the handler
 // ScriptThreadRun calls with the stream past the opcode byte (it returns 0 to
 // stop), and the size ScriptSkipInstruction adds to skip the whole instruction.

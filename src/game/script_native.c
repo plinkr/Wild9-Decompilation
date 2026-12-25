@@ -43,7 +43,7 @@ s32 g_RigCableTarget;
 s16 g_CheckpointPoint[1];
 
 // The beam's aim (4096 a turn, 0 straight up) for the D-pad bits of
-// g_Pads[0] (1 up, 2 down, 4 left, 8 right), with Wex facing left
+// g_Pads[0].buttons (BUTTON_UP to BUTTON_RIGHT), with Wex facing left
 // (props.facing -1) or right.
 static s16 s_RigAimFacingLeft[16] = {
     -0x400, 0x0,   -0x600, -0x400, -0x400, -0x200, -0x600, -0x400,
@@ -57,8 +57,12 @@ static s16 s_RigAimFacingRight[16] = {
 // again with the ride levels' ammo words (vars.homingAmmo, missileAmmo), which
 // RideReset sets; two entries with no class.
 Weapon g_Weapons[WEAPON_COUNT] = {
-    {0x13, 0x48, 0x3D, 0x10}, {0x2F, 0x47, 0x3E, 0x0}, {0x11, 0x47, 0xC4, 0x10},
-    {0x13, 0x48, 0xC3, 0x0},  {0x0, 0x47, 0xF1, 0x20}, {0x0, 0x47, 0xF2, 0x0},
+    {ACTOR_CLASS_WEAPON1, 0x48, 0x3D, 0x10},
+    {ACTOR_CLASS_BEAMBOX, 0x47, 0x3E, 0x0},
+    {ACTOR_CLASS_MISSILE1, 0x47, 0xC4, 0x10},
+    {ACTOR_CLASS_WEAPON1, 0x48, 0xC3, 0x0},
+    {0x0, 0x47, 0xF1, 0x20},
+    {0x0, 0x47, 0xF2, 0x0},
 };
 
 static s32 s_ParticleJitter[16] = {
@@ -79,7 +83,7 @@ static ParticleEmitter s_EndBurstEmitter = {
       {0x80, 0x0, 0x1},   {0x64, 0x5, 0x1},     {0x300, 0x100, 0x1},
       {0x0, 0x1000, 0x1}, {0x400, 0x0, 0x1},    {-0x400, 0x0, 0x1},
       {0x5, 0x0, 0x1},    {0x2, 0x0, 0x1}}},
-    0x20,
+    PARTICLE_FADE_END,
     6,
     -1,
     -1,
@@ -97,14 +101,13 @@ extern char g_DecimalFormat[];
 char g_HexFormat[] = "$%08lX";
 char g_DecimalFormat[] = "%ld";
 
-// ParticleUpdateCycleColor returns the old red only for the match (see it).
 static void (*s_ParticleUpdates[12])(Particle*) = {
     NULL,
     ParticleUpdateGrow,
     ParticleUpdateFlameToSmoke,
     ParticleUpdateFadeOut,
     ParticleUpdateDriftThenBurst,
-    (void (*)(Particle*))ParticleUpdateCycleColor,
+    ParticleUpdateCycleColor,
     ParticleUpdatePuffOnEnd,
     ParticleUpdateFlicker,
     ParticleUpdateBounce,
@@ -112,8 +115,8 @@ static void (*s_ParticleUpdates[12])(Particle*) = {
     ParticleUpdateBurstOnEnd,
     ParticleUpdateEmitOnEnd};
 
-// The names of the parameters EMIT_R to EMIT_REF. Nothing reads them: they
-// label NativeParticle's compiled out dump. The tables come before the Rig's
+// The names of the parameters EMIT_R to EMIT_REF, for EmitterFieldSet's dump,
+// which prints nothing in this build. The tables come before the Rig's
 // functions because GCC emits an initializer's strings where the table is
 // defined, and the ROM has the long ones before RigBeamStateUpdate's jump
 // table.
@@ -168,7 +171,7 @@ void RigBeamStateInit(ScriptCtx* ctx) {
     data->unk160[3] = 1;
     g_RigHeldActor = NULL;
     data->unk160[0] = 0;
-    data->props.rot[0].flags |= 0x4000;
+    data->props.rot[0].flags |= ROT_ACTIVE;
     holder = data->parent->data;
     holder->unk160[8] = 0;
     data->target.entity = holder->target.entity;
@@ -194,6 +197,126 @@ void RigBeamStateInit(ScriptCtx* ctx) {
     ctx->regs[12] = 8;
 }
 
+// ClampAbs (physics.c) with its tests in the other order.
+static inline s32 ClampTo(s32 value, s32 limit) {
+    if (value < -limit) {
+        return -limit;
+    } else if (value > limit) {
+        return limit;
+    }
+    return value;
+}
+
+static inline void SpeedToward(s32* speed, s32 pos, s32 target, s32 accel) {
+    if (pos < target) {
+        *speed += accel;
+    } else {
+        *speed -= accel;
+    }
+}
+
+static inline void SpeedLimit(s32* speed, s32 maxSpeed) {
+    if (*speed > maxSpeed) {
+        *speed = maxSpeed;
+    } else if (*speed < -maxSpeed) {
+        *speed = -maxSpeed;
+    }
+}
+
+static inline void BeamTrailPointPull(
+    BeamTrailPoint* point, s32* target, s32 accel, s32 maxSpeed) {
+    SpeedToward(&point->vel[0], point->pos[0], target[0], accel);
+    SpeedToward(&point->vel[1], point->pos[1], target[1], accel);
+    SpeedToward(&point->vel[2], point->pos[2], target[2], accel);
+    SpeedLimit(&point->vel[0], maxSpeed);
+    SpeedLimit(&point->vel[1], maxSpeed);
+    SpeedLimit(&point->vel[2], maxSpeed);
+}
+
+// From now on the point moves freely: its speed turns from its path's axes to
+// the world's.
+static inline void BeamTrailPointRelease(BeamTrailPoint* point) {
+    s32 lateralVel[3];
+    s32 alongVel[3];
+
+    if (!(point->flags & TRAIL_POINT_FREE)) {
+        point->flags |= TRAIL_POINT_FREE;
+        lateralVel[0] = 0;
+        lateralVel[2] = point->vel[2];
+        VectorRotateY(lateralVel, point->pathState.angle + 0x400);
+        //! @bug Lacks the quarter turn given to lateralVel: the speed
+        //! along the path ends up sideways to it.
+        alongVel[0] = point->vel[0];
+        alongVel[2] = 0;
+        VectorRotateY(alongVel, point->pathState.angle);
+        point->vel[0] = alongVel[0] + lateralVel[0];
+        point->vel[2] = alongVel[2] + lateralVel[2];
+    }
+}
+
+// Turns the beam (regs[8], at the speed regs[9]) toward the D-pad's aim.
+static inline void RigBeamTurn(ScriptCtx* ctx, EntityData* holder) {
+    s32 delta;
+    // Not literals below: the registers change.
+    s32 turn;
+    s32 limit;
+
+    if (ctx->regs[4] >= 3) {
+        ctx->regs[9] = 0;
+    }
+    if (holder->props.facing == -1) {
+        delta = s_RigAimFacingLeft[g_Pads[0].buttons & 0xF] - ctx->regs[8];
+    } else {
+        delta = s_RigAimFacingRight[g_Pads[0].buttons & 0xF] - ctx->regs[8];
+    }
+    turn = 0x100;
+    limit = 0x40;
+    delta = ClampTo(delta, turn);
+    delta -= ctx->regs[9];
+    delta = ClampTo(delta, limit);
+    ctx->regs[9] += delta;
+    ctx->regs[8] += ctx->regs[9];
+}
+
+// Steps the beam's stage (regs[4]) and brightness (regs[11]): a new beam (0) is
+// out (1) at `level` and wavers around it, a fading one (3) is gone (4) once
+// dark.
+static inline void RigBeamStageUpdate(
+    ScriptCtx* ctx, BeamTrail* trail, s32 level) {
+    switch (ctx->regs[4]) {
+    case 0:
+        ctx->regs[4] = 1;
+        ctx->regs[11] = level;
+        trail->heldAngle = BEAM_TRAIL_NOT_HELD;
+        break;
+
+    case 1:
+    case 2:
+        ctx->regs[11] += ctx->regs[12];
+        if (ctx->regs[11] < level - 32) {
+            ctx->regs[11] = level - 32;
+            if (ctx->regs[12] < 0) {
+                ctx->regs[12] = -ctx->regs[12];
+            }
+        } else if (ctx->regs[11] > level + 32) {
+            ctx->regs[11] = level + 32;
+            if (ctx->regs[12] > 0) {
+                ctx->regs[12] = -ctx->regs[12];
+            }
+        }
+        break;
+
+    case 3:
+    case 4:
+        ctx->regs[11] -= 16;
+        if (ctx->regs[11] < 0) {
+            ctx->regs[4] = 4;
+            ctx->regs[11] = 0;
+        }
+        break;
+    }
+}
+
 // Raises `limit` to |a - b| >> shift, in the function's goal, cur, d and tmp:
 // with locals of its own the registers change.
 #define RAISE_TO_DIFF(limit, a, b, shift)                                      \
@@ -213,8 +336,6 @@ void RigBeamStateInit(ScriptCtx* ctx) {
 void RigBeamStateUpdate(ScriptCtx* ctx) {
     BeamTrailStart start;
     s32 target[3];
-    s32 lateralVel[3];
-    s32 alongVel[3];
     Entity* ent;
     EntityData* data;
     BeamTrail* trail;
@@ -224,9 +345,6 @@ void RigBeamStateUpdate(ScriptCtx* ctx) {
     BeamTrailPoint* point;
     s32 i;
     s32 energy;
-    s32 delta;
-    s32 turn;
-    s32 limit;
     s32 angle;
     // One scratch for the random table index and the scaled distances: the
     // ROM keeps both in one register.
@@ -273,7 +391,7 @@ void RigBeamStateUpdate(ScriptCtx* ctx) {
             heldEnt->matrix.t[2] - RngBelow(held->props.width << 12) +
             (held->props.width << 11);
         if (g_ScriptGlobals.vars.rigRedBeam &&
-            !(held->props.grabFlags & 0x30)) {
+            !(held->props.grabFlags & (GRAB_SWING | GRAB_NO_RED_BEAM))) {
             BeamTrailEmitSpark(trail, 1, 128, start.pos);
         } else {
             trail->spriteSlot = 0x1E;
@@ -288,7 +406,7 @@ void RigBeamStateUpdate(ScriptCtx* ctx) {
             PathStateCopy(&holder->pathState, &data->pathState);
             energy = RigEnergyAdd(-2);
         }
-        // Bit 31: Wex stands on it (EntitySolidCollide).
+        // Negative: PROPS_PLAYER_ON_TOP.
         if ((held->flags.half[0] & (ENTITY_DEAD | ENTITY_REMOVE)) ||
             (held->props.grabFlags & GRAB_IMMUNE) || held->props.flags < 0) {
             RigBeamReleaseHeld(ctx);
@@ -314,29 +432,7 @@ void RigBeamStateUpdate(ScriptCtx* ctx) {
     if (energy <= 0 && ctx->regs[4] < 3) {
         ctx->regs[4] = 3;
     }
-    if (ctx->regs[4] >= 3) {
-        ctx->regs[9] = 0;
-    }
-    if (holder->props.facing == -1) {
-        delta = s_RigAimFacingLeft[g_Pads[0].buttons & 0xF] - ctx->regs[8];
-    } else {
-        delta = s_RigAimFacingRight[g_Pads[0].buttons & 0xF] - ctx->regs[8];
-    }
-    turn = 0x100;
-    limit = 0x40;
-    if (delta < -turn) {
-        delta = -turn;
-    } else if (delta > turn) {
-        delta = turn;
-    }
-    delta -= ctx->regs[9];
-    if (delta < -limit) {
-        delta = -limit;
-    } else if (delta > limit) {
-        delta = limit;
-    }
-    ctx->regs[9] += delta;
-    ctx->regs[8] += ctx->regs[9];
+    RigBeamTurn(ctx, holder);
     angle = (RngNext() & 0xFF) - 0x80;
     angle += ctx->regs[8];
     angle &= 0xFFF;
@@ -357,36 +453,7 @@ void RigBeamStateUpdate(ScriptCtx* ctx) {
     start.vel[2] <<= 12;
     BeamTrailStepAndEmit(trail, &start);
     energy = (energy >> 3) + 64;
-    switch (ctx->regs[4]) {
-    case 0:
-        ctx->regs[4] = 1;
-        ctx->regs[11] = energy;
-        trail->heldAngle = BEAM_TRAIL_NOT_HELD;
-        break;
-    case 1:
-    case 2:
-        ctx->regs[11] += ctx->regs[12];
-        if (ctx->regs[11] < energy - 32) {
-            ctx->regs[11] = energy - 32;
-            if (ctx->regs[12] < 0) {
-                ctx->regs[12] = -ctx->regs[12];
-            }
-        } else if (ctx->regs[11] > energy + 32) {
-            ctx->regs[11] = energy + 32;
-            if (ctx->regs[12] > 0) {
-                ctx->regs[12] = -ctx->regs[12];
-            }
-        }
-        break;
-    case 3:
-    case 4:
-        ctx->regs[11] -= 16;
-        if (ctx->regs[11] < 0) {
-            ctx->regs[4] = 4;
-            ctx->regs[11] = 0;
-        }
-        break;
-    }
+    RigBeamStageUpdate(ctx, trail, energy);
     if (ctx->regs[4] < 4) {
         BeamTrailDraw(trail, ctx->regs[11]);
         data->pauseDraw = BeamTrailPauseDraw;
@@ -414,19 +481,7 @@ void RigBeamStateUpdate(ScriptCtx* ctx) {
     for (i = 0; i < trail->count; i++) {
         point = &trail->points[(trail->first + trail->count - i) &
                                (BEAM_TRAIL_SIZE - 1)];
-        if (!(point->flags & TRAIL_POINT_FREE)) {
-            point->flags |= TRAIL_POINT_FREE;
-            lateralVel[0] = 0;
-            lateralVel[2] = point->vel[2];
-            VectorRotateY(lateralVel, point->pathState.angle + 0x400);
-            //! @bug Lacks the quarter turn given to lateralVel: the speed
-            //! along the path ends up sideways to it.
-            alongVel[0] = point->vel[0];
-            alongVel[2] = 0;
-            VectorRotateY(alongVel, point->pathState.angle);
-            point->vel[0] = alongVel[0] + lateralVel[0];
-            point->vel[2] = alongVel[2] + lateralVel[2];
-        }
+        BeamTrailPointRelease(point);
         if (i == 12) {
             point->pos[0] = target[0];
             point->pos[1] = target[1];
@@ -459,36 +514,7 @@ void RigBeamStateUpdate(ScriptCtx* ctx) {
             accel += 0x14000;
             maxSpeed += 0x1E000;
         }
-        if (point->pos[0] < target[0]) {
-            point->vel[0] += accel;
-        } else {
-            point->vel[0] -= accel;
-        }
-        if (point->pos[1] < target[1]) {
-            point->vel[1] += accel;
-        } else {
-            point->vel[1] -= accel;
-        }
-        if (point->pos[2] < target[2]) {
-            point->vel[2] += accel;
-        } else {
-            point->vel[2] -= accel;
-        }
-        if (point->vel[0] > maxSpeed) {
-            point->vel[0] = maxSpeed;
-        } else if (point->vel[0] < -maxSpeed) {
-            point->vel[0] = -maxSpeed;
-        }
-        if (point->vel[1] > maxSpeed) {
-            point->vel[1] = maxSpeed;
-        } else if (point->vel[1] < -maxSpeed) {
-            point->vel[1] = -maxSpeed;
-        }
-        if (point->vel[2] > maxSpeed) {
-            point->vel[2] = maxSpeed;
-        } else if (point->vel[2] < -maxSpeed) {
-            point->vel[2] = -maxSpeed;
-        }
+        BeamTrailPointPull(point, target, accel, maxSpeed);
     }
 }
 
@@ -543,124 +569,90 @@ void RigBeamAddCollisionBoxes(ScriptCtx* ctx) {
     }
 }
 
-// Swings the held actor around Wex toward the aim the D-pad gives and sets its
-// velocity. It also pushes the actor toward 3000..3250 units from Wex (along
-// his path, and from the height of the beam's origin), unless it has grab flag
-// 2, or 1 while the beam is not red.
-void RigCarrySpring(ScriptCtx* ctx) {
-    s32 pos[4];
-    s32 base[4];
-    s32 delta[4];
-    EntityData* data;
-    Entity* heldEnt;
-    EntityData* held;
-    BeamTrail* trail;
-    EntityData* holder;
-    s32 v;
+// A fast swing shakes the camera and deals 200 (0 with vars.walking over 8, but
+// the scripts only store 0 and 1 in it).
+static inline void RigCarryImpact(
+    Entity* heldEnt, EntityData* held, s32 speed) {
     s32 n;
-    s32 push;
-    s32 pad;
-    s32 prev;
-    s32 d;
-    s32 angle;
-    s32 aim;
-    s32 k;
-    s32 m;
-    s32 r1;
-    s32 r2;
-    s32 t;
-    s32 sine;
-    s32 cosine;
-    u16 grab;
 
-    data = ctx->entity->data;
-    heldEnt = data->held;
-    held = heldEnt->data;
-    trail = data->beamTrail;
-    holder = data->parent->data;
-    if (held->props.flags & 0x1000) {
-        RigBeamReleaseHeld(ctx);
-        return;
+    n = ABS(speed) >> 1;
+    if (n > 30) {
+        if (n > 200) {
+            n = 200;
+        }
+        CameraShakeRequest(&heldEnt->matrix.t[0], -n * 2, 0);
+        held->props.flags |= PROPS_RIG_IMPACT;
+        n = 200;
+        if (g_ScriptGlobals.vars.walking > 8) {
+            n = 0;
+        }
+        if (EntityApplyDamage(held, -n) == 0) {
+            PadRumbleSmall(0, 8, 0xFF);
+            PadRumbleBig(0, 0xF, 0x96);
+            for (n = held->dropCount; n != 0; n--) {
+                ActorCreateAtParent(heldEnt, ACTOR_CLASS_EXTRA_LIFE, 7);
+            }
+        } else {
+            PadRumbleSmall(0, 8, 0xA0);
+            PadRumbleBig(0, 0xF, 0x82);
+        }
     }
-    // A contact new this frame (ground, a solid, an end of the path, or another
-    // entity: 0x40000000, ScriptOpRigHeldImpact) reverses the swing at half
-    // speed. A fast swing also shakes the camera and deals 200 (0 with
-    // vars.walking over 8, but the scripts only store 0 and 1 in it).
+}
+
+// A contact new this frame (ground, a solid, an end of the path, or another
+// entity: PROPS_RIG_CONTACT) reverses the swing at half speed. Resting on the
+// ground or a solid stops one over 32.
+static inline void RigCarryContact(
+    EntityData* data, Entity* heldEnt, EntityData* held) {
     if (((held->props.flags & (PROPS_ON_GROUND | PROPS_ON_SOLID)) &&
          !(held->props.prevFlags & (PROPS_ON_GROUND | PROPS_ON_SOLID))) ||
-        ((held->pathState.flags.word & 0x20002) == 2) ||
-        ((held->pathState.flags.half[0] & 1) &&
-         !(held->pathState.flags.half[1] & 1)) ||
-        ((held->props.flags & 0x40000000) &&
-         !(held->props.prevFlags & 0x40000000))) {
-        v = data->unk160[0];
-        n = ABS(v) >> 1;
-        if (n > 30) {
-            if (n > 200) {
-                n = 200;
-            }
-            CameraShakeRequest(&heldEnt->matrix.t[0], -n * 2, 0);
-            held->props.flags |= 0x10;
-            n = 200;
-            if (g_ScriptGlobals.vars.walking > 8) {
-                n = 0;
-            }
-            if (EntityApplyDamage(held, -n) == 0) {
-                PadRumbleSmall(0, 8, 0xFF);
-                PadRumbleBig(0, 0xF, 0x96);
-                for (n = held->dropCount; n != 0; n--) {
-                    ActorCreateAtParent(heldEnt, 0x25, 7);
-                }
-            } else {
-                PadRumbleSmall(0, 8, 0xA0);
-                PadRumbleBig(0, 0xF, 0x82);
-            }
-        }
+        ((held->pathState.flags.word &
+          (PATH_STATE_AT_START << 16 | PATH_STATE_AT_START)) ==
+         PATH_STATE_AT_START) ||
+        ((held->pathState.flags.half[0] & PATH_STATE_AT_END) &&
+         !(held->pathState.flags.half[1] & PATH_STATE_AT_END)) ||
+        ((held->props.flags & PROPS_RIG_CONTACT) &&
+         !(held->props.prevFlags & PROPS_RIG_CONTACT))) {
+        RigCarryImpact(heldEnt, held, data->unk160[0]);
         data->unk160[0] = (data->unk160[0] >> 1) - data->unk160[0];
     } else if (held->props.flags & (PROPS_ON_GROUND | PROPS_ON_SOLID)) {
-        v = data->unk160[0];
-        if (ABS(v) > 32) {
+        if (ABS(data->unk160[0]) > 32) {
             data->unk160[0] = 0;
         }
     }
-    base[0] = PathSignedDistance(&holder->pathState, held->props.anchor);
-    base[1] = held->props.anchor[1] - trail->origin[1];
-    g_ScriptGlobals.vars.rigCableDist = ApproxDist2d(base[0], base[1]);
-    pos[0] = base[0];
-    pos[1] = base[1];
-    angle = -Atan2(base[0] >> 9, base[1] >> 9) + 0x800;
-    grab = held->props.grabFlags;
-    if (!(grab & 2) && (g_ScriptGlobals.vars.rigRedBeam != 0 || !(grab & 1))) {
-        d = g_ScriptGlobals.vars.rigCableDist >> 12;
-        push = 0;
-        if (d < 3000) {
-            push = (3000 - d) >> 1;
-        } else if (g_ScriptGlobals.vars.rigCableDist > 0xCB2000) {
-            push = (0xCB2 - d) >> 1;
-        }
-        if (push > 250) {
-            push = 250;
-        }
-        if (push < -250) {
-            push = -250;
-        }
-        if (push != 0) {
-            t = g_SinCosTable[angle & 0xFFF];
-            sine = t >> 16;
-            cosine = (s16)t;
-            delta[0] = push * sine;
-            delta[1] = push * cosine;
-            if ((delta[0] < 0 && (held->pathState.flags.half[0] & 2)) ||
-                (delta[0] > 0 && (held->pathState.flags.half[0] & 1))) {
-                delta[1] = 0;
-            }
-            if (delta[1] < 0 && (held->props.flags & PROPS_CEILING)) {
-                delta[0] = 0;
-            }
-            pos[0] += delta[0];
-            pos[1] -= delta[1];
-        }
+}
+
+// Half of the way, up to 250, to the 3000 to 3250 units from Wex the actor is
+// kept at: positive outwards.
+static inline s32 RigCarryPush(void) {
+    s32 d;
+    s32 push;
+
+    d = g_ScriptGlobals.vars.rigCableDist >> 12;
+    push = 0;
+    if (d < 3000) {
+        push = (3000 - d) >> 1;
+    } else if (g_ScriptGlobals.vars.rigCableDist > 0xCB2000) {
+        push = (0xCB2 - d) >> 1;
     }
+    if (push > 250) {
+        push = 250;
+    }
+    if (push < -250) {
+        push = -250;
+    }
+
+    return push;
+}
+
+// The swing's aim (unk160[4]): the D-pad's or, once released, the angle the
+// actor had then. Also how fast the swing may go and change (unk160[2] and [3])
+// and its damping (unk160[0]).
+static inline void RigSwingAim(
+    ScriptCtx* ctx, EntityData* data, EntityData* holder, s32 angle) {
+    s32 pad;
+    s32 prev;
+
     pad = g_Pads[0].buttons;
     if (pad & 0xF) {
         prev = ctx->regs[5] & 0xF;
@@ -669,7 +661,8 @@ void RigCarrySpring(ScriptCtx* ctx) {
                 ctx->regs[7] = 0;
                 ctx->regs[6] = 0;
             } else if (++ctx->regs[7] >= 16) {
-                if (ctx->regs[5] == 4 || ctx->regs[5] == 8) {
+                if (ctx->regs[5] == BUTTON_LEFT ||
+                    ctx->regs[5] == BUTTON_RIGHT) {
                     holder->unk160[8] = 1;
                 }
             }
@@ -677,10 +670,10 @@ void RigCarrySpring(ScriptCtx* ctx) {
             ctx->regs[7] = 0;
             holder->unk160[8] = 0;
             if (ctx->regs[6] >= 2) {
-                if (angle <= 0 && (g_Pads[0].buttons & 4)) {
+                if (angle <= 0 && (g_Pads[0].buttons & BUTTON_LEFT)) {
                     holder->unk160[8] = 1;
                 }
-                if (angle >= 0 && (g_Pads[0].buttons & 8)) {
+                if (angle >= 0 && (g_Pads[0].buttons & BUTTON_RIGHT)) {
                     holder->unk160[8] = 1;
                 }
             }
@@ -717,34 +710,114 @@ void RigCarrySpring(ScriptCtx* ctx) {
         }
         data->unk160[0] = (data->unk160[0] * 0xF38) >> 12;
     }
+}
+
+// What the actor does not take of the swing, out of 0x100: all with
+// GRAB_NO_CARRY, or with GRAB_CARRY_RED_ONLY unless the beam is red; least on
+// the red beam without GRAB_NO_RED_BEAM.
+static inline s32 RigSwingLoss(EntityData* held) {
+    if ((held->props.grabFlags & GRAB_NO_CARRY) ||
+        ((held->props.grabFlags & GRAB_CARRY_RED_ONLY) &&
+         g_ScriptGlobals.vars.rigRedBeam == 0)) {
+        return 0x100;
+    }
+    if (g_ScriptGlobals.vars.rigRedBeam == 0 ||
+        (held->props.grabFlags & GRAB_NO_RED_BEAM)) {
+        return 0x96;
+    }
+    return 0x80;
+}
+
+// `speed` on each axis, 0 into what the actor already touches.
+static inline void RigCarrySpeedSet(EntityData* held, s32* speed) {
+    if ((speed[0] < 0 && (held->props.flags & PROPS_CONTACT_BEHIND)) ||
+        (speed[0] > 0 && (held->props.flags & PROPS_CONTACT_AHEAD))) {
+        held->props.velocity[0].speed = 0;
+        held->props.velocity[0].targetSpeed = 0;
+    } else {
+        held->props.velocity[0].targetSpeed = held->props.velocity[0].speed =
+            speed[0];
+    }
+    if ((speed[1] < 0 && (held->props.flags & PROPS_CONTACT_ABOVE)) ||
+        (speed[1] > 0 && (held->props.flags & PROPS_CONTACT_BELOW))) {
+        held->props.velocity[1].speed = 0;
+        held->props.velocity[1].targetSpeed = 0;
+    } else {
+        held->props.velocity[1].targetSpeed = held->props.velocity[1].speed =
+            speed[1];
+    }
+}
+
+// Swings the held actor around Wex toward the aim the D-pad gives and sets its
+// velocity. It also pushes the actor toward 3000..3250 units from Wex (along
+// his path, and from the height of the beam's origin), unless it is
+// GRAB_NO_CARRY, or GRAB_CARRY_RED_ONLY while the beam is not red.
+void RigCarrySpring(ScriptCtx* ctx) {
+    s32 pos[4];
+    s32 base[4];
+    s32 delta[4];
+    EntityData* data;
+    Entity* heldEnt;
+    EntityData* held;
+    BeamTrail* trail;
+    EntityData* holder;
+    s32 v;
+    s32 push;
+    s32 angle;
+    s32 aim;
+    s32 k;
+    s32 m;
+    s32 r1;
+    s32 r2;
+    s32 t;
+    s32 sine;
+    s32 cosine;
+    u16 grab;
+
+    data = ctx->entity->data;
+    heldEnt = data->held;
+    held = heldEnt->data;
+    trail = data->beamTrail;
+    holder = data->parent->data;
+    if (held->props.flags & PROPS_NO_PUSH) {
+        RigBeamReleaseHeld(ctx);
+        return;
+    }
+    RigCarryContact(data, heldEnt, held);
+    base[0] = PathSignedDistance(&holder->pathState, held->props.anchor);
+    base[1] = held->props.anchor[1] - trail->origin[1];
+    g_ScriptGlobals.vars.rigCableDist = ApproxDist2d(base[0], base[1]);
+    pos[0] = base[0];
+    pos[1] = base[1];
+    angle = -Atan2(base[0] >> 9, base[1] >> 9) + 0x800;
+    grab = held->props.grabFlags;
+    if (!(grab & GRAB_NO_CARRY) && (g_ScriptGlobals.vars.rigRedBeam != 0 ||
+                                    !(grab & GRAB_CARRY_RED_ONLY))) {
+        push = RigCarryPush();
+        if (push != 0) {
+            t = g_SinCosTable[angle & 0xFFF];
+            sine = t >> 16;
+            cosine = (s16)t;
+            delta[0] = push * sine;
+            delta[1] = push * cosine;
+            if ((delta[0] < 0 &&
+                 (held->pathState.flags.half[0] & PATH_STATE_AT_START)) ||
+                (delta[0] > 0 &&
+                 (held->pathState.flags.half[0] & PATH_STATE_AT_END))) {
+                delta[1] = 0;
+            }
+            if (delta[1] < 0 && (held->props.flags & PROPS_CEILING)) {
+                delta[0] = 0;
+            }
+            pos[0] += delta[0];
+            pos[1] -= delta[1];
+        }
+    }
+    RigSwingAim(ctx, data, holder, angle);
     aim = data->unk160[4];
     ctx->regs[10] += 0x100;
     aim += g_SinCosTable[ctx->regs[10] & 0xFFF] >> 24;
-    // The share of the swing the actor takes (0x100 - k): none with grab flag
-    // 2, none with 1 unless the beam is red, most on the red beam without 0x20.
-    // The goto shares the red beam's block as the ROM does: an else-if testing
-    // the red beam once changes the function's registers, and so does reading
-    // `grab` there instead of grabFlags again.
-    grab = held->props.grabFlags;
-    if (grab & 2) {
-        k = 0x100;
-    } else {
-        if (grab & 1) {
-            if (g_ScriptGlobals.vars.rigRedBeam != 0) {
-                goto redBeam;
-            }
-            k = 0x100;
-        } else {
-            k = 0x96;
-            if (g_ScriptGlobals.vars.rigRedBeam != 0) {
-            redBeam:
-                k = 0x96;
-                if (!(held->props.grabFlags & 0x20)) {
-                    k = 0x80;
-                }
-            }
-        }
-    }
+    k = RigSwingLoss(held);
     m = 0x100 - k;
     r1 = (data->unk160[2] * m) >> 8;
     r2 = (data->unk160[3] * m) >> 8;
@@ -760,17 +833,9 @@ void RigCarrySpring(ScriptCtx* ctx) {
             angle -= 0x1000;
         }
     }
-    if (angle < -r1) {
-        angle = -r1;
-    } else if (angle > r1) {
-        angle = r1;
-    }
+    angle = ClampTo(angle, r1);
     angle -= data->unk160[0];
-    if (angle < -r2) {
-        angle = -r2;
-    } else if (angle > r2) {
-        angle = r2;
-    }
+    angle = ClampTo(angle, r2);
     data->unk160[0] += angle;
     t = g_SinCosTable[data->unk160[0] & 0xFFF];
     sine = t >> 16;
@@ -779,22 +844,7 @@ void RigCarrySpring(ScriptCtx* ctx) {
                FixedMulShift(pos[1], sine, 12) - base[0];
     delta[1] = FixedMulShift(pos[0], sine, 12) +
                FixedMulShift(pos[1], cosine, 12) - base[1];
-    if ((delta[0] < 0 && (held->props.flags & PROPS_CONTACT_BEHIND)) ||
-        (delta[0] > 0 && (held->props.flags & PROPS_CONTACT_AHEAD))) {
-        held->props.velocity[0].speed = 0;
-        held->props.velocity[0].targetSpeed = 0;
-    } else {
-        held->props.velocity[0].targetSpeed = held->props.velocity[0].speed =
-            delta[0];
-    }
-    if ((delta[1] < 0 && (held->props.flags & PROPS_CONTACT_ABOVE)) ||
-        (delta[1] > 0 && (held->props.flags & PROPS_CONTACT_BELOW))) {
-        held->props.velocity[1].speed = 0;
-        held->props.velocity[1].targetSpeed = 0;
-    } else {
-        held->props.velocity[1].targetSpeed = held->props.velocity[1].speed =
-            delta[1];
-    }
+    RigCarrySpeedSet(held, delta);
     trail->heldSpeed = held->props.velocity[0].speed;
     trail->heldSpeedY = held->props.velocity[1].speed;
     trail->heldAngle = held->pathState.angle & 0xFFF;
@@ -814,10 +864,11 @@ void RigSwingCableUpdate(ScriptCtx* ctx, Entity* grabber, Entity* heldEnt) {
 
     // The else-if hangs from the whole test: with both held, up and down
     // cancel unless up reaches the clamp.
-    if ((g_Pads[0].buttons & 1) && (g_RigCableTarget -= 0x64000) < 0x7D0000) {
+    if ((g_Pads[0].buttons & BUTTON_UP) &&
+        (g_RigCableTarget -= 0x64000) < 0x7D0000) {
         g_RigCableTarget = 0x7D0000;
-    } else if (
-        (g_Pads[0].buttons & 2) && (g_RigCableTarget += 0x64000) > 0xFA0000) {
+    } else if ((g_Pads[0].buttons & BUTTON_DOWN) &&
+               (g_RigCableTarget += 0x64000) > 0xFA0000) {
         g_RigCableTarget = 0xFA0000;
     }
     if (g_ScriptGlobals.vars.rigCableDist > g_RigCableTarget &&
@@ -841,9 +892,9 @@ void RigSwingCableUpdate(ScriptCtx* ctx, Entity* grabber, Entity* heldEnt) {
     if (data->pathState.y >= data->pathState.groundY) {
         data->pathState.y = data->pathState.groundY;
     }
-    if (g_Pads[0].buttons & 8) {
+    if (g_Pads[0].buttons & BUTTON_RIGHT) {
         data->props.rot[0].speed -= 8;
-    } else if (g_Pads[0].buttons & 4) {
+    } else if (g_Pads[0].buttons & BUTTON_LEFT) {
         data->props.rot[0].speed += 8;
     }
     if (data->props.rot[0].speed < 0) {
@@ -873,14 +924,14 @@ void RigSwingCableUpdate(ScriptCtx* ctx, Entity* grabber, Entity* heldEnt) {
     holder->props.fallDistance = 0;
     holder->props.velocity[1].speed = delta;
     holder->props.velocity[1].targetSpeed = delta;
-    holder->props.flags &= 0xE7FFFFFF;
+    holder->props.flags &= ~(PROPS_DRIVE_X | PROPS_DRIVE_Y);
 }
 
 // The native of the grabber's BOX_ATTACK event (a box of its beam met another
 // entity's); it does nothing while the beam holds an actor. The beam's point
 // stops at a GRAB_STOPS_BEAM entity. Otherwise, in stage 0 or 1, it grabs the
 // entity unless it is immune, dead or leaving, or Wex stands on it
-// (props.flags bit 31, from EntitySolidCollide).
+// (PROPS_PLAYER_ON_TOP).
 void RigBeamOnHitGrab(ScriptCtx* ctx) {
     s32 base[3];
     EntityData* data = ctx->entity->data;
@@ -919,7 +970,9 @@ void RigBeamOnHitGrab(ScriptCtx* ctx) {
         data->props.rot[0].target = 0;
         data->props.rot[0].speed = 0;
         data->props.rot[0].damping = 0xF5C;
-        data->props.rot[0].flags = (data->props.rot[0].flags | 0xC) & ~1;
+        data->props.rot[0].flags =
+            (data->props.rot[0].flags | ROT_PENDULUM | ROT_CAMERA_ROLL) &
+            ~ROT_SPIN;
         g_RigCableTarget = 0xBB8000;
         data->props.rot[0].angle = -Atan2(base[0], base[1]) + 0x800;
     }
@@ -951,30 +1004,23 @@ void RigBeamReleaseHeld(ScriptCtx* ctx) {
     }
 }
 
-// !FAKE: a do-while (0) statement macro in the original? Its loop notes give
-// `hit` the weight that ranks it first in global-alloc (hit $a0, other $a1,
-// dist $a2).
-#define SET_TRUE(x)                                                            \
-    do {                                                                       \
-        (x) = 1;                                                               \
-    } while (0)
-
 // Whether `other`, falling, reaches the top at height `pos` this tick, or
-// already stood on a solid.
-static inline s32 TiltContactLands(
+// already stood on a solid. The u8 result keeps the registers: an s32 one is
+// merged with `hit`.
+static inline u8 TiltContactLands(
     EntityData* other, s32 pos, s32 limit, s32 bottom) {
     s32 hit = 0;
 
-    if (other->props.velocity[1].speed <= 0) {
-        return hit;
-    }
-    if ((pos >= limit && other->pathState.y >= pos && pos >= bottom) ||
-        (other->props.prevFlags & PROPS_ON_SOLID)) {
-        SET_TRUE(hit);
-    }
-    if (other->pathState.y - other->props.velocity[1].motion < pos &&
-        other->pathState.y >= pos) {
-        SET_TRUE(hit);
+    if (other->props.velocity[1].speed > 0) {
+        if (pos >= limit && other->pathState.y >= pos && pos >= bottom) {
+            hit = 1;
+        } else if (other->props.prevFlags & PROPS_ON_SOLID) {
+            hit = 1;
+        }
+        if (other->pathState.y - other->props.velocity[1].motion < pos &&
+            other->pathState.y >= pos) {
+            hit = 1;
+        }
     }
     return hit;
 }
@@ -1066,7 +1112,7 @@ void NativeTiltSettle(ScriptCtx* ctx) {
     if (!(data->props.flags & PROPS_CONTACT_ABOVE)) {
         data->props.rot[2].target = 0;
     }
-    data->props.rot[2].flags |= 4;
+    data->props.rot[2].flags |= ROT_CAMERA_ROLL;
     if (data->props.rot[2].angle < -0x200) {
         data->props.rot[2].angle = -0x200;
         data->props.rot[2].speed = -data->props.rot[2].speed >> 1;
@@ -1077,7 +1123,7 @@ void NativeTiltSettle(ScriptCtx* ctx) {
     data->props.rot[2].accel = 1;
     data->props.rot[2].maxSpeed = 0x20;
     data->props.rot[2].damping = 0xCCC;
-    data->props.rot[2].flags &= ~1;
+    data->props.rot[2].flags &= ~ROT_SPIN;
 }
 
 // Native 6, the checkpoints' (class 30): Wex comes back to life at the
@@ -1112,8 +1158,8 @@ void NativeContactSolidFlat(ScriptCtx* ctx) {
 }
 
 // Native 8: NativeSolidFlat while register 8 is 0 or 1; at 2 the owner and
-// its contact (twice as fast) are thrown up, or off the slope with flag
-// 0x200. Any other value does nothing.
+// its contact (twice as fast) are thrown up, or off the slope with
+// PROPS_SLOPE_PITCH. Any other value does nothing.
 void NativeSolidFlatLaunch(ScriptCtx* ctx) {
     Entity* ent = ctx->entity;
     EntityData* data = ent->data;
@@ -1129,7 +1175,7 @@ void NativeSolidFlatLaunch(ScriptCtx* ctx) {
         break;
 
     case 2:
-        if (data->props.flags & 0x200) {
+        if (data->props.flags & PROPS_SLOPE_PITCH) {
             sc = g_SinCosTable[data->pathState.slope & 0xFFF];
             sine = sc >> 16;
             cosine = (s16)sc;
@@ -1352,7 +1398,7 @@ void NativeRollDownSlope(ScriptCtx* ctx) {
     }
     circumference = (data->props.height * 12867) >> 12;
     spin = data->props.velocity[0].speed / circumference;
-    data->props.rot[0].flags |= 1;
+    data->props.rot[0].flags |= ROT_SPIN;
     data->props.rot[0].speed = spin;
     data->props.rot[0].target = spin;
     if (!(data->props.prevFlags & (PROPS_ON_GROUND | PROPS_ON_SOLID))) {
@@ -1419,7 +1465,7 @@ void NativeAimAtTarget(ScriptCtx* ctx) {
             FixedMulShift(SINE(angle), data->props.moveSpeed, 12);
         return;
     }
-    data->props.flags &= ~0x20;
+    data->props.flags &= ~PROPS_BUILD_MATRIX;
     target = data->target.entity;
     data->props.facingAngle = 0;
     data->props.facingTarget = 0;
@@ -1733,8 +1779,7 @@ void NativeCameraShake(ScriptCtx* ctx) {
 }
 
 // Native 22: one call in eight at random, register 4 particles of slot
-// register 5
-// around the owner, thrown sideways (x) and down, slowing, fading.
+// register 5 around the owner, thrown sideways (x) and down, slowing, fading.
 void NativeSparks(ScriptCtx* ctx) {
     s32 pos[3];
     s32 vel[3];
@@ -2359,7 +2404,7 @@ void LightConeQuadDraw(
 
 // Native 32: on the ground or a solid the owner spins about x as a wheel of
 // diameter register 5 (props.height when register 4 is -1) would at speed 32
-// (25734 is pi in 3.13), and sets props.flags 0x400. No script found calls it.
+// (25734 is pi in 3.13), and sets PROPS_PATH_YAW. No script found calls it.
 //! @bug 32 / circumference is in turns, not in 4096ths of one: 0 for any
 //! diameter over 10.
 void NativeSpinAsWheel(ScriptCtx* ctx) {
@@ -2373,7 +2418,7 @@ void NativeSpinAsWheel(ScriptCtx* ctx) {
         diameter = ctx->regs[5];
     }
     if (data->props.flags & (PROPS_ON_GROUND | PROPS_ON_SOLID)) {
-        data->props.rot[0].flags |= 3;
+        data->props.rot[0].flags |= ROT_STOP_AT_TARGET | ROT_SPIN;
         circumference = (diameter * 25734) >> 13;
         if (circumference != 0) {
             data->props.rot[0].speed = 32 / circumference;
@@ -2384,7 +2429,7 @@ void NativeSpinAsWheel(ScriptCtx* ctx) {
         if (!(data->props.prevFlags & (PROPS_ON_GROUND | PROPS_ON_SOLID))) {
             data->props.rot[0].speed += RngNext() & 0x3F;
         }
-        data->props.flags |= 0x400;
+        data->props.flags |= PROPS_PATH_YAW;
     }
 }
 
@@ -2444,12 +2489,17 @@ void NativeTextPrintNumber(ScriptCtx* ctx) {
     TextPrint(g_PrintBuffer, x, y, color & 0xFF);
 }
 
+// NativeOscillate's flags over the axes, in register 7.
+#define OSCILLATE_NO_MOVE 0x10000000
+#define OSCILLATE_RETURN 0x20000000
+#define OSCILLATE_ROT 0x40000000
+
 // Native 39: a wave of amplitude register 4, frequency register 5 and phase
 // register 6 on the owner: a sine when register 7 is negative, else a
-// triangle. Register 7's bits 1, 2 and 4 pick the axes, of the rotation with
-// 0x40000000, else of the position around the owner's spawn point (as a
-// speed); 0x20000000 also returns the wave in registers 4 and 5 and
-// 0x10000000 only returns it.
+// triangle. Register 7's AXIS_* bits pick the axes, of the rotation with
+// OSCILLATE_ROT, else of the position around the owner's spawn point (as a
+// speed); OSCILLATE_RETURN also returns the wave in registers 4 and 5 and
+// OSCILLATE_NO_MOVE moves nothing.
 void NativeOscillate(ScriptCtx* ctx) {
     s32 value;
     EntityData* data = ctx->entity->data;
@@ -2465,7 +2515,7 @@ void NativeOscillate(ScriptCtx* ctx) {
     if (flags < 0) {
         value = ((g_LogicFrameCount * freq) >> 16) + phase;
         value = (g_SinCosTable[value & 0xFFF] >> 16) << 4;
-        if (flags & 0x20000000) {
+        if (flags & OSCILLATE_RETURN) {
             ctx->regs[5] = value;
         }
         value = value * (amp >> 1);
@@ -2474,44 +2524,44 @@ void NativeOscillate(ScriptCtx* ctx) {
         if (value >= 0x100) {
             value = 0x200 - value;
         }
-        if (flags & 0x20000000) {
+        if (flags & OSCILLATE_RETURN) {
             ctx->regs[5] = value;
         }
         value *= amp << 8;
         value -= amp << 15;
     }
     value &= 0xFFFF0000;
-    if (flags & 0x20000000) {
+    if (flags & OSCILLATE_RETURN) {
         ctx->regs[4] = value;
     }
-    if (flags & 0x10000000) {
+    if (flags & OSCILLATE_NO_MOVE) {
         return;
     }
-    if (flags & 0x40000000) {
-        if (flags & 1) {
+    if (flags & OSCILLATE_ROT) {
+        if (flags & AXIS_X) {
             data->props.rot[0].angle = value >> 16;
             data->props.rot[0].target = value >> 16;
         }
-        if (flags & 2) {
+        if (flags & AXIS_Y) {
             data->props.rot[1].angle = value >> 16;
             data->props.rot[1].target = value >> 16;
         }
-        if (flags & 4) {
+        if (flags & AXIS_Z) {
             data->props.rot[2].angle = value >> 16;
             data->props.rot[2].target = value >> 16;
         }
     } else {
-        //! @bug The x speed replaces the wave: with bit 1 set, bits 2 and 4
-        //! add that speed, not the wave, to the spawn point.
-        if (flags & 1) {
+        //! @bug The x speed replaces the wave: with AXIS_X set, AXIS_Y and
+        //! AXIS_Z add that speed, not the wave, to the spawn point.
+        if (flags & AXIS_X) {
             value = (data->spawnPoint->x << 12) + value - state->x;
             data->props.velocity[0].speed = value;
         }
-        if (flags & 2) {
+        if (flags & AXIS_Y) {
             data->props.velocity[1].speed =
                 (data->spawnPoint->y << 12) + value - state->y;
         }
-        if (flags & 4) {
+        if (flags & AXIS_Z) {
             data->props.velocity[2].speed =
                 (data->spawnPoint->z << 12) + value - state->z;
         }
@@ -2593,22 +2643,18 @@ void ParticleUpdateDriftThenBurst(Particle* node) {
 }
 
 // Particle update 5: rotates the colour bytes and their steps one place down.
-// !FAKE: the s32 return of the old red (and the cast in s_ParticleUpdates)
-// keeps red in $v0: local-alloc gives a value copied to a hard register that
-// register before it ranks the other bytes.
-s32 ParticleUpdateCycleColor(Particle* node) {
-    s32 t;
-    s8 s;
+void ParticleUpdateCycleColor(Particle* node) {
+    // One temporary for both: with one each the registers change.
+    s16 first;
 
-    t = node->color.c.r;
+    first = node->color.c.r;
     node->color.c.r = node->color.c.g;
     node->color.c.g = node->color.c.b;
-    node->color.c.b = t;
-    s = node->color.c.step[0];
+    node->color.c.b = first;
+    first = node->color.c.step[0];
     node->color.c.step[0] = node->color.c.step[1];
     node->color.c.step[1] = node->color.c.step[2];
-    node->color.c.step[2] = s;
-    return t;
+    node->color.c.step[2] = first;
 }
 
 // Particle update 6: at the end of its life the particle stops and becomes
@@ -2881,6 +2927,138 @@ s32 ParticleGetParam(s32 field) {
         (vel)[2] = (vel)[2] * sin;                                             \
     }
 
+static inline void ParticleEmitLaunch(
+    ParticleEmitter* desc, s32 random, s32* vel) {
+    s32 speed;
+    s32 xrot;
+    s32 zrot;
+
+    PARAM(speed, =, desc, random, EMIT_LAUNCHVEL)
+    PARAM(xrot, =, desc, random, EMIT_LAUNCHXROT)
+    PARAM(zrot, =, desc, random, EMIT_LAUNCHZROT)
+    LAUNCH_VELOCITY(vel, speed, xrot, zrot)
+}
+
+static inline Entity* EntityPartAt(Entity* ent, u8 n) {
+    Entity* part = ent->parts;
+
+    while (--n != 0xFF && part != NULL) {
+        part = part->next;
+    }
+    return part;
+}
+
+// The part's matrix with its translation in 20.12, as its entity's is.
+static inline void PartMatrixFixed(Entity* part, MATRIX* mat) {
+    mat->m[0][0] = part->matrix.m[0][0];
+    mat->m[1][0] = part->matrix.m[1][0];
+    mat->m[2][0] = part->matrix.m[2][0];
+    mat->m[0][1] = part->matrix.m[0][1];
+    mat->m[1][1] = part->matrix.m[1][1];
+    mat->m[2][1] = part->matrix.m[2][1];
+    mat->m[0][2] = part->matrix.m[0][2];
+    mat->m[1][2] = part->matrix.m[1][2];
+    mat->m[2][2] = part->matrix.m[2][2];
+    mat->t[0] = part->matrix.t[0] << 12;
+    mat->t[1] = part->matrix.t[1] << 12;
+    mat->t[2] = part->matrix.t[2] << 12;
+}
+
+static inline void ParticleEmitColor(
+    ParticleEmitter* desc, s32 random, s32 enable) {
+    if (enable & (1 << EMIT_R)) {
+        PARAM(s_LastParticle->color.c.r, =, desc, random, EMIT_R)
+    }
+    if (enable & (1 << EMIT_G)) {
+        PARAM(s_LastParticle->color.c.g, =, desc, random, EMIT_G)
+    }
+    if (enable & (1 << EMIT_B)) {
+        PARAM(s_LastParticle->color.c.b, =, desc, random, EMIT_B)
+    }
+    if (enable & (1 << EMIT_RFADE)) {
+        PARAM(s_LastParticle->color.c.step[0], =, desc, random, EMIT_RFADE)
+    }
+    if (enable & (1 << EMIT_GFADE)) {
+        PARAM(s_LastParticle->color.c.step[1], =, desc, random, EMIT_GFADE)
+    }
+    if (enable & (1 << EMIT_BFADE)) {
+        PARAM(s_LastParticle->color.c.step[2], =, desc, random, EMIT_BFADE)
+    }
+}
+
+static inline void ParticleEmitRotation(
+    ParticleEmitter* desc, s32 random, s32 enable) {
+    if (enable & (1 << EMIT_ROTX)) {
+        PARAM(s_LastParticle->rotX, =, desc, random, EMIT_ROTX)
+    }
+    if (enable & (1 << EMIT_ROTY)) {
+        PARAM(s_LastParticle->rotY, =, desc, random, EMIT_ROTY)
+    }
+    if (enable & (1 << EMIT_ROTZ)) {
+        PARAM(s_LastParticle->rotZ, =, desc, random, EMIT_ROTZ)
+    }
+    if (enable & (1 << EMIT_ROTINCX)) {
+        PARAM(s_LastParticle->spinX, =, desc, random, EMIT_ROTINCX)
+    }
+    if (enable & (1 << EMIT_ROTINCY)) {
+        PARAM(s_LastParticle->spinY, =, desc, random, EMIT_ROTINCY)
+    }
+    if (enable & (1 << EMIT_ROTINCZ)) {
+        PARAM(s_LastParticle->spinZ, =, desc, random, EMIT_ROTINCZ)
+    }
+}
+
+static inline void ParticleEmitParams(
+    ParticleEmitter* desc, s32 random, s32 enable) {
+    if (enable & (1 << EMIT_AX)) {
+        PARAM(s_LastParticle->accelX, =, desc, random, EMIT_AX)
+    }
+    if (enable & (1 << EMIT_AY)) {
+        PARAM(s_LastParticle->accelY, =, desc, random, EMIT_AY)
+    }
+    if (enable & (1 << EMIT_AZ)) {
+        PARAM(s_LastParticle->accelZ, =, desc, random, EMIT_AZ)
+    }
+    ParticleEmitColor(desc, random, enable);
+    if (enable & (1 << EMIT_SCALE_ADJ)) {
+        PARAM(s_LastParticle->scaleStep, =, desc, random, EMIT_SCALE_ADJ)
+    }
+    if (enable & (1 << EMIT_LIFESPAN)) {
+        PARAM(s_LastParticle->color.c.life, =, desc, random, EMIT_LIFESPAN)
+    }
+    ParticleEmitRotation(desc, random, enable);
+    if (enable & (1 << EMIT_SCALE)) {
+        PARAM(s_LastParticle->sprite->scale, =, desc, random, EMIT_SCALE)
+    }
+    if (enable & (1 << EMIT_ANIMSPEED)) {
+        PARAM(
+            s_LastParticle->sprite->frameStep, =, desc, random, EMIT_ANIMSPEED)
+    }
+}
+
+static inline void ParticleEmitArg(ParticleEmitter* desc, Entity* ent) {
+    switch (desc->flags & EMITTER_ARG_MODE) {
+    case EMITTER_ARG_ENTITY:
+        s_LastParticle->arg.ptr = ent;
+        break;
+
+    case EMITTER_ARG_FACING: {
+        EntityData* owner = ent->data;
+
+        s_LastParticle->arg.val =
+            owner->props.rot[1].angle + owner->pathState.angle + 0x400;
+        break;
+    }
+    case EMITTER_ARG_EMITTER:
+        s_LastParticle->arg.ptr = (u8*)desc + desc->arg;
+        break;
+
+    default:
+        s_LastParticle->arg.val = desc->arg;
+        break;
+    }
+}
+
 // Spawns params[EMIT_NUM] particles of the emitter `desc`, each with the
 // enabled parameters: a launch speed along two angles, a start on a cone
 // (CONESIZE out along CONEXROT and CONEZROT, the launch turned with it),
@@ -2900,7 +3078,6 @@ void ParticleEmit(ParticleEmitter* desc, Entity* ent, s32* origin, s32 angle) {
     Entity* child;
     EntityData* data;
     EntityPoint* spot;
-    u8 n;
     s32 i;
     s32 kind;
 
@@ -2912,14 +3089,7 @@ void ParticleEmit(ParticleEmitter* desc, Entity* ent, s32* origin, s32 angle) {
         pos[1] = 0;
         pos[2] = 0;
         if (enable & (1 << EMIT_LAUNCHVEL)) {
-            s32 speed;
-            s32 xrot;
-            s32 zrot;
-
-            PARAM(speed, =, desc, random, EMIT_LAUNCHVEL)
-            PARAM(xrot, =, desc, random, EMIT_LAUNCHXROT)
-            PARAM(zrot, =, desc, random, EMIT_LAUNCHZROT)
-            LAUNCH_VELOCITY(vel, speed, xrot, zrot)
+            ParticleEmitLaunch(desc, random, vel);
         } else {
             vel[0] = 0;
             vel[1] = 0;
@@ -2998,27 +3168,9 @@ void ParticleEmit(ParticleEmitter* desc, Entity* ent, s32* origin, s32 angle) {
             pos[2] = tmp2[2] * cos - tmp2[0] * sin;
         }
         if (desc->part >= 0 && ent != NULL) {
-            child = ent->parts;
-            n = desc->part;
-            while (--n != 0xFF) {
-                if (child == NULL) {
-                    break;
-                }
-                child = child->next;
-            }
+            child = EntityPartAt(ent, desc->part);
             if (child != NULL) {
-                mat.m[0][0] = child->matrix.m[0][0];
-                mat.m[1][0] = child->matrix.m[1][0];
-                mat.m[2][0] = child->matrix.m[2][0];
-                mat.m[0][1] = child->matrix.m[0][1];
-                mat.m[1][1] = child->matrix.m[1][1];
-                mat.m[2][1] = child->matrix.m[2][1];
-                mat.m[0][2] = child->matrix.m[0][2];
-                mat.m[1][2] = child->matrix.m[1][2];
-                mat.m[2][2] = child->matrix.m[2][2];
-                mat.t[0] = child->matrix.t[0] << 12;
-                mat.t[1] = child->matrix.t[1] << 12;
-                mat.t[2] = child->matrix.t[2] << 12;
+                PartMatrixFixed(child, &mat);
                 MatrixCompose(&ent->matrix, &mat, &out);
                 pos[0] += out.t[0];
                 pos[1] += out.t[1];
@@ -3055,85 +3207,149 @@ void ParticleEmit(ParticleEmitter* desc, Entity* ent, s32* origin, s32 angle) {
         if (s_LastParticle == NULL) {
             return;
         }
-        if (enable & (1 << EMIT_AX)) {
-            PARAM(s_LastParticle->accelX, =, desc, random, EMIT_AX)
-        }
-        if (enable & (1 << EMIT_AY)) {
-            PARAM(s_LastParticle->accelY, =, desc, random, EMIT_AY)
-        }
-        if (enable & (1 << EMIT_AZ)) {
-            PARAM(s_LastParticle->accelZ, =, desc, random, EMIT_AZ)
-        }
-        if (enable & (1 << EMIT_R)) {
-            PARAM(s_LastParticle->color.c.r, =, desc, random, EMIT_R)
-        }
-        if (enable & (1 << EMIT_G)) {
-            PARAM(s_LastParticle->color.c.g, =, desc, random, EMIT_G)
-        }
-        if (enable & (1 << EMIT_B)) {
-            PARAM(s_LastParticle->color.c.b, =, desc, random, EMIT_B)
-        }
-        if (enable & (1 << EMIT_RFADE)) {
-            PARAM(s_LastParticle->color.c.step[0], =, desc, random, EMIT_RFADE)
-        }
-        if (enable & (1 << EMIT_GFADE)) {
-            PARAM(s_LastParticle->color.c.step[1], =, desc, random, EMIT_GFADE)
-        }
-        if (enable & (1 << EMIT_BFADE)) {
-            PARAM(s_LastParticle->color.c.step[2], =, desc, random, EMIT_BFADE)
-        }
-        if (enable & (1 << EMIT_SCALE_ADJ)) {
-            PARAM(s_LastParticle->scaleStep, =, desc, random, EMIT_SCALE_ADJ)
-        }
-        if (enable & (1 << EMIT_LIFESPAN)) {
-            PARAM(s_LastParticle->color.c.life, =, desc, random, EMIT_LIFESPAN)
-        }
-        if (enable & (1 << EMIT_ROTX)) {
-            PARAM(s_LastParticle->rotX, =, desc, random, EMIT_ROTX)
-        }
-        if (enable & (1 << EMIT_ROTY)) {
-            PARAM(s_LastParticle->rotY, =, desc, random, EMIT_ROTY)
-        }
-        if (enable & (1 << EMIT_ROTZ)) {
-            PARAM(s_LastParticle->rotZ, =, desc, random, EMIT_ROTZ)
-        }
-        if (enable & (1 << EMIT_ROTINCX)) {
-            PARAM(s_LastParticle->spinX, =, desc, random, EMIT_ROTINCX)
-        }
-        if (enable & (1 << EMIT_ROTINCY)) {
-            PARAM(s_LastParticle->spinY, =, desc, random, EMIT_ROTINCY)
-        }
-        if (enable & (1 << EMIT_ROTINCZ)) {
-            PARAM(s_LastParticle->spinZ, =, desc, random, EMIT_ROTINCZ)
-        }
-        if (enable & (1 << EMIT_SCALE)) {
-            PARAM(s_LastParticle->sprite->scale, =, desc, random, EMIT_SCALE)
-        }
-        if (enable & (1 << EMIT_ANIMSPEED)) {
-            PARAM(s_LastParticle->sprite->frameStep, =, desc, random,
-                  EMIT_ANIMSPEED)
-        }
+        ParticleEmitParams(desc, random, enable);
         s_LastParticle->update = s_ParticleUpdates[desc->update];
         s_LastParticle->sprite->flags |= desc->spriteFlags;
-        switch (desc->flags & 0xFF00) {
-        case 0x100:
-            s_LastParticle->arg.ptr = ent;
-            break;
-        case 0x200: {
-            EntityData* owner = ent->data;
-
-            s_LastParticle->arg.val =
-                owner->props.rot[1].angle + owner->pathState.angle + 0x400;
-            break;
-        }
-        case 0x300:
-            s_LastParticle->arg.ptr = (u8*)desc + desc->arg;
-            break;
-        default:
-            s_LastParticle->arg.val = desc->arg;
-            break;
-        }
+        ParticleEmitArg(desc, ent);
         count--;
+    }
+}
+
+static inline void LastParticleMoveToPart(Entity* ent, EntityData* data, u8 n) {
+    Entity* part = ent->parts;
+
+    while (n-- != 0) {
+        if (part->next == NULL) {
+            break;
+        }
+        part = part->next;
+    }
+    if (part != NULL) {
+        s_LastParticle->x = (part->matrix.t[0] << 12) + data->pathState.x;
+        s_LastParticle->y = (part->matrix.t[1] << 12) + data->pathState.y;
+        s_LastParticle->z = (part->matrix.t[2] << 12) + data->pathState.z;
+    }
+}
+
+static inline void LastParticleMoveToPoint(EntityData* data, s32 id) {
+    EntityPoint* spot = data->points;
+    s32 i;
+
+    for (i = 0; i < data->boxCounts[5]; i++, spot++) {
+        if (spot->id == id) {
+            s_LastParticle->x = spot->pos[0];
+            s_LastParticle->y = spot->pos[1];
+            s_LastParticle->z = spot->pos[2];
+            break;
+        }
+    }
+}
+
+// The print of EmitterFieldSet's dump, empty in this build: only the dump's
+// loops are left in the ROM, so which fields it named is deduced.
+static inline void EmitterDumpField(char* name, s32 value) {}
+
+// An unknown field dumps the emitter instead. `field` is then the word's index:
+// with a local of its own the registers change.
+static inline void EmitterFieldSet(
+    ParticleEmitter* desc, s32 field, s32 value) {
+    s32 i = field & 0xFF;
+
+    if (i < EMIT_FLAGS) {
+        s32* words = desc->u.words;
+
+        words[i * 3 + (field >> 24)] = value;
+    } else {
+        switch (i) {
+        case EMIT_FLAGS:
+            desc->flags = value;
+            break;
+
+        case EMIT_ANIM:
+            desc->anim = value;
+            break;
+
+        case EMIT_PART:
+            desc->part = value;
+            break;
+
+        case EMIT_REF:
+            desc->refPoint = value;
+            break;
+
+        case EMIT_ENABLE:
+            desc->enable = value;
+            break;
+
+        case EMIT_RANDOM:
+            desc->random = value;
+            break;
+
+        case EMIT_ARG:
+            desc->arg = value;
+            break;
+
+        case EMIT_UPDATE:
+            desc->update = value;
+            break;
+
+        default:
+            for (i = 0; i < EMIT_UPDATE; i++) {
+                if (i < EMIT_FLAGS) {
+                    for (field = 0; field < 3; field++) {
+                        if (desc->u.words[i * 3 + field] != 0) {
+                            EmitterDumpField(s_ParticleParamNames[i],
+                                             desc->u.words[i * 3 + field]);
+                        }
+                    }
+                } else if (i == EMIT_FLAGS) {
+                    EmitterDumpField(s_ParticleParamNames[i], desc->flags);
+                } else if (i < EMIT_PART) {
+                    EmitterDumpField(s_ParticleParamNames[i], desc->anim);
+                } else if (i < EMIT_REF) {
+                    EmitterDumpField(s_ParticleParamNames[i], desc->part);
+                } else {
+                    EmitterDumpField(s_ParticleParamNames[i], desc->refPoint);
+                }
+            }
+            break;
+        }
+    }
+}
+
+static inline s32 EmitterFieldGet(ParticleEmitter* desc, s32 field) {
+    if ((field & 0xFF) < EMIT_FLAGS) {
+        s32* words = desc->u.words;
+
+        return words[(field & 0xFF) * 3 + (field >> 24)];
+    }
+    switch (field & 0xFF) {
+    case EMIT_FLAGS:
+        return desc->flags;
+
+    case EMIT_ANIM:
+        return desc->anim;
+
+    case EMIT_PART:
+        return desc->part;
+
+    case EMIT_REF:
+        return desc->refPoint;
+
+    case EMIT_ENABLE:
+        return desc->enable;
+
+    case EMIT_RANDOM:
+        return desc->random;
+
+    case EMIT_ARG:
+        return desc->arg;
+
+    case EMIT_UPDATE:
+        return desc->update;
+
+    default:
+        return 0;
     }
 }
 
@@ -3153,16 +3369,6 @@ void NativeParticle(ScriptCtx* ctx) {
     Entity* ent;
     EntityData* data;
     Particle* node;
-    Entity* link;
-    EntityPoint* spot;
-    ParticleEmitter* desc;
-    s32* words;
-    s32 i;
-    s32 id;
-    s32 j;
-    s32 offset;
-    s32 value;
-    u8 n;
 
     ent = ctx->entity;
     data = ent->data;
@@ -3207,36 +3413,12 @@ void NativeParticle(ScriptCtx* ctx) {
         break;
     case 3:
         if (s_LastParticle != NULL) {
-            n = ctx->regs[5];
-            link = ent->parts;
-            while (n-- != 0) {
-                if (link->next == NULL) {
-                    break;
-                }
-                link = link->next;
-            }
-            if (link != NULL) {
-                s_LastParticle->x =
-                    (link->matrix.t[0] << 12) + data->pathState.x;
-                s_LastParticle->y =
-                    (link->matrix.t[1] << 12) + data->pathState.y;
-                s_LastParticle->z =
-                    (link->matrix.t[2] << 12) + data->pathState.z;
-            }
+            LastParticleMoveToPart(ent, data, ctx->regs[5]);
         }
         break;
     case 4:
         if (s_LastParticle != NULL) {
-            spot = data->points;
-            id = ctx->regs[5];
-            for (j = 0; j < data->boxCounts[5]; j++, spot++) {
-                if (spot->id == id) {
-                    s_LastParticle->x = spot->pos[0];
-                    s_LastParticle->y = spot->pos[1];
-                    s_LastParticle->z = spot->pos[2];
-                    break;
-                }
-            }
+            LastParticleMoveToPoint(data, ctx->regs[5]);
         }
         break;
     case 5:
@@ -3248,108 +3430,14 @@ void NativeParticle(ScriptCtx* ctx) {
             data->props.rot[1].angle + data->pathState.angle + 0x400);
         break;
     case 6:
-        offset = ScriptReadU16();
-        j = ctx->regs[5];
-        desc = (ParticleEmitter*)(ctx->base + offset);
-        value = ctx->regs[6];
-        i = j & 0xFF;
-        if (i < EMIT_FLAGS) {
-            words = desc->u.words;
-            words[i * 3 + (j >> 24)] = value;
-        } else {
-            switch (i) {
-            case EMIT_FLAGS:
-                desc->flags = value;
-                break;
-            case EMIT_ANIM:
-                desc->anim = value;
-                break;
-            case EMIT_PART:
-                desc->part = value;
-                break;
-            case EMIT_REF:
-                desc->refPoint = value;
-                break;
-            case EMIT_ENABLE:
-                desc->enable = value;
-                break;
-            case EMIT_RANDOM:
-                desc->random = value;
-                break;
-            case EMIT_ARG:
-                desc->arg = value;
-                break;
-            case EMIT_UPDATE:
-                desc->update = value;
-                break;
-            default:
-                for (i = 0; i < EMIT_UPDATE; i++) {
-                    if (i < EMIT_FLAGS) {
-                        for (j = 0; j < 3; j++) {
-                            // !FAKE: stands in for a compiled-out dump of the
-                            // emitter by the names of s_ParticleParamNames
-                            // (the three words of each param, then FLAGS,
-                            // PART and REF). A use of j keeps the j loop from
-                            // being reversed; the dead compare with 32 leaves
-                            // the ROM's hoisted `li v1,32`; empty cases leave
-                            // no loop note, so the first beqz slot stays a
-                            // nop.
-                            switch (j) {
-                            case EMIT_FLAGS:
-                                break;
-                            case EMIT_PART:
-                            case EMIT_REF:
-                                break;
-                            }
-                        }
-                    }
-                }
-                break;
-            }
-        }
+        EmitterFieldSet((ParticleEmitter*)(ctx->base + ScriptReadU16()),
+                        ctx->regs[5], ctx->regs[6]);
         break;
     case 7: {
-        ParticleEmitter* emitter;
-        s32 field;
-        s32 result;
+        ParticleEmitter* emitter =
+            (ParticleEmitter*)(ctx->base + ScriptReadU16());
 
-        emitter = (ParticleEmitter*)(ctx->base + ScriptReadU16());
-        field = ctx->regs[5];
-        if ((field & 0xFF) < EMIT_FLAGS) {
-            words = emitter->u.words;
-            result = words[(field & 0xFF) * 3 + (field >> 24)];
-        } else {
-            switch (field & 0xFF) {
-            case EMIT_FLAGS:
-                result = emitter->flags;
-                break;
-            case EMIT_ANIM:
-                result = emitter->anim;
-                break;
-            case EMIT_PART:
-                result = emitter->part;
-                break;
-            case EMIT_REF:
-                result = emitter->refPoint;
-                break;
-            case EMIT_ENABLE:
-                result = emitter->enable;
-                break;
-            case EMIT_RANDOM:
-                result = emitter->random;
-                break;
-            case EMIT_ARG:
-                result = emitter->arg;
-                break;
-            case EMIT_UPDATE:
-                result = emitter->update;
-                break;
-            default:
-                result = 0;
-                break;
-            }
-        }
-        ctx->regs[ctx->regs[6]] = result;
+        ctx->regs[ctx->regs[6]] = EmitterFieldGet(emitter, ctx->regs[5]);
         break;
     }
     }
@@ -3428,7 +3516,7 @@ void NativeWarpToDestination(ScriptCtx* ctx) {
             data = ctx->entity->data;
             PathPlace(
                 &data->pathState, node->pathIndex, node->point, node->step);
-            CameraPathUpdate(data, &g_CameraPose, 1);
+            CameraPathUpdate(data, &g_CameraPose, CAMERA_PATH_SNAP);
             g_ScriptGlobals.vars.warpId = node->variant - 3;
             return;
         }
@@ -3486,7 +3574,8 @@ void TextBoxPieceDraw(POLY_FT4* prim, SpriteFrame* frame, s32 otz) {
 // The box the pause menu and the help texts draw their text in: a frame from
 // sprite slot 0x55 (a 3x3 grid of nine frames: the corners, an edge piece
 // every 8 pixels, the middle unused) around a black quad, with slot 0x54's
-// first frame below it for flag 1, at OT entry 1 (flag 2) or 2.
+// first frame below it for TEXT_BOX_FOOTER, at OT entry 1 (TEXT_BOX_FRONT)
+// or 2.
 void TextBoxDraw(s32 x, s32 y, s32 w, s32 h, s32 flags) {
     SpriteSheet* sheet;
     SpriteFrame* frames;
@@ -3500,7 +3589,7 @@ void TextBoxDraw(s32 x, s32 y, s32 w, s32 h, s32 flags) {
     s32 i;
 
     otz = 1;
-    if (!(flags & 2)) {
+    if (!(flags & TEXT_BOX_FRONT)) {
         otz = 2;
     }
     sheet = g_SpriteTable[0x55].sheet;
@@ -3547,7 +3636,7 @@ void TextBoxDraw(s32 x, s32 y, s32 w, s32 h, s32 flags) {
         prim->y0 = y + i;
         TextBoxPieceDraw(prim++, &frames[5], otz);
     }
-    if (flags & 1) {
+    if (flags & TEXT_BOX_FOOTER) {
         sheet = g_SpriteTable[0x54].sheet;
         if (sheet == NULL || sheet->frameCount <= 0) {
             return;
@@ -3589,7 +3678,7 @@ void NativeTextBoxDraw(ScriptCtx* ctx) {
     s32 w = ctx->regs[6];
     s32 h = ctx->regs[7];
 
-    TextBoxDraw(x, y, w, h, 1);
+    TextBoxDraw(x, y, w, h, TEXT_BOX_FOOTER);
 }
 
 // Native 51: register 4 becomes the path distance of the TRIG spawn point of

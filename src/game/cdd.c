@@ -482,6 +482,38 @@ s32 CddBlockLoad(u8* name, s32* offsets, s32 index) {
     return 1;
 }
 
+// Adds `offset` to a texture coordinate, up to 255. `v` is the function's: with
+// a local of its own the registers change.
+#define OFFSET_TEXEL(texel, offset, v)                                         \
+    {                                                                          \
+        v = (texel) + (offset);                                                \
+        if (v > 0xFF) {                                                        \
+            v = 0xFF;                                                          \
+        }                                                                      \
+        (texel) = v;                                                           \
+    }
+
+// The mesh also goes to the actor class being loaded, while it has room.
+static inline void CddMeshLoad(MeshNode* mesh) {
+    s32 index;
+
+    s_CurMesh = mesh;
+    g_MeshCount++;
+    if (s_CurMesh->unk4 != NULL) {
+        s_CurMesh->unk4 += (s32)mesh;
+    }
+    MeshListAppend(s_CurMesh);
+    if (s_CurActorClass != NULL) {
+        index = s_ActorMeshSlot;
+        if (index >= 0) {
+            if (index < ACTOR_CLASS_MESH_MAX) {
+                s_ActorMeshSlot = index + 1;
+                s_CurActorClass->meshes[index] = s_CurMesh;
+            }
+        }
+    }
+}
+
 // Loads one chunk of a level file; `data` points to the records after the
 // chunk header.
 void CddChunkHandle(CddChunk* chunk, void* data) {
@@ -536,26 +568,9 @@ void CddChunkHandle(CddChunk* chunk, void* data) {
         s_CurActorClass = ActorClassCreate(data);
         s_ActorMeshSlot = 0;
         break;
-    case CDD_TAG('M', 'E', 'S', '2'): {
-        s32 index;
-
-        s_CurMesh = data;
-        g_MeshCount++;
-        if (s_CurMesh->unk4 != NULL) {
-            s_CurMesh->unk4 += (s32)data;
-        }
-        MeshListAppend(s_CurMesh);
-        if (s_CurActorClass != NULL) {
-            index = s_ActorMeshSlot;
-            if (index >= 0) {
-                if (index < ACTOR_CLASS_MESH_MAX) {
-                    s_ActorMeshSlot = index + 1;
-                    s_CurActorClass->meshes[index] = s_CurMesh;
-                }
-            }
-        }
+    case CDD_TAG('M', 'E', 'S', '2'):
+        CddMeshLoad(data);
         break;
-    }
     case CDD_TAG('F', 'A', 'C', '2'): {
         MeshFace* face;
         MeshQuad* quad;
@@ -577,37 +592,13 @@ void CddChunkHandle(CddChunk* chunk, void* data) {
                 } else {
                     du *= 4;
                 }
-                v = face->u0 + du;
-                if (v > 0xFF) {
-                    v = 0xFF;
-                }
-                face->u0 = v;
-                v = face->u1 + du;
-                if (v > 0xFF) {
-                    v = 0xFF;
-                }
-                face->u1 = v;
-                v = face->u2 + du;
-                if (v > 0xFF) {
-                    v = 0xFF;
-                }
-                face->u2 = v;
+                OFFSET_TEXEL(face->u0, du, v);
+                OFFSET_TEXEL(face->u1, du, v);
+                OFFSET_TEXEL(face->u2, du, v);
             }
-            v = face->v0 + (u8)DAT_80077798.y;
-            if (v > 0xFF) {
-                v = 0xFF;
-            }
-            face->v0 = v;
-            v = face->v1 + (u8)DAT_80077798.y;
-            if (v > 0xFF) {
-                v = 0xFF;
-            }
-            face->v1 = v;
-            v = face->v2 + (u8)DAT_80077798.y;
-            if (v > 0xFF) {
-                v = 0xFF;
-            }
-            face->v2 = v;
+            OFFSET_TEXEL(face->v0, (u8)DAT_80077798.y, v);
+            OFFSET_TEXEL(face->v1, (u8)DAT_80077798.y, v);
+            OFFSET_TEXEL(face->v2, (u8)DAT_80077798.y, v);
             clut = face->clut;
             face->clut = GetClut(((clut & 0x7E00) >> 5) + DAT_80077798.x,
                                  (clut & 0x1FF) + DAT_80077798.y);
@@ -615,18 +606,10 @@ void CddChunkHandle(CddChunk* chunk, void* data) {
             face->tpage = GetTPage(tpage & 3, (tpage & 0xC) >> 2,
                                    ((tpage & 0x1E0) * 2) + DAT_80077798.x,
                                    ((tpage & 0x10) * 0x10) + DAT_80077798.y);
-            if (face->flags & 1) {
+            if (face->flags & FACE_QUAD) {
                 quad = (MeshQuad*)face;
-                v = quad->u3 + du;
-                if (v > 0xFF) {
-                    v = 0xFF;
-                }
-                quad->u3 = v;
-                v = quad->v3 + (u8)DAT_80077798.y;
-                if (v > 0xFF) {
-                    v = 0xFF;
-                }
-                quad->v3 = v;
+                OFFSET_TEXEL(quad->u3, du, v);
+                OFFSET_TEXEL(quad->v3, (u8)DAT_80077798.y, v);
                 face = (MeshFace*)(quad + 1);
             } else {
                 face++;
@@ -786,8 +769,8 @@ void CddChunkHandle(CddChunk* chunk, void* data) {
     }
 }
 
-// Sets the semi-transparency bit of each corner colour from its face's flag
-// 4, and marks the mesh drawn.
+// Sets the semi-transparency bit of each corner colour from its face's
+// FACE_SEMI_TRANS, and marks the mesh MESH_DRAWABLE.
 void IrgbMeshConvert(MeshNode* mesh, u16* colors) {
     MeshFace* face;
     s32 i;
@@ -795,10 +778,10 @@ void IrgbMeshConvert(MeshNode* mesh, u16* colors) {
     s32 count;
 
     face = mesh->faces;
-    mesh->flags |= 0x2000;
+    mesh->flags |= MESH_DRAWABLE;
     for (i = 0; i < mesh->faceCount; i++) {
-        count = (face->flags & 1) ? 4 : 3;
-        if (face->flags & 4) {
+        count = (face->flags & FACE_QUAD) ? 4 : 3;
+        if (face->flags & FACE_SEMI_TRANS) {
             for (j = 0; j < count; j++) {
                 colors[j] |= 0x8000;
             }
@@ -808,7 +791,7 @@ void IrgbMeshConvert(MeshNode* mesh, u16* colors) {
             }
         }
         colors += count;
-        if (face->flags & 1) {
+        if (face->flags & FACE_QUAD) {
             face = (MeshFace*)((MeshQuad*)face + 1);
         } else {
             face++;
@@ -932,7 +915,7 @@ void TexAnimsTick(void) {
         cur = &anim->frames[anim->frame >> 8];
         if ((cur != prev && (cur->clutSrcX != prev->clutSrcX ||
                              cur->clutSrcY != prev->clutSrcY)) ||
-            (anim->flags & 1)) {
+            (anim->flags & TEX_ANIM_REFRESH)) {
             rect.x = cur->clutSrcX;
             rect.y = cur->clutSrcY;
             rect.w = cur->clutWidth;
@@ -971,10 +954,10 @@ void TexAnimsTick(void) {
         if (y == oldY && x == oldX &&
             (cur == prev ||
              (cur->srcX == prev->srcX && cur->srcY == prev->srcY)) &&
-            !(anim->flags & 1)) {
+            !(anim->flags & TEX_ANIM_REFRESH)) {
             continue;
         }
-        anim->flags &= ~1;
+        anim->flags &= ~TEX_ANIM_REFRESH;
         rect.x = cur->srcX + x;
         rect.y = cur->srcY + y;
         rect.w = cur->width - x;

@@ -62,6 +62,8 @@ The example for enum types only shows the form: the game's enums are anonymous s
 
 The script opcode handlers follow one scheme, described at the top of `include/script.h`: `ScriptOp` and the action, verb first, with no opcode number (`ScriptOpSetTarget`); `ScriptOpIf` for a test that skips the next instruction; the store first for the operations on one store, with `Imm` or `Reg` for the operand (`ScriptOpRegAddImm`).
 
+A flag's name is a `#define` next to the type of its member, or to the function that takes it, with a prefix for that member (`PROPS_ON_PATH`, `EDGE_HANGING`, `LEVEL_FLAG_NO_HUD`). Use the name wherever the bit is set or tested.
+
 Rename an identifier built from a placeholder with it: once `D_8007782C` is `g_ScriptPc`, its macro `D_8007782C_READ8` becomes `SCRIPT_READ8`, and a type `D_X_Node` or a helper `func_X_inline` follows when its global or function is named.
 
 Prefer clear names to short ones.

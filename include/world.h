@@ -47,6 +47,9 @@ enum {
     SELECT_PLAYER
 };
 
+// EntityCopyTransform's flag: `dst` keeps its height.
+#define TRANSFORM_KEEP_HEIGHT 0x1
+
 Entity* ScriptSelectEntity(Entity* ent, s32 which);
 void EntityCopyTransform(Entity* src, Entity* dst, s32 flags);
 

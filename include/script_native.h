@@ -93,13 +93,14 @@ typedef struct {
 // (NativeParticle) or in C (s_EndBurstEmitter). params[i] applies when bit i
 // of `enable` is set (EMIT_LAUNCHVEL's bit covers the launch, EMIT_CONESIZE's
 // the cone) and is random when bit i of `random` is; params[EMIT_NUM] is the
-// count. `flags` are ParticleSpawn's, and their 0xFF00 byte says what goes in
-// Particle.arg: the entity (0x100), the entity's facing (0x200: its
-// props.rot[1] and path angles plus 0x400), this emitter plus `arg` (0x300)
-// or `arg`; bit 0x100 is also ParticleSpawn's PARTICLE_PRIORITY. `anim` is the
-// sprite slot, `part` and `refPoint` the entity's part or frame point to start
-// from (-1 none), `update` the s_ParticleUpdates entry and `spriteFlags` the
-// Sprite.flags it adds.
+// count. `flags` are ParticleSpawn's, and their EMITTER_ARG_MODE byte says
+// what goes in Particle.arg: the entity (EMITTER_ARG_ENTITY, the same bit as
+// ParticleSpawn's PARTICLE_PRIORITY), the entity's facing (EMITTER_ARG_FACING:
+// its props.rot[1] and path angles plus 0x400), this emitter plus `arg`
+// (EMITTER_ARG_EMITTER) or `arg`. `anim` is the sprite slot, `part` and
+// `refPoint` the entity's part or frame point to start from (-1 none),
+// `update` the s_ParticleUpdates entry and `spriteFlags` the Sprite.flags it
+// adds.
 typedef struct {
     union {
         ParticleEmitterParam params[32]; /* 0x000 */
@@ -116,6 +117,12 @@ typedef struct {
     s32 random;                          /* 0x190 */
     s32 arg;                             /* 0x194 */
 } ParticleEmitter;
+
+// The number in ParticleEmitter.flags that says what goes in Particle.arg.
+#define EMITTER_ARG_MODE 0xFF00
+#define EMITTER_ARG_ENTITY 0x100
+#define EMITTER_ARG_FACING 0x200
+#define EMITTER_ARG_EMITTER 0x300
 
 // One of the 12 points LightConeBuild fills (two rings of 6): an SVECTOR,
 // which LightConeDraw replaces in place by its projection (GTE SXY and SZ
@@ -150,6 +157,10 @@ typedef struct {
     POLY_F4 poly;  /* 0x00 */
     DR_TPAGE mode; /* 0x18 */
 } TextBoxShade;
+
+// TextBoxDraw's flags.
+#define TEXT_BOX_FOOTER 0x1 // the piece of sprite slot 0x54 below the box
+#define TEXT_BOX_FRONT 0x2  // at OT entry 1, in front of entry 2
 
 extern Entity* g_RigHeldActor;
 extern Weapon g_Weapons[WEAPON_COUNT];
@@ -219,7 +230,7 @@ void NativeTextPrintNumber(ScriptCtx* ctx);
 void NativeOscillate(ScriptCtx* ctx);
 void NativeOrbitTarget(ScriptCtx* ctx);
 void ParticleUpdateDriftThenBurst(Particle* node);
-s32 ParticleUpdateCycleColor(Particle* node);
+void ParticleUpdateCycleColor(Particle* node);
 void ParticleUpdatePuffOnEnd(Particle* node);
 void ParticleUpdateFlicker(Particle* node);
 void ParticleUpdateBounce(Particle* node);

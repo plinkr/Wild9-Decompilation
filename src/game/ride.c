@@ -576,7 +576,7 @@ static s16 s_FreefallObstacleClasses[] = {
 #define FREEFALL_SEGMENT_LENGTH 1344
 
 // Runs a pad motor at `level` for `frames` frames unless it runs harder
-// already (RidePlayerUpdate and FreefallPlayerUpdate feed the motors).
+// already (RideMotorsUpdate and FreefallMotorsUpdate feed the motors).
 #define RIDE_SMALL_MOTOR(level, frames)                                        \
     if (g_RideSmallMotorLevel <= (level)) {                                    \
         g_RideSmallMotorLevel = (level);                                       \
@@ -664,7 +664,7 @@ void EntityPartSwap(Entity* ent, s32 showIndex, s32 hideIndex) {
     }
 }
 
-// RidePlayerUpdate keeps g_RidePosition within 0 to 0x7FFF: when it leaves, the
+// RideWorldWrap keeps g_RidePosition within 0 to 0x7FFF: when it leaves, the
 // whole world moves by 0x8000. A missile at 0 is taken as unused.
 void RideWorldShiftX(s32 delta) {
     s32 i;
@@ -817,10 +817,10 @@ void RideLensFlareCreate(void) {
         //! is used unchecked.
         if (g_RideConfig == &s_RideConfigLevel9) {
             g_RideLensFlare[i] =
-                ParticleSpawn(i < 2 ? 0x4D : 0x4E, pos, vel, 1);
+                ParticleSpawn(i < 2 ? 0x4D : 0x4E, pos, vel, PARTICLE_NO_LIFE);
         } else {
             g_RideLensFlare[i] =
-                ParticleSpawn(i == 1 ? 0x4D : 0x4E, pos, vel, 1);
+                ParticleSpawn(i == 1 ? 0x4D : 0x4E, pos, vel, PARTICLE_NO_LIFE);
         }
         g_RideLensFlare[i]->sprite->frameStep = 0;
         if (g_RideConfig == &s_RideConfigLevel9 && i == 0) {
@@ -854,7 +854,7 @@ void RideStarsCreate(void) {
     for (i = 0; i < 5; i++) {
         //! @bug ParticleSpawn can return NULL (no node granted or no sheet); it
         //! is used unchecked.
-        g_RideStars[i] = ParticleSpawn(0x4F, pos, vel, 1);
+        g_RideStars[i] = ParticleSpawn(0x4F, pos, vel, PARTICLE_NO_LIFE);
         g_RideStars[i]->color.c.r = 0;
         g_RideStars[i]->color.c.g = 0;
         g_RideStars[i]->color.c.b = 0;
@@ -1133,7 +1133,7 @@ void RideObstaclesCreate(void) {
         if (g_RideConfig->isBeast == 1) {
             //! @bug ParticleSpawn can return NULL (no node granted or no
             //! sheet); it is used unchecked.
-            *node = ParticleSpawn(0x65, pos, vel, 1);
+            *node = ParticleSpawn(0x65, pos, vel, PARTICLE_NO_LIFE);
             (*node)->rotX = 0x400;
             (*node)->rotY = -g_RideHeading;
             (*node)->sprite->scale = 128;
@@ -1239,7 +1239,7 @@ void RideParticleUpdate(Particle* node) {
             pos[0] = node->x;
             pos[1] = 200 << 12;
             pos[2] = node->z;
-            node = ParticleSpawn(9, pos, vel, 5);
+            node = ParticleSpawn(9, pos, vel, PARTICLE_LOOP | PARTICLE_NO_LIFE);
             if (node == NULL) {
                 return;
             }
@@ -1304,7 +1304,8 @@ void RideParticlesSpawn(void) {
         if (g_RideConfig->spawnAddSpeed == 1) {
             pos[2] += g_RideSpeed << 12;
         }
-        node = ParticleSpawn(g_RideConfig->particleSlot, pos, vel, 5);
+        node = ParticleSpawn(g_RideConfig->particleSlot, pos, vel,
+                             PARTICLE_LOOP | PARTICLE_NO_LIFE);
         if (node != NULL) {
             node->update = RideParticleUpdate;
             node->color.c.r = g_RideConfig->particleR;
@@ -1343,7 +1344,8 @@ void RideParticlesFill(void) {
             //! it reads.
             pos[2] += g_RideSpeed;
         }
-        node = ParticleSpawn(g_RideConfig->particleSlot, pos, vel, 5);
+        node = ParticleSpawn(g_RideConfig->particleSlot, pos, vel,
+                             PARTICLE_LOOP | PARTICLE_NO_LIFE);
         if (node != NULL) {
             node->update = RideParticleUpdate;
             node->color.c.r = g_RideConfig->particleR;
@@ -1487,7 +1489,7 @@ void RidePlayerExhaustSpawn(Entity* ent, s32* offset) {
     vel[0] = pos[0] >> 4;
     vel[1] = 0;
     vel[2] = -g_RideSpeed << 8;
-    node = ParticleSpawn(7, pos, vel, 0x60);
+    node = ParticleSpawn(7, pos, vel, PARTICLE_SHRINK_END | PARTICLE_FADE_END);
     if (node != NULL) {
         node->sprite->scale = 38;
         node->scaleStep = -2;
@@ -1501,7 +1503,7 @@ void RidePlayerExhaustSpawn(Entity* ent, s32* offset) {
     }
     if (!g_RideConfig->isBeast && g_RideConfig->hasPlayerMirror == 1) {
         pos[1] = (224 << 12) - ent->matrix.t[1];
-        node = ParticleSpawn(7, pos, vel, 0x20);
+        node = ParticleSpawn(7, pos, vel, PARTICLE_FADE_END);
         if (node != NULL) {
             node->sprite->scale = 38;
             node->scaleStep = -2;
@@ -1537,7 +1539,9 @@ void RideEnemyExhaustSpawn(Entity* ent, s32* offset) {
     vel[0] = (data->pathState.x - g_RideEnemyPrevViewPosition[0]) * 2;
     vel[1] = (data->pathState.y - g_RideEnemyPrevViewPosition[1]) * 2;
     vel[2] = (data->pathState.z - g_RideEnemyPrevViewPosition[2]) * 2;
-    node = ParticleSpawn(7, pos, vel, 0xE0);
+    node = ParticleSpawn(
+        7, pos, vel,
+        PARTICLE_PRIORITY_HIGH | PARTICLE_SHRINK_END | PARTICLE_FADE_END);
     if (node != NULL) {
         node->sprite->scale = 100;
         node->scaleStep = -50;
@@ -1548,7 +1552,9 @@ void RideEnemyExhaustSpawn(Entity* ent, s32* offset) {
     }
     if (g_RideConfig->hasEnemyMirror == 1) {
         pos[1] = (424 << 12) - ent->matrix.t[1];
-        node = ParticleSpawn(7, pos, vel, 0xE0);
+        node = ParticleSpawn(
+            7, pos, vel,
+            PARTICLE_PRIORITY_HIGH | PARTICLE_SHRINK_END | PARTICLE_FADE_END);
         if (node != NULL) {
             node->sprite->scale = 100;
             node->scaleStep = -50;
@@ -1593,6 +1599,14 @@ void RideSpraySpawn(Entity* ent, s32* offset, s32 shade) {
     }
 }
 
+static inline void RideMaxSpeedReset(void) {
+    if (g_ScriptGlobals.vars.difficulty == DIFFICULTY_EASY) {
+        g_RideMaxSpeed = g_RideConfig->maxSpeedEasy;
+    } else {
+        g_RideMaxSpeed = g_RideConfig->maxSpeed;
+    }
+}
+
 void RideReset(void) {
     EntityData* data = g_RidePlayer->data;
     TexAnim* first;
@@ -1610,7 +1624,7 @@ void RideReset(void) {
     first = data->texAnims;
     g_RideRestartTimer = 0;
     if (first != NULL && data->texAnimCount != 0) {
-        first->flags |= 1;
+        first->flags |= TEX_ANIM_REFRESH;
         first->frameStep = 0;
         if (g_RideCrashCount >= 2) {
             first->frame = 0x200;
@@ -1654,11 +1668,7 @@ void RideReset(void) {
     g_RideWindVoice = 0;
     g_RideIceScrapeVoice = 0;
     g_RideFireHeld = 0;
-    if (g_ScriptGlobals.vars.difficulty == DIFFICULTY_EASY) {
-        g_RideMaxSpeed = g_RideConfig->maxSpeedEasy;
-    } else {
-        g_RideMaxSpeed = g_RideConfig->maxSpeed;
-    }
+    RideMaxSpeedReset();
     g_RideBikeVoice = 0;
     g_RideContactAction = 0;
     g_RideTurnSoundPlayed = 0;
@@ -1999,6 +2009,598 @@ void RideBurnSpawn(Entity* ent, s32 framesLeft) {
     }
 }
 
+static inline void RideLevelWin(void) {
+    g_ScriptGlobals.vars.levelEnd = 1;
+    g_ScriptGlobals.vars.levelResult = 0;
+}
+
+static inline void RideMotorsUpdate(void) {
+    if (g_RideSmallMotorTimer == 0 || g_RideEnemyHits <= 0) {
+        PadSetSmallMotor(0, 0);
+        g_RideSmallMotorLevel = 0;
+    } else {
+        PadSetSmallMotor(0, (u8)g_RideSmallMotorLevel);
+        g_RideSmallMotorTimer--;
+    }
+    if (g_RideBigMotorTimer == 0 || g_RideEnemyHits <= 0) {
+        PadSetBigMotor(0, 0);
+        g_RideBigMotorLevel = 0;
+    } else {
+        PadSetBigMotor(0, (u8)g_RideBigMotorLevel);
+        g_RideBigMotorTimer--;
+    }
+}
+
+static inline void RidePlayerBurnUpdate(Entity* ent, EntityData* data) {
+    if (g_RideBurnTimer > 0) {
+        g_RideBurnTimer--;
+        RideBurnSpawn(ent, g_RideBurnTimer);
+        if (g_RideBurnTimer >= 31) {
+            EntityApplyDamage(data, -3);
+            RIDE_SMALL_MOTOR(127, 1);
+            RIDE_BIG_MOTOR(20, 1);
+            if (g_RideBurnVoice == 0) {
+                g_RideBurnVoice = SfxPlayVoice(
+                    0x59, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
+                SfxPlayVoice(
+                    0x5B, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
+            } else if (g_RideEnemyHits > 0) {
+                SfxVoiceUpdate(g_RideBurnVoice, 0x59, SFX_VOLUME_FULL,
+                               SFX_PAN_CENTER, SFX_PITCH_NORMAL);
+            }
+        } else {
+            g_RideBurnVoice = 0;
+        }
+    }
+}
+
+// Flat against the obstacle: 75 frames after the crash he slides down it, and
+// once he is below the ground the level restarts or ends.
+static inline void RidePlayerCrashFall(EntityData* data) {
+    if (data->props.clipRequest == 0) {
+        ENTITY_SET_CLIP(data, 11);
+    }
+    if (g_RideCrashTimer >= 76) {
+        if (g_RideCrashTimer == 76) {
+            SfxPlayVoice(
+                0x53, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
+        }
+        if (data->pathState.y < (300 << 12)) {
+            data->pathState.y +=
+                ((data->props.rot[0].angle - 0x400) >> 4) << 12;
+            data->props.rot[0].angle += (0x800 - data->props.rot[0].angle) >> 6;
+        } else {
+            if (g_RideRestartTimer == 0 && g_ScriptGlobals.vars.levelEnd == 0) {
+                SfxPlayVoice(
+                    0x43, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
+                if (g_RideConfig == &s_RideConfigLevel6) {
+                    SfxPlayVoice(0x44, SFX_VOLUME_FULL, SFX_PAN_CENTER,
+                                 SFX_NOT_POSITIONAL);
+                }
+            }
+            if (g_ScriptGlobals.vars.levelEnd == 0 && g_RideRestartTimer == 0) {
+                if (g_ScriptGlobals.vars.lives == 0) {
+                    g_ScriptGlobals.vars.levelEnd = 1;
+                    g_ScriptGlobals.vars.levelResult = 1;
+                } else {
+                    g_ScriptGlobals.vars.irisRequest = -1;
+                    g_RideRestartTimer = 1;
+                    g_RideCrashCount++;
+                }
+            }
+        }
+    }
+}
+
+static inline void RidePlayerWreckMove(EntityData* data) {
+    s32 y = (g_RideViewOrigin[1] - 30) << 12;
+
+    data->pathState.y = y;
+    if (g_RideConfig == &s_RideConfigLevel13) {
+        data->pathState.y = y - (60 << 12);
+        if (g_RideSpeed > 64) {
+            g_RideSpeed = 64;
+        }
+        g_RideJumpPhase += 0x96;
+        data->props.rot[1].angle += 0x100;
+        data->pathState.z += g_RideSpeed << 12;
+    } else if (g_RideConfig == &s_RideConfigLevel3) {
+        data->pathState.y = y - (110 << 12);
+        if (g_RideSpeed >= 16) {
+            g_RideSpeed = 15;
+        }
+        data->props.rot[1].angle += 0xD;
+        data->props.rot[0].angle += 0x1D;
+        data->pathState.z += g_RideSpeed << 12;
+    } else {
+        data->pathState.y = y - g_RideJumpAmplitude * SINE(g_RideJumpPhase);
+        if (g_RideSpeed > 128) {
+            g_RideSpeed = 128;
+        } else if (g_RideSpeed >= 9) {
+            g_RideSpeed -= 8;
+        } else {
+            g_RideSpeed = 0;
+        }
+        g_RidePosition[0] += (g_RideHeadingSin * g_RideSpeed) >> 12;
+        g_RidePosition[2] += (g_RideHeadingCos * g_RideSpeed) >> 12;
+    }
+}
+
+// Level 6: a lower bounce each time. Levels 3 and 13: the amplitude only counts
+// down to the restart.
+static inline void RidePlayerWreckBounce(EntityData* data) {
+    g_RideJumpPhase -= 0x800;
+    if (g_RideConfig == &s_RideConfigLevel6) {
+        g_RideJumpAmplitude >>= 2;
+        if (g_RideJumpAmplitude == 0 && g_ScriptGlobals.vars.levelEnd == 0 &&
+            g_RideRestartTimer == 0) {
+            RIDE_RESTART_OR_FAIL();
+        }
+    } else {
+        g_RideJumpAmplitude -= 20;
+        if (g_RideJumpAmplitude == 0 && g_ScriptGlobals.vars.levelEnd == 0 &&
+            g_RideRestartTimer == 0) {
+            RIDE_RESTART_OR_FAIL();
+        }
+    }
+    if (g_RideJumpAmplitude < 30 && data->props.clipRequest != 0) {
+        ENTITY_SET_CLIP(data, 0);
+    }
+}
+
+// The bike's engine, or the wind around the beast.
+static inline void RidePlayerVoiceUpdate(void) {
+    if (!g_RideConfig->isBeast) {
+        if (g_RideBikeVoice == 0) {
+            g_RideBikeVoice =
+                SfxPlayVoice(0x3A, 0x1FFF, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
+        } else if (g_RideEnemyHits > 0) {
+            SfxVoiceUpdate(
+                g_RideBikeVoice, 0x3A, 0x1FFF, SFX_PAN_CENTER,
+                g_RideSpeed * 40 / g_RideMaxSpeed + SFX_PITCH_NORMAL);
+        }
+    } else {
+        if (g_RideWindVoice == 0) {
+            g_RideWindVoice =
+                SfxPlayVoice(0x72, 0x1FFF, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
+        } else if (g_RideEnemyHits > 0) {
+            SfxVoiceUpdate(g_RideWindVoice, 0x72, 0x1FFF, SFX_PAN_CENTER,
+                           SFX_PITCH_NORMAL);
+        }
+    }
+}
+
+static inline void RideBeastDeathUpdate(EntityData* data) {
+    if (((data->animFlags & ANIM_ENDED) && data->props.clipRequest == 19) ||
+        data->props.clipRequest == 3) {
+        ENTITY_SET_CLIP(data, 22);
+        SfxPlayVoice(0x86, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
+    } else if (data->props.clipRequest == 23 && g_RideWreckTimer == 0) {
+        g_RideWreckTimer = 1;
+        g_ScriptGlobals.vars.lives--;
+    }
+}
+
+static inline void RideSteerSoundsUpdate(void) {
+    if (ABS(g_RideSteer) > 0xDC) {
+        if (g_RideTurnSoundPlayed == 0) {
+            SfxPlayVoice(0x55, 0x1FFF, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
+            g_RideTurnSoundPlayed = 1;
+        }
+    } else {
+        g_RideTurnSoundPlayed = 0;
+    }
+    if (ABS(g_RideSteer) > 0x12C) {
+        if (g_RideConfig == &s_RideConfigLevel13) {
+            if (g_RideIceScrapeVoice == 0) {
+                g_RideIceScrapeVoice = SfxPlayVoice(
+                    0x76, 0x1FFF, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
+            } else {
+                SfxVoiceUpdate(g_RideIceScrapeVoice, 0x76, 0x1FFF,
+                               SFX_PAN_CENTER, SFX_PITCH_NORMAL);
+            }
+        }
+    } else {
+        g_RideIceScrapeVoice = 0;
+    }
+}
+
+static inline void RidePlayerSteerUpdate(void) {
+    s32 delta;
+
+    if (g_RideEnemyHits > 0 && !g_RideConfig->isBeast) {
+        if (g_RideConfig == &s_RideConfigLevel13) {
+            delta = g_Pads[0].leftX * -2 - g_Pads[0].leftX - g_RideSteer;
+            if (g_RideJumpHeight < (60 << 12)) {
+                g_RideSteer += delta >> 1;
+            } else {
+                g_RideSteer += delta >> 2;
+            }
+        } else {
+            delta = -g_Pads[0].leftX * 2 - g_RideSteer;
+            if (g_RideJumpHeight < (60 << 12)) {
+                g_RideSteer += delta >> 2;
+            } else {
+                g_RideSteer += delta >> 4;
+            }
+        }
+        RideSteerSoundsUpdate();
+    } else if (g_RideEnemyHits > 0 && g_RideControlLockTimer == 0) {
+        delta = -g_Pads[0].leftX * 2 - g_RideSteer;
+        if (g_RideJumpHeight < (60 << 12)) {
+            g_RideSteer += delta >> 2;
+        } else {
+            g_RideSteer += delta >> 4;
+        }
+    } else {
+        g_RideSteer -= g_RideSteer >> 2;
+        if (ABS(g_RideSteer) < 4) {
+            g_RideSteer = 0;
+        }
+    }
+}
+
+static inline void RidePlayerSpeedUp(void) {
+    if (g_RideSpeed < g_RideMaxSpeed) {
+        if (g_Pads[0].rightY < 0) {
+            g_RideSpeed = g_RideConfig->baseSpeed +
+                          (((g_RideMaxSpeed - g_RideConfig->baseSpeed) *
+                            -g_Pads[0].rightY) >>
+                           7);
+        } else if (g_RideMaxSpeed - 20 >= g_RideSpeed) {
+            g_RideSpeed += 20;
+        }
+    } else if (g_RideMaxSpeed + 16 < g_RideSpeed) {
+        g_RideSpeed -= 16;
+    } else {
+        g_RideSpeed = g_RideMaxSpeed;
+    }
+}
+
+static inline void RideBeastTripUpdate(EntityData* data) {
+    if (data->props.clipRequest == 17) {
+        g_RideTripFrames++;
+        if (g_RideTripFrames == 20) {
+            RIDE_SMALL_MOTOR(155, 20);
+            RIDE_BIG_MOTOR(200, 20);
+            SfxPlayVoice(
+                0x73, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
+        }
+    } else {
+        g_RideTripFrames = 0;
+    }
+}
+
+// Slows down to the base speed (a lower one jumps up to it), or to a stop while
+// the beast is out of control.
+static inline void RidePlayerCoast(void) {
+    if (g_RideConfig->isBeast == 1 && g_RideControlLockTimer != 0) {
+        if (g_RideSpeed < 5) {
+            g_RideSpeed = 0;
+        } else {
+            g_RideSpeed -= 4;
+        }
+    } else {
+        if (g_RideConfig->baseSpeed + 4 < g_RideSpeed) {
+            g_RideSpeed -= 4;
+        } else {
+            g_RideSpeed = g_RideConfig->baseSpeed;
+        }
+    }
+}
+
+static inline void RideMissileCreate(ScriptCtx* ctx, s32 slot) {
+    WeaponFire(ctx);
+    if (g_SpawnedActor != NULL) {
+        EntityData* shotData = g_SpawnedActor->data;
+
+        shotData->unk160[0] = slot;
+        if (shotData->classId == ACTOR_CLASS_MISSILE1 &&
+            g_RideEnemyInRangeTimer >= 16) {
+            g_RideMissiles[slot].homing = 1;
+            g_RideHomingShotCount++;
+        } else {
+            g_RideMissiles[slot].homing = 0;
+        }
+        g_RideMissiles[slot].y = g_RidePosition[1] - 160;
+        g_RideMissiles[slot].state = RIDE_MISSILE_LOWERING;
+        SfxPlayVoice(0x35, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
+    }
+}
+
+static inline void RideBeastJumpStart(EntityData* data) {
+    u16 clip = data->props.clipRequest;
+
+    if (!(clip >= 17 && clip <= 18) && data->props.hitPoints != 0 &&
+        (g_Pads[0].defaultButtons & (BUTTON_SQUARE | BUTTON_R3)) &&
+        g_RideJumpAmplitude == 0) {
+        if (clip == 0) {
+            ENTITY_SET_CLIP(data, 4);
+        } else {
+            ENTITY_SET_CLIP(data, 9);
+        }
+        g_RideJumpPhase = 0;
+        g_RideJumpAmplitude = 200;
+    }
+}
+
+// The dead beast runs out of speed; then the life is over.
+static inline void RideBeastStopUpdate(EntityData* data) {
+    g_RideSteer = 0;
+    g_RideControlLockTimer--;
+    if (data->props.clipRequest == 17) {
+        g_RideTripFrames++;
+        if (g_RideTripFrames == 20) {
+            SfxPlayVoice(
+                0x73, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
+            RIDE_SMALL_MOTOR(155, 20);
+            RIDE_BIG_MOTOR(200, 20);
+        }
+    } else {
+        g_RideTripFrames = 0;
+    }
+    if (g_RideSpeed >= 5) {
+        g_RideSpeed -= 4;
+    } else {
+        g_RideSpeed = 0;
+        if (g_RideControlLockTimer < -30 &&
+            g_ScriptGlobals.vars.levelEnd == 0 && g_RideRestartTimer == 0) {
+            RIDE_RESTART_OR_FAIL();
+        }
+    }
+}
+
+static inline void RidePlayerJumpUpdate(void) {
+    g_RideJumpHeight = g_RideJumpAmplitude * SINE(g_RideJumpPhase);
+    if (!g_RideConfig->isBeast) {
+        g_RideJumpPhase += 0x40 + ((g_RideMaxSpeed - g_RideSpeed) >> 3);
+    } else {
+        g_RideJumpPhase += 0x40 + (g_RideMaxSpeed >> 3);
+    }
+    if (g_RideLandSoundPlayed == 0 && g_RideJumpPhase >= 0x6A5) {
+        g_RideLandSoundPlayed = 1;
+        SfxPlayVoice(0x4E, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
+    }
+    if (g_RideJumpPhase >= 0x800) {
+        g_RideJumpPhase -= 0x800;
+        if (!g_RideConfig->isBeast) {
+            g_RideJumpAmplitude >>= 1;
+        } else {
+            g_RideJumpAmplitude = 0;
+        }
+    }
+}
+
+// Also advances g_RideBobPhase.
+static inline void RidePlayerPoseSet(EntityData* data) {
+    data->pathState.x = g_RideViewOrigin[0] << 12;
+    data->pathState.y =
+        ((g_RideViewOrigin[1] - 160 + g_RideConfig->playerOffsetY) << 12) -
+        g_RideJumpHeight;
+    data->pathState.z = (g_RideViewOrigin[2] + g_RideExitOffsetZ) << 12;
+    g_RideBobPhase = (g_RideBobPhase + 0x80) & 0xFFF;
+    data->props.rot[0].angle = g_RideConfig->playerPitch;
+    data->props.rot[1].angle = 0x800;
+    data->props.rot[2].angle = g_RideSteer + g_RideKnockSteer;
+}
+
+static inline s32 RidePlayerStepSound(void) {
+    switch (RngNext() & 3) {
+    case 0:
+        return 0x82;
+
+    case 1:
+        return 0x83;
+
+    case 2:
+        return 0x84;
+
+    default:
+        return 0x85;
+    }
+}
+
+static inline void RidePlayerStepParticleSpawn(EntityPoint* point) {
+    Particle* node = ParticleCreate(0);
+
+    if (node != NULL) {
+        SpriteInit(node->sprite, 0x35);
+        node->color.c.r = 64;
+        node->color.c.g = 64;
+        node->color.c.b = 64;
+        node->rotX = 0x400;
+        node->velZ = -g_RideSpeed << 10;
+        node->velX = g_RideSteer << 9;
+        node->sprite->scale = 179;
+        node->x = point->pos[0];
+        node->y = point->pos[1] - (10 << 12);
+        node->z = point->pos[2];
+    }
+}
+
+static inline void RideBeastFinishApproach(EntityData* data) {
+    data->props.rot[2].angle = 0;
+    g_RideSpeed = g_RideConfig->baseSpeed;
+    g_RideSteer = 0;
+    g_RideYaw = 0;
+    g_RideKnockSteer = 0;
+    g_RidePosition[0] += (g_RideFinishPosition[0] - g_RidePosition[0]) >> 4;
+    g_RidePosition[2] += (g_RideFinishPosition[2] - g_RidePosition[2]) >> 4;
+}
+
+// The view closes on the enemy while the bike drops back out of it; then the
+// level is won.
+static inline void RideBikeFinishUpdate(Entity* ent, EntityData* data) {
+    data->props.flags &= ~PROPS_COLLIDABLE;
+    g_RideExitOffsetZ -= g_RideMaxSpeed >> 3;
+    g_RidePosition[0] += (g_RideEnemyPosition[0] - g_RidePosition[0]) >> 4;
+    g_RidePosition[2] += (g_RideEnemyPosition[2] - g_RidePosition[2]) >> 4;
+    if (g_RideExitOffsetZ < -3500) {
+        EntityPartsHideAll(ent);
+    }
+    if (ABS(g_RideEnemyPosition[2] - g_RidePosition[2]) < 16 ||
+        g_RideEnemyHits < -5150) {
+        if (g_ScriptGlobals.vars.levelEnd == 0) {
+            RideLevelWin();
+        }
+    }
+}
+
+static inline void RideWorldWrap(void) {
+    if (g_RidePosition[0] > 0x7FFF) {
+        RideWorldShiftX(-0x8000);
+    } else if (g_RidePosition[0] < 0) {
+        RideWorldShiftX(0x8000);
+    }
+    if (g_RidePosition[2] > 0x7FFF) {
+        RideWorldShiftZ(-0x8000);
+    } else if (g_RidePosition[2] < 0) {
+        RideWorldShiftZ(0x8000);
+    }
+}
+
+static inline void RidePlayerWreckStart(Entity* ent, EntityData* data) {
+    g_ScriptGlobals.vars.lives--;
+    if (g_RideConfig == &s_RideConfigLevel6) {
+        ENTITY_SET_CLIP(data, 7);
+    }
+    g_RideCrashTimer = 1;
+    g_RideJumpAmplitude = 220;
+    g_RideJumpPhase = 0x400;
+    EntityPartSwap(ent, -1, 0);
+    EntityPartSwap(ent, -1, 2);
+    EntityPartSwap(ent, -1, 3);
+}
+
+static inline void RideBackgroundScroll(void) {
+    s32 scroll = (g_RideSteer + g_RideKnockSteer) >> 5;
+
+    g_ScriptGlobals.vars.bgLayers[1].originX += scroll;
+    g_ScriptGlobals.vars.bgLayers[1].originY = g_RideConfig->bgOriginY;
+    g_ScriptGlobals.vars.bgLayers[0].originX += scroll;
+    g_ScriptGlobals.vars.bgLayers[0].originY = g_RideConfig->bgOriginY;
+}
+
+static inline void RideShakeUpdate(EntityData* data) {
+    if (g_RideShakeTimer != 0) {
+        g_RideShakeTimer--;
+        g_RidePosition[1] = 0x40 - (RngNext() & 0x7F);
+        data->pathState.y += g_RidePosition[1] << 10;
+        g_ScriptGlobals.vars.bgLayers[0].originY += g_RidePosition[1] >> 5;
+    } else {
+        g_RidePosition[1] = 0;
+    }
+}
+
+static inline void RidePlayerClipUpdate(EntityData* data, s32 action) {
+    if (!g_RideConfig->isBeast) {
+        if ((g_RideLastAction != action && g_RideContactAction != 0) ||
+            (data->animFlags & ANIM_ENDED)) {
+            ENTITY_SET_CLIP(
+                data, g_RideConfig
+                          ->playerClips[data->props.clipRequest * 8 + action]);
+        }
+    } else {
+        if (data->props.clipRequest == 6 || data->props.clipRequest == 11) {
+            if (g_RideYellPlayed == 0) {
+                SfxPlayVoice((RngNext() & 1) ? 0x78 : 0x77, SFX_VOLUME_FULL,
+                             SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
+                g_RideYellPlayed = 1;
+            }
+        } else {
+            g_RideYellPlayed = 0;
+        }
+        if ((data->animFlags & ANIM_ENDED) &&
+            (data->props.clipRequest != 23 || data->props.hitPoints > 0)) {
+            if (data->props.clipRequest == 16) {
+                ENTITY_SET_CLIP(data, 20);
+                SfxPlayVoice((RngNext() & 1) ? 0x5C : 0x5D, SFX_VOLUME_FULL,
+                             SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
+            }
+            if (data->props.clipRequest == 22) {
+                SfxPlayVoice(
+                    0x85, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
+            }
+            ENTITY_SET_CLIP(
+                data, g_RideConfig
+                          ->playerClips[data->props.clipRequest * 8 + action]);
+        }
+    }
+}
+
+static inline void RideHeadingUpdate(void) {
+    g_RideHeading =
+        (g_RideHeading - ((g_RideSteer + g_RideKnockSteer) >> 4)) & 0xFFF;
+    g_RideHeadingSin = SINE(g_RideHeading);
+    g_RideHeadingCos = SINE((g_RideHeading + 0x400) & 0xFFF);
+    if (ABS(g_RideKnockSteer) > 0x10) {
+        g_RideKnockSteer -= g_RideKnockSteer >> 3;
+    } else {
+        g_RideKnockSteer = 0;
+    }
+}
+
+static inline void RideViewMatrixUpdate(void) {
+    s32 sinCos;
+    s32 cosine;
+    s32 sine;
+
+    g_RideViewMatrix.t[0] = g_RideViewOrigin[0];
+    g_RideViewMatrix.t[1] = g_RideViewOrigin[1];
+    g_RideViewMatrix.t[2] = g_RideViewOrigin[2];
+    sinCos = g_SinCosTable[-g_RideHeading & 0xFFF];
+    g_RideViewMatrix.m[1][0] = 0;
+    g_RideViewMatrix.m[0][1] = 0;
+    g_RideViewMatrix.m[1][1] = 0x1000;
+    g_RideViewMatrix.m[2][1] = 0;
+    g_RideViewMatrix.m[1][2] = 0;
+    cosine = (sinCos << 16) >> 16;
+    sine = sinCos >> 16;
+    g_RideViewMatrix.m[0][0] = cosine;
+    g_RideViewMatrix.m[2][0] = -sine;
+    g_RideViewMatrix.m[0][2] = sine;
+    g_RideViewMatrix.m[2][2] = cosine;
+    gte_SetRotMatrix(&g_RideViewMatrix);
+    gte_SetTransMatrix(&g_RideViewMatrix);
+}
+
+static inline void RidePickupKindChoose(void) {
+    if (g_RideConfig == &s_RideConfigLevel13 && g_RideSpeed == g_RideMaxSpeed &&
+        g_ScriptGlobals.vars.homingAmmo < 2 && (RngNext() & 0xFFF) >= 0xF3D) {
+        g_RidePickupKind = RIDE_PICKUP_HOMING;
+    } else if (
+        (RngNext() & 0xFFF) >= 0xF3D && g_ScriptGlobals.vars.homingAmmo < 2 &&
+        g_RideHomingShotCount < 3) {
+        g_RidePickupKind = RIDE_PICKUP_HOMING;
+    } else if (g_ScriptGlobals.vars.missileAmmo < 2) {
+        g_RidePickupKind = RIDE_PICKUP_MISSILE;
+    }
+}
+
+static inline void RidePlayerMirrorUpdate(Entity* ent, EntityData* data) {
+    data->pathState.x = g_RideViewOrigin[0] << 12;
+    data->pathState.y = ((g_RideViewOrigin[1] - 70) << 12) + g_RideJumpHeight;
+    data->pathState.z = (g_RideViewOrigin[2] + g_RideExitOffsetZ) << 12;
+    data->props.rot[0].angle = g_RideJumpHeight >> 13;
+    data->props.rot[1].angle = 0x800;
+    if (!g_RideConfig->isBeast) {
+        data->pathState.y -= g_SinCosTable[g_RideBobPhase] >> 13;
+        data->props.rot[1].angle -= g_RideYaw;
+        if (g_RideCrashTimer != 0) {
+            data->flags.half[0] |= ENTITY_HIDDEN;
+        }
+        if (g_RideRightDamage == 3) {
+            EntityPartSwap(ent, -1, 21);
+        }
+        if (g_RideLeftDamage == 3) {
+            EntityPartSwap(ent, -1, 20);
+        }
+        if (g_RideWreckTimer != 0) {
+            EntityPartSwap(ent, -1, 19);
+        }
+    }
+}
+
 // Main script of the player (WEX) and of its reflection (BOAT). For the player:
 // restart, pad motors, crash and wreck, steering, speed, missiles, jumps and
 // the end of the level; then the world around him: the view matrix, obstacles,
@@ -2017,7 +2619,6 @@ void RidePlayerUpdate(ScriptCtx* ctx) {
     // yet the ROM keeps it in j's $s2.
     s32 i;
     s32 j;
-    u16 clip;
 
     ent = ctx->entity;
     data = ent->data;
@@ -2048,41 +2649,8 @@ void RidePlayerUpdate(ScriptCtx* ctx) {
             }
         }
         action = 0;
-        if (g_RideSmallMotorTimer == 0 || g_RideEnemyHits <= 0) {
-            PadSetSmallMotor(0, 0);
-            g_RideSmallMotorLevel = 0;
-        } else {
-            PadSetSmallMotor(0, (u8)g_RideSmallMotorLevel);
-            g_RideSmallMotorTimer--;
-        }
-        if (g_RideBigMotorTimer == 0 || g_RideEnemyHits <= 0) {
-            PadSetBigMotor(0, 0);
-            g_RideBigMotorLevel = 0;
-        } else {
-            PadSetBigMotor(0, (u8)g_RideBigMotorLevel);
-            g_RideBigMotorTimer--;
-        }
-        if (g_RideBurnTimer > 0) {
-            g_RideBurnTimer--;
-            RideBurnSpawn(ent, g_RideBurnTimer);
-            if (g_RideBurnTimer >= 31) {
-                EntityApplyDamage(data, -3);
-                RIDE_SMALL_MOTOR(127, 1);
-                RIDE_BIG_MOTOR(20, 1);
-                if (g_RideBurnVoice == 0) {
-                    g_RideBurnVoice =
-                        SfxPlayVoice(0x59, SFX_VOLUME_FULL, SFX_PAN_CENTER,
-                                     SFX_NOT_POSITIONAL);
-                    SfxPlayVoice(0x5B, SFX_VOLUME_FULL, SFX_PAN_CENTER,
-                                 SFX_NOT_POSITIONAL);
-                } else if (g_RideEnemyHits > 0) {
-                    SfxVoiceUpdate(g_RideBurnVoice, 0x59, SFX_VOLUME_FULL,
-                                   SFX_PAN_CENTER, SFX_PITCH_NORMAL);
-                }
-            } else {
-                g_RideBurnVoice = 0;
-            }
-        }
+        RideMotorsUpdate();
+        RidePlayerBurnUpdate(ent, data);
         if (data->props.hitPoints <= 0 && g_RideConfig == &s_RideConfigLevel3) {
             g_RideBurnTimer = 0;
             g_RideLeftDamage = 3;
@@ -2131,78 +2699,10 @@ void RidePlayerUpdate(ScriptCtx* ctx) {
                     data->props.rot[0].angle +=
                         (0x400 - data->props.rot[0].angle) >> 2;
                 } else {
-                    if (data->props.clipRequest == 0) {
-                        ENTITY_SET_CLIP(data, 11);
-                    }
-                    if (g_RideCrashTimer >= 76) {
-                        if (g_RideCrashTimer == 76) {
-                            SfxPlayVoice(0x53, SFX_VOLUME_FULL, SFX_PAN_CENTER,
-                                         SFX_NOT_POSITIONAL);
-                        }
-                        if (data->pathState.y < (300 << 12)) {
-                            data->pathState.y +=
-                                ((data->props.rot[0].angle - 0x400) >> 4) << 12;
-                            data->props.rot[0].angle +=
-                                (0x800 - data->props.rot[0].angle) >> 6;
-                        } else {
-                            if (g_RideRestartTimer == 0 &&
-                                g_ScriptGlobals.vars.levelEnd == 0) {
-                                SfxPlayVoice(
-                                    0x43, SFX_VOLUME_FULL, SFX_PAN_CENTER,
-                                    SFX_NOT_POSITIONAL);
-                                if (g_RideConfig == &s_RideConfigLevel6) {
-                                    SfxPlayVoice(
-                                        0x44, SFX_VOLUME_FULL, SFX_PAN_CENTER,
-                                        SFX_NOT_POSITIONAL);
-                                }
-                            }
-                            if (g_ScriptGlobals.vars.levelEnd == 0 &&
-                                g_RideRestartTimer == 0) {
-                                if (g_ScriptGlobals.vars.lives == 0) {
-                                    g_ScriptGlobals.vars.levelEnd = 1;
-                                    g_ScriptGlobals.vars.levelResult = 1;
-                                } else {
-                                    g_ScriptGlobals.vars.irisRequest = -1;
-                                    g_RideRestartTimer = 1;
-                                    g_RideCrashCount++;
-                                }
-                            }
-                        }
-                    }
+                    RidePlayerCrashFall(data);
                 }
             } else {
-                s32 y = (g_RideViewOrigin[1] - 30) << 12;
-
-                data->pathState.y = y;
-                if (g_RideConfig == &s_RideConfigLevel13) {
-                    data->pathState.y = y - (60 << 12);
-                    if (g_RideSpeed > 64) {
-                        g_RideSpeed = 64;
-                    }
-                    g_RideJumpPhase += 0x96;
-                    data->props.rot[1].angle += 0x100;
-                    data->pathState.z += g_RideSpeed << 12;
-                } else if (g_RideConfig == &s_RideConfigLevel3) {
-                    data->pathState.y = y - (110 << 12);
-                    if (g_RideSpeed >= 16) {
-                        g_RideSpeed = 15;
-                    }
-                    data->props.rot[1].angle += 0xD;
-                    data->props.rot[0].angle += 0x1D;
-                    data->pathState.z += g_RideSpeed << 12;
-                } else {
-                    data->pathState.y =
-                        y - g_RideJumpAmplitude * SINE(g_RideJumpPhase);
-                    if (g_RideSpeed > 128) {
-                        g_RideSpeed = 128;
-                    } else if (g_RideSpeed >= 9) {
-                        g_RideSpeed -= 8;
-                    } else {
-                        g_RideSpeed = 0;
-                    }
-                    g_RidePosition[0] += (g_RideHeadingSin * g_RideSpeed) >> 12;
-                    g_RidePosition[2] += (g_RideHeadingCos * g_RideSpeed) >> 12;
-                }
+                RidePlayerWreckMove(data);
                 g_RideJumpPhase += 0x5C;
                 if (g_RideJumpPhase >= 0x800) {
                     if (g_RideConfig == &s_RideConfigLevel6) {
@@ -2212,7 +2712,8 @@ void RidePlayerUpdate(ScriptCtx* ctx) {
                         pos[0] = data->pathState.x;
                         pos[1] = data->pathState.y + (100 << 12);
                         pos[2] = data->pathState.z;
-                        node = ParticleSpawn(9, pos, vel, 5);
+                        node = ParticleSpawn(
+                            9, pos, vel, PARTICLE_LOOP | PARTICLE_NO_LIFE);
                         if (node != NULL) {
                             node->update = RideParticleUpdate;
                             node->color.c.r = 84;
@@ -2227,120 +2728,18 @@ void RidePlayerUpdate(ScriptCtx* ctx) {
                             node->sprite->scale = 25;
                         }
                     }
-                    g_RideJumpPhase -= 0x800;
-                    if (g_RideConfig == &s_RideConfigLevel6) {
-                        g_RideJumpAmplitude >>= 2;
-                        if (g_RideJumpAmplitude == 0 &&
-                            g_ScriptGlobals.vars.levelEnd == 0 &&
-                            g_RideRestartTimer == 0) {
-                            RIDE_RESTART_OR_FAIL();
-                        }
-                    } else {
-                        g_RideJumpAmplitude -= 20;
-                        if (g_RideJumpAmplitude == 0 &&
-                            g_ScriptGlobals.vars.levelEnd == 0 &&
-                            g_RideRestartTimer == 0) {
-                            RIDE_RESTART_OR_FAIL();
-                        }
-                    }
-                    if (g_RideJumpAmplitude < 30 &&
-                        data->props.clipRequest != 0) {
-                        ENTITY_SET_CLIP(data, 0);
-                    }
+                    RidePlayerWreckBounce(data);
                 }
             }
         } else {
             if (g_ScriptGlobals.vars.levelEnd == 0) {
-                if (!g_RideConfig->isBeast) {
-                    if (g_RideBikeVoice == 0) {
-                        g_RideBikeVoice = SfxPlayVoice(
-                            0x3A, 0x1FFF, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
-                    } else if (g_RideEnemyHits > 0) {
-                        SfxVoiceUpdate(
-                            g_RideBikeVoice, 0x3A, 0x1FFF, SFX_PAN_CENTER,
-                            g_RideSpeed * 40 / g_RideMaxSpeed +
-                                SFX_PITCH_NORMAL);
-                    }
-                } else {
-                    if (g_RideWindVoice == 0) {
-                        g_RideWindVoice = SfxPlayVoice(
-                            0x72, 0x1FFF, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
-                    } else if (g_RideEnemyHits > 0) {
-                        SfxVoiceUpdate(g_RideWindVoice, 0x72, 0x1FFF,
-                                       SFX_PAN_CENTER, SFX_PITCH_NORMAL);
-                    }
-                }
+                RidePlayerVoiceUpdate();
             }
             if (data->props.hitPoints == 0 && g_RideConfig->isBeast == 1) {
-                if (((data->animFlags & ANIM_ENDED) &&
-                     data->props.clipRequest == 19) ||
-                    data->props.clipRequest == 3) {
-                    ENTITY_SET_CLIP(data, 22);
-                    SfxPlayVoice(0x86, SFX_VOLUME_FULL, SFX_PAN_CENTER,
-                                 SFX_NOT_POSITIONAL);
-                } else if (
-                    data->props.clipRequest == 23 && g_RideWreckTimer == 0) {
-                    g_RideWreckTimer = 1;
-                    g_ScriptGlobals.vars.lives--;
-                }
+                RideBeastDeathUpdate(data);
             }
             if (g_RideWreckTimer == 0) {
-                s32 delta;
-
-                if (g_RideEnemyHits > 0 && !g_RideConfig->isBeast) {
-                    if (g_RideConfig == &s_RideConfigLevel13) {
-                        delta = g_Pads[0].leftX * -2 - g_Pads[0].leftX -
-                                g_RideSteer;
-                        if (g_RideJumpHeight < (60 << 12)) {
-                            g_RideSteer += delta >> 1;
-                        } else {
-                            g_RideSteer += delta >> 2;
-                        }
-                    } else {
-                        delta = -g_Pads[0].leftX * 2 - g_RideSteer;
-                        if (g_RideJumpHeight < (60 << 12)) {
-                            g_RideSteer += delta >> 2;
-                        } else {
-                            g_RideSteer += delta >> 4;
-                        }
-                    }
-                    if (ABS(g_RideSteer) > 0xDC) {
-                        if (g_RideTurnSoundPlayed == 0) {
-                            SfxPlayVoice(0x55, 0x1FFF, SFX_PAN_CENTER,
-                                         SFX_NOT_POSITIONAL);
-                            g_RideTurnSoundPlayed = 1;
-                        }
-                    } else {
-                        g_RideTurnSoundPlayed = 0;
-                    }
-                    if (ABS(g_RideSteer) > 0x12C) {
-                        if (g_RideConfig == &s_RideConfigLevel13) {
-                            if (g_RideIceScrapeVoice == 0) {
-                                g_RideIceScrapeVoice =
-                                    SfxPlayVoice(0x76, 0x1FFF, SFX_PAN_CENTER,
-                                                 SFX_NOT_POSITIONAL);
-                            } else {
-                                SfxVoiceUpdate(
-                                    g_RideIceScrapeVoice, 0x76, 0x1FFF,
-                                    SFX_PAN_CENTER, SFX_PITCH_NORMAL);
-                            }
-                        }
-                    } else {
-                        g_RideIceScrapeVoice = 0;
-                    }
-                } else if (g_RideEnemyHits > 0 && g_RideControlLockTimer == 0) {
-                    delta = -g_Pads[0].leftX * 2 - g_RideSteer;
-                    if (g_RideJumpHeight < (60 << 12)) {
-                        g_RideSteer += delta >> 2;
-                    } else {
-                        g_RideSteer += delta >> 4;
-                    }
-                } else {
-                    g_RideSteer -= g_RideSteer >> 2;
-                    if (ABS(g_RideSteer) < 4) {
-                        g_RideSteer = 0;
-                    }
-                }
+                RidePlayerSteerUpdate();
                 if (g_Pads[0].leftX > 0 && g_RideEnemyHits > 0) {
                     action = 2;
                 } else if (g_Pads[0].leftX < 0 && g_RideEnemyHits > 0) {
@@ -2356,7 +2755,7 @@ void RidePlayerUpdate(ScriptCtx* ctx) {
                     g_RideControlLockTimer = 5;
                 }
                 if (g_RideControlLockTimer == 0 &&
-                    ((g_Pads[0].defaultButtons & 0x40) ||
+                    ((g_Pads[0].defaultButtons & BUTTON_CROSS) ||
                      g_Pads[0].rightY < 0) &&
                     g_RideEnemyHits > 0) {
                     if (g_RideConfig->isBeast == 1) {
@@ -2366,60 +2765,23 @@ void RidePlayerUpdate(ScriptCtx* ctx) {
                         g_RideBigMotorLevel = 100;
                         g_RideBigMotorTimer = 10;
                     }
-                    if (g_RideSpeed < g_RideMaxSpeed) {
-                        if (g_Pads[0].rightY < 0) {
-                            g_RideSpeed =
-                                g_RideConfig->baseSpeed +
-                                (((g_RideMaxSpeed - g_RideConfig->baseSpeed) *
-                                  -g_Pads[0].rightY) >>
-                                 7);
-                        } else if (g_RideMaxSpeed - 20 >= g_RideSpeed) {
-                            g_RideSpeed += 20;
-                        }
-                    } else if (g_RideMaxSpeed + 16 < g_RideSpeed) {
-                        g_RideSpeed -= 16;
-                    } else {
-                        g_RideSpeed = g_RideMaxSpeed;
-                    }
+                    RidePlayerSpeedUp();
                 } else {
                     if (g_RideControlLockTimer != 0) {
                         g_RideControlLockTimer--;
                     }
                     if (g_RideConfig->isBeast == 1) {
                         action = 0;
-                        if (data->props.clipRequest == 17) {
-                            g_RideTripFrames++;
-                            if (g_RideTripFrames == 20) {
-                                RIDE_SMALL_MOTOR(155, 20);
-                                RIDE_BIG_MOTOR(200, 20);
-                                SfxPlayVoice(
-                                    0x73, SFX_VOLUME_FULL, SFX_PAN_CENTER,
-                                    SFX_NOT_POSITIONAL);
-                            }
-                        } else {
-                            g_RideTripFrames = 0;
-                        }
+                        RideBeastTripUpdate(data);
                     }
                     if (g_RideEnemyHits > 0) {
-                        if (g_RideConfig->isBeast == 1 &&
-                            g_RideControlLockTimer != 0) {
-                            if (g_RideSpeed < 5) {
-                                g_RideSpeed = 0;
-                            } else {
-                                g_RideSpeed -= 4;
-                            }
-                        } else {
-                            if (g_RideConfig->baseSpeed + 4 < g_RideSpeed) {
-                                g_RideSpeed -= 4;
-                            } else {
-                                g_RideSpeed = g_RideConfig->baseSpeed;
-                            }
-                        }
+                        RidePlayerCoast();
                     }
                 }
                 if (g_RideEnemyHits > 0) {
                     if (g_RideConfig->hasMissiles == 1) {
-                        if (!(g_Pads[0].defaultButtons & 0x8080)) {
+                        if (!(g_Pads[0].defaultButtons &
+                              (BUTTON_SQUARE | BUTTON_R3))) {
                             g_RideFireHeld = 0;
                         } else if (g_ScriptGlobals.vars.missileAmmo > 0 ||
                                    g_ScriptGlobals.vars.homingAmmo > 0) {
@@ -2442,27 +2804,7 @@ void RidePlayerUpdate(ScriptCtx* ctx) {
                                     i = 1;
                                 }
                                 if (i >= 0) {
-                                    WeaponFire(ctx);
-                                    if (g_SpawnedActor != NULL) {
-                                        EntityData* shotData =
-                                            g_SpawnedActor->data;
-                                        shotData->unk160[0] = i;
-                                        if (shotData->classId ==
-                                                ACTOR_CLASS_MISSILE1 &&
-                                            g_RideEnemyInRangeTimer >= 16) {
-                                            g_RideMissiles[i].homing = 1;
-                                            g_RideHomingShotCount++;
-                                        } else {
-                                            g_RideMissiles[i].homing = 0;
-                                        }
-                                        g_RideMissiles[i].y =
-                                            g_RidePosition[1] - 160;
-                                        g_RideMissiles[i].state =
-                                            RIDE_MISSILE_LOWERING;
-                                        SfxPlayVoice(
-                                            0x35, SFX_VOLUME_FULL,
-                                            SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
-                                    }
+                                    RideMissileCreate(ctx, i);
                                 }
                             }
                         } else if (g_RideFireHeld == 0) {
@@ -2493,19 +2835,7 @@ void RidePlayerUpdate(ScriptCtx* ctx) {
                             SfxPlayVoice(0x88, SFX_VOLUME_FULL, SFX_PAN_CENTER,
                                          SFX_NOT_POSITIONAL);
                         }
-                        clip = data->props.clipRequest;
-                        if (!(clip >= 17 && clip <= 18) &&
-                            data->props.hitPoints != 0 &&
-                            (g_Pads[0].defaultButtons & 0x8080) &&
-                            g_RideJumpAmplitude == 0) {
-                            if (clip == 0) {
-                                ENTITY_SET_CLIP(data, 4);
-                            } else {
-                                ENTITY_SET_CLIP(data, 9);
-                            }
-                            g_RideJumpPhase = 0;
-                            g_RideJumpAmplitude = 200;
-                        }
+                        RideBeastJumpStart(data);
                     }
                 }
                 if (!g_RideConfig->isBeast) {
@@ -2545,29 +2875,7 @@ void RidePlayerUpdate(ScriptCtx* ctx) {
                     }
                 }
             } else if (g_RideConfig->isBeast == 1) {
-                g_RideSteer = 0;
-                g_RideControlLockTimer--;
-                if (data->props.clipRequest == 17) {
-                    g_RideTripFrames++;
-                    if (g_RideTripFrames == 20) {
-                        SfxPlayVoice(0x73, SFX_VOLUME_FULL, SFX_PAN_CENTER,
-                                     SFX_NOT_POSITIONAL);
-                        RIDE_SMALL_MOTOR(155, 20);
-                        RIDE_BIG_MOTOR(200, 20);
-                    }
-                } else {
-                    g_RideTripFrames = 0;
-                }
-                if (g_RideSpeed >= 5) {
-                    g_RideSpeed -= 4;
-                } else {
-                    g_RideSpeed = 0;
-                    if (g_RideControlLockTimer < -30 &&
-                        g_ScriptGlobals.vars.levelEnd == 0 &&
-                        g_RideRestartTimer == 0) {
-                        RIDE_RESTART_OR_FAIL();
-                    }
-                }
+                RideBeastStopUpdate(data);
             }
             if (g_RideJumpAmplitude < 40) {
                 g_RideJumpHeight = 0;
@@ -2576,26 +2884,7 @@ void RidePlayerUpdate(ScriptCtx* ctx) {
                 if (g_RideContactAction != 0 && !g_RideConfig->isBeast) {
                     action = g_RideContactAction;
                 }
-                g_RideJumpHeight = g_RideJumpAmplitude * SINE(g_RideJumpPhase);
-                if (!g_RideConfig->isBeast) {
-                    g_RideJumpPhase +=
-                        0x40 + ((g_RideMaxSpeed - g_RideSpeed) >> 3);
-                } else {
-                    g_RideJumpPhase += 0x40 + (g_RideMaxSpeed >> 3);
-                }
-                if (g_RideLandSoundPlayed == 0 && g_RideJumpPhase >= 0x6A5) {
-                    g_RideLandSoundPlayed = 1;
-                    SfxPlayVoice(0x4E, SFX_VOLUME_FULL, SFX_PAN_CENTER,
-                                 SFX_NOT_POSITIONAL);
-                }
-                if (g_RideJumpPhase >= 0x800) {
-                    g_RideJumpPhase -= 0x800;
-                    if (!g_RideConfig->isBeast) {
-                        g_RideJumpAmplitude >>= 1;
-                    } else {
-                        g_RideJumpAmplitude = 0;
-                    }
-                }
+                RidePlayerJumpUpdate();
             }
             if (ABS(g_RideSteer) > 0x40 &&
                 (g_RideMaxSpeed >> 1) < g_RideSpeed) {
@@ -2603,16 +2892,7 @@ void RidePlayerUpdate(ScriptCtx* ctx) {
             } else {
                 g_RideYaw -= g_RideYaw >> 3;
             }
-            data->pathState.x = g_RideViewOrigin[0] << 12;
-            data->pathState.y =
-                ((g_RideViewOrigin[1] - 160 + g_RideConfig->playerOffsetY)
-                 << 12) -
-                g_RideJumpHeight;
-            data->pathState.z = (g_RideViewOrigin[2] + g_RideExitOffsetZ) << 12;
-            g_RideBobPhase = (g_RideBobPhase + 0x80) & 0xFFF;
-            data->props.rot[0].angle = g_RideConfig->playerPitch;
-            data->props.rot[1].angle = 0x800;
-            data->props.rot[2].angle = g_RideSteer + g_RideKnockSteer;
+            RidePlayerPoseSet(data);
             if (!g_RideConfig->isBeast) {
                 data->pathState.y += g_SinCosTable[g_RideBobPhase] >> 13;
                 data->props.rot[0].angle += g_RideJumpHeight >> 12;
@@ -2625,50 +2905,16 @@ void RidePlayerUpdate(ScriptCtx* ctx) {
                             RIDE_SMALL_MOTOR(200, 2);
                             RIDE_BIG_MOTOR(200, 2);
                         }
-                        switch (RngNext() & 3) {
-                        case 0:
-                            j = 0x82;
-                            break;
-                        case 1:
-                            j = 0x83;
-                            break;
-                        case 2:
-                            j = 0x84;
-                            break;
-                        default:
-                            j = 0x85;
-                            break;
-                        }
+                        j = RidePlayerStepSound();
                         SfxPlayVoice(j, SFX_VOLUME_FULL, SFX_PAN_CENTER,
                                      SFX_NOT_POSITIONAL);
-                        node = ParticleCreate(0);
-                        if (node != NULL) {
-                            SpriteInit(node->sprite, 0x35);
-                            node->color.c.r = 64;
-                            node->color.c.g = 64;
-                            node->color.c.b = 64;
-                            node->rotX = 0x400;
-                            node->velZ = -g_RideSpeed << 10;
-                            node->velX = g_RideSteer << 9;
-                            node->sprite->scale = 179;
-                            node->x = point->pos[0];
-                            node->y = point->pos[1] - (10 << 12);
-                            node->z = point->pos[2];
-                        }
+                        RidePlayerStepParticleSpawn(point);
                     }
                 }
             }
             if (g_RideEnemyHits <= 0) {
                 if (g_RideConfig->isBeast == 1) {
-                    data->props.rot[2].angle = 0;
-                    g_RideSpeed = g_RideConfig->baseSpeed;
-                    g_RideSteer = 0;
-                    g_RideYaw = 0;
-                    g_RideKnockSteer = 0;
-                    g_RidePosition[0] +=
-                        (g_RideFinishPosition[0] - g_RidePosition[0]) >> 4;
-                    g_RidePosition[2] +=
-                        (g_RideFinishPosition[2] - g_RidePosition[2]) >> 4;
+                    RideBeastFinishApproach(data);
                     if (ABS(g_RideFinishPosition[0] - g_RidePosition[0]) < 64) {
                         if (ABS(g_RideFinishPosition[2] - g_RidePosition[2]) <
                             64) {
@@ -2704,58 +2950,24 @@ void RidePlayerUpdate(ScriptCtx* ctx) {
                             }
                             if (g_RideEnemyHits < -5200 &&
                                 g_ScriptGlobals.vars.levelEnd == 0) {
-                                g_ScriptGlobals.vars.levelEnd = 1;
-                                g_ScriptGlobals.vars.levelResult = 0;
+                                RideLevelWin();
                             }
                         }
                     }
                 } else {
-                    data->props.flags &= ~PROPS_COLLIDABLE;
-                    g_RideExitOffsetZ -= g_RideMaxSpeed >> 3;
-                    g_RidePosition[0] +=
-                        (g_RideEnemyPosition[0] - g_RidePosition[0]) >> 4;
-                    g_RidePosition[2] +=
-                        (g_RideEnemyPosition[2] - g_RidePosition[2]) >> 4;
-                    if (g_RideExitOffsetZ < -3500) {
-                        EntityPartsHideAll(ent);
-                    }
-                    if (ABS(g_RideEnemyPosition[2] - g_RidePosition[2]) < 16 ||
-                        g_RideEnemyHits < -5150) {
-                        if (g_ScriptGlobals.vars.levelEnd == 0) {
-                            g_ScriptGlobals.vars.levelEnd = 1;
-                            g_ScriptGlobals.vars.levelResult = 0;
-                        }
-                    }
+                    RideBikeFinishUpdate(ent, data);
                 }
             } else {
                 g_RidePosition[0] += (g_RideHeadingSin * g_RideSpeed) >> 12;
                 g_RidePosition[2] += (g_RideHeadingCos * g_RideSpeed) >> 12;
             }
-            if (g_RidePosition[0] > 0x7FFF) {
-                RideWorldShiftX(-0x8000);
-            } else if (g_RidePosition[0] < 0) {
-                RideWorldShiftX(0x8000);
-            }
-            if (g_RidePosition[2] > 0x7FFF) {
-                RideWorldShiftZ(-0x8000);
-            } else if (g_RidePosition[2] < 0) {
-                RideWorldShiftZ(0x8000);
-            }
+            RideWorldWrap();
             if (g_RideLeftDamage == 3 && g_RideRightDamage == 3 &&
                 g_RideCrashTimer == 0) {
                 if (g_RideWreckTimer == 0) {
                     g_RideWreckTimer = 60;
                 } else if (g_RideWreckTimer == 2) {
-                    g_ScriptGlobals.vars.lives--;
-                    if (g_RideConfig == &s_RideConfigLevel6) {
-                        ENTITY_SET_CLIP(data, 7);
-                    }
-                    g_RideCrashTimer = 1;
-                    g_RideJumpAmplitude = 220;
-                    g_RideJumpPhase = 0x400;
-                    EntityPartSwap(ent, -1, 0);
-                    EntityPartSwap(ent, -1, 2);
-                    EntityPartSwap(ent, -1, 3);
+                    RidePlayerWreckStart(ent, data);
                     pos[0] = 0;
                     pos[1] = 0;
                     pos[2] = 0;
@@ -2770,92 +2982,13 @@ void RidePlayerUpdate(ScriptCtx* ctx) {
             if (g_RideWreckTimer >= 2) {
                 g_RideWreckTimer--;
             }
-            {
-                s32 scroll = (g_RideSteer + g_RideKnockSteer) >> 5;
-
-                g_ScriptGlobals.vars.bgLayers[1].originX += scroll;
-                g_ScriptGlobals.vars.bgLayers[1].originY =
-                    g_RideConfig->bgOriginY;
-                g_ScriptGlobals.vars.bgLayers[0].originX += scroll;
-                g_ScriptGlobals.vars.bgLayers[0].originY =
-                    g_RideConfig->bgOriginY;
-            }
+            RideBackgroundScroll();
         }
-        if (g_RideShakeTimer != 0) {
-            g_RideShakeTimer--;
-            g_RidePosition[1] = 0x40 - (RngNext() & 0x7F);
-            data->pathState.y += g_RidePosition[1] << 10;
-            g_ScriptGlobals.vars.bgLayers[0].originY += g_RidePosition[1] >> 5;
-        } else {
-            g_RidePosition[1] = 0;
-        }
-        if (!g_RideConfig->isBeast) {
-            if ((g_RideLastAction != action && g_RideContactAction != 0) ||
-                (data->animFlags & ANIM_ENDED)) {
-                ENTITY_SET_CLIP(
-                    data,
-                    g_RideConfig
-                        ->playerClips[data->props.clipRequest * 8 + action]);
-            }
-        } else {
-            if (data->props.clipRequest == 6 || data->props.clipRequest == 11) {
-                if (g_RideYellPlayed == 0) {
-                    SfxPlayVoice((RngNext() & 1) ? 0x78 : 0x77, SFX_VOLUME_FULL,
-                                 SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
-                    g_RideYellPlayed = 1;
-                }
-            } else {
-                g_RideYellPlayed = 0;
-            }
-            if ((data->animFlags & ANIM_ENDED) &&
-                (data->props.clipRequest != 23 || data->props.hitPoints > 0)) {
-                if (data->props.clipRequest == 16) {
-                    ENTITY_SET_CLIP(data, 20);
-                    SfxPlayVoice((RngNext() & 1) ? 0x5C : 0x5D, SFX_VOLUME_FULL,
-                                 SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
-                }
-                if (data->props.clipRequest == 22) {
-                    SfxPlayVoice(0x85, SFX_VOLUME_FULL, SFX_PAN_CENTER,
-                                 SFX_NOT_POSITIONAL);
-                }
-                ENTITY_SET_CLIP(
-                    data,
-                    g_RideConfig
-                        ->playerClips[data->props.clipRequest * 8 + action]);
-            }
-        }
+        RideShakeUpdate(data);
+        RidePlayerClipUpdate(data, action);
         g_RideLastAction = action;
-        g_RideHeading =
-            (g_RideHeading - ((g_RideSteer + g_RideKnockSteer) >> 4)) & 0xFFF;
-        g_RideHeadingSin = SINE(g_RideHeading);
-        g_RideHeadingCos = SINE((g_RideHeading + 0x400) & 0xFFF);
-        if (ABS(g_RideKnockSteer) > 0x10) {
-            g_RideKnockSteer -= g_RideKnockSteer >> 3;
-        } else {
-            g_RideKnockSteer = 0;
-        }
-        g_RideViewMatrix.t[0] = g_RideViewOrigin[0];
-        g_RideViewMatrix.t[1] = g_RideViewOrigin[1];
-        g_RideViewMatrix.t[2] = g_RideViewOrigin[2];
-        {
-            s32 sinCos = g_SinCosTable[-g_RideHeading & 0xFFF];
-            s32 cosine;
-            s32 sine;
-
-            g_RideViewMatrix.m[1][0] = 0;
-            g_RideViewMatrix.m[0][1] = 0;
-            g_RideViewMatrix.m[1][1] = 0x1000;
-            g_RideViewMatrix.m[2][1] = 0;
-            g_RideViewMatrix.m[1][2] = 0;
-            cosine = (sinCos << 16) >> 16;
-            sine = sinCos >> 16;
-            g_RideViewMatrix.m[0][0] = cosine;
-            g_RideViewMatrix.m[2][0] = -sine;
-            g_RideViewMatrix.m[0][2] = sine;
-            g_RideViewMatrix.m[2][2] = cosine;
-        }
-        gte_SetRotMatrix(&g_RideViewMatrix);
-        gte_SetTransMatrix(&g_RideViewMatrix);
+        RideHeadingUpdate();
+        RideViewMatrixUpdate();
         RideObstaclesUpdate();
         if (g_RideConfig->hasLensFlare == 1) {
             RideLensFlareUpdate();
@@ -2884,18 +3017,7 @@ void RidePlayerUpdate(ScriptCtx* ctx) {
                                       --g_RidePickupTimer < 0))) {
             if (g_RidePickupKind == RIDE_PICKUP_NONE) {
                 g_RidePickupTimer = 10;
-                if (g_RideConfig == &s_RideConfigLevel13 &&
-                    g_RideSpeed == g_RideMaxSpeed &&
-                    g_ScriptGlobals.vars.homingAmmo < 2 &&
-                    (RngNext() & 0xFFF) >= 0xF3D) {
-                    g_RidePickupKind = RIDE_PICKUP_HOMING;
-                } else if ((RngNext() & 0xFFF) >= 0xF3D &&
-                           g_ScriptGlobals.vars.homingAmmo < 2 &&
-                           g_RideHomingShotCount < 3) {
-                    g_RidePickupKind = RIDE_PICKUP_HOMING;
-                } else if (g_ScriptGlobals.vars.missileAmmo < 2) {
-                    g_RidePickupKind = RIDE_PICKUP_MISSILE;
-                }
+                RidePickupKindChoose();
                 if (g_RidePickupKind != RIDE_PICKUP_NONE) {
                     RidePickupUpdate();
                 }
@@ -2911,30 +3033,164 @@ void RidePlayerUpdate(ScriptCtx* ctx) {
         }
         g_RideObstacleCursor = 0;
     } else {
-        data->pathState.x = g_RideViewOrigin[0] << 12;
-        data->pathState.y =
-            ((g_RideViewOrigin[1] - 70) << 12) + g_RideJumpHeight;
-        data->pathState.z = (g_RideViewOrigin[2] + g_RideExitOffsetZ) << 12;
-        data->props.rot[0].angle = g_RideJumpHeight >> 13;
-        data->props.rot[1].angle = 0x800;
-        if (!g_RideConfig->isBeast) {
-            data->pathState.y -= g_SinCosTable[g_RideBobPhase] >> 13;
-            data->props.rot[1].angle -= g_RideYaw;
-            if (g_RideCrashTimer != 0) {
-                data->flags.half[0] |= ENTITY_HIDDEN;
+        RidePlayerMirrorUpdate(ent, data);
+    }
+    g_RideContactAction = 0;
+}
+
+// Where the beast stops at the end: 400 units short of the enemy.
+static inline void RideFinishPositionSet(void) {
+    g_RideFinishPosition[0] =
+        g_RideEnemyPosition[0] - ((g_RideHeadingSin * 400) >> 12);
+    g_RideFinishPosition[2] =
+        g_RideEnemyPosition[2] - ((g_RideHeadingCos * 400) >> 12);
+}
+
+static inline void RidePlayerContactEnemy(
+    EntityData* data, EntityData* otherData) {
+    if (g_RideConfig->isBeast == 1) {
+        if (otherData->props.clipRequest == 15) {
+            g_RideControlLockTimer = 30;
+            ENTITY_SET_CLIP(data, 21);
+            SfxPlayVoice(
+                0x79, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
+            RIDE_SMALL_MOTOR(200, 3);
+            RIDE_BIG_MOTOR(200, 3);
+            EntityApplyDamage(data, -150);
+            if (data->props.hitPoints == 0) {
+                ENTITY_SET_CLIP(data, 17);
+                SfxPlayVoice(
+                    0x86, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
             }
-            if (g_RideRightDamage == 3) {
-                EntityPartSwap(ent, -1, 21);
+        } else {
+            SfxPlayVoice(
+                0x7B, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
+            SfxPlayVoice(
+                0x81, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
+            ENTITY_SET_CLIP(data, 16);
+            g_RideEnemyBoostTimer = 80;
+            g_RideEnemyHits--;
+            if (g_RideEnemyHits <= 0) {
+                RideFinishPositionSet();
             }
-            if (g_RideLeftDamage == 3) {
-                EntityPartSwap(ent, -1, 20);
-            }
-            if (g_RideWreckTimer != 0) {
-                EntityPartSwap(ent, -1, 19);
+        }
+        RIDE_SMALL_MOTOR(0, 3);
+        RIDE_BIG_MOTOR(255, 3);
+    } else {
+        g_RideEnemyBoostTimer = 20;
+    }
+}
+
+static inline void RideBikeLaunch(EntityData* otherData, s16 kind) {
+    s16 launchKind;
+
+    // g_RideJumpHeight is 20.12, so this and the 20 of RidePlayerContact
+    // only pass on the ground.
+    if (g_RideJumpHeight < 40 && g_RideBurnTimer < 30 &&
+        (g_RideConfig != &s_RideConfigLevel3 ||
+         kind != RIDE_OBSTACLE_DESTROYED)) {
+        RIDE_SMALL_MOTOR(200, 3);
+        RIDE_BIG_MOTOR(200, 3);
+        g_RideJumpPhase = 0;
+        g_RideJumpAmplitude = g_RideSpeed >> 1;
+        if (g_RideJumpAmplitude >= 51) {
+            g_RideLandSoundPlayed = 0;
+            g_RideContactAction = 3;
+            SfxPlayVoice(
+                0x54, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
+            launchKind = g_RideObstacleKinds[otherData->unk160[0]];
+            // Always 2 or 3 here: the last sound never plays.
+            if (launchKind == 2) {
+                SfxPlayVoice(
+                    0x3F, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
+            } else if (launchKind == 3) {
+                SfxPlayVoice(
+                    0x3C, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
+            } else {
+                SfxPlayVoice(
+                    0x3D, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
             }
         }
     }
-    g_RideContactAction = 0;
+}
+
+static inline void RideBeastTrip(EntityData* data) {
+    EntityApplyDamage(data, -150);
+    g_RideControlLockTimer = 60;
+    ENTITY_SET_CLIP(data, 17);
+    RIDE_SMALL_MOTOR(200, 3);
+    RIDE_BIG_MOTOR(200, 3);
+    SfxPlayVoice(0x74, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
+    //! @bug Tests the whole word where the other sounds test bit 0:
+    //! 0x7A almost never plays.
+    SfxPlayVoice(RngNext() != 0 ? 0x79 : 0x7A, SFX_VOLUME_FULL, SFX_PAN_CENTER,
+                 SFX_NOT_POSITIONAL);
+    SfxPlayVoice(0x86, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
+}
+
+static inline void RideSideHitSoundPlay(void) {
+    switch (RngNext() & 3) {
+    case 0:
+        SfxPlayVoice(0x4F, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
+        break;
+
+    case 1:
+        SfxPlayVoice(0x50, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
+        break;
+
+    case 2:
+        SfxPlayVoice(0x51, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
+        break;
+
+    case 3:
+        SfxPlayVoice(0x52, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
+        break;
+    }
+}
+
+static inline void RideBeastHitObstacle(EntityData* data, s32 index) {
+    if (g_RideEnemyHits > 0) {
+        g_RideLastObstacle = index;
+        RIDE_SMALL_MOTOR(255, 3);
+        RIDE_BIG_MOTOR(255, 3);
+        SfxPlayVoice(0x71, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
+        SfxPlayVoice(
+            //! @bug As in RideBeastTrip, the whole word instead of bit 0.
+            RngNext() != 0 ? 0x79 : 0x7A, SFX_VOLUME_FULL, SFX_PAN_CENTER,
+            SFX_NOT_POSITIONAL);
+        if (g_RideControlLockTimer == 0) {
+            EntityApplyDamage(data, -150);
+            g_RideControlLockTimer = 60;
+            ENTITY_SET_CLIP(data, 17);
+            SfxPlayVoice(
+                0x86, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
+        }
+    }
+}
+
+// Panned to the side of the obstacle, `dx` being the player's x less its own.
+static inline void RideObstacleContactSoundPlay(s32 dx) {
+    s32 pan;
+
+    if (g_RideConfig == &s_RideConfigLevel3) {
+        pan = 0x70;
+        if (dx > 0) {
+            pan = 0x10;
+        }
+        SfxPlayVoice(0x46, SFX_VOLUME_FULL, pan, SFX_NOT_POSITIONAL);
+    } else if (g_RideConfig == &s_RideConfigLevel6) {
+        pan = 0x70;
+        if (dx > 0) {
+            pan = 0x10;
+        }
+        SfxPlayVoice(0x47, SFX_VOLUME_FULL, pan, SFX_NOT_POSITIONAL);
+    } else if (g_RideConfig == &s_RideConfigLevel13) {
+        pan = 0x70;
+        if (dx > 0) {
+            pan = 0x10;
+        }
+        SfxPlayVoice(0x45, SFX_VOLUME_FULL, pan, SFX_NOT_POSITIONAL);
+    }
 }
 
 // The player's attack box touches the enemy or an obstacle. The enemy: the
@@ -2954,8 +3210,6 @@ void RidePlayerContact(ScriptCtx* ctx) {
     s32 dist;
     s32 index;
     s16 kind;
-    s16 launchKind;
-    s32 pan;
     s32 i;
     Particle* node;
 
@@ -2971,91 +3225,17 @@ void RidePlayerContact(ScriptCtx* ctx) {
         dx = (data->pathState.x - otherData->pathState.x) >> 12;
         dist = ABS(dx);
         if (classId == ACTOR_CLASS_DBADDIE) {
-            if (g_RideConfig->isBeast == 1) {
-                if (otherData->props.clipRequest == 15) {
-                    g_RideControlLockTimer = 30;
-                    ENTITY_SET_CLIP(data, 21);
-                    SfxPlayVoice(0x79, SFX_VOLUME_FULL, SFX_PAN_CENTER,
-                                 SFX_NOT_POSITIONAL);
-                    RIDE_SMALL_MOTOR(200, 3);
-                    RIDE_BIG_MOTOR(200, 3);
-                    EntityApplyDamage(data, -150);
-                    if (data->props.hitPoints == 0) {
-                        ENTITY_SET_CLIP(data, 17);
-                        SfxPlayVoice(0x86, SFX_VOLUME_FULL, SFX_PAN_CENTER,
-                                     SFX_NOT_POSITIONAL);
-                    }
-                } else {
-                    SfxPlayVoice(0x7B, SFX_VOLUME_FULL, SFX_PAN_CENTER,
-                                 SFX_NOT_POSITIONAL);
-                    SfxPlayVoice(0x81, SFX_VOLUME_FULL, SFX_PAN_CENTER,
-                                 SFX_NOT_POSITIONAL);
-                    ENTITY_SET_CLIP(data, 16);
-                    g_RideEnemyBoostTimer = 80;
-                    g_RideEnemyHits--;
-                    if (g_RideEnemyHits <= 0) {
-                        g_RideFinishPosition[0] =
-                            g_RideEnemyPosition[0] -
-                            ((g_RideHeadingSin * 400) >> 12);
-                        g_RideFinishPosition[2] =
-                            g_RideEnemyPosition[2] -
-                            ((g_RideHeadingCos * 400) >> 12);
-                    }
-                }
-                RIDE_SMALL_MOTOR(0, 3);
-                RIDE_BIG_MOTOR(255, 3);
-            } else {
-                g_RideEnemyBoostTimer = 20;
-            }
+            RidePlayerContactEnemy(data, otherData);
             return;
         }
         index = otherData->unk160[0];
         kind = g_RideObstacleKinds[index];
         if (kind == 2 || kind == 3) {
             if (!g_RideConfig->isBeast) {
-                // g_RideJumpHeight is 20.12, so this and the 20 below only pass
-                // on the ground.
-                if (g_RideJumpHeight < 40 && g_RideBurnTimer < 30 &&
-                    (g_RideConfig != &s_RideConfigLevel3 ||
-                     kind != RIDE_OBSTACLE_DESTROYED)) {
-                    RIDE_SMALL_MOTOR(200, 3);
-                    RIDE_BIG_MOTOR(200, 3);
-                    g_RideJumpPhase = 0;
-                    g_RideJumpAmplitude = g_RideSpeed >> 1;
-                    if (g_RideJumpAmplitude >= 51) {
-                        g_RideLandSoundPlayed = 0;
-                        g_RideContactAction = 3;
-                        SfxPlayVoice(0x54, SFX_VOLUME_FULL, SFX_PAN_CENTER,
-                                     SFX_NOT_POSITIONAL);
-                        launchKind = g_RideObstacleKinds[otherData->unk160[0]];
-                        // Always 2 or 3 here: the last sound never plays.
-                        if (launchKind == 2) {
-                            SfxPlayVoice(0x3F, SFX_VOLUME_FULL, SFX_PAN_CENTER,
-                                         SFX_NOT_POSITIONAL);
-                        } else if (launchKind == 3) {
-                            SfxPlayVoice(0x3C, SFX_VOLUME_FULL, SFX_PAN_CENTER,
-                                         SFX_NOT_POSITIONAL);
-                        } else {
-                            SfxPlayVoice(0x3D, SFX_VOLUME_FULL, SFX_PAN_CENTER,
-                                         SFX_NOT_POSITIONAL);
-                        }
-                    }
-                }
+                RideBikeLaunch(otherData, kind);
             } else if (kind == 2 && g_RideJumpHeight < 20 &&
                        g_RideEnemyHits > 0 && g_RideControlLockTimer == 0) {
-                EntityApplyDamage(data, -150);
-                g_RideControlLockTimer = 60;
-                ENTITY_SET_CLIP(data, 17);
-                RIDE_SMALL_MOTOR(200, 3);
-                RIDE_BIG_MOTOR(200, 3);
-                SfxPlayVoice(
-                    0x74, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
-                //! @bug Tests the whole word where the other sounds test bit 0:
-                //! 0x7A almost never plays.
-                SfxPlayVoice(RngNext() != 0 ? 0x79 : 0x7A, SFX_VOLUME_FULL,
-                             SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
-                SfxPlayVoice(
-                    0x86, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
+                RideBeastTrip(data);
             }
         } else {
             if (g_RideConfig == &s_RideConfigLevel3) {
@@ -3133,24 +3313,7 @@ void RidePlayerContact(ScriptCtx* ctx) {
                         pos[1] = 0;
                         pos[2] = 0;
                         RideSparksSpawn(ent, pos, dx < 0, 15);
-                        switch (RngNext() & 3) {
-                        case 0:
-                            SfxPlayVoice(0x4F, SFX_VOLUME_FULL, SFX_PAN_CENTER,
-                                         SFX_NOT_POSITIONAL);
-                            break;
-                        case 1:
-                            SfxPlayVoice(0x50, SFX_VOLUME_FULL, SFX_PAN_CENTER,
-                                         SFX_NOT_POSITIONAL);
-                            break;
-                        case 2:
-                            SfxPlayVoice(0x51, SFX_VOLUME_FULL, SFX_PAN_CENTER,
-                                         SFX_NOT_POSITIONAL);
-                            break;
-                        case 3:
-                            SfxPlayVoice(0x52, SFX_VOLUME_FULL, SFX_PAN_CENTER,
-                                         SFX_NOT_POSITIONAL);
-                            break;
-                        }
+                        RideSideHitSoundPlay();
                         if (dx < 0) {
                             g_RideContactAction = 5;
                             if (g_RideRightDamage < 2) {
@@ -3220,24 +3383,7 @@ void RidePlayerContact(ScriptCtx* ctx) {
                         }
                     }
                 } else if (g_RideLastObstacle != index) {
-                    if (g_RideEnemyHits > 0) {
-                        g_RideLastObstacle = index;
-                        RIDE_SMALL_MOTOR(255, 3);
-                        RIDE_BIG_MOTOR(255, 3);
-                        SfxPlayVoice(0x71, SFX_VOLUME_FULL, SFX_PAN_CENTER,
-                                     SFX_NOT_POSITIONAL);
-                        SfxPlayVoice(
-                            //! @bug As above, the whole word instead of bit 0.
-                            RngNext() != 0 ? 0x79 : 0x7A, SFX_VOLUME_FULL,
-                            SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
-                        if (g_RideControlLockTimer == 0) {
-                            EntityApplyDamage(data, -150);
-                            g_RideControlLockTimer = 60;
-                            ENTITY_SET_CLIP(data, 17);
-                            SfxPlayVoice(0x86, SFX_VOLUME_FULL, SFX_PAN_CENTER,
-                                         SFX_NOT_POSITIONAL);
-                        }
-                    }
+                    RideBeastHitObstacle(data, index);
                     // `i` is reused for the index: it crosses the calls in $s1.
                     i = otherData->unk160[0];
                     if (g_RideObstacleKinds[i] < 2) {
@@ -3246,28 +3392,7 @@ void RidePlayerContact(ScriptCtx* ctx) {
                 }
             }
             if ((g_RideMaxSpeed >> 1) < g_RideSpeed) {
-                if (g_RideConfig == &s_RideConfigLevel3) {
-                    pan = 0x70;
-                    if (dx > 0) {
-                        pan = 0x10;
-                    }
-                    SfxPlayVoice(
-                        0x46, SFX_VOLUME_FULL, pan, SFX_NOT_POSITIONAL);
-                } else if (g_RideConfig == &s_RideConfigLevel6) {
-                    pan = 0x70;
-                    if (dx > 0) {
-                        pan = 0x10;
-                    }
-                    SfxPlayVoice(
-                        0x47, SFX_VOLUME_FULL, pan, SFX_NOT_POSITIONAL);
-                } else if (g_RideConfig == &s_RideConfigLevel13) {
-                    pan = 0x70;
-                    if (dx > 0) {
-                        pan = 0x10;
-                    }
-                    SfxPlayVoice(
-                        0x45, SFX_VOLUME_FULL, pan, SFX_NOT_POSITIONAL);
-                }
+                RideObstacleContactSoundPlay(dx);
             }
         }
     }
@@ -3288,6 +3413,85 @@ s32 RideObstacleNextVisible(void) {
     return -1;
 }
 
+// The volume of a sound at view depth `z`.
+//! @bug z is 20.12 and the 800 is not shifted: the sound is silent unless z is
+//! below 0.
+static inline s32 RideDepthVolume(s32 z) {
+    if (z < 800) {
+        return (((-z + 800) >> 12) * 0x1FFF) >> 12;
+    } else {
+        return 0;
+    }
+}
+
+static inline void RideObstaclePlace(EntityData* data, s32 index) {
+    data->pathState.x = g_RideObstacleViewPositions[index].vx << 12;
+    data->pathState.y = g_RideObstacleViewPositions[index].vy << 12;
+    data->pathState.z = g_RideObstacleViewPositions[index].vz << 12;
+}
+
+// Level 9: parts 0 and 1 far away, 2 nearer and 3 close to the player.
+static inline void RideObstacleShowByDepth(Entity* ent, s32 z) {
+    if (z > (6200 << 12)) {
+        EntityPartSwap(ent, 0, -1);
+        EntityPartSwap(ent, 1, -1);
+    } else if (z <= -(1000 << 12)) {
+        EntityPartSwap(ent, 3, -1);
+    } else {
+        EntityPartSwap(ent, 2, -1);
+    }
+}
+
+static inline void RideObstacleLodUpdate(
+    Entity* ent, EntityData* data, s32 index) {
+    s16 kind = g_RideObstacleKinds[index];
+    s32 part;
+
+    if (kind < 2) {
+        if (index == g_RideLastObstacle && g_RideCrashTimer >= 6) {
+            part = 0;
+            data->props.rot[1].angle = 0;
+        } else if (data->pathState.z > (4000 << 12)) {
+            part = g_RideObstacleKinds[index] * 3 + 1;
+        } else {
+            part = g_RideObstacleKinds[index] * 3 + 2;
+        }
+    } else if (kind == 4) {
+        part = 10;
+    } else {
+        part = kind + 5;
+    }
+    if (data->unk160[1] != part) {
+        EntityPartSwap(ent, part, data->unk160[1]);
+        data->unk160[1] = part;
+    }
+    if (part == 10) {
+        EntityPartSwap(ent, 11, -1);
+    } else {
+        EntityPartSwap(ent, -1, 11);
+    }
+}
+
+static inline void RideObstacleShowLevel13(
+    Entity* ent, EntityData* data, s32 index) {
+    EntityPartsHideAll(ent);
+    if (index == g_RideLastObstacle && g_RideCrashTimer >= 6) {
+        EntityPartSwap(ent, 6, -1);
+    } else if (data->pathState.z > (6200 << 12)) {
+        if (g_RideObstacleKinds[index] < 2) {
+            EntityPartSwap(ent, 2, -1);
+            EntityPartSwap(ent, 3, -1);
+        } else {
+            EntityPartSwap(ent, 4, -1);
+            EntityPartSwap(ent, 5, -1);
+        }
+    } else if (g_RideObstacleKinds[index] >= 2) {
+        EntityPartSwap(ent, 1, -1);
+    } else {
+        EntityPartSwap(ent, 0, -1);
+    }
+}
+
 // Main script of an obstacle's actor (DTREE). unk160: [0] the obstacle's index,
 // [1] the part shown, [2] 0 for one of the 35 pooled actors, which take any
 // visible obstacle, else one already hit (1 by the enemy, 2 by the player or
@@ -3298,10 +3502,7 @@ void RideObstacleActorUpdate(ScriptCtx* ctx) {
     Entity* spawn;
     EntityData* spawnData;
     s32 index;
-    s32 part;
     s16 kind;
-    s32 z;
-    s32 volume;
     s32 fallMode;
     s16 angle;
 
@@ -3316,9 +3517,7 @@ void RideObstacleActorUpdate(ScriptCtx* ctx) {
         }
         if (index >= 0) {
             g_RideObstacleVisibility[index] = RIDE_OBSTACLE_SHOWN;
-            data->pathState.x = g_RideObstacleViewPositions[index].vx << 12;
-            data->pathState.y = g_RideObstacleViewPositions[index].vy << 12;
-            data->pathState.z = g_RideObstacleViewPositions[index].vz << 12;
+            RideObstaclePlace(data, index);
             data->props.rot[0].angle = 0;
             angle = -g_RideHeading;
             data->props.rot[1].angle = g_RideObstacleYaws[index] + angle;
@@ -3332,30 +3531,7 @@ void RideObstacleActorUpdate(ScriptCtx* ctx) {
             data->flags.half[0] &= ~ENTITY_HIDDEN;
             data->props.flags |= PROPS_COLLIDABLE;
             if (g_RideConfig->hasObstacleLod == 1) {
-                kind = g_RideObstacleKinds[index];
-                if (kind < 2) {
-                    if (index == g_RideLastObstacle && g_RideCrashTimer >= 6) {
-                        part = 0;
-                        data->props.rot[1].angle = 0;
-                    } else if (data->pathState.z > (4000 << 12)) {
-                        part = g_RideObstacleKinds[index] * 3 + 1;
-                    } else {
-                        part = g_RideObstacleKinds[index] * 3 + 2;
-                    }
-                } else if (kind == 4) {
-                    part = 10;
-                } else {
-                    part = kind + 5;
-                }
-                if (data->unk160[1] != part) {
-                    EntityPartSwap(ent, part, data->unk160[1]);
-                    data->unk160[1] = part;
-                }
-                if (part == 10) {
-                    EntityPartSwap(ent, 11, -1);
-                } else {
-                    EntityPartSwap(ent, -1, 11);
-                }
+                RideObstacleLodUpdate(ent, data, index);
             } else if (g_RideConfig == &s_RideConfigLevel3) {
                 EntityPartsShowAll(ent);
                 if (data->pathState.z > (6200 << 12)) {
@@ -3382,12 +3558,7 @@ void RideObstacleActorUpdate(ScriptCtx* ctx) {
                     spawnData->unk160[0] = index;
                     spawnData->unk160[3] = 30;
                     spawnData->props.flags &= ~PROPS_ON_PATH;
-                    spawnData->pathState.x =
-                        g_RideObstacleViewPositions[index].vx << 12;
-                    spawnData->pathState.y =
-                        g_RideObstacleViewPositions[index].vy << 12;
-                    spawnData->pathState.z =
-                        g_RideObstacleViewPositions[index].vz << 12;
+                    RideObstaclePlace(spawnData, index);
                     spawnData->props.rot[1].angle =
                         g_RideObstacleYaws[index] - g_RideHeading;
                     spawnData->props.rot[2].angle = g_RideObstacleFall[index];
@@ -3395,22 +3566,7 @@ void RideObstacleActorUpdate(ScriptCtx* ctx) {
                     EntityPartSwap(spawn, 0, -1);
                 }
             } else if (g_RideConfig == &s_RideConfigLevel13) {
-                EntityPartsHideAll(ent);
-                if (index == g_RideLastObstacle && g_RideCrashTimer >= 6) {
-                    EntityPartSwap(ent, 6, -1);
-                } else if (data->pathState.z > (6200 << 12)) {
-                    if (g_RideObstacleKinds[index] < 2) {
-                        EntityPartSwap(ent, 2, -1);
-                        EntityPartSwap(ent, 3, -1);
-                    } else {
-                        EntityPartSwap(ent, 4, -1);
-                        EntityPartSwap(ent, 5, -1);
-                    }
-                } else if (g_RideObstacleKinds[index] >= 2) {
-                    EntityPartSwap(ent, 1, -1);
-                } else {
-                    EntityPartSwap(ent, 0, -1);
-                }
+                RideObstacleShowLevel13(ent, data, index);
             } else {
                 EntityPartsHideAll(ent);
                 kind = g_RideObstacleKinds[index];
@@ -3428,15 +3584,7 @@ void RideObstacleActorUpdate(ScriptCtx* ctx) {
                     }
                 } else {
                     if (kind < 2) {
-                        z = data->pathState.z;
-                        if (z > (6200 << 12)) {
-                            EntityPartSwap(ent, 0, -1);
-                            EntityPartSwap(ent, 1, -1);
-                        } else if (z <= -(1000 << 12)) {
-                            EntityPartSwap(ent, 3, -1);
-                        } else {
-                            EntityPartSwap(ent, 2, -1);
-                        }
+                        RideObstacleShowByDepth(ent, data->pathState.z);
                     } else if (kind != RIDE_OBSTACLE_FALLEN) {
                         g_RideObstacleFall[index] = 0;
                         spawn = ActorCreate(ACTOR_CLASS_DTREE, 0);
@@ -3452,12 +3600,7 @@ void RideObstacleActorUpdate(ScriptCtx* ctx) {
                         spawnData->flags.half[0] |= ENTITY_NO_CULL;
                         spawnData->unk160[2] = fallMode;
                         spawnData->props.flags &= ~PROPS_ON_PATH;
-                        spawnData->pathState.x =
-                            g_RideObstacleViewPositions[index].vx << 12;
-                        spawnData->pathState.y =
-                            g_RideObstacleViewPositions[index].vy << 12;
-                        spawnData->pathState.z =
-                            g_RideObstacleViewPositions[index].vz << 12;
+                        RideObstaclePlace(spawnData, index);
                         spawnData->props.rot[1].angle =
                             g_RideObstacleYaws[index] - g_RideHeading;
                         spawnData->props.rot[2].angle =
@@ -3475,14 +3618,7 @@ void RideObstacleActorUpdate(ScriptCtx* ctx) {
                                 0xFFF;
                         }
                         EntityPartsHideAll(spawn);
-                        if (spawnData->pathState.z > (6200 << 12)) {
-                            EntityPartSwap(spawn, 0, -1);
-                            EntityPartSwap(spawn, 1, -1);
-                        } else if (spawnData->pathState.z <= -(1000 << 12)) {
-                            EntityPartSwap(spawn, 3, -1);
-                        } else {
-                            EntityPartSwap(spawn, 2, -1);
-                        }
+                        RideObstacleShowByDepth(spawn, spawnData->pathState.z);
                         g_RideObstacleKinds[index] = RIDE_OBSTACLE_FALLEN;
                     }
                     if (data->pathState.z < (3000 << 12)) {
@@ -3504,9 +3640,7 @@ void RideObstacleActorUpdate(ScriptCtx* ctx) {
     EntityPartsHideAll(ent);
     angle = -g_RideHeading;
     data->props.rot[1].angle = g_RideObstacleYaws[index] + angle;
-    data->pathState.x = g_RideObstacleViewPositions[index].vx << 12;
-    data->pathState.y = g_RideObstacleViewPositions[index].vy << 12;
-    data->pathState.z = g_RideObstacleViewPositions[index].vz << 12;
+    RideObstaclePlace(data, index);
     data->props.rot[1].angle = (g_RideObstacleYaws[index] + angle) & 0xFFF;
     if (g_RideConfig == &s_RideConfigLevel3) {
         EntityPartSwap(ent, 0, -1);
@@ -3532,14 +3666,7 @@ void RideObstacleActorUpdate(ScriptCtx* ctx) {
             g_RideObstacleKinds[index] != RIDE_OBSTACLE_FALLEN) {
             data->flags.half[0] |= ENTITY_REMOVE;
         }
-        if (data->pathState.z > (6200 << 12)) {
-            EntityPartSwap(ent, 0, -1);
-            EntityPartSwap(ent, 1, -1);
-        } else if (data->pathState.z <= -(1000 << 12)) {
-            EntityPartSwap(ent, 3, -1);
-        } else {
-            EntityPartSwap(ent, 2, -1);
-        }
+        RideObstacleShowByDepth(ent, data->pathState.z);
         if (g_RideObstacleFall[index] < 0x400) {
             if (data->unk160[2] == 2) {
                 g_RideObstacleFall[index] += 0x100;
@@ -3547,15 +3674,8 @@ void RideObstacleActorUpdate(ScriptCtx* ctx) {
                 g_RideObstacleFall[index] += 0x40;
             }
         } else if (g_RideObstacleFall[index] == 0x400) {
-            z = data->pathState.z;
-            //! @bug z is 20.12 and the 800 is not shifted: the sound is silent
-            //! unless z is below 0.
-            if (z < 800) {
-                volume = (((-z + 800) >> 12) * 0x1FFF) >> 12;
-            } else {
-                volume = 0;
-            }
-            SfxPlayVoice(0x6E, volume, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
+            SfxPlayVoice(0x6E, RideDepthVolume(data->pathState.z),
+                         SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
             g_RideObstacleFall[index] = 0x401;
         }
     }
@@ -3589,6 +3709,296 @@ void RideGruntUpdate(ScriptCtx* ctx) {
     g_RideObstacleYaws[index] = (g_RideObstacleYaws[index] - 0x20) & 0xFFF;
 }
 
+static inline void RideEnemyVolumeUpdate(EntityData* data) {
+    s32 volume;
+    s32 diff;
+
+    if (g_RideFrameCount >= 31) {
+        volume = RideDepthVolume(data->pathState.z);
+        diff = g_RideEnemyVolume - volume;
+        if (diff < 0) {
+            diff = -diff;
+        }
+        if (diff < 16) {
+            g_RideEnemyVolume = volume;
+        } else {
+            g_RideEnemyVolume += (volume - g_RideEnemyVolume) >> 4;
+        }
+    }
+}
+
+static inline s32 RideEnemyPan(EntityData* data) {
+    if ((data->pathState.x < 0 ? -data->pathState.x : data->pathState.x) <
+        (2048 << 12)) {
+        return (data->pathState.x >> 17) + 0x40;
+    }
+    if (data->pathState.x < 0) {
+        return 0;
+    }
+    return 0x7F;
+}
+
+static inline s32 RideEnemyStepSound(void) {
+    switch (RngNext() & 3) {
+    case 0:
+        return 0x7C;
+
+    case 1:
+        return 0x7D;
+
+    case 2:
+        return 0x7E;
+
+    default:
+        return 0x7F;
+    }
+}
+
+static inline void RideEnemyStepParticleSpawn(EntityPoint* point) {
+    Particle* node = ParticleCreate(0);
+
+    if (node != NULL) {
+        SpriteInit(node->sprite, 0x35);
+        node->color.c.r = 64;
+        node->color.c.g = 64;
+        node->color.c.b = 64;
+        node->rotX = 0x400;
+        node->velZ = -g_RideSpeed * 1024;
+        node->sprite->scale = 179;
+        node->x = point->pos[0];
+        node->y = point->pos[1] - (10 << 12);
+        node->z = point->pos[2];
+    }
+}
+
+// The fewer hits left, the lighter the smoke.
+static inline s32 RideEnemySmokeShade(void) {
+    s32 half = g_RideConfig->enemyHits >> 1;
+    s32 quarter = g_RideConfig->enemyHits >> 2;
+
+    if (g_RideEnemyHits <= half - quarter) {
+        return 112;
+    } else if (g_RideEnemyHits <= half) {
+        return 95;
+    } else if (g_RideEnemyHits <= half + quarter) {
+        return 72;
+    } else {
+        return 48;
+    }
+}
+
+// Away from an obstacle; else short swerves to a random side, 200 frames apart.
+static inline void RideEnemySteerUpdate(void) {
+    if (g_RideEnemyAvoiding != 0) {
+        if (g_RideEnemySwerveSide == 0) {
+            if (g_RideEnemySteer < 0x400) {
+                g_RideEnemySteer += 0x12C;
+            }
+        } else if (g_RideEnemySteer >= -0x3FF) {
+            g_RideEnemySteer -= 0x12C;
+        }
+    } else {
+        g_RideEnemySwerveTimer++;
+        if (g_RideEnemySwerveTimer >= 0) {
+            if (g_RideEnemySwerveTimer == 0) {
+                g_RideEnemySwerveSide = RngNext() & 1;
+            } else if (g_RideEnemySwerveTimer > 32) {
+                g_RideEnemySwerveTimer = -200;
+            }
+            if (g_RideEnemySwerveSide == 0) {
+                if (g_RideEnemySteer < 0x100) {
+                    g_RideEnemySteer += 0x20;
+                }
+            } else if (g_RideEnemySteer >= -0xFF) {
+                g_RideEnemySteer -= 0x20;
+            }
+        } else if (g_RideEnemySteer > 0x200) {
+            g_RideEnemySteer -= 0x200;
+        } else if (g_RideEnemySteer < -0x200) {
+            g_RideEnemySteer += 0x200;
+        } else {
+            g_RideEnemySteer = 0;
+        }
+    }
+}
+
+// Too far from the player, or out of range too long, the enemy comes back
+// hidden ahead of him.
+static inline void RideEnemyPlaceAhead(EntityData* data) {
+    s32 angle;
+
+    g_RideEnemyHeading = g_RideHeading;
+    data->flags.half[0] |= ENTITY_HIDDEN;
+    data->props.flags &= ~PROPS_COLLIDABLE;
+    g_RideEnemyOutOfRangeTimer = 0;
+    g_RideEnemyInRangeTimer = 0;
+    g_RideEnemySteer = 0;
+    angle = g_RideEnemyHeading;
+    g_RideEnemyPosition[0] = g_RidePosition[0] + ((SINE(angle) * 8687) >> 11);
+    g_RideEnemyPosition[2] =
+        g_RidePosition[2] + ((SINE((angle + 0x400) & 0xFFF) * 17384) >> 12);
+}
+
+// After a missile that missed.
+static inline void RideEnemyTaunt(EntityData* data) {
+    g_RideMissileMissed = 0;
+    if (!g_RideConfig->isBeast) {
+        s32 sound;
+
+        if (g_RideConfig == &s_RideConfigLevel3) {
+            if (RngNext() & 1) {
+                sound = 0x6C;
+            } else {
+                sound = 0x68;
+            }
+        } else if (g_RideConfig == &s_RideConfigLevel6) {
+            switch (RngNext() & 3) {
+            case 0:
+                sound = 0x61;
+                break;
+
+            case 2:
+                sound = 0x5E;
+                break;
+
+            case 1:
+            default:
+                sound = 0x60;
+                break;
+            }
+        } else {
+            sound = 0x4D;
+        }
+        SfxPlayVoice(
+            sound, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
+    }
+    if (RngNext() & 1) {
+        ENTITY_SET_CLIP(data, 7);
+    } else {
+        ENTITY_SET_CLIP(data, 10);
+    }
+}
+
+static inline void RideEnemyYawUpdate(void) {
+    if (ABS(g_RideEnemySteer) > 0x40 &&
+        (g_RideMaxSpeed >> 1) < g_RideEnemySpeed) {
+        g_RideEnemyYaw += (g_RideEnemySteer - g_RideEnemyYaw) >> 4;
+    } else {
+        g_RideEnemyYaw -= g_RideEnemyYaw >> 3;
+    }
+}
+
+static inline void RideEnemyLand(void) {
+    s32 sound;
+
+    if (RngNext() & 1) {
+        sound = 0x5C;
+    } else {
+        sound = 0x5D;
+    }
+    SfxPlayVoice(sound, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
+    if (g_RideConfig == &s_RideConfigLevel6) {
+        SfxPlayVoice(0x43, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
+    }
+    g_RideEnemyHits = -5000;
+    g_RideEnemyBurnTimer = 0;
+}
+
+static inline void RideEnemyThrow(Entity* ent, EntityData* data) {
+    s32 sound;
+
+    g_RideEnemyHeading = 0x100;
+    ENTITY_SET_CLIP(data, 13);
+    g_RideEnemyHits = -3000;
+    if (g_RideConfig != &s_RideConfigLevel9) {
+        EntityPartSwap(ent, -1, 0);
+    }
+    if (g_RideConfig == &s_RideConfigLevel13) {
+        EntityPartSwap(ent, -1, 1);
+    }
+    if (g_RideConfig == &s_RideConfigLevel3) {
+        sound = 0x69;
+    } else if (g_RideConfig == &s_RideConfigLevel6) {
+        sound = 0x64;
+    } else {
+        sound = 0x4B;
+    }
+    SfxPlayVoice(sound, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
+}
+
+static inline void RideEnemyThrownUpdate(void) {
+    s16 sine = SINE(g_RideEnemyHeading);
+
+    g_RideEnemyPosition[0] += (g_RideHeadingSin * g_RideSpeed) >> 11;
+    g_RideEnemyPosition[2] += (g_RideHeadingCos * g_RideSpeed) >> 11;
+    g_RideEnemyHeading = (g_RideEnemyHeading + 0x40) & 0xFFF;
+    g_RideEnemyPosition[1] = g_RidePosition[1] + (-(sine * 1000) >> 12);
+    if (g_RideEnemyHeading > 0x800) {
+        g_RideEnemyHeading = 0;
+        g_RideEnemyHits = -4000;
+        g_RideSpeed = 0;
+    }
+}
+
+static inline void RideEnemyEndUpdate(EntityData* data) {
+    g_RideEnemyHits--;
+    if (g_RideConfig == &s_RideConfigLevel3) {
+        g_RideEnemyHeading += 0xD;
+        data->props.rot[0].angle += 0x1D;
+        g_RideEnemyPosition[0] += (g_RideHeadingSin << 5) >> 11;
+        g_RideEnemyPosition[2] += (g_RideHeadingCos << 5) >> 11;
+    } else if (
+        g_RideConfig == &s_RideConfigLevel6 && g_RideEnemyHits == -5045) {
+        SfxPlayVoice(0x65, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
+    } else if (g_RideConfig->isBeast == 1 && g_RideEnemyHits == -5070) {
+        ENTITY_SET_CLIP(data, 16);
+    }
+}
+
+static inline void RideEnemyClipUpdate(EntityData* data, s32 action) {
+    if (data->animFlags & ANIM_ENDED) {
+        if (g_RideConfig->isBeast == 1) {
+            if ((g_ScriptGlobals.vars.difficulty == DIFFICULTY_EASY &&
+                 g_RideEnemyAttackCounter != 3) ||
+                (data->pathState.z >> 12) - g_RideViewOrigin[2] > 2000 ||
+                data->props.clipRequest == 15 || g_RideEnemyHits <= 0) {
+                g_RideEnemyAttackCounter++;
+                if (g_RideEnemyAttackCounter >= 4) {
+                    g_RideEnemyAttackCounter = 0;
+                }
+                ENTITY_SET_CLIP(
+                    data,
+                    g_RideConfig
+                        ->enemyClips[data->props.clipRequest * 8 + action]);
+            } else {
+                g_RideEnemyAttackCounter = 0;
+                ENTITY_SET_CLIP(data, 15);
+                SfxPlayVoice(0x80, g_RideEnemyVolume, SFX_PAN_CENTER,
+                             SFX_NOT_POSITIONAL);
+            }
+        } else {
+            ENTITY_SET_CLIP(
+                data,
+                g_RideConfig->enemyClips[data->props.clipRequest * 8 + action]);
+        }
+    }
+}
+
+static inline void RideEnemyJumpUpdate(void) {
+    if (g_RideEnemyJumpAmplitude < 40) {
+        g_RideEnemyJumpHeight = 0;
+        g_RideEnemyJumpAmplitude = 0;
+    } else {
+        g_RideEnemyJumpHeight =
+            g_RideEnemyJumpAmplitude * SINE(g_RideEnemyJumpPhase);
+        g_RideEnemyJumpPhase += 0x80 + ((g_RideEnemySpeed - g_RideSpeed) >> 1);
+        if (g_RideEnemyJumpPhase >= 0x800) {
+            g_RideEnemyJumpPhase -= 0x800;
+            g_RideEnemyJumpAmplitude >>= 1;
+        }
+    }
+}
+
 // Main script of the enemy (DBADDIE) and of its reflection (unk160[0] 1). Past
 // its last hit g_RideEnemyHits is the stage of its end: -3000 while it is
 // thrown up, -4000 as it lands, then down from -5000 until RidePlayerUpdate
@@ -3608,11 +4018,7 @@ void RideEnemyUpdate(ScriptCtx* ctx) {
     EntityPoint* point;
     s32 depth;
     s32 sideDist;
-    s32 volume;
-    s32 diff;
     s32 shade;
-    s32 half;
-    s32 quarter;
 
     ent = ctx->entity;
     action = 0;
@@ -3631,40 +4037,9 @@ void RideEnemyUpdate(ScriptCtx* ctx) {
                 point = data->points;
                 for (i = 0; i < data->boxCounts[5]; i++, point++) {
                     if (point->id == 24 || point->id == 25) {
-                        s32 sound;
-
-                        switch (RngNext() & 3) {
-                        case 0:
-                            sound = 0x7C;
-                            break;
-
-                        case 1:
-                            sound = 0x7D;
-                            break;
-
-                        case 2:
-                            sound = 0x7E;
-                            break;
-
-                        default:
-                            sound = 0x7F;
-                            break;
-                        }
-                        SfxPlayVoice(sound, g_RideEnemyVolume, SFX_PAN_CENTER,
-                                     SFX_NOT_POSITIONAL);
-                        node = ParticleCreate(0);
-                        if (node != NULL) {
-                            SpriteInit(node->sprite, 0x35);
-                            node->color.c.r = 64;
-                            node->color.c.g = 64;
-                            node->color.c.b = 64;
-                            node->rotX = 0x400;
-                            node->velZ = -g_RideSpeed * 1024;
-                            node->sprite->scale = 179;
-                            node->x = point->pos[0];
-                            node->y = point->pos[1] - (10 << 12);
-                            node->z = point->pos[2];
-                        }
+                        SfxPlayVoice(RideEnemyStepSound(), g_RideEnemyVolume,
+                                     SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
+                        RideEnemyStepParticleSpawn(point);
                     }
                 }
             }
@@ -3694,17 +4069,7 @@ void RideEnemyUpdate(ScriptCtx* ctx) {
                 vel[2] = -(16 << 12);
                 node = ParticleSpawn(7, pos, vel, 0);
                 if (node != NULL) {
-                    half = g_RideConfig->enemyHits >> 1;
-                    quarter = g_RideConfig->enemyHits >> 2;
-                    if (g_RideEnemyHits <= half - quarter) {
-                        shade = 112;
-                    } else if (g_RideEnemyHits <= half) {
-                        shade = 95;
-                    } else if (g_RideEnemyHits <= half + quarter) {
-                        shade = 72;
-                    } else {
-                        shade = 48;
-                    }
+                    shade = RideEnemySmokeShade();
                     node->color.c.step[0] = -3;
                     node->color.c.step[1] = -3;
                     node->color.c.step[2] = -3;
@@ -3742,54 +4107,14 @@ void RideEnemyUpdate(ScriptCtx* ctx) {
             }
             g_RideEnemyHeading =
                 (g_RideEnemyHeading - (g_RideEnemySteer >> 5)) & 0xFFF;
-            if (g_RideEnemyAvoiding != 0) {
-                if (g_RideEnemySwerveSide == 0) {
-                    if (g_RideEnemySteer < 0x400) {
-                        g_RideEnemySteer += 0x12C;
-                    }
-                } else if (g_RideEnemySteer >= -0x3FF) {
-                    g_RideEnemySteer -= 0x12C;
-                }
-            } else {
-                g_RideEnemySwerveTimer++;
-                if (g_RideEnemySwerveTimer >= 0) {
-                    if (g_RideEnemySwerveTimer == 0) {
-                        g_RideEnemySwerveSide = RngNext() & 1;
-                    } else if (g_RideEnemySwerveTimer > 32) {
-                        g_RideEnemySwerveTimer = -200;
-                    }
-                    if (g_RideEnemySwerveSide == 0) {
-                        if (g_RideEnemySteer < 0x100) {
-                            g_RideEnemySteer += 0x20;
-                        }
-                    } else if (g_RideEnemySteer >= -0xFF) {
-                        g_RideEnemySteer -= 0x20;
-                    }
-                } else if (g_RideEnemySteer > 0x200) {
-                    g_RideEnemySteer -= 0x200;
-                } else if (g_RideEnemySteer < -0x200) {
-                    g_RideEnemySteer += 0x200;
-                } else {
-                    g_RideEnemySteer = 0;
-                }
-            }
+            RideEnemySteerUpdate();
             rel[0] = (data->pathState.x >> 12) - g_RideViewOrigin[0];
             rel[2] = (data->pathState.z >> 12) - g_RideViewOrigin[2];
             depth = rel[2];
             if (depth >= 18385 || (sideDist = ABS(rel[0])) >= 10001 ||
                 g_RideEnemyOutOfRangeTimer > 128) {
-                g_RideEnemyHeading = g_RideHeading;
-                data->flags.half[0] |= ENTITY_HIDDEN;
-                data->props.flags &= ~PROPS_COLLIDABLE;
-                g_RideEnemyOutOfRangeTimer = 0;
-                g_RideEnemyInRangeTimer = 0;
-                g_RideEnemySteer = 0;
+                RideEnemyPlaceAhead(data);
                 angle = g_RideEnemyHeading;
-                g_RideEnemyPosition[0] =
-                    g_RidePosition[0] + ((SINE(angle) * 8687) >> 11);
-                g_RideEnemyPosition[2] =
-                    g_RidePosition[2] +
-                    ((SINE((angle + 0x400) & 0xFFF) * 17384) >> 12);
                 speed = g_RideSpeed - 2;
                 if (!g_RideConfig->isBeast) {
                     speed = g_RideSpeed - 12;
@@ -3823,42 +4148,7 @@ void RideEnemyUpdate(ScriptCtx* ctx) {
                     if (data->props.clipRequest == 0 &&
                         g_RideMissileMissed != 0 &&
                         g_RideEnemyJumpAmplitude == 0) {
-                        g_RideMissileMissed = 0;
-                        if (!g_RideConfig->isBeast) {
-                            s32 sound;
-
-                            if (g_RideConfig == &s_RideConfigLevel3) {
-                                if (RngNext() & 1) {
-                                    sound = 0x6C;
-                                } else {
-                                    sound = 0x68;
-                                }
-                            } else if (g_RideConfig == &s_RideConfigLevel6) {
-                                switch (RngNext() & 3) {
-                                case 0:
-                                    sound = 0x61;
-                                    break;
-
-                                case 2:
-                                    sound = 0x5E;
-                                    break;
-
-                                case 1:
-                                default:
-                                    sound = 0x60;
-                                    break;
-                                }
-                            } else {
-                                sound = 0x4D;
-                            }
-                            SfxPlayVoice(sound, SFX_VOLUME_FULL, SFX_PAN_CENTER,
-                                         SFX_NOT_POSITIONAL);
-                        }
-                        if (RngNext() & 1) {
-                            ENTITY_SET_CLIP(data, 7);
-                        } else {
-                            ENTITY_SET_CLIP(data, 10);
-                        }
+                        RideEnemyTaunt(data);
                     }
                 }
             } else {
@@ -3879,11 +4169,7 @@ void RideEnemyUpdate(ScriptCtx* ctx) {
                     speed = g_RideMaxSpeed - 20;
                 }
             }
-            if (g_ScriptGlobals.vars.difficulty == DIFFICULTY_EASY) {
-                g_RideMaxSpeed = g_RideConfig->maxSpeedEasy;
-            } else {
-                g_RideMaxSpeed = g_RideConfig->maxSpeed;
-            }
+            RideMaxSpeedReset();
             if (!g_RideConfig->isBeast && rel[2] < 4096) {
                 g_RideMaxSpeed += (4096 - rel[2]) >> 5;
             }
@@ -3929,87 +4215,29 @@ void RideEnemyUpdate(ScriptCtx* ctx) {
                 g_RideEnemyPosition[2] +=
                     (SINE((angle + 0x400) & 0xFFF) * g_RideEnemySpeed) >> 12;
             }
-            if (ABS(g_RideEnemySteer) > 0x40 &&
-                (g_RideMaxSpeed >> 1) < g_RideEnemySpeed) {
-                g_RideEnemyYaw += (g_RideEnemySteer - g_RideEnemyYaw) >> 4;
-            } else {
-                g_RideEnemyYaw -= g_RideEnemyYaw >> 3;
-            }
+            RideEnemyYawUpdate();
             if (g_RideConfig->exhaustCount != 0) {
-                if (g_RideFrameCount >= 31) {
-                    volume = data->pathState.z;
-                    //! @bug z is 20.12 and the 800 is not shifted: the sound is
-                    //! silent unless z is below 0.
-                    if (volume < 800) {
-                        volume = (((-volume + 800) >> 12) * 0x1FFF) >> 12;
-                    } else {
-                        volume = 0;
-                    }
-                    diff = g_RideEnemyVolume - volume;
-                    if (diff < 0) {
-                        diff = -diff;
-                    }
-                    if (diff < 16) {
-                        g_RideEnemyVolume = volume;
-                    } else {
-                        g_RideEnemyVolume += (volume - g_RideEnemyVolume) >> 4;
-                    }
-                }
+                RideEnemyVolumeUpdate(data);
                 if (g_RideEnemyVoice == 0) {
                     g_RideEnemyVoice =
                         SfxPlayVoice(0x3B, g_RideEnemyVolume, SFX_PAN_CENTER,
                                      SFX_NOT_POSITIONAL);
                 } else {
                     // The pan goes into `i`, which crosses the calls in $s1.
-                    if ((data->pathState.x < 0
-                             ? -data->pathState.x
-                             : data->pathState.x) < (2048 << 12)) {
-                        i = (data->pathState.x >> 17) + 0x40;
-                    } else {
-                        i = 0x7F;
-                        if (data->pathState.x < 0) {
-                            i = 0;
-                        }
-                    }
+                    i = RideEnemyPan(data);
                     SfxVoiceUpdate(g_RideEnemyVoice, 0x3B, g_RideEnemyVolume, i,
                                    SFX_PITCH_NORMAL);
                 }
             }
             if (g_RideConfig->isBeast == 1) {
-                if (g_RideFrameCount >= 31) {
-                    volume = data->pathState.z;
-                    //! @bug As above, the 800 is not shifted.
-                    if (volume < 800) {
-                        volume = (((-volume + 800) >> 12) * 0x1FFF) >> 12;
-                    } else {
-                        volume = 0;
-                    }
-                    diff = g_RideEnemyVolume - volume;
-                    if (diff < 0) {
-                        diff = -diff;
-                    }
-                    if (diff < 16) {
-                        g_RideEnemyVolume = volume;
-                    } else {
-                        g_RideEnemyVolume += (volume - g_RideEnemyVolume) >> 4;
-                    }
-                }
+                RideEnemyVolumeUpdate(data);
                 if (g_RideEnemyVoice == 0) {
                     g_RideEnemyVoice =
                         SfxPlayVoice(0x6D, g_RideEnemyVolume, SFX_PAN_CENTER,
                                      SFX_NOT_POSITIONAL);
                 } else {
                     // The pan goes into `i`, which crosses the calls in $s1.
-                    if ((data->pathState.x < 0
-                             ? -data->pathState.x
-                             : data->pathState.x) < (2048 << 12)) {
-                        i = (data->pathState.x >> 17) + 0x40;
-                    } else {
-                        i = 0x7F;
-                        if (data->pathState.x < 0) {
-                            i = 0;
-                        }
-                    }
+                    i = RideEnemyPan(data);
                     SfxVoiceUpdate(g_RideEnemyVoice, 0x6D, g_RideEnemyVolume, i,
                                    SFX_PITCH_NORMAL);
                 }
@@ -4017,8 +4245,6 @@ void RideEnemyUpdate(ScriptCtx* ctx) {
         } else {
             HudGaugeUpdate(&g_RideEnemyGauge, 0);
             if (g_RideEnemyHits >= -4999) {
-                s16 sine;
-
                 g_RideEnemyBurnTimer = 100;
                 g_RideEnemyPosition[0] +=
                     (g_RideHeadingSin * g_RideSpeed) >> 11;
@@ -4046,73 +4272,15 @@ void RideEnemyUpdate(ScriptCtx* ctx) {
                         RideExplosionSpawn(ent, pos);
                     }
                     if (g_RideEnemyHits == -4000) {
-                        s32 sound;
-
-                        if (RngNext() & 1) {
-                            sound = 0x5C;
-                        } else {
-                            sound = 0x5D;
-                        }
-                        SfxPlayVoice(sound, SFX_VOLUME_FULL, SFX_PAN_CENTER,
-                                     SFX_NOT_POSITIONAL);
-                        if (g_RideConfig == &s_RideConfigLevel6) {
-                            SfxPlayVoice(0x43, SFX_VOLUME_FULL, SFX_PAN_CENTER,
-                                         SFX_NOT_POSITIONAL);
-                        }
-                        g_RideEnemyHits = -5000;
-                        g_RideEnemyBurnTimer = 0;
+                        RideEnemyLand();
                     } else {
-                        s32 sound;
-
-                        g_RideEnemyHeading = 0x100;
-                        ENTITY_SET_CLIP(data, 13);
-                        g_RideEnemyHits = -3000;
-                        if (g_RideConfig != &s_RideConfigLevel9) {
-                            EntityPartSwap(ent, -1, 0);
-                        }
-                        if (g_RideConfig == &s_RideConfigLevel13) {
-                            EntityPartSwap(ent, -1, 1);
-                        }
-                        if (g_RideConfig == &s_RideConfigLevel3) {
-                            sound = 0x69;
-                        } else if (g_RideConfig == &s_RideConfigLevel6) {
-                            sound = 0x64;
-                        } else {
-                            sound = 0x4B;
-                        }
-                        SfxPlayVoice(sound, SFX_VOLUME_FULL, SFX_PAN_CENTER,
-                                     SFX_NOT_POSITIONAL);
+                        RideEnemyThrow(ent, data);
                     }
                 } else {
-                    sine = SINE(g_RideEnemyHeading);
-                    g_RideEnemyPosition[0] +=
-                        (g_RideHeadingSin * g_RideSpeed) >> 11;
-                    g_RideEnemyPosition[2] +=
-                        (g_RideHeadingCos * g_RideSpeed) >> 11;
-                    g_RideEnemyHeading = (g_RideEnemyHeading + 0x40) & 0xFFF;
-                    g_RideEnemyPosition[1] =
-                        g_RidePosition[1] + (-(sine * 1000) >> 12);
-                    if (g_RideEnemyHeading > 0x800) {
-                        g_RideEnemyHeading = 0;
-                        g_RideEnemyHits = -4000;
-                        g_RideSpeed = 0;
-                    }
+                    RideEnemyThrownUpdate();
                 }
             } else {
-                g_RideEnemyHits--;
-                if (g_RideConfig == &s_RideConfigLevel3) {
-                    g_RideEnemyHeading += 0xD;
-                    data->props.rot[0].angle += 0x1D;
-                    g_RideEnemyPosition[0] += (g_RideHeadingSin << 5) >> 11;
-                    g_RideEnemyPosition[2] += (g_RideHeadingCos << 5) >> 11;
-                } else if (g_RideConfig == &s_RideConfigLevel6 &&
-                           g_RideEnemyHits == -5045) {
-                    SfxPlayVoice(0x65, SFX_VOLUME_FULL, SFX_PAN_CENTER,
-                                 SFX_NOT_POSITIONAL);
-                } else if (
-                    g_RideConfig->isBeast == 1 && g_RideEnemyHits == -5070) {
-                    ENTITY_SET_CLIP(data, 16);
-                }
+                RideEnemyEndUpdate(data);
                 if (!(g_RideFrameCount & 7)) {
                     pos[0] = 0;
                     pos[1] = 0;
@@ -4120,10 +4288,7 @@ void RideEnemyUpdate(ScriptCtx* ctx) {
                     RideSparksSpawn(ent, pos, 0, 30);
                 }
             }
-            g_RideFinishPosition[0] =
-                g_RideEnemyPosition[0] - ((g_RideHeadingSin * 400) >> 12);
-            g_RideFinishPosition[2] =
-                g_RideEnemyPosition[2] - ((g_RideHeadingCos * 400) >> 12);
+            RideFinishPositionSet();
         }
         if (g_RideEnemyJumpAmplitude >= 151) {
             action = 3;
@@ -4132,46 +4297,8 @@ void RideEnemyUpdate(ScriptCtx* ctx) {
         } else if (g_RideEnemySteer < 0) {
             action = 2;
         }
-        if (data->animFlags & ANIM_ENDED) {
-            if (g_RideConfig->isBeast == 1) {
-                if ((g_ScriptGlobals.vars.difficulty == DIFFICULTY_EASY &&
-                     g_RideEnemyAttackCounter != 3) ||
-                    (data->pathState.z >> 12) - g_RideViewOrigin[2] > 2000 ||
-                    data->props.clipRequest == 15 || g_RideEnemyHits <= 0) {
-                    g_RideEnemyAttackCounter++;
-                    if (g_RideEnemyAttackCounter >= 4) {
-                        g_RideEnemyAttackCounter = 0;
-                    }
-                    ENTITY_SET_CLIP(
-                        data,
-                        g_RideConfig
-                            ->enemyClips[data->props.clipRequest * 8 + action]);
-                } else {
-                    g_RideEnemyAttackCounter = 0;
-                    ENTITY_SET_CLIP(data, 15);
-                    SfxPlayVoice(0x80, g_RideEnemyVolume, SFX_PAN_CENTER,
-                                 SFX_NOT_POSITIONAL);
-                }
-            } else {
-                ENTITY_SET_CLIP(
-                    data,
-                    g_RideConfig
-                        ->enemyClips[data->props.clipRequest * 8 + action]);
-            }
-        }
-        if (g_RideEnemyJumpAmplitude < 40) {
-            g_RideEnemyJumpHeight = 0;
-            g_RideEnemyJumpAmplitude = 0;
-        } else {
-            g_RideEnemyJumpHeight =
-                g_RideEnemyJumpAmplitude * SINE(g_RideEnemyJumpPhase);
-            g_RideEnemyJumpPhase +=
-                0x80 + ((g_RideEnemySpeed - g_RideSpeed) >> 1);
-            if (g_RideEnemyJumpPhase >= 0x800) {
-                g_RideEnemyJumpPhase -= 0x800;
-                g_RideEnemyJumpAmplitude >>= 1;
-            }
-        }
+        RideEnemyClipUpdate(data, action);
+        RideEnemyJumpUpdate();
         if (g_RideEnemyHits > 0 && g_RideConfig->exhaustCount != 0) {
             for (i = 0; i < g_RideConfig->exhaustCount; i++) {
                 RideEnemyExhaustSpawn(ent, g_RideConfig->exhaustOffsets[i]);
@@ -4329,7 +4456,8 @@ void RideMissileUpdate(ScriptCtx* ctx) {
         missile->x = g_RidePosition[0];
         missile->z = g_RidePosition[2];
         missile->heading = g_RideHeading - g_RideYaw;
-        if (g_RideJumpAmplitude != 0 || !(g_Pads[0].defaultButtons & 0x8080)) {
+        if (g_RideJumpAmplitude != 0 ||
+            !(g_Pads[0].defaultButtons & (BUTTON_SQUARE | BUTTON_R3))) {
             g_RideJumpAmplitude = 30;
             g_RideJumpPhase = 0x200;
             missile->state = RIDE_MISSILE_FLYING;
@@ -4395,7 +4523,7 @@ void RideMissileUpdate(ScriptCtx* ctx) {
             pos[1] = 0;
             pos[2] = 0;
             if (missile->trail[missile->trailIndex] == NULL) {
-                node = ParticleSpawn(7, pos, pos, 1);
+                node = ParticleSpawn(7, pos, pos, PARTICLE_NO_LIFE);
                 if (node != NULL) {
                     node->color.c.r = 64;
                     node->color.c.g = 64;
@@ -4553,7 +4681,7 @@ void FreefallBubbleSpawn(s32* delta) {
               ((RngNext() & 0x1FF) - 0x100))
              << 12;
     pos[2] = (g_RideViewOrigin[2] + 1500) << 12;
-    node = ParticleSpawn(0x52, pos, vel, 5);
+    node = ParticleSpawn(0x52, pos, vel, PARTICLE_LOOP | PARTICLE_NO_LIFE);
     if (node != NULL) {
         node->sprite->scale = 5;
         node->color.c.r = 128;
@@ -5025,41 +5153,42 @@ void FreefallBodyUpdate(FreefallBody* body, s32 takesHits) {
     body->hitBoxes = 0;
 }
 
-// Main script of the player: restart, who holds whom, health, motors, pad, wall
-// and obstacle hits, and the two endings (he dies, or the last enemy does).
-// `dir` picks the clip: 1 left, 2 right, 3 down, 4 up, 5 grab.
-void FreefallPlayerUpdate(ScriptCtx* ctx) {
-    Entity* ent;
-    EntityData* data;
-    s32 dir;
-    s32 delta;
-    s32 sound;
-    s32 index;
+// Also places the enemy's actor once the last enemy is dead.
+static inline void FreefallPlayerPoseSet(EntityData* data) {
+    data->pathState.x =
+        ((g_RideViewOrigin[0] + g_RidePosition[0] + g_FreefallPlayerBody.x)
+         << 12) +
+        (g_SinCosTable[g_RideBobPhase] >> 12);
+    data->pathState.y =
+        ((g_RideViewOrigin[1] + g_RidePosition[1] + g_FreefallPlayerBody.y)
+         << 12) +
+        (g_SinCosTable[(g_RideBobPhase * 2) & 0xFFE] >> 11);
+    data->pathState.z = (g_RideViewOrigin[2] + g_FreefallPlayerBody.z) << 12;
+    data->props.rot[0].angle = g_FreefallPlayerBody.angleX + 0x400;
+    data->props.rot[2].angle = g_FreefallPlayerBody.angleZ;
+}
 
-    ent = ctx->entity;
-    data = ent->data;
-    if (g_RideRestartTimer > 0 && g_ScriptGlobals.vars.irisRequest == 0) {
-        g_RideRestartTimer++;
-        if (g_RideRestartTimer >= 21) {
-            if (g_RideHelpActor != NULL) {
-                // `data` is reused and reloaded, as in RidePlayerUpdate.
-                data = g_RideHelpActor->data;
-                data->flags.half[0] |= ENTITY_REMOVE;
-                data = ent->data;
-            }
-            SfxVoicesStop();
-            FreefallReset();
-            g_ScriptGlobals.vars.irisRequest = 1;
-            g_RideRestartTimer = 0;
-        }
+static inline void FreefallBodySpinOffWall(FreefallBody* body) {
+    if (body->x > 0) {
+        body->turnsZ = 2;
+        body->turnRateZ = -0x100;
+    } else {
+        body->turnsZ = 2;
+        body->turnRateZ = 0x100;
     }
-    g_RideFrameCount++;
-    g_FreefallFrameCount++;
-    HudCounterUpdate(
-        g_RideLivesDigits,
-        g_ScriptGlobals.vars.lives - (g_ScriptGlobals.vars.lives != 0), 5);
-    HudGaugeUpdate(&g_RidePlayerGauge, data->props.hitPoints);
+}
 
+static inline void FreefallBodySpinStop(FreefallBody* body) {
+    body->turnsZ = 0;
+    body->turnRateZ = 0;
+    body->angleZ = 0;
+    body->turnsX = 0;
+    body->turnRateX = 0;
+    body->angleX = 0;
+}
+
+// Also sets the depth each body eases to.
+static inline void FreefallTrackStateUpdate(EntityData* data) {
     if (g_FreefallClearSegments >= FREEFALL_SEGMENT_COUNT) {
         g_FreefallTrackState = 1;
         g_FreefallPlayerBody.targetZ = 500;
@@ -5079,115 +5208,106 @@ void FreefallPlayerUpdate(ScriptCtx* ctx) {
         }
         g_FreefallEnemyAttackTimer = FREEFALL_ENEMY_ATTACK_DELAY;
     }
+}
 
-    if (!g_FreefallPlayerBody.entering) {
-        switch (g_FreefallHold) {
-        case FREEFALL_HOLD_GRAB:
-            break;
+static inline void FreefallPlayerPushUpdate(EntityData* data) {
+    g_FreefallPushTimer++;
+    if (!(g_Pads[0].defaultButtons & BUTTON_SQUARE) ||
+        g_FreefallPlayerBody.tubeRadius < 300) {
+        g_FreefallHold = FREEFALL_HOLD_NONE;
+        if (g_FreefallPlayerBody.tubeRadius > 300) {
+            g_FreefallPlayerBody.velX = -g_FreefallPlayerBody.velX >> 2;
+            if (g_FreefallPushTimer < 300) {
+                g_FreefallEnemyBody.thrownFrames = 100;
+                RIDE_SMALL_MOTOR(127, 1);
+                RIDE_BIG_MOTOR(120, 1);
+            }
+        } else {
+            g_FreefallPushTimer = 1000;
+        }
+        if (g_FreefallPlayerBody.lungeSide == FREEFALL_LUNGE_LEFT) {
+            if (g_FreefallPushTimer < 300) {
+                g_FreefallEnemyBody.velX = 1024;
+            }
+            ENTITY_SET_CLIP(data, 30);
+            g_FreefallPlayerBody.lungeSide = FREEFALL_LUNGE_NONE;
+        } else if (g_FreefallPlayerBody.lungeSide == FREEFALL_LUNGE_RIGHT) {
+            if (g_FreefallPushTimer < 300) {
+                g_FreefallEnemyBody.velX = -1024;
+            }
+            ENTITY_SET_CLIP(data, 33);
+            g_FreefallPlayerBody.lungeSide = FREEFALL_LUNGE_NONE;
+        }
+    } else if (g_FreefallPushTimer > 200) {
+        g_FreefallHold = FREEFALL_HOLD_NONE;
+        g_FreefallPlayerBody.velX = -g_FreefallPlayerBody.velX >> 2;
+        if (g_FreefallPlayerBody.lungeSide == FREEFALL_LUNGE_LEFT) {
+            ENTITY_SET_CLIP(data, 30);
+            g_FreefallPlayerBody.lungeSide = FREEFALL_LUNGE_NONE;
+        }
+        if (g_FreefallPlayerBody.lungeSide == FREEFALL_LUNGE_RIGHT) {
+            ENTITY_SET_CLIP(data, 33);
+            g_FreefallPlayerBody.lungeSide = FREEFALL_LUNGE_NONE;
+        }
+    } else if (data->props.clipRequest == 35) {
+        ENTITY_SET_CLIP(data, 32);
+    } else if (data->props.clipRequest == 34) {
+        ENTITY_SET_CLIP(data, 29);
+    }
+}
 
-        case FREEFALL_HOLD_PLAYER_PUSH:
-            g_FreefallPushTimer++;
-            if (!(g_Pads[0].defaultButtons & 0x80) ||
-                g_FreefallPlayerBody.tubeRadius < 300) {
-                g_FreefallHold = FREEFALL_HOLD_NONE;
-                if (g_FreefallPlayerBody.tubeRadius > 300) {
-                    g_FreefallPlayerBody.velX = -g_FreefallPlayerBody.velX >> 2;
-                    if (g_FreefallPushTimer < 300) {
-                        g_FreefallEnemyBody.thrownFrames = 100;
-                        RIDE_SMALL_MOTOR(127, 1);
-                        RIDE_BIG_MOTOR(120, 1);
-                    }
-                } else {
-                    g_FreefallPushTimer = 1000;
-                }
-                if (g_FreefallPlayerBody.lungeSide == FREEFALL_LUNGE_LEFT) {
-                    if (g_FreefallPushTimer < 300) {
-                        g_FreefallEnemyBody.velX = 1024;
-                    }
-                    ENTITY_SET_CLIP(data, 30);
-                    g_FreefallPlayerBody.lungeSide = FREEFALL_LUNGE_NONE;
-                } else if (
-                    g_FreefallPlayerBody.lungeSide == FREEFALL_LUNGE_RIGHT) {
-                    if (g_FreefallPushTimer < 300) {
-                        g_FreefallEnemyBody.velX = -1024;
-                    }
-                    ENTITY_SET_CLIP(data, 33);
-                    g_FreefallPlayerBody.lungeSide = FREEFALL_LUNGE_NONE;
-                }
-            } else if (g_FreefallPushTimer > 200) {
-                g_FreefallHold = FREEFALL_HOLD_NONE;
-                g_FreefallPlayerBody.velX = -g_FreefallPlayerBody.velX >> 2;
-                if (g_FreefallPlayerBody.lungeSide == FREEFALL_LUNGE_LEFT) {
-                    ENTITY_SET_CLIP(data, 30);
-                    g_FreefallPlayerBody.lungeSide = FREEFALL_LUNGE_NONE;
-                }
-                if (g_FreefallPlayerBody.lungeSide == FREEFALL_LUNGE_RIGHT) {
-                    ENTITY_SET_CLIP(data, 33);
-                    g_FreefallPlayerBody.lungeSide = FREEFALL_LUNGE_NONE;
-                }
-            } else if (data->props.clipRequest == 35) {
-                ENTITY_SET_CLIP(data, 32);
-            } else if (data->props.clipRequest == 34) {
-                ENTITY_SET_CLIP(data, 29);
-            }
-            break;
-
-        case FREEFALL_HOLD_ENEMY_PUSH:
-            g_FreefallPushTimer++;
-            if (g_FreefallEnemyBody.tubeRadius < 300) {
-                g_FreefallEnemyAttackTimer = FREEFALL_ENEMY_ATTACK_DELAY;
-                g_FreefallHold = FREEFALL_HOLD_NONE;
-                g_FreefallPushTimer = 1000;
-            } else if (g_FreefallPushTimer >= 36) {
-                g_FreefallEnemyAttackTimer = FREEFALL_ENEMY_ATTACK_DELAY;
-                g_FreefallPlayerBody.thrownFrames = 100;
-                g_FreefallHold = FREEFALL_HOLD_NONE;
-                g_FreefallEnemyBody.velX = -g_FreefallEnemyBody.velX >> 2;
-                if (!(g_Pads[0].defaultButtons & 0x80)) {
-                    g_FreefallPushTimer = 0;
-                }
-                if (g_FreefallEnemyBody.x > g_FreefallPlayerBody.x) {
-                    g_FreefallPlayerBody.velX = 1024;
-                } else {
-                    g_FreefallPlayerBody.velX = -1024;
-                }
-            }
-            break;
-
-        default:
-            if ((g_Pads[0].defaultButtons & 0x80) && g_FreefallPushTimer < 50) {
-                if (g_FreefallPlayerBody.lungeSide == FREEFALL_LUNGE_NONE) {
-                    g_FreefallPushTimer = 0;
-                    if (g_FreefallPlayerBody.x > g_FreefallEnemyBody.x) {
-                        ENTITY_SET_CLIP(data, 28);
-                        g_FreefallPlayerBody.lungeSide = FREEFALL_LUNGE_LEFT;
-                    } else {
-                        ENTITY_SET_CLIP(data, 31);
-                        g_FreefallPlayerBody.lungeSide = FREEFALL_LUNGE_RIGHT;
-                    }
-                }
-                g_FreefallPushTimer++;
-            } else if (g_FreefallPlayerBody.lungeSide == FREEFALL_LUNGE_LEFT) {
-                ENTITY_SET_CLIP(data, 30);
-                g_FreefallPlayerBody.lungeSide = FREEFALL_LUNGE_NONE;
-            } else if (g_FreefallPlayerBody.lungeSide == FREEFALL_LUNGE_RIGHT) {
-                ENTITY_SET_CLIP(data, 33);
-                g_FreefallPlayerBody.lungeSide = FREEFALL_LUNGE_NONE;
-            } else if (data->props.clipRequest == 36 ||
-                       data->props.clipRequest == 19) {
-                ENTITY_SET_CLIP(data, 0);
-            }
-            if (!(g_Pads[0].defaultButtons & 0x80)) {
-                g_FreefallPushTimer = 0;
-            }
-            break;
+static inline void FreefallEnemyPushUpdate(void) {
+    g_FreefallPushTimer++;
+    if (g_FreefallEnemyBody.tubeRadius < 300) {
+        g_FreefallEnemyAttackTimer = FREEFALL_ENEMY_ATTACK_DELAY;
+        g_FreefallHold = FREEFALL_HOLD_NONE;
+        g_FreefallPushTimer = 1000;
+    } else if (g_FreefallPushTimer >= 36) {
+        g_FreefallEnemyAttackTimer = FREEFALL_ENEMY_ATTACK_DELAY;
+        g_FreefallPlayerBody.thrownFrames = 100;
+        g_FreefallHold = FREEFALL_HOLD_NONE;
+        g_FreefallEnemyBody.velX = -g_FreefallEnemyBody.velX >> 2;
+        if (!(g_Pads[0].defaultButtons & BUTTON_SQUARE)) {
+            g_FreefallPushTimer = 0;
+        }
+        if (g_FreefallEnemyBody.x > g_FreefallPlayerBody.x) {
+            g_FreefallPlayerBody.velX = 1024;
+        } else {
+            g_FreefallPlayerBody.velX = -1024;
         }
     }
+}
 
-    if (data->props.hitPoints >= 1000) {
-        data->props.hitPoints = 999;
+static inline void FreefallPlayerLungeUpdate(EntityData* data) {
+    if ((g_Pads[0].defaultButtons & BUTTON_SQUARE) &&
+        g_FreefallPushTimer < 50) {
+        if (g_FreefallPlayerBody.lungeSide == FREEFALL_LUNGE_NONE) {
+            g_FreefallPushTimer = 0;
+            if (g_FreefallPlayerBody.x > g_FreefallEnemyBody.x) {
+                ENTITY_SET_CLIP(data, 28);
+                g_FreefallPlayerBody.lungeSide = FREEFALL_LUNGE_LEFT;
+            } else {
+                ENTITY_SET_CLIP(data, 31);
+                g_FreefallPlayerBody.lungeSide = FREEFALL_LUNGE_RIGHT;
+            }
+        }
+        g_FreefallPushTimer++;
+    } else if (g_FreefallPlayerBody.lungeSide == FREEFALL_LUNGE_LEFT) {
+        ENTITY_SET_CLIP(data, 30);
+        g_FreefallPlayerBody.lungeSide = FREEFALL_LUNGE_NONE;
+    } else if (g_FreefallPlayerBody.lungeSide == FREEFALL_LUNGE_RIGHT) {
+        ENTITY_SET_CLIP(data, 33);
+        g_FreefallPlayerBody.lungeSide = FREEFALL_LUNGE_NONE;
+    } else if (data->props.clipRequest == 36 || data->props.clipRequest == 19) {
+        ENTITY_SET_CLIP(data, 0);
     }
+    if (!(g_Pads[0].defaultButtons & BUTTON_SQUARE)) {
+        g_FreefallPushTimer = 0;
+    }
+}
 
+// The held body follows the holder, unless the wall stops it: then it leads.
+static inline void FreefallHeldBodyMove(void) {
     if (g_FreefallHold == FREEFALL_HOLD_GRAB ||
         g_FreefallHold == FREEFALL_HOLD_PLAYER_PUSH) {
         if (g_FreefallEnemyBody.collided & FREEFALL_COLLIDED_WALL) {
@@ -5228,6 +5348,11 @@ void FreefallPlayerUpdate(ScriptCtx* ctx) {
         g_FreefallPlayerBody.velY = g_FreefallEnemyBody.velY;
         g_FreefallPlayerBody.unk18 = g_FreefallEnemyBody.unk18;
     }
+}
+
+// Also his death, which takes the life.
+static inline void FreefallPlayerHealthUpdate(EntityData* data) {
+    s32 delta;
 
     if (!g_FreefallPlayerBody.dead) {
         if (!g_FreefallPlayerBody.entering && data->props.hitPoints <= 0) {
@@ -5252,13 +5377,9 @@ void FreefallPlayerUpdate(ScriptCtx* ctx) {
             }
         }
     }
+}
 
-    if (g_FreefallEnemyHealthRiseTimer > 0) {
-        g_FreefallEnemyHealthRiseTimer--;
-    }
-    if (g_FreefallContactRumble != 0) {
-        RIDE_BIG_MOTOR(g_FreefallContactRumble, 2);
-    }
+static inline void FreefallMotorsUpdate(void) {
     if (g_RideSmallMotorTimer == 0) {
         PadSetSmallMotor(0, 0);
         g_RideSmallMotorLevel = 0;
@@ -5273,11 +5394,9 @@ void FreefallPlayerUpdate(ScriptCtx* ctx) {
         PadSetBigMotor(0, (u8)g_RideBigMotorLevel);
         g_RideBigMotorTimer--;
     }
-    g_ScriptGlobals.vars.bgLayers[0].originX =
-        (-g_FreefallPlayerBody.x >> 5) - 30;
-    g_ScriptGlobals.vars.bgLayers[0].originY =
-        (-g_FreefallPlayerBody.y >> 5) - 20;
+}
 
+static inline void FreefallAmbientVoiceUpdate(void) {
     if (g_FreefallAmbientVoice == 0 ||
         g_FreefallAmbientSound !=
             g_FreefallSegments[g_FreefallAmbientSegment]->ambientSound) {
@@ -5291,53 +5410,24 @@ void FreefallPlayerUpdate(ScriptCtx* ctx) {
             g_FreefallAmbientVoice, g_FreefallAmbientSound,
             g_FreefallAmbientVolume, SFX_PAN_CENTER, SFX_PITCH_NORMAL);
     }
+}
 
-    dir = 0;
-    if (!g_FreefallPlayerBody.entering && !g_FreefallPlayerBody.dead &&
-        g_FreefallEnemiesLeft != 0) {
-        if (data->props.clipRequest != 8 && data->props.clipRequest != 19) {
-            if (g_Pads[0].defaultButtons & 4) {
-                dir = 1;
-            } else if (g_Pads[0].defaultButtons & 8) {
-                dir = 2;
-            }
-            if (g_Pads[0].defaultButtons & 1) {
-                dir = 4;
-            } else if (g_Pads[0].defaultButtons & 2) {
-                dir = 3;
-            }
-        }
-        if ((g_Pads[0].defaultButtons & 0x40) &&
-            ((g_FreefallHold == FREEFALL_HOLD_NONE &&
-              g_FreefallPlayerBody.turnRateX == 0 &&
-              g_FreefallPlayerBody.turnRateZ == 0 &&
-              g_FreefallGrabTimer < 100) ||
-             (g_FreefallHold == FREEFALL_HOLD_GRAB &&
-              g_FreefallGrabTimer < 300))) {
-            dir = 5;
-            g_FreefallGrabTimer++;
-        } else {
-            if (g_FreefallHold == FREEFALL_HOLD_GRAB) {
-                g_FreefallHold = FREEFALL_HOLD_NONE;
-                g_FreefallEnemyBody.recoilFrames = 20;
-                g_FreefallEnemyAttackTimer = FREEFALL_ENEMY_ATTACK_DELAY;
-            }
-            if (!(g_Pads[0].defaultButtons & 0x40)) {
-                g_FreefallGrabTimer = 0;
-            } else {
-                g_FreefallGrabTimer = 1000;
-            }
-        }
-    }
+// With cross still held, 1000 blocks a new grab until it is released.
+static inline void FreefallGrabRelease(void) {
     if (g_FreefallHold == FREEFALL_HOLD_GRAB) {
-        dir = 1;
-    } else if (g_FreefallHold == FREEFALL_HOLD_ENEMY_PUSH) {
-        dir = 0;
-        if (data->props.clipRequest != 36) {
-            ENTITY_SET_CLIP(data, 36);
-        }
+        g_FreefallHold = FREEFALL_HOLD_NONE;
+        g_FreefallEnemyBody.recoilFrames = 20;
+        g_FreefallEnemyAttackTimer = FREEFALL_ENEMY_ATTACK_DELAY;
     }
+    if (!(g_Pads[0].defaultButtons & BUTTON_CROSS)) {
+        g_FreefallGrabTimer = 0;
+    } else {
+        g_FreefallGrabTimer = 1000;
+    }
+}
 
+// Also ends his entry, at clip 18.
+static inline void FreefallPlayerClipUpdate(EntityData* data, s32 dir) {
     if (!g_FreefallEnemyBody.dead &&
         ((data->props.clipRequest == 0 && g_RideLastAction != dir) ||
          (data->animFlags & ANIM_ENDED))) {
@@ -5354,6 +5444,366 @@ void FreefallPlayerUpdate(ScriptCtx* ctx) {
             }
         }
     }
+}
+
+static inline void FreefallPlayerThrownHit(Entity* ent, EntityData* data) {
+    EntityApplyDamage(data, -150);
+    FreefallSparksSpawn(ent, &g_FreefallPlayerBody);
+    SfxPlayVoice(0xB9, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
+    SfxPlayVoice(0xBA, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
+    SfxPlayVoice(0xC1, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
+    SfxPlayVoice(0xC2, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
+    SfxPlayVoice(0xC0, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
+    SfxPlayVoice(0xAC, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
+}
+
+static inline void FreefallPlayerScrapeUpdate(Entity* ent, EntityData* data) {
+    if (g_FreefallHold == FREEFALL_HOLD_ENEMY_PUSH &&
+        !g_FreefallPlayerBody.dead) {
+        EntityApplyDamage(data, -5);
+        if (!(g_RideFrameCount & 7)) {
+            FreefallSparksSpawn(ent, &g_FreefallPlayerBody);
+        }
+        RIDE_BIG_MOTOR(200, 3);
+    }
+    if (g_FreefallPlayerBody.scrapeVoice == 0) {
+        g_FreefallPlayerBody.scrapeVoice = SfxPlayVoice(
+            0x8B, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
+        RIDE_BIG_MOTOR(200, 3);
+    } else {
+        g_FreefallPlayerBody.scrapeFrames++;
+        SfxVoiceUpdate(g_FreefallPlayerBody.scrapeVoice, 0x8B, 0x1FFF,
+                       SFX_PAN_CENTER, SFX_PITCH_NORMAL);
+    }
+    if (g_FreefallTouching == 1 && data->props.clipRequest < 26) {
+        if (g_FreefallPlayerBody.x > 0) {
+            ENTITY_SET_CLIP(data, 25);
+        } else {
+            ENTITY_SET_CLIP(data, 22);
+        }
+    }
+}
+
+static inline void FreefallPlayerBounce(void) {
+    s32 sound = 0;
+
+    switch (RngNext() & 3) {
+    case 0:
+        sound = 0xAD;
+        break;
+
+    case 1:
+        sound = 0xAE;
+        break;
+
+    case 2:
+        sound = 0xAF;
+        break;
+
+    case 3:
+        sound = 0xB0;
+        break;
+    }
+    SfxPlayVoice(sound, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
+    g_FreefallPlayerBody.velX = -g_FreefallPlayerBody.x >> 3;
+    g_FreefallPlayerBody.velY = -g_FreefallPlayerBody.y >> 3;
+}
+
+static inline void FreefallPlayerWallUpdate(Entity* ent, EntityData* data) {
+    if ((g_FreefallEnemyBody.scrapeVoice == 0 || g_FreefallTouching == 0) &&
+        !g_FreefallEnemyBody.dead) {
+        if (g_FreefallPlayerBody.tubeRadius > 300) {
+            if (g_FreefallHold == FREEFALL_HOLD_NONE ||
+                g_FreefallHold == FREEFALL_HOLD_ENEMY_PUSH) {
+                if (g_FreefallPlayerBody.thrownFrames > 0 ||
+                    g_FreefallPlayerBody.scrapeFrames >= 25) {
+                    if (g_FreefallPlayerBody.thrownFrames > 0) {
+                        FreefallPlayerThrownHit(ent, data);
+                    }
+                    if (g_FreefallHold == FREEFALL_HOLD_ENEMY_PUSH) {
+                        g_FreefallHold = FREEFALL_HOLD_NONE;
+                        g_FreefallPushTimer = 1000;
+                    }
+                    g_FreefallPlayerBody.thrownFrames = 0;
+                    g_FreefallPlayerBody.scrapeFrames = 0;
+                    g_FreefallPlayerBody.recoilFrames = 20;
+                    FreefallBodySpinOffWall(&g_FreefallPlayerBody);
+                } else {
+                    FreefallPlayerScrapeUpdate(ent, data);
+                }
+            }
+        }
+        if (g_FreefallHold != FREEFALL_HOLD_ENEMY_PUSH) {
+            if (g_FreefallPlayerBody.tubeRadius > 300) {
+                FreefallPlayerBounce();
+            }
+        }
+    }
+}
+
+static inline void FreefallPlayerObstacleHit(EntityData* data) {
+    if (g_FreefallHold != FREEFALL_HOLD_GRAB) {
+        if (g_FreefallHold != FREEFALL_HOLD_NONE) {
+            g_FreefallEnemyBody.recoilFrames = 20;
+            g_FreefallHold = FREEFALL_HOLD_NONE;
+            g_FreefallPushTimer = 1000;
+        }
+        if (!g_FreefallPlayerBody.dead && !g_FreefallEnemyBody.dead) {
+            EntityApplyDamage(data, -150);
+        }
+    } else {
+        ENTITY_SET_CLIP(data, 9);
+        g_FreefallEnemyBody.recoilFrames = 20;
+        g_FreefallHold = FREEFALL_HOLD_NONE;
+        g_FreefallPlayerBody.hitBoxes = 0;
+        g_FreefallPushTimer = 1000;
+        g_FreefallGrabTimer = 1000;
+        FreefallBodySpinStop(&g_FreefallPlayerBody);
+    }
+}
+
+// After his death or any enemy's, not only the last one's.
+static inline void FreefallPlayerEndingUpdate(Entity* ent, EntityData* data) {
+    if (g_FreefallEnemiesLeft == 0) {
+        g_FreefallPlayerBody.velX = 0;
+        g_FreefallPlayerBody.velY = 0;
+    }
+    g_FreefallGrabTimer = 1000;
+    g_FreefallPushTimer = 1000;
+    if (g_FreefallEnemyBody.dead == 1) {
+        if (g_FreefallEndingApproach == 0 && data->props.clipRequest != 2) {
+            if (g_FreefallEnemiesLeft == 0) {
+                if (data->props.clipRequest != 1) {
+                    ENTITY_SET_CLIP(data, 1);
+                } else if (data->animFlags & ANIM_ENDED) {
+                    ENTITY_SET_CLIP(data, 2);
+                }
+            } else if (data->props.clipRequest != 0) {
+                ENTITY_SET_CLIP(data, 0);
+            }
+        } else if (
+            g_FreefallEndingApproach == 2 && data->props.clipRequest < 37) {
+            ENTITY_SET_CLIP(data, 37);
+        } else if (
+            data->props.clipRequest == 37 && (data->animFlags & ANIM_ENDED)) {
+            ENTITY_SET_CLIP(data, 38);
+            RIDE_SMALL_MOTOR(64, 1);
+            RIDE_BIG_MOTOR(64, 1);
+        } else if (
+            data->props.clipRequest == 38 && (data->animFlags & ANIM_ENDED)) {
+            ENTITY_SET_CLIP(data, 39);
+            if (g_ScriptGlobals.vars.levelEnd == 0) {
+                if (g_FreefallPlayerBody.dead == 1) {
+                    if (g_RideRestartTimer == 0) {
+                        RIDE_RESTART_OR_FAIL();
+                    }
+                } else {
+                    RideLevelWin();
+                }
+            }
+        }
+        if (g_FreefallEndingCountdown == 1) {
+            g_FreefallPlayerBody.x += (-210 - g_FreefallPlayerBody.x) >> 5;
+            g_FreefallPlayerBody.y += (370 - g_FreefallPlayerBody.y) >> 5;
+        }
+    } else {
+        if (data->props.clipRequest != 40 && data->props.clipRequest != 41) {
+            ENTITY_SET_CLIP(data, 40);
+        }
+        g_FreefallPlayerBody.x += -g_FreefallPlayerBody.x >> 5;
+        g_FreefallPlayerBody.y += -g_FreefallPlayerBody.y >> 5;
+        g_FreefallPlayerBody.z += 75;
+        if (g_FreefallPlayerBody.z > 10000) {
+            g_FreefallEnding = 1;
+            g_FreefallPlayerBody.z = 10000;
+            EntityPartsHideAll(ent);
+        }
+    }
+}
+
+// The shake also keeps him from being hit again.
+static inline void FreefallPlayerHitEffects(Entity* ent) {
+    s32 index = g_FreefallPlayerBody.hitBy->unk160[0];
+
+    g_FreefallShakeTimer = 10;
+    FreefallHitBurstSpawn(
+        ent, g_FreefallSegments[index]->hitR, g_FreefallSegments[index]->hitG,
+        g_FreefallSegments[index]->hitB);
+    g_FreefallPlayerBody.hitBy->unk160[3] = g_FreefallSegments[index]->hitR;
+    g_FreefallPlayerBody.hitBy->unk160[4] = g_FreefallSegments[index]->hitG;
+    g_FreefallPlayerBody.hitBy->unk160[5] = g_FreefallSegments[index]->hitB;
+}
+
+static inline void FreefallShakeUpdate(void) {
+    if (g_FreefallShakeTimer != 0) {
+        g_FreefallShakeX = RngRange(-15, 15);
+        g_FreefallShakeY = RngRange(-15, 15);
+        g_FreefallShakeTimer--;
+    } else {
+        g_FreefallShakeX = 0;
+        g_FreefallShakeY = 0;
+    }
+}
+
+static inline void FreefallPlayerSteer(void) {
+    if (g_Pads[0].defaultButtons & BUTTON_LEFT) {
+        if (g_FreefallPlayerBody.velX >= -127) {
+            g_FreefallPlayerBody.velX -= 8;
+        }
+    } else if (g_Pads[0].defaultButtons & BUTTON_RIGHT) {
+        if (g_FreefallPlayerBody.velX < 128) {
+            g_FreefallPlayerBody.velX += 8;
+        }
+    } else if (g_FreefallPlayerBody.velX > 8) {
+        g_FreefallPlayerBody.velX -= 8;
+    } else if (g_FreefallPlayerBody.velX < -8) {
+        g_FreefallPlayerBody.velX += 8;
+    } else {
+        g_FreefallPlayerBody.velX = 0;
+    }
+    if (g_Pads[0].defaultButtons & BUTTON_UP) {
+        if (g_FreefallPlayerBody.velY >= -127) {
+            g_FreefallPlayerBody.velY -= 16;
+        }
+    } else if (g_Pads[0].defaultButtons & BUTTON_DOWN) {
+        if (g_FreefallPlayerBody.velY < 128) {
+            g_FreefallPlayerBody.velY += 16;
+        }
+    } else if (g_FreefallPlayerBody.velY > 8) {
+        g_FreefallPlayerBody.velY -= 8;
+    } else if (g_FreefallPlayerBody.velY < -8) {
+        g_FreefallPlayerBody.velY += 8;
+    } else {
+        g_FreefallPlayerBody.velY = 0;
+    }
+}
+
+static inline void FreefallPlayerSlowDown(void) {
+    if (g_FreefallPlayerBody.velX > 0) {
+        g_FreefallPlayerBody.velX--;
+    } else if (g_FreefallPlayerBody.velX < 0) {
+        g_FreefallPlayerBody.velX++;
+    }
+    if (g_FreefallPlayerBody.velY > 0) {
+        g_FreefallPlayerBody.velY--;
+    } else if (g_FreefallPlayerBody.velY < 0) {
+        g_FreefallPlayerBody.velY++;
+    }
+}
+
+// Main script of the player: restart, who holds whom, health, motors, pad, wall
+// and obstacle hits, and the two endings (he dies, or the last enemy does).
+// `dir` picks the clip: 1 left, 2 right, 3 down, 4 up, 5 grab.
+void FreefallPlayerUpdate(ScriptCtx* ctx) {
+    Entity* ent;
+    EntityData* data;
+    s32 dir;
+
+    ent = ctx->entity;
+    data = ent->data;
+    if (g_RideRestartTimer > 0 && g_ScriptGlobals.vars.irisRequest == 0) {
+        g_RideRestartTimer++;
+        if (g_RideRestartTimer >= 21) {
+            if (g_RideHelpActor != NULL) {
+                // `data` is reused and reloaded, as in RidePlayerUpdate.
+                data = g_RideHelpActor->data;
+                data->flags.half[0] |= ENTITY_REMOVE;
+                data = ent->data;
+            }
+            SfxVoicesStop();
+            FreefallReset();
+            g_ScriptGlobals.vars.irisRequest = 1;
+            g_RideRestartTimer = 0;
+        }
+    }
+    g_RideFrameCount++;
+    g_FreefallFrameCount++;
+    HudCounterUpdate(
+        g_RideLivesDigits,
+        g_ScriptGlobals.vars.lives - (g_ScriptGlobals.vars.lives != 0), 5);
+    HudGaugeUpdate(&g_RidePlayerGauge, data->props.hitPoints);
+
+    FreefallTrackStateUpdate(data);
+
+    if (!g_FreefallPlayerBody.entering) {
+        switch (g_FreefallHold) {
+        case FREEFALL_HOLD_GRAB:
+            break;
+
+        case FREEFALL_HOLD_PLAYER_PUSH:
+            FreefallPlayerPushUpdate(data);
+            break;
+
+        case FREEFALL_HOLD_ENEMY_PUSH:
+            FreefallEnemyPushUpdate();
+            break;
+
+        default:
+            FreefallPlayerLungeUpdate(data);
+            break;
+        }
+    }
+
+    if (data->props.hitPoints >= 1000) {
+        data->props.hitPoints = 999;
+    }
+
+    FreefallHeldBodyMove();
+
+    FreefallPlayerHealthUpdate(data);
+
+    if (g_FreefallEnemyHealthRiseTimer > 0) {
+        g_FreefallEnemyHealthRiseTimer--;
+    }
+    if (g_FreefallContactRumble != 0) {
+        RIDE_BIG_MOTOR(g_FreefallContactRumble, 2);
+    }
+    FreefallMotorsUpdate();
+    g_ScriptGlobals.vars.bgLayers[0].originX =
+        (-g_FreefallPlayerBody.x >> 5) - 30;
+    g_ScriptGlobals.vars.bgLayers[0].originY =
+        (-g_FreefallPlayerBody.y >> 5) - 20;
+
+    FreefallAmbientVoiceUpdate();
+
+    dir = 0;
+    if (!g_FreefallPlayerBody.entering && !g_FreefallPlayerBody.dead &&
+        g_FreefallEnemiesLeft != 0) {
+        if (data->props.clipRequest != 8 && data->props.clipRequest != 19) {
+            if (g_Pads[0].defaultButtons & BUTTON_LEFT) {
+                dir = 1;
+            } else if (g_Pads[0].defaultButtons & BUTTON_RIGHT) {
+                dir = 2;
+            }
+            if (g_Pads[0].defaultButtons & BUTTON_UP) {
+                dir = 4;
+            } else if (g_Pads[0].defaultButtons & BUTTON_DOWN) {
+                dir = 3;
+            }
+        }
+        if ((g_Pads[0].defaultButtons & BUTTON_CROSS) &&
+            ((g_FreefallHold == FREEFALL_HOLD_NONE &&
+              g_FreefallPlayerBody.turnRateX == 0 &&
+              g_FreefallPlayerBody.turnRateZ == 0 &&
+              g_FreefallGrabTimer < 100) ||
+             (g_FreefallHold == FREEFALL_HOLD_GRAB &&
+              g_FreefallGrabTimer < 300))) {
+            dir = 5;
+            g_FreefallGrabTimer++;
+        } else {
+            FreefallGrabRelease();
+        }
+    }
+    if (g_FreefallHold == FREEFALL_HOLD_GRAB) {
+        dir = 1;
+    } else if (g_FreefallHold == FREEFALL_HOLD_ENEMY_PUSH) {
+        dir = 0;
+        if (data->props.clipRequest != 36) {
+            ENTITY_SET_CLIP(data, 36);
+        }
+    }
+
+    FreefallPlayerClipUpdate(data, dir);
     g_RideLastAction = dir;
 
     if (data->props.clipRequest == 16 &&
@@ -5403,125 +5853,9 @@ void FreefallPlayerUpdate(ScriptCtx* ctx) {
     FreefallBodyUpdate(&g_FreefallPlayerBody, g_FreefallShakeTimer == 0);
 
     if (g_FreefallPlayerBody.collided & FREEFALL_COLLIDED_WALL) {
-        if ((g_FreefallEnemyBody.scrapeVoice == 0 || g_FreefallTouching == 0) &&
-            !g_FreefallEnemyBody.dead) {
-            if (g_FreefallPlayerBody.tubeRadius > 300) {
-                if (g_FreefallHold == FREEFALL_HOLD_NONE ||
-                    g_FreefallHold == FREEFALL_HOLD_ENEMY_PUSH) {
-                    if (g_FreefallPlayerBody.thrownFrames > 0 ||
-                        g_FreefallPlayerBody.scrapeFrames >= 25) {
-                        if (g_FreefallPlayerBody.thrownFrames > 0) {
-                            EntityApplyDamage(data, -150);
-                            FreefallSparksSpawn(ent, &g_FreefallPlayerBody);
-                            SfxPlayVoice(0xB9, SFX_VOLUME_FULL, SFX_PAN_CENTER,
-                                         SFX_NOT_POSITIONAL);
-                            SfxPlayVoice(0xBA, SFX_VOLUME_FULL, SFX_PAN_CENTER,
-                                         SFX_NOT_POSITIONAL);
-                            SfxPlayVoice(0xC1, SFX_VOLUME_FULL, SFX_PAN_CENTER,
-                                         SFX_NOT_POSITIONAL);
-                            SfxPlayVoice(0xC2, SFX_VOLUME_FULL, SFX_PAN_CENTER,
-                                         SFX_NOT_POSITIONAL);
-                            SfxPlayVoice(0xC0, SFX_VOLUME_FULL, SFX_PAN_CENTER,
-                                         SFX_NOT_POSITIONAL);
-                            SfxPlayVoice(0xAC, SFX_VOLUME_FULL, SFX_PAN_CENTER,
-                                         SFX_NOT_POSITIONAL);
-                        }
-                        if (g_FreefallHold == FREEFALL_HOLD_ENEMY_PUSH) {
-                            g_FreefallHold = FREEFALL_HOLD_NONE;
-                            g_FreefallPushTimer = 1000;
-                        }
-                        g_FreefallPlayerBody.thrownFrames = 0;
-                        g_FreefallPlayerBody.scrapeFrames = 0;
-                        g_FreefallPlayerBody.recoilFrames = 20;
-                        if (g_FreefallPlayerBody.x > 0) {
-                            g_FreefallPlayerBody.turnsZ = 2;
-                            g_FreefallPlayerBody.turnRateZ = -0x100;
-                        } else {
-                            g_FreefallPlayerBody.turnsZ = 2;
-                            g_FreefallPlayerBody.turnRateZ = 0x100;
-                        }
-                    } else {
-                        if (g_FreefallHold == FREEFALL_HOLD_ENEMY_PUSH &&
-                            !g_FreefallPlayerBody.dead) {
-                            EntityApplyDamage(data, -5);
-                            if (!(g_RideFrameCount & 7)) {
-                                FreefallSparksSpawn(ent, &g_FreefallPlayerBody);
-                            }
-                            RIDE_BIG_MOTOR(200, 3);
-                        }
-                        if (g_FreefallPlayerBody.scrapeVoice == 0) {
-                            g_FreefallPlayerBody.scrapeVoice = SfxPlayVoice(
-                                0x8B, SFX_VOLUME_FULL, SFX_PAN_CENTER,
-                                SFX_NOT_POSITIONAL);
-                            RIDE_BIG_MOTOR(200, 3);
-                        } else {
-                            g_FreefallPlayerBody.scrapeFrames++;
-                            SfxVoiceUpdate(
-                                g_FreefallPlayerBody.scrapeVoice, 0x8B, 0x1FFF,
-                                SFX_PAN_CENTER, SFX_PITCH_NORMAL);
-                        }
-                        if (g_FreefallTouching == 1 &&
-                            data->props.clipRequest < 26) {
-                            if (g_FreefallPlayerBody.x > 0) {
-                                ENTITY_SET_CLIP(data, 25);
-                            } else {
-                                ENTITY_SET_CLIP(data, 22);
-                            }
-                        }
-                    }
-                }
-            }
-            if (g_FreefallHold != FREEFALL_HOLD_ENEMY_PUSH) {
-                if (g_FreefallPlayerBody.tubeRadius > 300) {
-                    sound = 0;
-                    switch (RngNext() & 3) {
-                    case 0:
-                        sound = 0xAD;
-                        break;
-
-                    case 1:
-                        sound = 0xAE;
-                        break;
-
-                    case 2:
-                        sound = 0xAF;
-                        break;
-
-                    case 3:
-                        sound = 0xB0;
-                        break;
-                    }
-                    SfxPlayVoice(sound, SFX_VOLUME_FULL, SFX_PAN_CENTER,
-                                 SFX_NOT_POSITIONAL);
-                    g_FreefallPlayerBody.velX = -g_FreefallPlayerBody.x >> 3;
-                    g_FreefallPlayerBody.velY = -g_FreefallPlayerBody.y >> 3;
-                }
-            }
-        }
+        FreefallPlayerWallUpdate(ent, data);
     } else if (g_FreefallPlayerBody.collided & FREEFALL_COLLIDED_OBSTACLE) {
-        if (g_FreefallHold != FREEFALL_HOLD_GRAB) {
-            if (g_FreefallHold != FREEFALL_HOLD_NONE) {
-                g_FreefallEnemyBody.recoilFrames = 20;
-                g_FreefallHold = FREEFALL_HOLD_NONE;
-                g_FreefallPushTimer = 1000;
-            }
-            if (!g_FreefallPlayerBody.dead && !g_FreefallEnemyBody.dead) {
-                EntityApplyDamage(data, -150);
-            }
-        } else {
-            ENTITY_SET_CLIP(data, 9);
-            g_FreefallEnemyBody.recoilFrames = 20;
-            g_FreefallHold = FREEFALL_HOLD_NONE;
-            g_FreefallPlayerBody.hitBoxes = 0;
-            g_FreefallPushTimer = 1000;
-            g_FreefallGrabTimer = 1000;
-            g_FreefallPlayerBody.turnsZ = 0;
-            g_FreefallPlayerBody.turnRateZ = 0;
-            g_FreefallPlayerBody.angleZ = 0;
-            g_FreefallPlayerBody.turnsX = 0;
-            g_FreefallPlayerBody.turnRateX = 0;
-            g_FreefallPlayerBody.angleX = 0;
-        }
+        FreefallPlayerObstacleHit(data);
     } else {
         if (data->props.clipRequest == 26) {
             ENTITY_SET_CLIP(data, 27);
@@ -5533,95 +5867,15 @@ void FreefallPlayerUpdate(ScriptCtx* ctx) {
     }
 
     if (g_FreefallPlayerBody.dead == 1 || g_FreefallEnemyBody.dead == 1) {
-        if (g_FreefallEnemiesLeft == 0) {
-            g_FreefallPlayerBody.velX = 0;
-            g_FreefallPlayerBody.velY = 0;
-        }
-        g_FreefallGrabTimer = 1000;
-        g_FreefallPushTimer = 1000;
-        if (g_FreefallEnemyBody.dead == 1) {
-            if (g_FreefallEndingApproach == 0 && data->props.clipRequest != 2) {
-                if (g_FreefallEnemiesLeft == 0) {
-                    if (data->props.clipRequest != 1) {
-                        ENTITY_SET_CLIP(data, 1);
-                    } else if (data->animFlags & ANIM_ENDED) {
-                        ENTITY_SET_CLIP(data, 2);
-                    }
-                } else if (data->props.clipRequest != 0) {
-                    ENTITY_SET_CLIP(data, 0);
-                }
-            } else if (
-                g_FreefallEndingApproach == 2 && data->props.clipRequest < 37) {
-                ENTITY_SET_CLIP(data, 37);
-            } else if (data->props.clipRequest == 37 &&
-                       (data->animFlags & ANIM_ENDED)) {
-                ENTITY_SET_CLIP(data, 38);
-                RIDE_SMALL_MOTOR(64, 1);
-                RIDE_BIG_MOTOR(64, 1);
-            } else if (data->props.clipRequest == 38 &&
-                       (data->animFlags & ANIM_ENDED)) {
-                ENTITY_SET_CLIP(data, 39);
-                if (g_ScriptGlobals.vars.levelEnd == 0) {
-                    if (g_FreefallPlayerBody.dead == 1) {
-                        if (g_RideRestartTimer == 0) {
-                            RIDE_RESTART_OR_FAIL();
-                        }
-                    } else {
-                        g_ScriptGlobals.vars.levelEnd = 1;
-                        g_ScriptGlobals.vars.levelResult = 0;
-                    }
-                }
-            }
-            if (g_FreefallEndingCountdown == 1) {
-                g_FreefallPlayerBody.x += (-210 - g_FreefallPlayerBody.x) >> 5;
-                g_FreefallPlayerBody.y += (370 - g_FreefallPlayerBody.y) >> 5;
-            }
-        } else {
-            if (data->props.clipRequest != 40 &&
-                data->props.clipRequest != 41) {
-                ENTITY_SET_CLIP(data, 40);
-            }
-            g_FreefallPlayerBody.x += -g_FreefallPlayerBody.x >> 5;
-            g_FreefallPlayerBody.y += -g_FreefallPlayerBody.y >> 5;
-            g_FreefallPlayerBody.z += 75;
-            if (g_FreefallPlayerBody.z > 10000) {
-                g_FreefallEnding = 1;
-                g_FreefallPlayerBody.z = 10000;
-                EntityPartsHideAll(ent);
-            }
-        }
+        FreefallPlayerEndingUpdate(ent, data);
     }
 
     if (g_FreefallPlayerBody.collided & FREEFALL_COLLIDED_OBSTACLE) {
-        index = g_FreefallPlayerBody.hitBy->unk160[0];
-        g_FreefallShakeTimer = 10;
-        FreefallHitBurstSpawn(
-            ent, g_FreefallSegments[index]->hitR,
-            g_FreefallSegments[index]->hitG, g_FreefallSegments[index]->hitB);
-        g_FreefallPlayerBody.hitBy->unk160[3] = g_FreefallSegments[index]->hitR;
-        g_FreefallPlayerBody.hitBy->unk160[4] = g_FreefallSegments[index]->hitG;
-        g_FreefallPlayerBody.hitBy->unk160[5] = g_FreefallSegments[index]->hitB;
+        FreefallPlayerHitEffects(ent);
     }
-    if (g_FreefallShakeTimer != 0) {
-        g_FreefallShakeX = RngRange(-15, 15);
-        g_FreefallShakeY = RngRange(-15, 15);
-        g_FreefallShakeTimer--;
-    } else {
-        g_FreefallShakeX = 0;
-        g_FreefallShakeY = 0;
-    }
+    FreefallShakeUpdate();
 
-    data->pathState.x =
-        ((g_RideViewOrigin[0] + g_RidePosition[0] + g_FreefallPlayerBody.x)
-         << 12) +
-        (g_SinCosTable[g_RideBobPhase] >> 12);
-    data->pathState.y =
-        ((g_RideViewOrigin[1] + g_RidePosition[1] + g_FreefallPlayerBody.y)
-         << 12) +
-        (g_SinCosTable[(g_RideBobPhase * 2) & 0xFFE] >> 11);
-    data->pathState.z = (g_RideViewOrigin[2] + g_FreefallPlayerBody.z) << 12;
-    data->props.rot[0].angle = g_FreefallPlayerBody.angleX + 0x400;
-    data->props.rot[2].angle = g_FreefallPlayerBody.angleZ;
+    FreefallPlayerPoseSet(data);
     g_FreefallPositionDelta[0] =
         (g_FreefallPrevPosition[0] - g_RidePosition[0]) << 12;
     g_FreefallPositionDelta[1] =
@@ -5636,47 +5890,9 @@ void FreefallPlayerUpdate(ScriptCtx* ctx) {
     if (!g_FreefallPlayerBody.entering && !g_FreefallPlayerBody.dead &&
         g_FreefallEnemiesLeft != 0 && data->props.clipRequest != 8 &&
         data->props.clipRequest != 18) {
-        if (g_Pads[0].defaultButtons & 4) {
-            if (g_FreefallPlayerBody.velX >= -127) {
-                g_FreefallPlayerBody.velX -= 8;
-            }
-        } else if (g_Pads[0].defaultButtons & 8) {
-            if (g_FreefallPlayerBody.velX < 128) {
-                g_FreefallPlayerBody.velX += 8;
-            }
-        } else if (g_FreefallPlayerBody.velX > 8) {
-            g_FreefallPlayerBody.velX -= 8;
-        } else if (g_FreefallPlayerBody.velX < -8) {
-            g_FreefallPlayerBody.velX += 8;
-        } else {
-            g_FreefallPlayerBody.velX = 0;
-        }
-        if (g_Pads[0].defaultButtons & 1) {
-            if (g_FreefallPlayerBody.velY >= -127) {
-                g_FreefallPlayerBody.velY -= 16;
-            }
-        } else if (g_Pads[0].defaultButtons & 2) {
-            if (g_FreefallPlayerBody.velY < 128) {
-                g_FreefallPlayerBody.velY += 16;
-            }
-        } else if (g_FreefallPlayerBody.velY > 8) {
-            g_FreefallPlayerBody.velY -= 8;
-        } else if (g_FreefallPlayerBody.velY < -8) {
-            g_FreefallPlayerBody.velY += 8;
-        } else {
-            g_FreefallPlayerBody.velY = 0;
-        }
+        FreefallPlayerSteer();
     } else {
-        if (g_FreefallPlayerBody.velX > 0) {
-            g_FreefallPlayerBody.velX--;
-        } else if (g_FreefallPlayerBody.velX < 0) {
-            g_FreefallPlayerBody.velX++;
-        }
-        if (g_FreefallPlayerBody.velY > 0) {
-            g_FreefallPlayerBody.velY--;
-        } else if (g_FreefallPlayerBody.velY < 0) {
-            g_FreefallPlayerBody.velY++;
-        }
+        FreefallPlayerSlowDown();
     }
 }
 
@@ -6138,6 +6354,248 @@ void FreefallObstacleUpdate(ScriptCtx* ctx) {
     }
 }
 
+// Of the enemy's actor, leaves only the part of the ending.
+static inline void FreefallEnemyShowEndPart(Entity* ent) {
+    EntityPartsHideAll(ent);
+    if (g_RideConfig == &g_FreefallConfigLevel5) {
+        EntityPartSwap(g_FreefallEnemy, 13, -1);
+    } else {
+        EntityPartSwap(g_FreefallEnemy, 3, -1);
+    }
+}
+
+static inline void FreefallEnemyLungeVoiceUpdate(void) {
+    if (g_RideConfig == &g_FreefallConfigLevel11 &&
+        g_FreefallEnemyBody.lungeSide == FREEFALL_LUNGE_RIGHT) {
+        if (g_FreefallEnemyLungeVoice == 0) {
+            g_FreefallEnemyLungeVoice = SfxPlayVoice(
+                0xCF, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
+        } else {
+            SfxVoiceUpdate(g_FreefallEnemyLungeVoice, 0xCF, SFX_VOLUME_FULL,
+                           SFX_PAN_CENTER, SFX_PITCH_NORMAL);
+        }
+    } else {
+        g_FreefallEnemyLungeVoice = 0;
+    }
+}
+
+static inline void FreefallEnemyLungeEnd(EntityData* data) {
+    if (g_FreefallEnemyBody.lungeSide == FREEFALL_LUNGE_LEFT) {
+        ENTITY_SET_CLIP(data, 27);
+        g_FreefallEnemyBody.lungeSide = FREEFALL_LUNGE_NONE;
+    } else if (g_FreefallEnemyBody.lungeSide == FREEFALL_LUNGE_RIGHT) {
+        ENTITY_SET_CLIP(data, 24);
+        g_FreefallEnemyBody.lungeSide = FREEFALL_LUNGE_NONE;
+    }
+}
+
+// The player is dead: the enemy flies to the ending's place, then the level
+// restarts or ends.
+static inline void FreefallEnemyWinUpdate(EntityData* data) {
+    if (g_FreefallEndingCountdown == 1) {
+        if (data->props.clipRequest != 1 && data->props.clipRequest != 2) {
+            ENTITY_SET_CLIP(data, 1);
+            SfxPlayVoice(
+                0xBB, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
+        }
+        g_FreefallEnemyBody.x += (-190 - g_FreefallEnemyBody.x) >> 5;
+        g_FreefallEnemyBody.y += (370 - g_FreefallEnemyBody.y) >> 5;
+        if (g_FreefallEndingApproach == 2 &&
+            g_ScriptGlobals.vars.levelEnd == 0 && g_RideRestartTimer == 0) {
+            RIDE_RESTART_OR_FAIL();
+        }
+    }
+}
+
+static inline s32 FreefallEnemyGoneSound(s32 index) {
+    switch (index) {
+    case 0:
+        return 0xC8;
+
+    case 1:
+        return 0xC9;
+
+    case 2:
+        return 0xCA;
+
+    case 3:
+        return 0x5C;
+
+    default:
+        return 0x5D;
+    }
+}
+
+static inline void FreefallNextEnemyEnter(Entity* ent, EntityData* data) {
+    EntityPartsHideAll(ent);
+    data->props.rot[0].angle = 0x300;
+    data->props.facing = 0;
+    data->props.hitPoints = 999;
+    data->props.flags |= PROPS_COLLIDABLE;
+    g_FreefallEnemyDodging = 0;
+    g_FreefallEnemyAttackTimer = FREEFALL_ENEMY_ATTACK_DELAY;
+    g_FreefallSegmentAhead = -1;
+    FreefallBodyReset(&g_FreefallEnemyBody);
+    g_FreefallEnemyBody.isEnemy = 1;
+    g_FreefallEnemyBody.z = -1500;
+}
+
+static inline void FreefallLastEnemyGone(Entity* ent, EntityData* data) {
+    if (g_FreefallEnding == 0) {
+        data->props.flags &= ~PROPS_COLLIDABLE;
+        FreefallEnemyShowEndPart(ent);
+        ENTITY_SET_CLIP(data, 1);
+        SfxPlayVoice(0xBB, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
+    }
+    g_FreefallEnding = 1;
+    g_FreefallEnemyBody.z = 10000;
+}
+
+static inline void FreefallEnemyHeldClipUpdate(EntityData* data) {
+    if (g_FreefallHold == FREEFALL_HOLD_GRAB ||
+        g_FreefallHold == FREEFALL_HOLD_PLAYER_PUSH) {
+        if (data->props.clipRequest != 21) {
+            ENTITY_SET_CLIP(data, 21);
+        }
+    } else if (data->props.clipRequest == 21) {
+        ENTITY_SET_CLIP(data, 0);
+    }
+}
+
+static inline void FreefallEnemyThrownHit(Entity* ent, EntityData* data) {
+    s32 sound;
+
+    EntityApplyDamage(data, -150);
+    FreefallSparksSpawn(ent, &g_FreefallEnemyBody);
+    switch (RngNext() & 3) {
+    case 1:
+        sound = 0x9A;
+        break;
+
+    case 2:
+        sound = 0x9B;
+        break;
+
+    case 0:
+    default:
+        sound = 0x99;
+        break;
+    }
+    SfxPlayVoice(sound, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
+    SfxPlayVoice(0xB9, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
+    SfxPlayVoice(0xBA, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
+    SfxPlayVoice(0xC1, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
+    SfxPlayVoice(0xC2, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
+    SfxPlayVoice(0xC0, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
+}
+
+static inline void FreefallEnemyScrapeUpdate(Entity* ent, EntityData* data) {
+    if (g_FreefallHold == FREEFALL_HOLD_PLAYER_PUSH) {
+        EntityApplyDamage(data, -5);
+        if (!(g_RideFrameCount & 7)) {
+            FreefallSparksSpawn(ent, &g_FreefallEnemyBody);
+        }
+        RIDE_BIG_MOTOR(200, 3);
+    }
+    if (g_FreefallEnemyBody.scrapeVoice == 0) {
+        g_FreefallEnemyBody.scrapeVoice = SfxPlayVoice(
+            0x8E, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
+    } else {
+        g_FreefallEnemyBody.scrapeFrames++;
+        SfxVoiceUpdate(g_FreefallEnemyBody.scrapeVoice, 0x8E, 0x1FFF,
+                       SFX_PAN_CENTER, SFX_PITCH_NORMAL);
+    }
+    if ((RngNext() & 0xFF) > 240) {
+        SfxPlayVoice(0x8F, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
+    }
+}
+
+static inline void FreefallEnemyObstacleHit(
+    Entity* ent, EntityData* data, s32 index) {
+    FreefallHitBurstSpawn(
+        ent, g_FreefallSegments[index]->hitR, g_FreefallSegments[index]->hitG,
+        g_FreefallSegments[index]->hitB);
+    if (!g_FreefallPlayerBody.dead && !g_FreefallEnemyBody.dead) {
+        EntityApplyDamage(data, -150);
+    }
+    if (g_FreefallHold != FREEFALL_HOLD_NONE) {
+        if (g_FreefallHold == FREEFALL_HOLD_GRAB) {
+            g_FreefallPlayerBody.hitBoxes = 0;
+            g_FreefallGrabTimer = 1000;
+            FreefallBodySpinStop(&g_FreefallPlayerBody);
+        }
+        g_FreefallEnemyBody.recoilFrames = 20;
+        g_FreefallHold = FREEFALL_HOLD_NONE;
+        g_FreefallPushTimer = 1000;
+    }
+}
+
+static inline void FreefallEnemyLungeLeft(EntityData* data) {
+    if (g_FreefallEnemyBody.lungeSide != FREEFALL_LUNGE_LEFT) {
+        if (g_FreefallEnemyBody.lungeSide == FREEFALL_LUNGE_RIGHT) {
+            g_FreefallEnemyAttackTimer = FREEFALL_ENEMY_ATTACK_DELAY;
+        } else {
+            ENTITY_SET_CLIP(data, 25);
+            g_FreefallEnemyBody.lungeSide = FREEFALL_LUNGE_LEFT;
+        }
+    }
+}
+
+static inline void FreefallEnemyLungeRight(EntityData* data) {
+    if (g_FreefallEnemyBody.lungeSide != FREEFALL_LUNGE_RIGHT) {
+        if (g_FreefallEnemyBody.lungeSide == FREEFALL_LUNGE_LEFT) {
+            g_FreefallEnemyAttackTimer = FREEFALL_ENEMY_ATTACK_DELAY;
+        } else {
+            ENTITY_SET_CLIP(data, 22);
+            g_FreefallEnemyBody.lungeSide = FREEFALL_LUNGE_RIGHT;
+        }
+    }
+}
+
+static inline void FreefallEnemyWanderUpdate(void) {
+    if (!(g_RideFrameCount & 0xFF)) {
+        g_FreefallEnemyWanderTarget[0] =
+            RngRange(-g_FreefallEnemyBody.tubeRadius,
+                     g_FreefallEnemyBody.tubeRadius) >>
+            1;
+        g_FreefallEnemyWanderTarget[1] =
+            RngRange(-g_FreefallEnemyBody.tubeRadius,
+                     g_FreefallEnemyBody.tubeRadius) >>
+            1;
+    }
+}
+
+static inline void FreefallEnemySlowDown(void) {
+    if (g_FreefallEnemyBody.velX > 4) {
+        g_FreefallEnemyBody.velX -= 4;
+    } else if (g_FreefallEnemyBody.velX < -4) {
+        g_FreefallEnemyBody.velX += 4;
+    } else {
+        g_FreefallEnemyBody.velX = 0;
+    }
+    if (g_FreefallEnemyBody.velY > 4) {
+        g_FreefallEnemyBody.velY -= 4;
+    } else if (g_FreefallEnemyBody.velY < -4) {
+        g_FreefallEnemyBody.velY += 4;
+    } else {
+        g_FreefallEnemyBody.velY = 0;
+    }
+}
+
+static inline void FreefallEnemyPoseSet(EntityData* data) {
+    data->pathState.x =
+        ((g_RideViewOrigin[0] + g_RidePosition[0] + g_FreefallEnemyBody.x)
+         << 12) -
+        (g_SinCosTable[g_RideBobPhase] >> 11);
+    data->pathState.y =
+        ((g_RideViewOrigin[1] + g_RidePosition[1] + g_FreefallEnemyBody.y)
+         << 12) -
+        (g_SinCosTable[(g_RideBobPhase * 2) & 0xFFE] >> 12);
+    data->pathState.z = (g_RideViewOrigin[2] + g_FreefallEnemyBody.z) << 12;
+    data->props.rot[0].angle = g_FreefallEnemyBody.angleX + 0x400;
+    data->props.rot[2].angle = g_FreefallEnemyBody.angleZ;
+}
+
 // Main script of the enemy: its death and the next one's entry, wall and
 // obstacle hits, and where it heads: a pickup, the player once
 // g_FreefallEnemyAttackTimer runs out, away from him until then, or a random
@@ -6148,7 +6606,6 @@ void FreefallEnemyUpdate(ScriptCtx* ctx) {
     EntityData* data;
     s32 dir;
     s32 moved;
-    s32 sound;
     // One local for three values: dying in 4 places, it gets the ROM's $a0.
     s32 value;
     s32 targetX;
@@ -6163,18 +6620,7 @@ void FreefallEnemyUpdate(ScriptCtx* ctx) {
     }
 
     if (!g_FreefallEnemyBody.dead) {
-        if (g_RideConfig == &g_FreefallConfigLevel11 &&
-            g_FreefallEnemyBody.lungeSide == FREEFALL_LUNGE_RIGHT) {
-            if (g_FreefallEnemyLungeVoice == 0) {
-                g_FreefallEnemyLungeVoice = SfxPlayVoice(
-                    0xCF, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
-            } else {
-                SfxVoiceUpdate(g_FreefallEnemyLungeVoice, 0xCF, SFX_VOLUME_FULL,
-                               SFX_PAN_CENTER, SFX_PITCH_NORMAL);
-            }
-        } else {
-            g_FreefallEnemyLungeVoice = 0;
-        }
+        FreefallEnemyLungeVoiceUpdate();
         if (!g_FreefallEnemyBody.entering && data->props.hitPoints <= 0) {
             if (!g_FreefallEnemyBody.dead) {
                 SfxPlayVoice(
@@ -6203,34 +6649,14 @@ void FreefallEnemyUpdate(ScriptCtx* ctx) {
 
     if (!g_FreefallEnemyBody.entering && g_FreefallHold == FREEFALL_HOLD_NONE &&
         g_FreefallEnemyAttackTimer > 0) {
-        if (g_FreefallEnemyBody.lungeSide == FREEFALL_LUNGE_LEFT) {
-            ENTITY_SET_CLIP(data, 27);
-            g_FreefallEnemyBody.lungeSide = FREEFALL_LUNGE_NONE;
-        } else if (g_FreefallEnemyBody.lungeSide == FREEFALL_LUNGE_RIGHT) {
-            ENTITY_SET_CLIP(data, 24);
-            g_FreefallEnemyBody.lungeSide = FREEFALL_LUNGE_NONE;
-        }
+        FreefallEnemyLungeEnd(data);
     }
 
     if (g_FreefallEnemyBody.dead == 1 || g_FreefallPlayerBody.dead == 1) {
         g_FreefallEnemyBody.velX = 0;
         g_FreefallEnemyBody.velY = 0;
         if (g_FreefallPlayerBody.dead == 1) {
-            if (g_FreefallEndingCountdown == 1) {
-                if (data->props.clipRequest != 1 &&
-                    data->props.clipRequest != 2) {
-                    ENTITY_SET_CLIP(data, 1);
-                    SfxPlayVoice(0xBB, SFX_VOLUME_FULL, SFX_PAN_CENTER,
-                                 SFX_NOT_POSITIONAL);
-                }
-                g_FreefallEnemyBody.x += (-190 - g_FreefallEnemyBody.x) >> 5;
-                g_FreefallEnemyBody.y += (370 - g_FreefallEnemyBody.y) >> 5;
-                if (g_FreefallEndingApproach == 2 &&
-                    g_ScriptGlobals.vars.levelEnd == 0 &&
-                    g_RideRestartTimer == 0) {
-                    RIDE_RESTART_OR_FAIL();
-                }
-            }
+            FreefallEnemyWinUpdate(data);
         } else {
             g_FreefallEnemyBody.x += -g_FreefallEnemyBody.x >> 5;
             g_FreefallEnemyBody.y += -g_FreefallEnemyBody.y >> 5;
@@ -6239,71 +6665,20 @@ void FreefallEnemyUpdate(ScriptCtx* ctx) {
                 if (g_FreefallEnemiesLeft > 0) {
                     value = (g_RideConfig == &g_FreefallConfigLevel11 ? 5 : 3) -
                             g_FreefallEnemiesLeft;
-                    switch (value) {
-                    case 0:
-                        sound = 0xC8;
-                        break;
-
-                    case 1:
-                        sound = 0xC9;
-                        break;
-
-                    case 2:
-                        sound = 0xCA;
-                        break;
-
-                    case 3:
-                        sound = 0x5C;
-                        break;
-
-                    default:
-                        sound = 0x5D;
-                        break;
-                    }
-                    SfxPlayVoice(sound, SFX_VOLUME_FULL, SFX_PAN_CENTER,
-                                 SFX_NOT_POSITIONAL);
+                    SfxPlayVoice(FreefallEnemyGoneSound(value), SFX_VOLUME_FULL,
+                                 SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
                     g_FreefallEnemiesLeft--;
                 }
                 if (g_FreefallEnemiesLeft != 0) {
-                    EntityPartsHideAll(ent);
-                    data->props.rot[0].angle = 0x300;
-                    data->props.facing = 0;
-                    data->props.hitPoints = 999;
-                    data->props.flags |= PROPS_COLLIDABLE;
-                    g_FreefallEnemyDodging = 0;
-                    g_FreefallEnemyAttackTimer = FREEFALL_ENEMY_ATTACK_DELAY;
-                    g_FreefallSegmentAhead = -1;
-                    FreefallBodyReset(&g_FreefallEnemyBody);
-                    g_FreefallEnemyBody.isEnemy = 1;
-                    g_FreefallEnemyBody.z = -1500;
+                    FreefallNextEnemyEnter(ent, data);
                 } else {
-                    if (g_FreefallEnding == 0) {
-                        data->props.flags &= ~PROPS_COLLIDABLE;
-                        EntityPartsHideAll(ent);
-                        if (g_RideConfig == &g_FreefallConfigLevel5) {
-                            EntityPartSwap(g_FreefallEnemy, 13, -1);
-                        } else {
-                            EntityPartSwap(g_FreefallEnemy, 3, -1);
-                        }
-                        ENTITY_SET_CLIP(data, 1);
-                        SfxPlayVoice(0xBB, SFX_VOLUME_FULL, SFX_PAN_CENTER,
-                                     SFX_NOT_POSITIONAL);
-                    }
-                    g_FreefallEnding = 1;
-                    g_FreefallEnemyBody.z = 10000;
+                    FreefallLastEnemyGone(ent, data);
                 }
             }
         }
     }
 
-    if (g_FreefallHold == FREEFALL_HOLD_GRAB ||
-        g_FreefallHold == FREEFALL_HOLD_PLAYER_PUSH) {
-        if (data->props.clipRequest != 21) {
-            ENTITY_SET_CLIP(data, 21);
-        }
-    } else if (data->props.clipRequest == 21) {
-        ENTITY_SET_CLIP(data, 0);
-    }
+    FreefallEnemyHeldClipUpdate(data);
 
     FreefallBodyUpdate(&g_FreefallEnemyBody, 1);
 
@@ -6316,34 +6691,7 @@ void FreefallEnemyUpdate(ScriptCtx* ctx) {
                 if (g_FreefallEnemyBody.thrownFrames > 0 ||
                     g_FreefallEnemyBody.scrapeFrames >= 25) {
                     if (g_FreefallEnemyBody.thrownFrames > 0) {
-                        EntityApplyDamage(data, -150);
-                        FreefallSparksSpawn(ent, &g_FreefallEnemyBody);
-                        switch (RngNext() & 3) {
-                        case 1:
-                            sound = 0x9A;
-                            break;
-
-                        case 2:
-                            sound = 0x9B;
-                            break;
-
-                        case 0:
-                        default:
-                            sound = 0x99;
-                            break;
-                        }
-                        SfxPlayVoice(sound, SFX_VOLUME_FULL, SFX_PAN_CENTER,
-                                     SFX_NOT_POSITIONAL);
-                        SfxPlayVoice(0xB9, SFX_VOLUME_FULL, SFX_PAN_CENTER,
-                                     SFX_NOT_POSITIONAL);
-                        SfxPlayVoice(0xBA, SFX_VOLUME_FULL, SFX_PAN_CENTER,
-                                     SFX_NOT_POSITIONAL);
-                        SfxPlayVoice(0xC1, SFX_VOLUME_FULL, SFX_PAN_CENTER,
-                                     SFX_NOT_POSITIONAL);
-                        SfxPlayVoice(0xC2, SFX_VOLUME_FULL, SFX_PAN_CENTER,
-                                     SFX_NOT_POSITIONAL);
-                        SfxPlayVoice(0xC0, SFX_VOLUME_FULL, SFX_PAN_CENTER,
-                                     SFX_NOT_POSITIONAL);
+                        FreefallEnemyThrownHit(ent, data);
                     }
                     if (g_FreefallHold == FREEFALL_HOLD_PLAYER_PUSH) {
                         g_FreefallHold = FREEFALL_HOLD_NONE;
@@ -6353,35 +6701,9 @@ void FreefallEnemyUpdate(ScriptCtx* ctx) {
                     g_FreefallEnemyBody.scrapeFrames = 0;
                     g_FreefallEnemyBody.recoilFrames = 20;
                     g_FreefallEnemyAttackTimer = FREEFALL_ENEMY_ATTACK_DELAY;
-                    if (g_FreefallEnemyBody.x > 0) {
-                        g_FreefallEnemyBody.turnsZ = 2;
-                        g_FreefallEnemyBody.turnRateZ = -0x100;
-                    } else {
-                        g_FreefallEnemyBody.turnsZ = 2;
-                        g_FreefallEnemyBody.turnRateZ = 0x100;
-                    }
+                    FreefallBodySpinOffWall(&g_FreefallEnemyBody);
                 } else {
-                    if (g_FreefallHold == FREEFALL_HOLD_PLAYER_PUSH) {
-                        EntityApplyDamage(data, -5);
-                        if (!(g_RideFrameCount & 7)) {
-                            FreefallSparksSpawn(ent, &g_FreefallEnemyBody);
-                        }
-                        RIDE_BIG_MOTOR(200, 3);
-                    }
-                    if (g_FreefallEnemyBody.scrapeVoice == 0) {
-                        g_FreefallEnemyBody.scrapeVoice =
-                            SfxPlayVoice(0x8E, SFX_VOLUME_FULL, SFX_PAN_CENTER,
-                                         SFX_NOT_POSITIONAL);
-                    } else {
-                        g_FreefallEnemyBody.scrapeFrames++;
-                        SfxVoiceUpdate(
-                            g_FreefallEnemyBody.scrapeVoice, 0x8E, 0x1FFF,
-                            SFX_PAN_CENTER, SFX_PITCH_NORMAL);
-                    }
-                    if ((RngNext() & 0xFF) > 240) {
-                        SfxPlayVoice(0x8F, SFX_VOLUME_FULL, SFX_PAN_CENTER,
-                                     SFX_NOT_POSITIONAL);
-                    }
+                    FreefallEnemyScrapeUpdate(ent, data);
                     if (g_FreefallTouching == 1 &&
                         data->props.clipRequest < 16) {
                         dir = 1;
@@ -6406,27 +6728,7 @@ void FreefallEnemyUpdate(ScriptCtx* ctx) {
             }
         } else if (g_FreefallEnemyBody.collided & FREEFALL_COLLIDED_OBSTACLE) {
             value = g_FreefallEnemyBody.hitBy->unk160[0];
-            FreefallHitBurstSpawn(ent, g_FreefallSegments[value]->hitR,
-                                  g_FreefallSegments[value]->hitG,
-                                  g_FreefallSegments[value]->hitB);
-            if (!g_FreefallPlayerBody.dead && !g_FreefallEnemyBody.dead) {
-                EntityApplyDamage(data, -150);
-            }
-            if (g_FreefallHold != FREEFALL_HOLD_NONE) {
-                if (g_FreefallHold == FREEFALL_HOLD_GRAB) {
-                    g_FreefallPlayerBody.hitBoxes = 0;
-                    g_FreefallGrabTimer = 1000;
-                    g_FreefallPlayerBody.turnsZ = 0;
-                    g_FreefallPlayerBody.turnRateZ = 0;
-                    g_FreefallPlayerBody.angleZ = 0;
-                    g_FreefallPlayerBody.turnsX = 0;
-                    g_FreefallPlayerBody.turnRateX = 0;
-                    g_FreefallPlayerBody.angleX = 0;
-                }
-                g_FreefallEnemyBody.recoilFrames = 20;
-                g_FreefallHold = FREEFALL_HOLD_NONE;
-                g_FreefallPushTimer = 1000;
-            }
+            FreefallEnemyObstacleHit(ent, data, value);
         } else {
             if (data->props.clipRequest == 16) {
                 ENTITY_SET_CLIP(data, 17);
@@ -6483,35 +6785,13 @@ void FreefallEnemyUpdate(ScriptCtx* ctx) {
                                     g_FreefallPlayerBody.y) < 150) {
                                 if (g_FreefallEnemyBody.x >
                                     g_FreefallPlayerBody.x) {
-                                    if (g_FreefallEnemyBody.lungeSide !=
-                                        FREEFALL_LUNGE_LEFT) {
-                                        if (g_FreefallEnemyBody.lungeSide ==
-                                            FREEFALL_LUNGE_RIGHT) {
-                                            g_FreefallEnemyAttackTimer =
-                                                FREEFALL_ENEMY_ATTACK_DELAY;
-                                        } else {
-                                            ENTITY_SET_CLIP(data, 25);
-                                            g_FreefallEnemyBody.lungeSide =
-                                                FREEFALL_LUNGE_LEFT;
-                                        }
-                                    }
+                                    FreefallEnemyLungeLeft(data);
                                     moved = 1;
                                     if (g_FreefallEnemyBody.velX >= -127) {
                                         g_FreefallEnemyBody.velX -= 8;
                                     }
                                 } else {
-                                    if (g_FreefallEnemyBody.lungeSide !=
-                                        FREEFALL_LUNGE_RIGHT) {
-                                        if (g_FreefallEnemyBody.lungeSide ==
-                                            FREEFALL_LUNGE_LEFT) {
-                                            g_FreefallEnemyAttackTimer =
-                                                FREEFALL_ENEMY_ATTACK_DELAY;
-                                        } else {
-                                            ENTITY_SET_CLIP(data, 22);
-                                            g_FreefallEnemyBody.lungeSide =
-                                                FREEFALL_LUNGE_RIGHT;
-                                        }
-                                    }
+                                    FreefallEnemyLungeRight(data);
                                     if (g_FreefallEnemyBody.velX < 128) {
                                         g_FreefallEnemyBody.velX += 8;
                                     }
@@ -6555,16 +6835,7 @@ void FreefallEnemyUpdate(ScriptCtx* ctx) {
                         }
                     }
                 } else {
-                    if (!(g_RideFrameCount & 0xFF)) {
-                        g_FreefallEnemyWanderTarget[0] =
-                            RngRange(-g_FreefallEnemyBody.tubeRadius,
-                                     g_FreefallEnemyBody.tubeRadius) >>
-                            1;
-                        g_FreefallEnemyWanderTarget[1] =
-                            RngRange(-g_FreefallEnemyBody.tubeRadius,
-                                     g_FreefallEnemyBody.tubeRadius) >>
-                            1;
-                    }
+                    FreefallEnemyWanderUpdate();
                     targetX = g_FreefallEnemyWanderTarget[0];
                     targetY = g_FreefallEnemyWanderTarget[1];
                 }
@@ -6604,20 +6875,7 @@ void FreefallEnemyUpdate(ScriptCtx* ctx) {
     }
 
     if (!moved && !g_FreefallEnemyDodging) {
-        if (g_FreefallEnemyBody.velX > 4) {
-            g_FreefallEnemyBody.velX -= 4;
-        } else if (g_FreefallEnemyBody.velX < -4) {
-            g_FreefallEnemyBody.velX += 4;
-        } else {
-            g_FreefallEnemyBody.velX = 0;
-        }
-        if (g_FreefallEnemyBody.velY > 4) {
-            g_FreefallEnemyBody.velY -= 4;
-        } else if (g_FreefallEnemyBody.velY < -4) {
-            g_FreefallEnemyBody.velY += 4;
-        } else {
-            g_FreefallEnemyBody.velY = 0;
-        }
+        FreefallEnemySlowDown();
     }
     if (g_FreefallEnemyBody.velX == 0 && !g_FreefallEnemyDodging) {
         if (g_FreefallPlayerBody.x + 150 < g_FreefallEnemyBody.x) {
@@ -6633,36 +6891,10 @@ void FreefallEnemyUpdate(ScriptCtx* ctx) {
     D_8007791C = dir;
 
     if (g_FreefallEnding == 1 && g_FreefallEnemiesLeft == 0) {
-        data->pathState.x =
-            ((g_RideViewOrigin[0] + g_RidePosition[0] + g_FreefallPlayerBody.x)
-             << 12) +
-            (g_SinCosTable[g_RideBobPhase] >> 12);
-        data->pathState.y =
-            ((g_RideViewOrigin[1] + g_RidePosition[1] + g_FreefallPlayerBody.y)
-             << 12) +
-            (g_SinCosTable[(g_RideBobPhase * 2) & 0xFFE] >> 11);
-        data->pathState.z =
-            (g_RideViewOrigin[2] + g_FreefallPlayerBody.z) << 12;
-        data->props.rot[0].angle = g_FreefallPlayerBody.angleX + 0x400;
-        data->props.rot[2].angle = g_FreefallPlayerBody.angleZ;
-        EntityPartsHideAll(ent);
-        if (g_RideConfig == &g_FreefallConfigLevel5) {
-            EntityPartSwap(g_FreefallEnemy, 13, -1);
-        } else {
-            EntityPartSwap(g_FreefallEnemy, 3, -1);
-        }
+        FreefallPlayerPoseSet(data);
+        FreefallEnemyShowEndPart(ent);
     } else {
-        data->pathState.x =
-            ((g_RideViewOrigin[0] + g_RidePosition[0] + g_FreefallEnemyBody.x)
-             << 12) -
-            (g_SinCosTable[g_RideBobPhase] >> 11);
-        data->pathState.y =
-            ((g_RideViewOrigin[1] + g_RidePosition[1] + g_FreefallEnemyBody.y)
-             << 12) -
-            (g_SinCosTable[(g_RideBobPhase * 2) & 0xFFE] >> 12);
-        data->pathState.z = (g_RideViewOrigin[2] + g_FreefallEnemyBody.z) << 12;
-        data->props.rot[0].angle = g_FreefallEnemyBody.angleX + 0x400;
-        data->props.rot[2].angle = g_FreefallEnemyBody.angleZ;
+        FreefallEnemyPoseSet(data);
     }
     g_FreefallEnemyDodging = 0;
     g_FreefallTouching = 0;
