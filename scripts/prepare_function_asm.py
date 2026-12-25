@@ -1,10 +1,8 @@
 #!/usr/bin/env python3
-"""Prepare the GCC assembly of a game or LIBSN source for GNU as, through
-maspsx: a function file, a translation unit (UNITS in the Makefile) or
-src/main.c (make c).
+"""Prepare the GCC assembly of a game or LIBSN unit for GNU as, through maspsx.
 
-GCC declares the globals a file does not define `.extern`, and they stay so:
-as in the original, a file reaches through $gp only the small data it defines.
+GCC declares the globals a unit does not define `.extern`, and they stay so:
+as in the original, a unit reaches through $gp only the small data it defines.
 Its tentative definitions stay commons, without the storage maspsx gives them,
 and every data object it defines gets a section of its own (data_symbols.py).
 """
@@ -161,9 +159,8 @@ def main() -> int:
     # A tentative definition stays a common, as ASPSX left it: maspsx gives
     # it storage of its own like a `.lcomm`, which would define the symbol
     # twice when two files define it (g_FileReadFlags in the cd and music
-    # modules). The link resolves every common to its ROM address (a data
-    # label of the image, or the script's bss symbol), so it asks for no
-    # alignment: ld warns when a definition is less aligned than a common.
+    # modules). scripts/link_units.py places and aligns every common, so it
+    # asks for no alignment here.
     tentative = {
         m.group(1): int(m.group(2))
         for m in re.finditer(
@@ -181,7 +178,6 @@ def main() -> int:
         f"\t.comm {symbol},{size},1\n" for symbol, size in tentative.items()
     )
 
-    # Data the file defines is linked object by object at its ROM address.
     final_asm, _ = split_data_sections(final_asm)
 
     args.output.write_text(final_asm)

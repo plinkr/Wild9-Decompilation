@@ -8,13 +8,12 @@
    symbols/slus_004.25.txt (`type:func`, `type:label`, no type), which splat
    writes into the assembly; an alias of config/data_aliases.txt only changes
    there;
-2. moves src/functions/<old>.c to <new>.c with `git mv`;
-3. replaces the old name as a whole word in the tracked files of src/,
+2. replaces the old name as a whole word in the tracked files of src/,
    include/, config/, docs/, scripts/, the Makefile and README.md, and in
    the notes of docs/ai_match/ (not ghidra/ nor sdk_map.txt, which keeps the
    `func_` alias of every PsyQ name), then runs clang-format on the C files
    it changed and scripts/sort_declarations.py;
-4. splits again (`make prepare`) and checks that splat's output no longer
+3. splits again (`make prepare`) and checks that splat's output no longer
    has the old names.
 
 Kinds: `func`, `label` (an entry point inside a function), `data` (a global,
@@ -23,14 +22,13 @@ member name is declared once in include/), `macro`. An identifier derived
 from a symbol (`func_8001D96C_inline`, `D_8007C788_Pad`, `D_8007782C_READ8`)
 is a row of its own: the batch fails while any is left, and while any old
 name is left as a word. A directory in a path (`asm/nonmatchings/main`) is
-never rewritten nor counted; a file name (`functions/func_X.c`) is.
+never rewritten nor counted; a file name (`main/func_X.s`) is.
 
 `--names-csv docs/ai_match/ghidra/names.csv` marks the rows of the renamed
 symbols `applied`, for scripts/ai/ghidra/sync_back.py.
 
-The gates still run by hand afterwards: make relink, make relink UNITS=,
-make verify, make match-unit, make shift-test, make validate,
-make check-prototypes.
+The gates still run by hand afterwards: make verify, make match-unit,
+make shift-test, make validate, make check-prototypes.
 """
 
 from __future__ import annotations
@@ -58,12 +56,11 @@ SCOPE_DIRS = ("src", "include", "config", "docs", "scripts")
 SCOPE_FILES = ("Makefile", "README.md")
 NOTES_DIR = ROOT / "docs" / "ai_match"
 NOTES_EXCLUDED = (NOTES_DIR / "ghidra", NOTES_DIR / "sdk_map.txt")
-FUNCTION_DIR = Path("src/functions")
 SPLAT_OUTPUTS = (
     "asm/800.s",
     "asm/data",
     "asm/nonmatchings/main",
-    "undefined_syms_auto.txt",
+    "asm/undefined_syms_auto.txt",
 )
 IDENTIFIER_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 PLACEHOLDER_RE = re.compile(r"(?:func|D|DAT|jtbl)_[0-9A-Fa-f]{8}\w*")
@@ -358,15 +355,8 @@ def main() -> int:
         )
         return 1
 
-    moves = {
-        FUNCTION_DIR / f"{r.old}.c": FUNCTION_DIR / f"{r.new}.c"
-        for r in rows
-        if r.kind == "func" and (ROOT / FUNCTION_DIR / f"{r.old}.c").is_file()
-    }
     for row in rows:
         print(f"{row.kind:6s} {row.old} -> {row.new}  ({row.evidence})")
-    for src, dst in moves.items():
-        print(f"git mv {src} {dst}")
     print(f"{len(changed)} files to rewrite:")
     for path in sorted(changed):
         print(f"  {path}")
@@ -377,10 +367,8 @@ def main() -> int:
     SYMBOLS.write_text(update_symbols(rows), encoding="utf-8")
     for path, text in changed.items():
         (ROOT / path).write_text(text, encoding="utf-8")
-    for src, dst in moves.items():
-        subprocess.run(["git", "mv", str(src), str(dst)], cwd=ROOT, check=True)
     c_files = [
-        str(moves.get(p, p))
+        str(p)
         for p in changed
         if p.suffix in (".c", ".h") and p.parts[0] in ("src", "include")
     ]
@@ -413,8 +401,10 @@ def main() -> int:
             file=sys.stderr,
         )
         return 1
-    print("Renamed. Run the gates: make relink, make relink UNITS=, make verify, "
-          "make match-unit, make shift-test, make validate, make check-prototypes.")  # fmt: skip
+    print(
+        "Renamed. Run the gates: make verify, make match-unit, make shift-test, "
+        "make validate, make check-prototypes."
+    )
     return 0
 
 

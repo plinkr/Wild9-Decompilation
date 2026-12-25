@@ -182,10 +182,9 @@ Used here: `src/sdk/libgte/fog_02.c`, from `src/main/psyq/libgte/fog_02.c`.
 These are used to build or to decompile, and none of their files is tracked
 in this repository. Each stays under its own license.
 
-- The Git submodules under `tools/` (`.gitmodules`): asm-differ,
-  decomp-permuter, m2c, m2ctx, maspsx (the fork
-  <https://github.com/plinkr/maspsx>), mipsmatch and psx_psyq_signatures. Each
-  has its license file in its own tree, except psx_psyq_signatures, which has
+- The Git submodules under `tools/` (`.gitmodules`): decomp-permuter,
+  maspsx (the fork <https://github.com/plinkr/maspsx>) and
+  psx_psyq_signatures. Each has its license file in its own tree, except psx_psyq_signatures, which has
   none.
 - The downloads of `make toolchain`, extracted into the untracked
   `tools/toolchain/`: the GCC 2.8.1 PSX and GCC 2.7.2 PSX builds of

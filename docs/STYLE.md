@@ -26,12 +26,12 @@ There are two exceptions:
 
 A cast at a use site usually means a wrong declaration: fix the member, the global or the prototype instead.
 
-`make validate` (`scripts/validate_source.py`) rejects these forms in the function files and the C units; `make promote` runs it on the function first.
+`make validate` (`scripts/validate_source.py`) rejects these forms in the C units.
 
 ### Declaring a type
 
 - Declare each type once. Before adding one, search `include/` and the functions that use the same pointer or global, and extend the existing type.
-- Game types live in `include/decomp.h`, or in the header of the retired game unit that owns them (`include/<module>.h`); Sony's in `include/psyq/`. Never in a `.c` file.
+- Game types live in `include/decomp.h`, or in the header of the game unit that owns them (`include/<module>.h`); Sony's in `include/psyq/`. Never in a `.c` file.
 - One member per line, each with its hex offset comment (`/* 0x10 */`). The load and store instructions (`lb`, `lbu`, `lh`, `lhu`, `lw`) give the width and signedness.
 - Name an unknown member `unkXX` and an unknown range `u8 padXX[n]`, after its hex offset. Name a type after its global or function (`D_8007C788_Pad`) until its meaning is known.
 
@@ -54,7 +54,7 @@ Once the meaning is known:
 | Enum values          | SCREAMING_SNAKE_CASE | `ENTITY_STEP_0`                   |
 | Defines and macros   | SCREAMING_SNAKE_CASE | `SET_BG_COLOR()`, `IS_BAD_PTR(p)` |
 | Functions            | PascalCase           | `ScriptThreadRun`                 |
-| Files                | snake_case           | `include_asm.h`                   |
+| Files                | snake_case           | `entity_script.h`                 |
 
 [^1]: Including statics inside a function.
 
@@ -144,17 +144,13 @@ If you are not sure what something does, leave it unnamed and mention the doubt 
 
 ## Functions
 
-A decompiled function lives in its translation unit (below); `src/functions/<function>.c` holds one only until a unit takes it, and `func_800239D8` is the one left. `src/main.c` lists the units and that file in link order.
+The files under `src/game/` and `src/sdk/<library>/` are translation units, one per original module or library object, with the object's data. They are C, or assembly (`.s`) when the original was: a header comment says what the file is, `glabel`/`endlabel` delimit each function and `dlabel`/`enddlabel` each datum (`include/macro.inc`), a branch label is `.L<function>_<n>` unless an upstream source names it, and every address inside the executable is a symbol. `config/link_order.txt` lists the units in link order, and `make match-unit` checks one (`README.md`, "Matching"). In a C unit:
 
-The files under `src/game/` and `src/sdk/<library>/` are translation units, one per original module or library object, with the object's data. They are C, or assembly (`.s`) when the original was: a header comment says what the file is, `glabel`/`endlabel` delimit each function and `dlabel`/`enddlabel` each datum (`include/macro.inc`), a branch label is `.L<function>_<n>` unless an upstream source names it, and every address inside the executable is a symbol. A new unit first includes its functions' files from `src/functions/`. Once it matches as a whole, the files are retired: from then on the unit is where its functions are written, and `make match-unit` checks them (`README.md`, "Translation units"). In a retired unit:
-
-- The function bodies are in ROM order, and `src/main.c` has one `INCLUDE_UNIT` line in place of the functions.
+- The function bodies are in ROM order.
 - Data only its own functions use is `static`. A common in the original stays a tentative definition.
 - A function is `static` only with evidence, such as an inlined copy.
 - A helper the original inlined is a `static inline` defined before its first use. If the ROM also has its out-of-line copy and nothing calls it, it is a public `inline` function: GCC 2.8.1 emits that copy at the end of the file (`Approach` and `ClampAbs` in `src/game/physics.c`).
 - A game unit declares the data and functions other modules use in its header, `include/<module>.h`.
-
-If the original compiled a function with different flags, declare them in its file with a `// CFLAGS: <flags>` line (see "Per-function compiler flags" in `README.md`). Do not work around a missing flag with inline assembly or other tricks in the C.
 
 ## Matching
 

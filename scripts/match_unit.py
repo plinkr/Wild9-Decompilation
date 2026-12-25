@@ -4,11 +4,11 @@
 The unit's .text goes where its first known symbol says, each data
 section to the address of the symbols it defines: one object per section
 for a game unit (scripts/data_symbols.py), one section per kind for a Sony
-object. A section that defines no symbol holds anonymous data: the jump
-tables of the unit's functions (scripts/jump_tables.py) or the literals
+object. A section that defines no symbol holds the jump tables and literals
 config/unit_labels.txt assigns to the unit, and goes to the first of their
 labels. Undefined symbols and commons (tentative definitions) resolve to
-their addresses in the original ELF, as in scripts/link_function.py.
+their addresses in the original ELF. A name it does not define is an error,
+even when it carries an address: the build would not resolve it either.
 
 Then it checks that every function and every data symbol the original ELF
 knows lies at its original address, and compares the .text and each
@@ -26,15 +26,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from jump_tables import function_tables
-from layout import SEGMENT_SYMBOLS, data_address
-from link_function import (
-    discard_script,
-    nm_defined,
-    nm_undefined,
-    parse_gp,
-    resolve_symbol_address,
-)
+from layout import SEGMENT_SYMBOLS, data_address, data_aliases
 from units import sections, symbols, unit_functions
 
 LD = "mipsel-linux-gnu-ld"
@@ -52,6 +44,47 @@ DATA_PREFIXES = (
     ".lit8",
 )
 COMPILER_LABELS = {"gcc2_compiled.", "__gnu_compiled_c"}
+
+DISCARD = """    /DISCARD/ :
+    {
+        *(.reginfo)
+        *(.MIPS.abiflags)
+        *(.pdr)
+        *(.gnu.attributes)
+        *(.comment)
+        *(.note*)
+    }
+"""
+
+
+def nm_defined(path: Path) -> dict[str, tuple[int, int, str]]:
+    """Return the defined symbols of an ELF as name -> (address, size, type).
+
+    A symbol without a size (the bss symbols the linker script assigns) has
+    size 0.
+    """
+    result: dict[str, tuple[int, int, str]] = {}
+    out = subprocess.check_output([NM, "-S", "-n", str(path)], text=True)
+    for fields in map(str.split, out.splitlines()):
+        if len(fields) == 3:
+            fields.insert(1, "0")
+        if len(fields) == 4 and fields[2] not in ("U", "u"):
+            result[fields[3]] = (int(fields[0], 16), int(fields[1], 16), fields[2])
+    return result
+
+
+def nm_undefined(obj: Path) -> set[str]:
+    out = subprocess.check_output([NM, "-u", str(obj)], text=True)
+    return {fields[-1] for fields in map(str.split, out.splitlines()) if fields}
+
+
+def resolve_symbol_address(
+    symbol: str, original: dict[str, tuple[int, int, str]]
+) -> int | None:
+    """Return the address of a symbol, or of the object an alias names, in the
+    original ELF."""
+    entry = original.get(data_aliases().get(symbol, symbol))
+    return entry[0] if entry is not None else None
 
 
 def unit_labels(path: Path | None, unit: str) -> list[str]:
@@ -89,7 +122,6 @@ def symbol_address(name: str, original: dict[str, tuple[int, int, str]]) -> int 
 
 def place_sections(
     obj: Path,
-    functions: list[str],
     anonymous: list[str],
     original: dict[str, tuple[int, int, str]],
 ) -> dict[str, int]:
@@ -98,9 +130,7 @@ def place_sections(
     for sym in symbols(obj):
         if sym.kind != "FUNC" and sym.name not in COMPILER_LABELS:
             by_section.setdefault(sym.section, []).append((sym.name, sym.value))
-    # Labels of the anonymous data: jump tables first, in ROM order.
-    tables = [label for name in functions for label, _ in function_tables(name)]
-    pending = [label for label in [*tables, *anonymous] if label in original]
+    pending = [label for label in anonymous if label in original]
     unknown = [label for label in anonymous if label not in original]
     if unknown:
         raise RuntimeError(f"no data label {', '.join(unknown)} in the original ELF")
@@ -118,7 +148,7 @@ def place_sections(
         if not starts:
             if not pending:
                 raise RuntimeError(
-                    f"{name} defines no symbol and the unit has no jump table or "
+                    f"{name} defines no symbol and the unit has no "
                     "unit_labels.txt label left for it"
                 )
             starts = {min(original[label][0] for label in pending)}
@@ -142,7 +172,7 @@ def link(
 ) -> None:
     ld_args = [f"--defsym=_gp=0x{gp:08X}"]
     # A common (a tentative definition) is placed like an undefined symbol.
-    for symbol in sorted(set(nm_undefined(obj)) | nm_commons(obj)):
+    for symbol in sorted(nm_undefined(obj) | nm_commons(obj)):
         address = resolve_symbol_address(symbol, original)
         if address is None:
             address = SEGMENT_SYMBOLS.get(symbol)
@@ -168,7 +198,7 @@ def link(
             f'        "{path}"({name})',
             "    }",
         ]
-    script = "SECTIONS\n{\n" + "\n".join(body) + "\n" + discard_script() + "}\n"
+    script = "SECTIONS\n{\n" + "\n".join(body) + "\n" + DISCARD + "}\n"
     script_path = elf.with_suffix(".ld")
     script_path.write_text(script, encoding="utf-8")
     subprocess.run(
@@ -214,13 +244,12 @@ def differences(expected: bytes, got: bytes, limit: int = 20) -> list[str]:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("unit", help="the unit's path under src/ without its suffix (game/pad)")
+    ap.add_argument(
+        "unit", help="the unit's path under src/ without its suffix (game/pad)"
+    )
     ap.add_argument("object", type=Path)
     ap.add_argument("--original-exe", type=Path, required=True)
     ap.add_argument("--original-elf", type=Path, required=True)
-    ap.add_argument(
-        "--ld-script", type=Path, required=True, help="splat's linker script, for _gp"
-    )
     ap.add_argument("--unit-labels", type=Path)
     args = ap.parse_args()
 
@@ -245,7 +274,7 @@ def main() -> int:
         0,
     )
     placed = place_sections(
-        args.object, functions, unit_labels(args.unit_labels, args.unit), original
+        args.object, unit_labels(args.unit_labels, args.unit), original
     )
 
     with open(args.original_exe, "rb") as f:
@@ -266,7 +295,7 @@ def main() -> int:
             text_address,
             placed,
             original,
-            parse_gp(args.ld_script, args.original_elf),
+            original["_gp"][0],
             elf,
         )
         linked = nm_defined(elf)

@@ -1,36 +1,25 @@
 #!/usr/bin/env python3
-"""Source policy check for decompiled function files.
+"""Source policy check for the C translation units (make validate).
 
 Rejects what a matching source may not contain: inline assembly that emits
-instructions, assembler directives, naked functions, fixed offsets
-(docs/STYLE.md, "Typed members, never fixed offsets") and more than one
-function definition (`func_XXXXXXXX` or a name of symbols/slus_004.25.txt). Game code may not cast a member's address to
-another type either (the include/prim.h helpers do that).
+instructions, assembler directives, naked functions and fixed offsets
+(docs/STYLE.md, "Typed members, never fixed offsets"). Game code may not cast a
+member's address to another type either (the include/prim.h helpers do that).
 
-`validate_source.py --check [--accept NAME]... FILE.c...` (make validate)
-checks function files named after their functions, and translation units
-(any other file, `src/game/pad.c` named `game/pad`), which may define
-several functions and get the game only rule under src/game/. It prints the
-violations of each rejected file. Exit status 1 when a rejected file is not
-accepted with `--accept`. A unit's instruction assembly is accepted when it
-lies only in functions named with `--accept`, which stay accepted once their
-unit holds them.
-
-`validate_source.py CANDIDATE.c REPORT.txt` checks one file of any name and
-writes the verdict to REPORT.txt; exit status 1 and the violation names on
-stderr mean it is rejected. The game only rule applies when the environment
-variable `FUNCTION_ADDR` holds the address of a game function.
+`validate_source.py [--accept NAME]... FILE.c...` prints the violations of each
+rejected unit, named by its path under src/ (`game/pad`). Exit status 1 when a
+rejected unit is not accepted with `--accept`. A unit's instruction assembly is
+also accepted when it lies only in functions named with `--accept`.
 """
 
 from __future__ import annotations
 
 import argparse
-import os
 import re
 import sys
 from pathlib import Path
 
-from layout import SDK_START, function_address, function_name_regex
+from layout import function_name_regex
 
 # fmt: off
 MIPS_REG_NAMES = {
@@ -139,7 +128,7 @@ def find_matching_paren(text, open_index):
 
 
 def analyze_asm_constructs(raw):
-    """Return (violations, allowed_count) for GCC asm extensions.
+    """Return the violations among the GCC asm extensions of a text.
 
     Allowed forms:
       1. register variable binding: register T x asm("a2");
@@ -152,7 +141,6 @@ def analyze_asm_constructs(raw):
     violation.
     """
     violations = []
-    allowed = 0
     code = strip_comments_and_literals(raw)
 
     token_re = re.compile(r"(?<![A-Za-z0-9_])(__asm__|__asm|asm)(?![A-Za-z0-9_])")
@@ -197,13 +185,11 @@ def analyze_asm_constructs(raw):
             )
             declaration_prefix = raw[statement_start : match.start()]
             if re.search(r"\bregister\b", declaration_prefix):
-                allowed += 1
                 continue
 
         # 2) Empty-template extended asm, a compiler barrier or liveness
         # constraint. Operands and clobbers are fine.
         if re.match(r'^""\s*(?::|$)', stripped):
-            allowed += 1
             continue
 
         # 3) Asm label on a file scope declaration: the string is one C
@@ -233,25 +219,21 @@ def analyze_asm_constructs(raw):
                 and not re.search(r"\bregister\b", declaration_prefix)
                 and after.startswith(";")
             ):
-                allowed += 1
                 continue
 
         violations.append(f"INSTRUCTION_ASM_FORBIDDEN ({token})")
 
-    return violations, allowed
+    return violations
 
 
-def check_source(raw, game, unit=False):
-    """Return (violations, allowed_asm) for the text of a function file, or
-    of a translation unit, which defines several functions.
+def check_source(raw, game):
+    """Return the violations of a unit's text.
 
     The game only rule applies when `game` is true.
     """
     code = strip_comments_and_literals(raw)
 
-    violations = []
-    asm_violations, allowed_asm = analyze_asm_constructs(raw)
-    violations.extend(asm_violations)
+    violations = analyze_asm_constructs(raw)
 
     # Assembler directives, looked for outside comments and literals. A
     # preceding identifier, `)` or `]` makes it a member access (`rgbc.word`).
@@ -297,14 +279,7 @@ def check_source(raw, game, unit=False):
     ):
         violations.append("MEMBER_REINTERPRET_CAST")
 
-    function_defs = re.findall(
-        rf"(?m)^[ \t]*[^()\n;{{}}]*\b({function_name_regex()})[ \t]*\([^()\n;{{}}]*\)[ \t]*\{{",
-        code,
-    )
-    if not unit and len(set(function_defs)) > 1:
-        violations.append("MULTIPLE_FUNCTION_DEFINITIONS")
-
-    return sorted(set(violations)), allowed_asm
+    return sorted(set(violations))
 
 
 def function_regions(raw):
@@ -322,7 +297,8 @@ def function_regions(raw):
         if match.start() < start:
             continue
         depth = 0
-        for end in range(match.end() - 1, len(code)):
+        end = opening = match.end() - 1
+        for end in range(opening, len(code)):
             if code[end] == "{":
                 depth += 1
             elif code[end] == "}":
@@ -343,36 +319,26 @@ def unit_accepted_asm(raw, accepted):
     names = []
     end = 0
     for name, start, end in regions:
-        violations, _ = analyze_asm_constructs(raw[start:end])
-        if violations:
+        if analyze_asm_constructs(raw[start:end]):
             if name not in accepted:
                 return None
             names.append(name)
-    rest, _ = analyze_asm_constructs(raw[end:])
+    rest = analyze_asm_constructs(raw[end:])
     return None if rest or not names else names
 
 
 def check_files(paths, accepted):
-    """Check function files, named after their functions, and translation
-    units (any file outside src/functions/, named by its path under src/,
-    such as `game/pad`), and return the exit status."""
     status = 0
     for path in paths:
         raw = path.read_text(errors="replace")
-        if path.parent.name == "functions":
-            name = path.stem
-            violations, _ = check_source(raw, function_address(name) < SDK_START)
-        else:
-            parts = path.with_suffix("").parts
-            name = "/".join(
-                parts[parts.index("src") + 1 :] if "src" in parts else parts
-            )
-            violations, _ = check_source(raw, name.startswith("game/"), unit=True)
-            asm = [v for v in violations if v.startswith("INSTRUCTION_ASM_FORBIDDEN")]
-            functions = unit_accepted_asm(raw, accepted) if asm else None
-            if functions:
-                print(f"{name} ({', '.join(functions)}): accepted ({'; '.join(asm)})")
-                violations = [v for v in violations if v not in asm]
+        parts = path.with_suffix("").parts
+        name = "/".join(parts[parts.index("src") + 1 :] if "src" in parts else parts)
+        violations = check_source(raw, name.startswith("game/"))
+        asm = [v for v in violations if v.startswith("INSTRUCTION_ASM_FORBIDDEN")]
+        functions = unit_accepted_asm(raw, accepted) if asm else None
+        if functions:
+            print(f"{name} ({', '.join(functions)}): accepted ({'; '.join(asm)})")
+            violations = [v for v in violations if v not in asm]
         if not violations:
             continue
         if name in accepted:
@@ -383,60 +349,20 @@ def check_files(paths, accepted):
     return status
 
 
-def check_candidate(source_path, report_path):
-    """Check one file of any name, write its verdict and return the status."""
-    function_addr = int(os.environ.get("FUNCTION_ADDR", "0"), 0)
-    violations, allowed_asm = check_source(
-        source_path.read_text(errors="replace"),
-        bool(function_addr) and function_addr < SDK_START,
-    )
-
-    if violations:
-        report = [
-            "SOURCE_POLICY=REJECT",
-            "REASON=FORBIDDEN_ASSEMBLY_INJECTION_FIXED_OFFSET_OR_SOURCE_SHAPE",
-            "VIOLATIONS=" + ",".join(violations),
-            "Allowed GCC asm constructs: register-variable bindings, empty-template barriers and asm labels on declarations only.",
-            "Fields are typed struct members: no M2C_FIELD, byte-pointer offsets or constant indexes on void*/s32*.",
-            "Game code reinterprets a member's address only through the include/prim.h helpers.",
-            "The candidate was rejected before compilation and must never be ranked as a matching candidate.",
-        ]
-        report_path.write_text("\n".join(report) + "\n")
-        print("; ".join(violations), file=sys.stderr)
-        return 1
-
-    report_path.write_text(
-        "SOURCE_POLICY=ACCEPT\n"
-        f"Allowed GCC asm constructs used: {allowed_asm}\n"
-        "No instruction-emitting inline assembly or assembly injection detected.\n"
-    )
-    return 0
-
-
 def main():
     ap = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    ap.add_argument("--check", action="store_true", help="check function files")
     ap.add_argument(
         "--accept",
         action="append",
         default=[],
         metavar="NAME",
-        help="function whose violations --check reports without failing",
+        help="function or unit whose violations are reported without failing",
     )
     ap.add_argument("files", nargs="+", type=Path)
     args = ap.parse_args()
-
-    if args.check:
-        try:
-            return check_files(args.files, frozenset(args.accept))
-        except ValueError as exc:
-            print(f"error: {exc}", file=sys.stderr)
-            return 2
-    if len(args.files) != 2:
-        ap.error("expected CANDIDATE.c REPORT.txt, or --check FILE.c...")
-    return check_candidate(*args.files)
+    return check_files(args.files, frozenset(args.accept))
 
 
 if __name__ == "__main__":

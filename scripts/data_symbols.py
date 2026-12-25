@@ -1,19 +1,11 @@
 #!/usr/bin/env python3
-"""Data a function file defines: one section per symbol, placed at its ROM address.
+"""Give each data object a game or LIBSN unit defines a section of its own.
 
-A function file may define the small data objects its module owned (a
-`static` table in .sbss, an initialized global in .sdata): ASPSX reaches
-`sym+n` through $gp only for a symbol its module defines, so the original
-code depends on where the object was defined.
-
-`split_data_sections` (scripts/prepare_function_asm.py) moves each object
-the assembly defines in .sdata/.sbss/.data/.bss to a section of its own,
-`.sdata.<symbol>`; relocations against the symbol do not change.
-scripts/link_function.py then links each of these sections at the address
-of its symbol (from the original ELF; only an object splat never labelled
-falls back to the address in its `D_XXXXXXXX` name),
-and scripts/match_function.py compares the bytes of the initialized ones
-with the ROM.
+The original linker packed these objects at their own alignment, while GNU as
+aligns a whole section to its most aligned object. `split_data_sections`
+(scripts/prepare_function_asm.py) moves each object the assembly defines in
+.sdata/.sbss/.data/.bss to `.sdata.<symbol>` and so on; relocations against the
+symbol do not change.
 """
 
 from __future__ import annotations
@@ -32,8 +24,6 @@ BARE_SECTION_RE = re.compile(r"^\s*(\.text|\.data|\.sdata|\.rdata|\.bss|\.sbss)\
 LABEL_RE = re.compile(r"^([A-Za-z_][A-Za-z0-9_.]*)\s*:\s*$")
 # Directives that may precede a label and belong to the object it starts.
 LEADING_RE = re.compile(r"^\s*\.(align|globl|global|local|type|size)\b")
-
-SPLIT_SECTION_RE = re.compile(r"^(\.s?data|\.s?bss)\.(.+)$")
 
 
 def current_section(line: str) -> str | None:
@@ -105,13 +95,3 @@ def split_data_sections(text: str) -> tuple[str, list[str]]:
             boundary = len(out)
 
     return "\n".join(out) + "\n", moved
-
-
-def split_section_symbol(section: str) -> tuple[str, str] | None:
-    """Return (base section, symbol) for a section made by split_data_sections."""
-    match = SPLIT_SECTION_RE.match(section)
-
-    if match is None:
-        return None
-
-    return match.group(1), match.group(2)

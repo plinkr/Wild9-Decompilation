@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Write the linker script of the executable from its translation units (make relink).
+"""Write the linker script of the executable from its translation units (make build).
 
-The units are linked in the order src/main.c lists them, which is the original
-link order, and every section goes in that order: nothing here reads the
+The units are linked in the order of config/link_order.txt, which is the
+original link order, and every section goes in that order: nothing here reads the
 original image, its disassembly or an address. What the original linker did
 besides is alignment:
 
@@ -29,18 +29,21 @@ it, or before a common.
 from __future__ import annotations
 
 import argparse
+import re
 import subprocess
 import sys
 from pathlib import Path
 
-from gen_link_script import ORI_LO_RE, read_aliases
-from units import main_c_entries, sections, symbols
+from layout import data_aliases
+from units import link_order, sections, symbols
 
 READELF = "mipsel-linux-gnu-readelf"
 
 KINDS = ("text", "rodata", "data", "sdata", "sbss", "bss")
 # Sections with contents that are not part of the image.
 NOT_LOADED = (".pdr", ".comment", ".mdebug", ".gnu", ".MIPS", ".reginfo")
+
+ORI_LO_RE = re.compile(r"\bori\s+\$\w+,\s*\$\w+,\s*%lo\(([^)]+)\)")
 
 
 def commons(objects: list[Path]) -> dict[str, int]:
@@ -91,24 +94,33 @@ def common_lines(
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--main-c", type=Path, required=True)
+    ap.add_argument("--link-order", type=Path, required=True)
+    ap.add_argument("--src-dir", type=Path, required=True)
     ap.add_argument("--unit-dir", type=Path, required=True)
-    ap.add_argument("--c-dir", type=Path, required=True, help="function file objects")
     ap.add_argument("--header", type=Path, required=True)
     ap.add_argument("--commons", type=Path, required=True)
-    ap.add_argument("--aliases", type=Path, required=True)
     ap.add_argument("--unit-labels", type=Path, required=True)
     ap.add_argument("--pad-before", action="append", default=[], metavar="LABEL=BYTES")
     ap.add_argument("-o", "--output", type=Path, required=True)
     args = ap.parse_args()
 
-    entries = main_c_entries(args.main_c)
-    if stubs := [name for kind, name in entries if kind == "asm"]:
-        raise ValueError(f"INCLUDE_ASM left in {args.main_c}: {', '.join(stubs)}")
-    objects = [
-        (name, (args.unit_dir if kind == "unit" else args.c_dir) / f"{name}.o")
-        for kind, name in entries
+    units = link_order(args.link_order)
+    sources = [
+        path.relative_to(args.src_dir).with_suffix("").as_posix()
+        for directory in ("game", "sdk")
+        for path in (args.src_dir / directory).rglob("*.[cs]")
     ]
+    if sorted(units) != sorted(sources):
+        wrong = sorted(
+            u
+            for u in {*units, *sources}
+            if units.count(u) != 1 or sources.count(u) != 1
+        )
+        raise ValueError(
+            f"{args.link_order} and {args.src_dir} must have each unit once: "
+            + ", ".join(wrong)
+        )
+    objects = [(name, args.unit_dir / f"{name}.o") for name in units]
 
     padding = {
         label: int(count, 0)
@@ -117,8 +129,11 @@ def main() -> int:
     anonymous: dict[str, str] = {}
     for line in args.unit_labels.read_text(encoding="utf-8").splitlines():
         fields = line.split("#", 1)[0].split()
-        if fields:
-            anonymous.setdefault(fields[0], fields[1])
+        if not fields:
+            continue
+        if len(fields) != 2 or fields[0] not in units:
+            raise ValueError(f"{args.unit_labels}: not `<unit> <label>`: {line}")
+        anonymous.setdefault(fields[0], fields[1])
 
     # (unit, object, section) of every section of a kind, in link order.
     placed: dict[str, list[tuple[str, Path, str]]] = {}
@@ -177,22 +192,24 @@ def main() -> int:
         "    {",
         f"        {args.header}(.data);",
         "    }",
-        *output("text", "0x80010000 : AT(SIZEOF(.header)) SUBALIGN(4)", ("__text_start",)),
+        *output("text", "0x80010000 : AT(SIZEOF(.header)) SUBALIGN(4)"),
+        # The header's load address: the start of the section, padding included.
+        "    __text_start = ADDR(.text);",
         *output("rodata", ". : SUBALIGN(4)"),
         *output("data", "ALIGN(4) :", ("__data_start",)),
         *output("sdk_data", "ALIGN(8) : SUBALIGN(4)", (), ("__data_end",)),
         *output("sdata", ". :", ("_gp",)),
         *output("sbss", "ALIGN(8) (NOLOAD) :", ("__sbss_start",)),
-        *output(
-            "bss", "ALIGN(16) (NOLOAD) :", ("__bss_start",), ("__bss_end",)
-        ),
+        *output("bss", "ALIGN(16) (NOLOAD) :", ("__bss_start",), ("__bss_end",)),
         "    __text_length = SIZEOF(.text);",
         "    __data_length = __data_end - __data_start;",
         "    __bss_length = __bss_end - __bss_start;",
         "    /* The image is padded to 2048 bytes. */",
-        "    __text_size = ALIGN(LOADADDR(.sdata) + SIZEOF(.sdata), 2048)"
-        " - SIZEOF(.header);",
-        *(f"    {alias} = {target};" for alias, target in read_aliases(args.aliases)),
+        (
+            "    __text_size = ALIGN(LOADADDR(.sdata) + SIZEOF(.sdata), 2048)"
+            " - SIZEOF(.header);"
+        ),
+        *(f"    {alias} = {target};" for alias, target in data_aliases().items()),
         "    /DISCARD/ :",
         "    {",
         "        *(*);",
@@ -203,7 +220,7 @@ def main() -> int:
     # right only while the low half is below 0x8000.
     pairs: set[str] = set()
     for name, _ in objects:
-        source = args.main_c.parent / f"{name}.s"
+        source = args.src_dir / f"{name}.s"
         if source.is_file():
             pairs.update(ORI_LO_RE.findall(source.read_text(encoding="utf-8")))
     lines += [

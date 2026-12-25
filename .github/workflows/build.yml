@@ -1,0 +1,39 @@
+name: Build
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Fetch maspsx
+        run: git submodule update --init tools/maspsx
+
+      - name: Build
+        run: make -j"$(nproc)"
+
+      # The runner has no original to compare with; splat.yaml has its SHA-1.
+      - name: Compare the SHA-1 with the original's
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha1="$(sed -n 's/^sha1: //p' config/slus_004.25/splat.yaml)"
+          echo "$sha1  build/SLUS_004.25" | sha1sum -c -
+
+      - name: Shift test
+        run: make shift-test
+
+      - name: Source checks
+        run: make validate check-prototypes

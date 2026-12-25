@@ -14,8 +14,8 @@ splat writes the address a `lui`/`ori` pair builds as a number
 data labels (`--data`) and the bss symbols (`--symbols`), such a pair
 becomes `%hi(sym)`/`%lo(sym)` (`sym + offset` inside an object), so the
 linker moves it. `%hi` assumes a sign extended low half: the pair is only
-right while the low half stays below 0x8000, which scripts/gen_link_script.py
-and scripts/link_units.py assert.
+right while the low half stays below 0x8000, which scripts/link_units.py
+asserts.
 
 splat also gives a `D_` name to an address outside the executable
 (`D_A000DF80`, in the kernel). No symbol defines it, so it is written back as
@@ -152,7 +152,11 @@ def main() -> int:
     ap.add_argument("out_dir", type=Path, help="output directory")
     ap.add_argument("--data", type=Path, nargs="*", default=[], help="asm/data/*.s")
     ap.add_argument(
-        "--symbols", type=Path, nargs="*", default=[], help="undefined_syms_auto.txt"
+        "--symbols",
+        type=Path,
+        nargs="*",
+        default=[],
+        help="asm/undefined_syms_auto.txt",
     )
     args = ap.parse_args()
     objects = data_objects(args.data, args.symbols)

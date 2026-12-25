@@ -1,5 +1,5 @@
-# Second names of data objects (scripts/link_units.py; scripts/split_data.py and
-# gen_link_script.py with a shorter UNITS). Format: <alias> <label>.
+# Second names of data objects (scripts/link_units.py, scripts/match_unit.py).
+# Format: <alias> <label>.
 #
 # CddChunkHandle reaches the RECT fields of g_VdatRect through a second name:
 # with one name GCC reuses the address it loads for VramAlloc.

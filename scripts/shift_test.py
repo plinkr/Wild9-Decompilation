@@ -1,11 +1,9 @@
 #!/usr/bin/env python3
-"""Shift test of the relinked image, without an emulator.
+"""Shift test of the built image, without an emulator.
 
-Links the relink objects twice: as `make relink` does, and with zero bytes
-inserted before one point, which the link script writer (`--script`) places:
-scripts/link_units.py before a unit's section or a common, and
-scripts/gen_link_script.py (a shorter UNITS) before a function, an entry point
-or a data label. Then checks, from the linked ELFs (`ld --emit-relocs`):
+Links the units again with zero bytes inserted before one point, a unit's
+section or a common (`--pad-before` of scripts/link_units.py), and compares the
+result with the build, from the linked ELFs (`ld --emit-relocs`):
 
 1. every symbol at or after the insertion point moved by the padding, every
    symbol before it stayed;
@@ -16,8 +14,9 @@ or a data label. Then checks, from the linked ELFs (`ld --emit-relocs`):
    Those are references the linker cannot move; they are listed;
 4. every `%gp_rel` access still reaches its moved target from the new
    `_gp`, and the offsets stay in the 16 bit range;
-5. the header's initial PC is the moved `entrypoint` and its .text size
-   covers the image.
+5. the header's initial PC is the moved `entrypoint`, its load address the
+   start of the image, which padding does not move, and its .text size covers
+   the image.
 
 Exit status 1 when a check fails (make shift-test).
 """
@@ -81,9 +80,13 @@ def image(elf: Path, out: Path) -> bytes:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--script", type=Path, required=True, help="link script writer")
-    ap.add_argument("--script-args", nargs=argparse.REMAINDER, required=True)
-    ap.add_argument("--function", "--label", dest="function", required=True)
+    ap.add_argument(
+        "--script-args",
+        nargs=argparse.REMAINDER,
+        required=True,
+        help="arguments of scripts/link_units.py",
+    )
+    ap.add_argument("--label", required=True)
     ap.add_argument("--bytes", type=lambda v: int(v, 0), default=16)
     ap.add_argument("--build", type=Path, required=True)
     ap.add_argument("--base-elf", type=Path, required=True)
@@ -95,10 +98,10 @@ def main() -> int:
     subprocess.run(
         [
             sys.executable,
-            str(args.script),
+            str(Path(__file__).with_name("link_units.py")),
             *args.script_args,
             "--pad-before",
-            f"{args.function}={args.bytes}",
+            f"{args.label}={args.bytes}",
             "-o",
             str(ld_script),
         ],
@@ -121,15 +124,15 @@ def main() -> int:
 
     base_syms = symbols(args.base_elf)
     new_syms = symbols(elf)
-    point = base_syms.get(args.function)
+    point = base_syms.get(args.label)
     if point is None:
         # A jump table or an anonymous literal of a unit (unit_labels.txt).
         try:
-            point = data_address(args.function)
+            point = data_address(args.label)
         except ValueError:
             pass
     if point is None:
-        print(f"error: {args.function} is not a symbol of the image", file=sys.stderr)
+        print(f"error: {args.label} is not a symbol of the image", file=sys.stderr)
         return 1
     delta = args.bytes
 
@@ -139,7 +142,8 @@ def main() -> int:
     wrong = [
         (name, address, new_syms.get(name))
         for name, address in base_syms.items()
-        if name in new_syms and new_syms[name] != moved(address)
+        if name in new_syms
+        and new_syms[name] != (LOAD if name == "__text_start" else moved(address))
     ]
 
     base_img = image(args.base_elf, args.build / "base.bin")
@@ -192,10 +196,11 @@ def main() -> int:
 
     header_entry = struct.unpack_from("<I", new_img, 0x10)[0]
     entry = new_syms["entrypoint"]
+    header_load = struct.unpack_from("<I", new_img, 0x18)[0]
     header_size = struct.unpack_from("<I", new_img, 0x1C)[0]
     image_size = (len(new_img) + 0x7FF & ~0x7FF) - 0x800
 
-    print(f"Shift test: {delta} bytes before {args.function} (0x{point:08X})")
+    print(f"Shift test: {delta} bytes before {args.label} (0x{point:08X})")
     print(f"  symbols checked: {len(base_syms)}, misplaced: {len(wrong)}")
     for name, old, new in wrong[:20]:
         print(f"    {name}: 0x{old:08X} -> 0x{new:08X}")
@@ -214,6 +219,10 @@ def main() -> int:
         + ("" if header_entry == entry else " (WRONG)")
     )
     print(
+        f"  header load address 0x{header_load:08X}"
+        + ("" if header_load == LOAD else " (WRONG)")
+    )
+    print(
         f"  header .text size 0x{header_size:X}, image 0x{image_size:X}"
         + ("" if header_size == image_size else " (WRONG)")
     )
@@ -223,6 +232,7 @@ def main() -> int:
         and not stale
         and not gp_wrong
         and header_entry == entry
+        and header_load == LOAD
         and header_size == image_size
     )
     return 0 if ok else 1

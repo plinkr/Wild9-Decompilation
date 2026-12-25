@@ -1,11 +1,9 @@
 #!/usr/bin/env python3
-"""Check that prototypes in a shared header agree with the C definitions.
+"""Check that the prototypes of the headers agree with the units' definitions.
 
 Compares return and parameter types; parameter names, array bounds and the
 `register`, `const`, `volatile`, `static` and `inline` keywords are ignored.
-Exit status 1 on a conflict with a function the manifest includes or a
-translation unit defines (--unit-dir); a conflict with any other function
-file is a warning unless --warnings-as-errors is given.
+Exit status 1 on a conflict.
 """
 
 from __future__ import annotations
@@ -36,9 +34,6 @@ TYPE_KEYWORDS = {
     "enum",
     "_Bool",
 }
-C_INCLUDE_RE = re.compile(
-    r'^[ \t]*#include\s+"functions/([A-Za-z_][A-Za-z0-9_]*)\.c"[ \t]*$', re.MULTILINE
-)
 
 
 class Decl:
@@ -178,93 +173,43 @@ def main() -> int:
     ap = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    ap.add_argument(
-        "--header",
-        action="append",
-        default=[],
-        help="header to check (default: include/functions.h)",
-    )
-    ap.add_argument(
-        "--source-dir",
-        default="src/functions",
-        help="directory holding the promoted function .c files",
-    )
+    ap.add_argument("--header", action="append", required=True, type=Path)
     ap.add_argument(
         "--unit-dir",
         action="append",
-        default=[],
-        help="directory of translation units (searched recursively); "
-        "their definitions count as promoted",
+        required=True,
+        type=Path,
+        help="directory of translation units, searched recursively",
     )
-    ap.add_argument(
-        "--main-c",
-        default="src/main.c",
-        help="manifest listing which functions are promoted",
-    )
-    ap.add_argument(
-        "--function", default=None, help="only report conflicts involving this function"
-    )
-    ap.add_argument(
-        "--warnings-as-errors",
-        action="store_true",
-        help="also fail on conflicts in not-yet-promoted functions",
-    )
-    ap.add_argument("--quiet", action="store_true", help="suppress the summary")
     args = ap.parse_args()
 
-    headers = [Path(h) for h in (args.header or ["include/functions.h"])]
-    src = Path(args.source_dir)
-
-    promoted: set[str] = set()
-    main_c = Path(args.main_c)
-    if main_c.is_file():
-        promoted = set(C_INCLUDE_RE.findall(main_c.read_text()))
-
     protos: dict[str, list[Decl]] = {}
-    for h in headers:
-        for d in prototypes_from_header(h):
-            protos.setdefault(d.name, []).append(d)
+    for header in args.header:
+        for decl in prototypes_from_header(header):
+            protos.setdefault(decl.name, []).append(decl)
 
     defs: dict[str, list[Decl]] = {}
-    n_defs = 0
-    for c in sorted(src.glob("*.c")):
-        for d in definitions_from_source(c):
-            defs.setdefault(d.name, []).append(d)
-            n_defs += 1
     for unit_dir in args.unit_dir:
-        for c in sorted(Path(unit_dir).rglob("*.c")):
-            for d in definitions_from_source(c):
-                defs.setdefault(d.name, []).append(d)
-                promoted.add(d.name)
-                n_defs += 1
+        for path in sorted(unit_dir.rglob("*.c")):
+            for decl in definitions_from_source(path):
+                defs.setdefault(decl.name, []).append(decl)
 
-    errors: list[str] = []
-    warnings: list[str] = []
-    for name in sorted(set(protos) & set(defs)):
-        if args.function and name != args.function:
-            continue
-        for p in protos[name]:
-            for d in defs[name]:
-                if p.signature() == d.signature():
-                    continue
-                msg = (
-                    f"{p.path}:{p.line}: prototype `{p.render()}` conflicts with "
-                    f"definition `{d.render()}` in {d.path}:{d.line}"
-                )
-                (errors if name in promoted else warnings).append(msg)
-
-    for e in errors:
-        print("error: " + e, file=sys.stderr)
-    for w in warnings:
-        print(f"warning: {w} (not promoted into {main_c} yet)", file=sys.stderr)
-
-    if not args.quiet:
-        checked = len(set(protos) & set(defs))
-        print(
-            f"promoted={len(promoted)} definitions={n_defs} prototypes={len(protos)} "
-            f"checked={checked} errors={len(errors)} warnings={len(warnings)}"
-        )
-    return 1 if (errors or (warnings and args.warnings_as_errors)) else 0
+    checked = sorted(set(protos) & set(defs))
+    errors = [
+        f"{p.path}:{p.line}: prototype `{p.render()}` conflicts with "
+        f"definition `{d.render()}` in {d.path}:{d.line}"
+        for name in checked
+        for p in protos[name]
+        for d in defs[name]
+        if p.signature() != d.signature()
+    ]
+    for error in errors:
+        print("error: " + error, file=sys.stderr)
+    print(
+        f"definitions={sum(map(len, defs.values()))} prototypes={len(protos)} "
+        f"checked={len(checked)} errors={len(errors)}"
+    )
+    return 1 if errors else 0
 
 
 if __name__ == "__main__":

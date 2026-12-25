@@ -20,14 +20,16 @@ options:
 
   o_as_suffix: True
   use_legacy_include_asm: False
+  # include/macro.inc and gte_macros.inc are the repository's.
+  generate_asm_macros_files: False
 
   section_order: [".rodata", ".text", ".data", ".bss"]
 
   symbol_addrs_path:
     - symbols/slus_004.25.txt
 
-  undefined_funcs_auto_path: undefined_funcs_auto.txt
-  undefined_syms_auto_path: undefined_syms_auto.txt
+  undefined_funcs_auto_path: asm/undefined_funcs_auto.txt
+  undefined_syms_auto_path: asm/undefined_syms_auto.txt
 
 
   subalign: 2

@@ -2,8 +2,8 @@
 #
 # Their source is assembly, in the unit of their module or library object
 # (src/<unit>.s). scripts/generate_objdiff_config.py counts those units under
-# the "handwritten" progress category and stops if one of these functions is
-# in a C unit or has a file in src/functions/.
+# the "handwritten" progress category and stops if the assembly units do not
+# hold exactly these functions.
 #
 # Format: one function per line, followed by the reason after "#".
 

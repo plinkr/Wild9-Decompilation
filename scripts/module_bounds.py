@@ -31,9 +31,6 @@ Commands:
     constraints              every cut and span with its evidence
     map                      fewest module starts and the window of each
     check [FILE]             validate config/game_modules.txt
-    candidate FIRST LAST     print a unit that includes a range of functions
-    test [FILE [MODULE...]]  make match-unit on each C module's unit, or on a
-                             candidate unit if it has none
     sdk                      library padding and data per object
 
 A window of one function is a proven boundary. A run with no evidence may
@@ -48,8 +45,6 @@ import bisect
 import csv
 import itertools
 import re
-import struct
-import subprocess
 import sys
 from collections import defaultdict
 from dataclasses import dataclass, field
@@ -60,11 +55,9 @@ from layout import SDK_START, data_labels, sdk_objects
 ROOT = Path(__file__).resolve().parents[1]
 FUNCTION_ASM = ROOT / "asm" / "nonmatchings" / "main"
 DATA_ASM = ROOT / "asm" / "data"
-BSS_SYMBOLS = ROOT / "undefined_syms_auto.txt"
+BSS_SYMBOLS = ROOT / "asm" / "undefined_syms_auto.txt"
 HANDWRITTEN = ROOT / "config" / "handwritten_functions.txt"
 GAME_MODULES = ROOT / "config" / "game_modules.txt"
-GLOBALS_H = ROOT / "include" / "globals.h"
-FUNCTION_SRC = ROOT / "src" / "functions"
 
 DATA_START = 0x80069D88  # g_ScreenFeedbackColor, the first game .data object
 SDATA_START = 0x80077464  # _gp
@@ -176,6 +169,8 @@ def read_functions(sdk: bool = False) -> list[Function]:
                 handwritten=name in handwritten,
             )
         )
+    if not functions:
+        raise SystemExit(f"No functions in {FUNCTION_ASM}. Run 'make split' first.")
     functions.sort(key=lambda f: f.start)
     for i, f in enumerate(functions):
         f.index = i
@@ -220,13 +215,6 @@ def read_symbols() -> dict[str, Symbol]:
     if ordered:
         ordered[-1].size = 4
     return symbols
-
-
-def rom_bytes(address: int, size: int) -> bytes:
-    exe = ROOT / "iso" / "us" / "SLUS_004.25"
-    data = exe.read_bytes()
-    offset = address - 0x80010000 + 0x800
-    return data[offset : offset + size]
 
 
 @dataclass
@@ -557,10 +545,6 @@ def ghidra_names(directory: Path | None) -> dict[int, str]:
     return names
 
 
-def prefix(name: str) -> str:
-    return name.split("_", 1)[0] if "_" in name else name
-
-
 @dataclass
 class Module:
     name: str
@@ -638,171 +622,6 @@ def check(ev: Evidence, path: Path) -> int:
         return 1
     print(f"{len(modules)} modules, {len(ev.functions)} game functions: OK")
     return 0
-
-
-EXTERN_RE = re.compile(r"^extern\s+(.+?)\s*;\s*$")
-
-
-def module_headers() -> list[Path]:
-    """Return the headers of the game modules (include/<module>.h), which
-    hold the data a retired unit shares with the others."""
-    names = {Path(m.path).stem for m in read_modules(GAME_MODULES)}
-    return [p for p in sorted((ROOT / "include").glob("*.h")) if p.stem in names]
-
-
-def extern_declarations() -> dict[str, tuple[str, Path]]:
-    """Return name -> (declaration without `extern`, header) of globals.h and
-    the module headers."""
-    out: dict[str, tuple[str, Path]] = {}
-    for header in [GLOBALS_H, *module_headers()]:
-        for line in header.read_text(encoding="utf-8").splitlines():
-            if m := EXTERN_RE.match(line):
-                decl = m.group(1)
-                if n := re.search(r"([A-Za-z_]\w*)\s*(?:\[[^\]]*\])*\s*$", decl):
-                    out.setdefault(n.group(1), (decl, header))
-    return out
-
-
-SCALARS = {
-    "s8": ("<b", 1),
-    "u8": ("<B", 1),
-    "char": ("<b", 1),
-    "s16": ("<h", 2),
-    "u16": ("<H", 2),
-    "s32": ("<i", 4),
-    "u32": ("<I", 4),
-    "int": ("<i", 4),
-}
-
-
-def initializer(decl: str, s: Symbol) -> str | None:
-    """Return a C initializer for a small .sdata variable, or None."""
-    base = re.sub(r"\b(volatile|const|static)\b", "", decl).strip()
-    m = re.match(r"(\w+)\s*(\*?)\s*\w+\s*((?:\[\d*\])?)$", base)
-    if m is None:
-        return None
-    ctype, pointer, array = m.groups()
-    data = rom_bytes(s.address, max(s.size, 4))
-    if pointer:
-        word = struct.unpack("<I", data[:4])[0]
-        return "0" if word == 0 else f"(void*)0x{word:08X}"
-    if ctype not in SCALARS:
-        return None
-    fmt, width = SCALARS[ctype]
-    if array:
-        count = int(array[1:-1]) if array != "[]" else s.size // width
-        values = [
-            struct.unpack(fmt, data[k * width : (k + 1) * width])[0]
-            for k in range(count)
-        ]
-        return "{" + ", ".join(str(v) for v in values) + "}"
-    return str(struct.unpack(fmt, data[:width])[0])
-
-
-def candidate(ev: Evidence, first: str, last: str) -> str:
-    """Return a unit that includes the function files of a range and defines
-    the small data the range reaches through $gp."""
-    lo, hi = ev.by_name[first].index, ev.by_name[last].index
-    block = ev.functions[lo : hi + 1]
-    decls = extern_declarations()
-    defined: list[Symbol] = []
-    for name, users in ev.users.items():
-        if name not in ev.symbols:
-            continue
-        if any(i in users and users[i] & {"gp", "gpla"} for i in range(lo, hi + 1)):
-            defined.append(ev.symbols[name])
-    defined.sort(key=lambda s: s.address)
-    headers = ["types.h", "decomp.h", "functions.h", "globals.h"]
-    for s in defined:
-        if s.name in decls:
-            header = decls[s.name][1].name
-            if header not in headers:
-                headers.append(header)
-    lines = [
-        "// Candidate unit (scripts/module_bounds.py candidate): temporary.",
-        *(f'#include "{h}"' for h in headers),
-        "",
-    ]
-    for s in defined:
-        if s.name not in decls:
-            lines.append(
-                f"// {s.name}: no declaration in globals.h or a module header"
-                " (a function file defines it?)"
-            )
-            continue
-        decl = decls[s.name][0]
-        if s.section == "sdata":
-            init = initializer(decl, s)
-            if init is None:
-                lines.append(f"// {s.name}: no initializer generated")
-                lines.append(f"{decl};")
-            else:
-                lines.append(f"{decl} = {init};")
-        elif s.section == "lcomm":
-            lines.append(f"static {decl};")
-        else:
-            lines.append(f"{decl};")
-    lines.append("")
-    for f in block:
-        if f.handwritten:
-            lines.append(f'INCLUDE_ASM("asm/nonmatchings/main", {f.name});')
-        elif (FUNCTION_SRC / f"{f.name}.c").exists():
-            lines.append(f'#include "../functions/{f.name}.c"')
-        else:
-            lines.append(f"// {f.name}: in a retired unit")
-    return "\n".join(lines) + "\n"
-
-
-def test(ev: Evidence, path: Path, only: list[str]) -> int:
-    """Run `make match-unit` on each C module: its own file if it exists,
-    otherwise a candidate unit, removed afterwards."""
-    results = []
-    for m in read_modules(path):
-        if only and m.name not in only:
-            continue
-        if not m.path.endswith(".c"):
-            results.append((m.name, "skipped (assembly)"))
-            continue
-        if (ROOT / "src" / m.path).exists():
-            unit = m.path[: -len(".c")]
-        else:
-            unit = f"game/candidate_{m.name}"
-            (ROOT / "src" / f"{unit}.c").write_text(candidate(ev, m.first, m.last))
-        try:
-            out = subprocess.run(
-                ["make", "--no-print-directory", "match-unit", f"UNIT={unit}"],
-                cwd=ROOT,
-                capture_output=True,
-                text=True,
-                check=False,
-            )
-        finally:
-            if unit.startswith("game/candidate_"):
-                (ROOT / "src" / f"{unit}.c").unlink()
-                for leftover in (ROOT / "build" / "units").glob(f"{unit}.*"):
-                    leftover.unlink()
-        lines = out.stdout.splitlines()
-        verdict = next((l for l in lines if l.startswith(f"{unit}: ")), None)
-        if verdict is None:
-            verdict = "build failed: " + " | ".join(
-                (out.stderr or out.stdout).strip().splitlines()[-3:]
-            )
-        else:
-            verdict = verdict.split(": ", 1)[1]
-            bad = [
-                l.split(":")[0]
-                for l in lines
-                if l.endswith(": MISMATCH") and not l.startswith(unit)
-            ]
-            if bad:
-                verdict += " in " + ", ".join(bad)
-        results.append((m.name, verdict))
-        print(f"{m.name:<16} {verdict}", flush=True)
-    failed = [r for r in results if not r[1].startswith(("MATCH", "skipped"))]
-    print(
-        f"{len(results) - len(failed)} of {len(results)} modules match or are skipped"
-    )
-    return 1 if failed else 0
 
 
 def report_sdk(ev: Evidence) -> None:
@@ -943,7 +762,7 @@ def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n", 1)[0])
     ap.add_argument(
         "command",
-        choices=("symbols", "constraints", "map", "check", "candidate", "test", "sdk"),
+        choices=("symbols", "constraints", "map", "check", "sdk"),
     )
     ap.add_argument("args", nargs="*")
     ap.add_argument(
@@ -963,13 +782,6 @@ def main(argv: list[str]) -> int:
         return check(ev, Path(args.args[0]) if args.args else GAME_MODULES)
     elif args.command == "sdk":
         report_sdk(ev)
-    elif args.command == "test":
-        path = Path(args.args[0]) if args.args else GAME_MODULES
-        return test(ev, path, args.args[1:])
-    elif args.command == "candidate":
-        if len(args.args) != 2:
-            ap.error("candidate FIRST LAST")
-        sys.stdout.write(candidate(ev, *args.args))
     return 0
 
 

@@ -1,6 +1,8 @@
-# Data labels a translation unit (UNITS in the Makefile) replaces without
-# defining a symbol for them: its anonymous literals and its jump tables
-# (game/tiles jtbl_80068888). One line per label:
+# Labels splat gives to the data a translation unit defines without a symbol:
+# its anonymous literals and its jump tables (game/tiles jtbl_80068888), in ROM
+# order. scripts/match_unit.py places the unit's section at the first one, and
+# `make shift-test SHIFT_AT=` takes it as a name for the section.
+# One line per label:
 # the unit (source path under src/, without its suffix) and the label.
 sdk/libc2/prnt D_800691F8
 sdk/libc2/prnt D_8006920C
