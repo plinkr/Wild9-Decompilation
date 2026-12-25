@@ -77,7 +77,7 @@ void EntityAnimTick(Entity* ent) {
     if (clip == NULL) {
         return;
     }
-    fall = func_80024300(g_Gravity, data->props.gravityScale, 8);
+    fall = FixedMulShift(g_Gravity, data->props.gravityScale, 8);
     time = data->animTime;
     locked = data->lockedParts;
     last = (clip->frameCount - 1) << 8;
@@ -103,30 +103,30 @@ void EntityAnimTick(Entity* ent) {
     if ((mode & KXPS_FRAME_KEY) ||
         (mode == 0 && (time >= last || !((time >> 8) & clip->blendMask)))) {
         partA = partB = frame->parts;
-        rotate = func_80024328;
-        translate = func_8002455C;
+        rotate = ExpandKeyRot;
+        translate = ExpandKeyTrans;
     } else if (mode & KXPS_FRAME_QUARTER) {
         // Entry points 0xC bytes into the handwritten BlendKeyRotThreeQuarters
-        // and func_800245B8, past their argument swap.
+        // and BlendKeyTransThreeQuarters, past their argument swap.
         rotate = BlendKeyRotQuarter;
         partA = frame[-1].parts;
         partB = frame[3].parts;
-        translate = func_800245C4;
+        translate = BlendKeyTransQuarter;
     } else if (mode & KXPS_FRAME_HALF_WIDE) {
-        rotate = func_80024398;
+        rotate = BlendKeyRotHalf;
         partA = frame[-2].parts;
         partB = frame[2].parts;
-        translate = func_80024578;
+        translate = BlendKeyTransHalf;
     } else if (mode & KXPS_FRAME_THREE_QUARTERS) {
         rotate = BlendKeyRotThreeQuarters;
         partA = frame[-3].parts;
         partB = frame[1].parts;
-        translate = func_800245B8;
+        translate = BlendKeyTransThreeQuarters;
     } else {
-        rotate = func_80024398;
+        rotate = BlendKeyRotHalf;
         partA = frame[-1].parts;
         partB = frame[1].parts;
-        translate = func_80024578;
+        translate = BlendKeyTransHalf;
     }
     // `time` is reused for the next tick's position: a second variable changes
     // the register allocation.
@@ -141,7 +141,7 @@ void EntityAnimTick(Entity* ent) {
         } else {
             part->unkC.half[0] &= ~PART_NOT_DRAWN;
             if (part->unkC.half[0] & PART_SCATTERED) {
-                sc = D_8006FE08[part->unk3E & 0xFFF];
+                sc = g_SinCosTable[part->unk3E & 0xFFF];
                 m.m[0][0] = 0x1000;
                 m.m[1][0] = 0;
                 m.m[2][0] = 0;

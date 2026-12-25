@@ -1,9 +1,9 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 /*
  * Handwritten. Two more mesh builders with the arguments and the result of
- * func_8001A614: func_800239E0 draws the edges (polylines ended by 0x55555555),
- * func_80023E3C untextured gouraud polygons. GTE and fixed point helpers. The key
- * functions of EntityAnimTick: func_80024328 (rotations) and func_8002455C
+ * MeshDrawTextured: MeshDrawWireframe draws the edges (polylines ended by 0x55555555),
+ * MeshDrawGouraud untextured gouraud polygons. GTE and fixed point helpers. The key
+ * functions of EntityAnimTick: ExpandKeyRot (rotations) and ExpandKeyTrans
  * (translation) expand one key, those after each blend two.
  */
 
@@ -14,7 +14,7 @@
 
 .section .text, "ax"
 
-glabel func_800239E0
+glabel MeshDrawWireframe
     addiu      $sp, $sp, -0x1C
     sw         $s0, 0x18($sp)
     sw         $s1, 0x14($sp)
@@ -36,10 +36,10 @@ glabel func_800239E0
     ori        $s2, $s2, (0x40004000 & 0xFFFF)
     lh         $s5, 0xE($a1)
     lw         $a3, 0x10($a1)
-    beqz       $s5, .Lfunc_800239E0_1
+    beqz       $s5, .LMeshDrawWireframe_1
      lui       $t8, (0x6000000 >> 16)
     addiu      $a0, $a0, -0x1C
-  .Lfunc_800239E0_2:
+  .LMeshDrawWireframe_2:
     lwc2       $0, 0x0($a3)
     lwc2       $1, 0x4($a3)
     lwc2       $2, 0xC($a3)
@@ -66,12 +66,12 @@ glabel func_800239E0
     lbu        $at, 0x6($a3)
     nop
     andi       $at, $at, 0x2
-    bnez       $at, .Lfunc_800239E0_3
+    bnez       $at, .LMeshDrawWireframe_3
      nop
     mfc2       $at, $24
     nop
-    blez       $at, .Lfunc_800239E0_4
-  .Lfunc_800239E0_3:
+    blez       $at, .LMeshDrawWireframe_4
+  .LMeshDrawWireframe_3:
      addiu     $a2, $a2, 0x6
     mfc2       $t0, $12
     mfc2       $s4, $13
@@ -82,7 +82,7 @@ glabel func_800239E0
     sw         $t0, 0x14($a0)
     and        $at, $t3, $at
     sub        $t0, $s0, $t0
-    bnez       $at, .Lfunc_800239E0_4
+    bnez       $at, .LMeshDrawWireframe_4
      and       $t0, $t0, $s2
     sw         $s4, 0xC($a0)
     sub        $s4, $s0, $s4
@@ -90,7 +90,7 @@ glabel func_800239E0
     and        $t0, $s4, $t0
     and        $t0, $at, $t0
     sw         $t3, 0x10($a0)
-    bnez       $t0, .Lfunc_800239E0_4
+    bnez       $t0, .LMeshDrawWireframe_4
      sll       $at, $t6, 2
     sll        $t0, $t6, 5
     andi       $at, $at, 0x7C
@@ -112,11 +112,11 @@ glabel func_800239E0
     mfc2       $s4, $7
     andi       $t2, $t2, 0x4
     slti       $at, $s4, 0x3E0
-    beqz       $at, .Lfunc_800239E0_4
+    beqz       $at, .LMeshDrawWireframe_4
      sll       $s4, $s4, 2
-    beqz       $t2, .Lfunc_800239E0_5
+    beqz       $t2, .LMeshDrawWireframe_5
      lui       $t2, (0x4C000000 >> 16)
-  .Lfunc_800239E0_5:
+  .LMeshDrawWireframe_5:
     mtc2       $t2, $6
     mtc2       $t7, $20
     mtc2       $t6, $21
@@ -134,19 +134,19 @@ glabel func_800239E0
     ori        $at, $at, (0x55555555 & 0xFFFF)
     sw         $at, 0x18($a0)
     addiu      $a0, $a0, -0x1C
-  .Lfunc_800239E0_4:
-    bnez       $s5, .Lfunc_800239E0_2
+  .LMeshDrawWireframe_4:
+    bnez       $s5, .LMeshDrawWireframe_2
      addiu     $a3, $a3, 0x20
     addiu      $a0, $a0, 0x1C
-  .Lfunc_800239E0_1:
+  .LMeshDrawWireframe_1:
     lh         $s5, 0xA($a1)
     lh         $at, 0xE($a1)
     nop
     sub        $s5, $s5, $at
-    beqz       $s5, .Lfunc_800239E0_6
+    beqz       $s5, .LMeshDrawWireframe_6
      lui       $t8, (0x6000000 >> 16)
     addiu      $a0, $a0, -0x1C
-  .Lfunc_800239E0_7:
+  .LMeshDrawWireframe_7:
     lwc2       $0, 0x0($a3)
     lwc2       $1, 0x4($a3)
     lwc2       $2, 0xC($a3)
@@ -173,12 +173,12 @@ glabel func_800239E0
     lbu        $at, 0x6($a3)
     nop
     andi       $at, $at, 0x2
-    bnez       $at, .Lfunc_800239E0_8
+    bnez       $at, .LMeshDrawWireframe_8
      nop
     mfc2       $at, $24
     nop
-    blez       $at, .Lfunc_800239E0_9
-  .Lfunc_800239E0_8:
+    blez       $at, .LMeshDrawWireframe_9
+  .LMeshDrawWireframe_8:
      addiu     $a2, $a2, 0x8
     sll        $at, $t6, 2
     sll        $t0, $t6, 5
@@ -225,13 +225,13 @@ glabel func_800239E0
     sw         $at, 0x10($a0)
     and        $s4, $at, $s4
     sub        $at, $s0, $at
-    bnez       $s4, .Lfunc_800239E0_9
+    bnez       $s4, .LMeshDrawWireframe_9
      and       $t3, $at, $t3
-    bnez       $t3, .Lfunc_800239E0_9
+    bnez       $t3, .LMeshDrawWireframe_9
      andi      $t2, $t2, 0x4
-    beqz       $t2, .Lfunc_800239E0_10
+    beqz       $t2, .LMeshDrawWireframe_10
      lui       $t2, (0x4C000000 >> 16)
-  .Lfunc_800239E0_10:
+  .LMeshDrawWireframe_10:
     avsz4
     sll        $at, $t4, 2
     sll        $t0, $t4, 5
@@ -244,7 +244,7 @@ glabel func_800239E0
     mfc2       $s4, $7
     nop
     slti       $at, $s4, 0x3E0
-    beqz       $at, .Lfunc_800239E0_9
+    beqz       $at, .LMeshDrawWireframe_9
      sll       $s4, $s4, 2
     or         $t2, $t2, $t4
     addu       $t4, $s4, $zero
@@ -289,11 +289,11 @@ glabel func_800239E0
     or         $t0, $t0, $at
     sw         $t0, 0x0($a0)
     addiu      $a0, $a0, -0x1C
-  .Lfunc_800239E0_9:
-    bnez       $s5, .Lfunc_800239E0_7
+  .LMeshDrawWireframe_9:
+    bnez       $s5, .LMeshDrawWireframe_7
      addiu     $a3, $a3, 0x28
     addiu      $a0, $a0, 0x1C
-  .Lfunc_800239E0_6:
+  .LMeshDrawWireframe_6:
     lw         $s0, 0x18($sp)
     lw         $s1, 0x14($sp)
     lw         $s2, 0x10($sp)
@@ -304,9 +304,9 @@ glabel func_800239E0
     addiu      $sp, $sp, 0x1C
     jr         $ra
      addiu     $v0, $a0, 0x0
-endlabel func_800239E0
+endlabel MeshDrawWireframe
 
-glabel func_80023E3C
+glabel MeshDrawGouraud
     addiu      $sp, $sp, -0x1C
     sw         $s0, 0x18($sp)
     sw         $s1, 0x14($sp)
@@ -328,10 +328,10 @@ glabel func_80023E3C
     ori        $s2, $s2, (0x40004000 & 0xFFFF)
     lh         $s5, 0xE($a1)
     lw         $a3, 0x10($a1)
-    beqz       $s5, .Lfunc_80023E3C_1
+    beqz       $s5, .LMeshDrawGouraud_1
      lui       $t8, (0x6000000 >> 16)
     addiu      $a0, $a0, -0x1C
-  .Lfunc_80023E3C_2:
+  .LMeshDrawGouraud_2:
     lwc2       $0, 0x0($a3)
     lwc2       $1, 0x4($a3)
     lwc2       $2, 0xC($a3)
@@ -358,12 +358,12 @@ glabel func_80023E3C
     lbu        $at, 0x6($a3)
     nop
     andi       $at, $at, 0x2
-    bnez       $at, .Lfunc_80023E3C_3
+    bnez       $at, .LMeshDrawGouraud_3
      nop
     mfc2       $at, $24
     nop
-    blez       $at, .Lfunc_80023E3C_4
-  .Lfunc_80023E3C_3:
+    blez       $at, .LMeshDrawGouraud_4
+  .LMeshDrawGouraud_3:
      addiu     $a2, $a2, 0x6
     mfc2       $t0, $12
     mfc2       $s4, $13
@@ -373,7 +373,7 @@ glabel func_80023E3C
     sw         $t0, 0x8($a0)
     and        $at, $t3, $at
     sub        $t0, $s0, $t0
-    bnez       $at, .Lfunc_80023E3C_4
+    bnez       $at, .LMeshDrawGouraud_4
      and       $t0, $t0, $s2
     sw         $s4, 0x10($a0)
     sub        $s4, $s0, $s4
@@ -381,7 +381,7 @@ glabel func_80023E3C
     and        $t0, $s4, $t0
     and        $t0, $at, $t0
     sw         $t3, 0x18($a0)
-    bnez       $t0, .Lfunc_80023E3C_4
+    bnez       $t0, .LMeshDrawGouraud_4
      sll       $at, $t6, 2
     sll        $t0, $t6, 5
     andi       $at, $at, 0x7C
@@ -404,11 +404,11 @@ glabel func_80023E3C
     mfc2       $s4, $7
     andi       $t2, $t2, 0x4
     slti       $at, $s4, 0x3E0
-    beqz       $at, .Lfunc_80023E3C_4
+    beqz       $at, .LMeshDrawGouraud_4
      sll       $s4, $s4, 2
-    beqz       $t2, .Lfunc_80023E3C_5
+    beqz       $t2, .LMeshDrawGouraud_5
      lui       $t2, (0x30000000 >> 16)
-  .Lfunc_80023E3C_5:
+  .LMeshDrawGouraud_5:
     mtc2       $t2, $6
     mtc2       $t7, $20
     mtc2       $t6, $21
@@ -425,19 +425,19 @@ glabel func_80023E3C
     swc2       $21, 0xC($a0)
     swc2       $22, 0x14($a0)
     addiu      $a0, $a0, -0x1C
-  .Lfunc_80023E3C_4:
-    bnez       $s5, .Lfunc_80023E3C_2
+  .LMeshDrawGouraud_4:
+    bnez       $s5, .LMeshDrawGouraud_2
      addiu     $a3, $a3, 0x20
     addiu      $a0, $a0, 0x1C
-  .Lfunc_80023E3C_1:
+  .LMeshDrawGouraud_1:
     lh         $s5, 0xA($a1)
     lh         $at, 0xE($a1)
     nop
     sub        $s5, $s5, $at
-    beqz       $s5, .Lfunc_80023E3C_6
+    beqz       $s5, .LMeshDrawGouraud_6
      lui       $t8, (0x8000000 >> 16)
     addiu      $a0, $a0, -0x24
-  .Lfunc_80023E3C_7:
+  .LMeshDrawGouraud_7:
     lwc2       $0, 0x0($a3)
     lwc2       $1, 0x4($a3)
     lwc2       $2, 0xC($a3)
@@ -464,12 +464,12 @@ glabel func_80023E3C
     lbu        $at, 0x6($a3)
     nop
     andi       $at, $at, 0x2
-    bnez       $at, .Lfunc_80023E3C_8
+    bnez       $at, .LMeshDrawGouraud_8
      nop
     mfc2       $at, $24
     nop
-    blez       $at, .Lfunc_80023E3C_9
-  .Lfunc_80023E3C_8:
+    blez       $at, .LMeshDrawGouraud_9
+  .LMeshDrawGouraud_8:
      addiu     $a2, $a2, 0x8
     sll        $at, $t6, 2
     sll        $t0, $t6, 5
@@ -516,13 +516,13 @@ glabel func_80023E3C
     sw         $at, 0x20($a0)
     and        $s4, $at, $s4
     sub        $at, $s0, $at
-    bnez       $s4, .Lfunc_80023E3C_9
+    bnez       $s4, .LMeshDrawGouraud_9
      and       $t3, $at, $t3
-    bnez       $t3, .Lfunc_80023E3C_9
+    bnez       $t3, .LMeshDrawGouraud_9
      andi      $t2, $t2, 0x4
-    beqz       $t2, .Lfunc_80023E3C_10
+    beqz       $t2, .LMeshDrawGouraud_10
      lui       $t2, (0x38000000 >> 16)
-  .Lfunc_80023E3C_10:
+  .LMeshDrawGouraud_10:
     avsz4
     sll        $at, $t4, 2
     sll        $t0, $t4, 5
@@ -535,7 +535,7 @@ glabel func_80023E3C
     mfc2       $s4, $7
     nop
     slti       $at, $s4, 0x3E0
-    beqz       $at, .Lfunc_80023E3C_9
+    beqz       $at, .LMeshDrawGouraud_9
      sll       $s4, $s4, 2
     or         $t2, $t2, $t4
     mtc2       $t2, $6
@@ -559,11 +559,11 @@ glabel func_80023E3C
     nop
     swc2       $20, 0x1C($a0)
     addiu      $a0, $a0, -0x24
-  .Lfunc_80023E3C_9:
-    bnez       $s5, .Lfunc_80023E3C_7
+  .LMeshDrawGouraud_9:
+    bnez       $s5, .LMeshDrawGouraud_7
      addiu     $a3, $a3, 0x28
     addiu      $a0, $a0, 0x24
-  .Lfunc_80023E3C_6:
+  .LMeshDrawGouraud_6:
     lw         $s0, 0x18($sp)
     lw         $s1, 0x14($sp)
     lw         $s2, 0x10($sp)
@@ -574,9 +574,9 @@ glabel func_80023E3C
     addiu      $sp, $sp, 0x1C
     jr         $ra
      addiu     $v0, $a0, 0x0
-endlabel func_80023E3C
+endlabel MeshDrawGouraud
 
-glabel func_80024240
+glabel RotateVectorLarge
     lw         $t0, 0x0($a0)
     lw         $t1, 0x4($a0)
     lw         $t2, 0x8($a0)
@@ -615,22 +615,22 @@ glabel func_80024240
     sw         $t2, 0x8($a1)
     jr         $ra
      addu      $v0, $a1, $zero
-endlabel func_80024240
+endlabel RotateVectorLarge
 
-glabel func_800242D8
+glabel GteSetDepthScales
     ctc2       $a0, $29
     ctc2       $a1, $30
-    lui        $a1, %hi(D_80077514)
-    ori        $a1, $a1, %lo(D_80077514)
+    lui        $a1, %hi(g_DepthCueCoeffs)
+    ori        $a1, $a1, %lo(g_DepthCueCoeffs)
     lw         $t0, 0x0($a1)
     lw         $t1, 0x4($a1)
     ctc2       $t0, $27
     ctc2       $t1, $28
     jr         $ra
      nop
-endlabel func_800242D8
+endlabel GteSetDepthScales
 
-glabel func_80024300
+glabel FixedMulShift
     mult       $a0, $a1
     addiu      $at, $zero, 0x20
     nop
@@ -641,9 +641,9 @@ glabel func_80024300
     sllv       $v1, $v1, $at
     jr         $ra
      or        $v0, $v0, $v1
-endlabel func_80024300
+endlabel FixedMulShift
 
-glabel func_80024328
+glabel ExpandKeyRot
     lb         $t0, 0x1($a0)
     lb         $t1, 0x2($a0)
     lb         $t2, 0x3($a0)
@@ -672,9 +672,9 @@ glabel func_80024328
     sh         $t7, 0xE($a2)
     jr         $ra
      sh        $t8, 0x10($a2)
-endlabel func_80024328
+endlabel ExpandKeyRot
 
-glabel func_80024398
+glabel BlendKeyRotHalf
     lb         $t0, 0x1($a0)
     lb         $t1, 0x2($a0)
     lb         $t2, 0x3($a0)
@@ -721,7 +721,7 @@ glabel func_80024398
     sh         $t1, 0xE($a2)
     jr         $ra
      sh        $t2, 0x10($a2)
-endlabel func_80024398
+endlabel BlendKeyRotHalf
 
 glabel BlendKeyRotThreeQuarters
     add        $at, $a0, $zero
@@ -794,7 +794,7 @@ alabel BlendKeyRotQuarter
      sh        $t2, 0x10($a2)
 endlabel BlendKeyRotThreeQuarters
 
-glabel func_8002455C
+glabel ExpandKeyTrans
     lh         $t0, 0xA($a0)
     lh         $t1, 0xC($a0)
     lh         $t2, 0xE($a0)
@@ -802,9 +802,9 @@ glabel func_8002455C
     sw         $t1, 0x18($a2)
     jr         $ra
      sw        $t2, 0x1C($a2)
-endlabel func_8002455C
+endlabel ExpandKeyTrans
 
-glabel func_80024578
+glabel BlendKeyTransHalf
     lh         $t0, 0xA($a0)
     lh         $t1, 0xC($a0)
     lh         $t2, 0xE($a0)
@@ -821,13 +821,13 @@ glabel func_80024578
     sw         $t1, 0x18($a2)
     jr         $ra
      sw        $t2, 0x1C($a2)
-endlabel func_80024578
+endlabel BlendKeyTransHalf
 
-glabel func_800245B8
+glabel BlendKeyTransThreeQuarters
     add        $at, $a0, $zero
     add        $a0, $a1, $zero
     add        $a1, $at, $zero
-alabel func_800245C4
+alabel BlendKeyTransQuarter
     lh         $t3, 0xA($a0)
     lh         $t4, 0xC($a0)
     lh         $t5, 0xE($a0)
@@ -850,4 +850,4 @@ alabel func_800245C4
     sw         $t1, 0x18($a2)
     jr         $ra
      sw        $t2, 0x1C($a2)
-endlabel func_800245B8
+endlabel BlendKeyTransThreeQuarters

@@ -98,7 +98,7 @@ void EntityFireEvent(EntityData* data, s32 event) {
 // if hit points remain, else 0, with ENTITY_DEAD set on any entity but Wex.
 s32 EntityApplyDamage(EntityData* data, s32 amount) {
     if ((data->classId == ACTOR_CLASS_WEX) && (amount < 0) &&
-        (D_8007B350.vars.difficulty == DIFFICULTY_EASY)) {
+        (g_ScriptGlobals.vars.difficulty == DIFFICULTY_EASY)) {
         amount >>= 1;
     }
     if (!(data->props.flags & PROPS_INVULNERABLE)) {

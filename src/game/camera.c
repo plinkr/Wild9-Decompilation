@@ -430,8 +430,8 @@ static s8 (*s_QuakeStep)[3] = s_QuakePattern;
 static s16 s_SwayAngles[3] = {0, 0, 0};
 static s16 s_SwaySpeeds[3] = {0, 0x22, 8};
 static s16 s_SwayAmplitudes[3] = {0x20, 0x80, 0x20};
-static s8 D_800775AE = 0;
-static Entity* D_800775B0 = NULL;
+static s8 s_LeadFacing = 0;
+static Entity* s_LastFocusEntity = NULL;
 
 // Tentative definitions: commons in the ROM. Only CameraUpdate reaches
 // g_CameraMatrix through $gp, so this file defined it.
@@ -452,13 +452,13 @@ Entity* CameraCreate(void) {
     camera = EntityAlloc();
     camera->unkC.half[1] = 1;
     camera->data = cam = HeapAlloc(sizeof(CameraEntityData));
-    cam->unkC = 0;
-    cam->unk10 = 0;
-    cam->unk14 = 0;
+    cam->viewX = 0;
+    cam->viewY = 0;
+    cam->viewZ = 0;
     cam->pathAngle = 0;
-    cam->unk18 = 0;
-    cam->unk1C = 0;
-    cam->unk20 = 1000 << 12;
+    cam->pivotX = 0;
+    cam->pivotY = 0;
+    cam->pivotZ = 1000 << 12;
     cam->rotY = 0;
     cam->rotX = 0;
     cam->roll = 0;
@@ -530,7 +530,7 @@ void CameraUpdate(Entity* camera) {
 
             ang = -yaw & 0xFFF;
             if (ang != 0) {
-                sc = D_8006FE08[ang];
+                sc = g_SinCosTable[ang];
                 s = sc >> 16;
                 c = (s16)sc;
                 t = g_CameraMatrix->m[0][0];
@@ -560,7 +560,7 @@ void CameraUpdate(Entity* camera) {
 
             ang = (g_CameraBobPitch - pitch) & 0xFFF;
             if (ang != 0) {
-                sc = D_8006FE08[ang];
+                sc = g_SinCosTable[ang];
                 s = sc >> 16;
                 c = (s16)sc;
                 t = g_CameraMatrix->m[1][0];
@@ -590,7 +590,7 @@ void CameraUpdate(Entity* camera) {
 
             ang = g_CameraData->roll & 0xFFF;
             if (ang != 0) {
-                sc = D_8006FE08[ang];
+                sc = g_SinCosTable[ang];
                 s = sc >> 16;
                 c = (s16)sc;
                 t = g_CameraMatrix->m[0][0];
@@ -612,14 +612,14 @@ void CameraUpdate(Entity* camera) {
         }
         // Halved so that the sums stay in range. The translation is
         // `-(view + R * pivot)`, so the camera stands at `pivot + R^T * view`.
-        pivot.vx = cam->unk18 >> 1;
-        pivot.vy = (cam->unk1C >> 1) - (cam->offset[1] << 12);
-        pivot.vz = cam->unk20 >> 1;
-        view.vx = cam->unkC >> 1;
-        view.vy = (cam->unk10 + (g_CamTweakOffset[1] << 12)) >> 1;
-        view.vz = (cam->unk14 + (g_CamTweakOffset[2] << 12)) >> 1;
+        pivot.vx = cam->pivotX >> 1;
+        pivot.vy = (cam->pivotY >> 1) - (cam->offset[1] << 12);
+        pivot.vz = cam->pivotZ >> 1;
+        view.vx = cam->viewX >> 1;
+        view.vy = (cam->viewY + (g_CamTweakOffset[1] << 12)) >> 1;
+        view.vz = (cam->viewZ + (g_CamTweakOffset[2] << 12)) >> 1;
         gte_SetRotMatrix(g_CameraMatrix);
-        func_80024240(&pivot, &rotated);
+        RotateVectorLarge(&pivot, &rotated);
         g_CameraMatrix->t[0] = (-view.vx - rotated.vx) >> 11;
         g_CameraMatrix->t[1] = (-view.vy - rotated.vy) >> 11;
         g_CameraMatrix->t[2] = (-view.vz - rotated.vz) >> 11;
@@ -634,37 +634,37 @@ void CameraUpdate(Entity* camera) {
         inverse.m[2][1] = g_CameraMatrix->m[1][2];
         inverse.m[2][2] = g_CameraMatrix->m[2][2];
         gte_SetRotMatrix(&inverse);
-        func_80024240(&view, &rotated);
+        RotateVectorLarge(&view, &rotated);
         g_CameraPosition[0] = (rotated.vx + pivot.vx) * 2;
         g_CameraPosition[1] = (rotated.vy + pivot.vy) * 2;
         g_CameraPosition[2] = (rotated.vz + pivot.vz) * 2;
         // In the 512 wide mode the y row is scaled by 0.625 (0xA00); the
         // other rows by 1.0, which changes nothing.
-        if (D_80081258.unk0 > 320) {
+        if (g_Screen.width > 320) {
             g_CameraMatrix->m[0][0] =
-                func_80024300(0x1000, g_CameraMatrix->m[0][0], 12);
+                FixedMulShift(0x1000, g_CameraMatrix->m[0][0], 12);
             g_CameraMatrix->m[0][1] =
-                func_80024300(0x1000, g_CameraMatrix->m[0][1], 12);
+                FixedMulShift(0x1000, g_CameraMatrix->m[0][1], 12);
             g_CameraMatrix->m[0][2] =
-                func_80024300(0x1000, g_CameraMatrix->m[0][2], 12);
+                FixedMulShift(0x1000, g_CameraMatrix->m[0][2], 12);
             g_CameraMatrix->m[1][0] =
-                func_80024300(0xA00, g_CameraMatrix->m[1][0], 12);
+                FixedMulShift(0xA00, g_CameraMatrix->m[1][0], 12);
             g_CameraMatrix->m[1][1] =
-                func_80024300(0xA00, g_CameraMatrix->m[1][1], 12);
+                FixedMulShift(0xA00, g_CameraMatrix->m[1][1], 12);
             g_CameraMatrix->m[1][2] =
-                func_80024300(0xA00, g_CameraMatrix->m[1][2], 12);
+                FixedMulShift(0xA00, g_CameraMatrix->m[1][2], 12);
             g_CameraMatrix->m[2][0] =
-                func_80024300(0x1000, g_CameraMatrix->m[2][0], 12);
+                FixedMulShift(0x1000, g_CameraMatrix->m[2][0], 12);
             g_CameraMatrix->m[2][1] =
-                func_80024300(0x1000, g_CameraMatrix->m[2][1], 12);
+                FixedMulShift(0x1000, g_CameraMatrix->m[2][1], 12);
             g_CameraMatrix->m[2][2] =
-                func_80024300(0x1000, g_CameraMatrix->m[2][2], 12);
+                FixedMulShift(0x1000, g_CameraMatrix->m[2][2], 12);
             g_CameraMatrix->t[0] =
-                func_80024300(0x1000, g_CameraMatrix->t[0], 12);
+                FixedMulShift(0x1000, g_CameraMatrix->t[0], 12);
             g_CameraMatrix->t[1] =
-                func_80024300(0xA00, g_CameraMatrix->t[1], 12);
+                FixedMulShift(0xA00, g_CameraMatrix->t[1], 12);
             g_CameraMatrix->t[2] =
-                func_80024300(0x1000, g_CameraMatrix->t[2], 12);
+                FixedMulShift(0x1000, g_CameraMatrix->t[2], 12);
         }
         CameraQuakeTick();
         CameraShakeTick();
@@ -703,14 +703,14 @@ void CameraUpdate(Entity* camera) {
                 q = 0xFF;
             }
             if (s_ShakeRumble) {
-                func_8001DA34(0, 12, q);
+                PadRumbleSmall(0, 12, q);
                 s_ShakeRumbleOn = 1;
             }
             if (q > 200) {
                 q = 200;
             }
             if (s_ShakeRumbleOn) {
-                func_8001DA70(0, 3, q);
+                PadRumbleBig(0, 3, q);
             }
         } else {
             s_ShakeRumbleOn = 0;
@@ -729,7 +729,7 @@ void CameraUpdate(Entity* camera) {
         if (q < 0x658) {
             f = f * (q - 600) / 1024;
         }
-        f = (f * D_8006FE08_HI((yaw - cam->pathAngle) & 0xFFF)) >> 12;
+        f = (f * SINE((yaw - cam->pathAngle) & 0xFFF)) >> 12;
         g_CameraMatrix->t[0] += f;
         gte_SetLightMatrix(g_CameraMatrix);
     } else {
@@ -749,13 +749,13 @@ void CameraQuakeTick(void) {
         if (value > 0x400) {
             value = 0x400;
         }
-        sine = D_8006FE08[value & 0xFFF] >> 16;
+        sine = g_SinCosTable[value & 0xFFF] >> 16;
         value = (ABS(sine) >> 4) + 0x20;
         if (value >= 0x100) {
             value = 0xFF;
         }
-        func_8001DA34(0, 3, 0x20);
-        func_8001DA70(0, 3, value);
+        PadRumbleSmall(0, 3, 0x20);
+        PadRumbleBig(0, 3, value);
         shift = g_QuakeStrength >> 8;
         if (shift > 0) {
             g_QuakeOffset[0] = (*s_QuakeStep)[0] << shift;
@@ -782,8 +782,8 @@ void CameraQuakeTick(void) {
     }
 }
 
-// The sway of the levels with flag 2 of vars.unkC8: rolls the camera by one
-// sine and moves it up and down by another, whose amplitude is drawn again
+// The sway of the levels with flag 2 of vars.levelFlags: rolls the camera by
+// one sine and moves it up and down by another, whose amplitude is drawn again
 // once a cycle.
 //! @bug The vertical offset goes into g_QuakeOffset[1], which CameraQuakeTick
 //! overwrites (with the quake's offset or 0) before CameraUpdate adds it:
@@ -805,11 +805,11 @@ void CameraSwayTick(void) {
     do {
         angle[2] = s_SwayAngles[2] + s_SwaySpeeds[2];
     } while (0);
-    sines = D_8006FE08;
+    sines = g_SinCosTable;
     amplitude = s_SwayAmplitudes[1];
     g_QuakeOffset[1] =
         ((sines[s_SwayAngles[1] & 0xFFF] >> 16) * amplitude) >> 12;
-    g_CameraData->roll = func_80024300(sines[i & 0xFFF] >> 16, 0x71, 12);
+    g_CameraData->roll = FixedMulShift(sines[i & 0xFFF] >> 16, 0x71, 12);
     // angle[0] is never set: s_SwayAngles[0] takes stack garbage, which
     // nothing reads.
     for (i = 0; i < 3; i++) {
@@ -817,11 +817,12 @@ void CameraSwayTick(void) {
     }
 }
 
-// The bob of the levels with flag 0x4000 of vars.unkC8: a pitch and a height
-// from two sines of the frame count.
+// The bob of the levels with flag 0x4000 of vars.levelFlags: a pitch and a
+// height from two sines of the frame count.
 void CameraBobTick(void) {
-    g_CameraBobPitch = D_8006FE08[(g_LogicFrameCount << 5) & 0xFE0] >> 24;
-    g_CameraBobY = -(D_8006FE08[(g_LogicFrameCount << 3) & 0xFF8] >> 16) >> 4;
+    g_CameraBobPitch = g_SinCosTable[(g_LogicFrameCount << 5) & 0xFE0] >> 24;
+    g_CameraBobY =
+        -(g_SinCosTable[(g_LogicFrameCount << 3) & 0xFF8] >> 16) >> 4;
 }
 
 // Sets the target of each camera offset and eases the offset towards it once
@@ -856,14 +857,14 @@ void CameraOffsetsUpdate(CameraEntityData* cam, Entity* player) {
         cam->offsetTarget[1] = cam->offset[2] / 7 + 250;
     } else if (g_CameraFocusEntity != NULL) {
         cam->offsetTarget[0] = 0;
-        D_800775B0 = g_CameraFocusEntity;
+        s_LastFocusEntity = g_CameraFocusEntity;
     } else if (g_RigHeldActor != NULL) {
         cam->offsetTarget[0] = 0;
         cam->offsetTarget[2] = 2000;
     } else if (cam->flags & 9) {
         cam->offsetTarget[0] = 0;
         cam->offsetTarget[2] = 0;
-        if (D_8007B350.vars.unkC8 & 0x800) {
+        if (g_ScriptGlobals.vars.levelFlags & 0x800) {
             cam->offsetTarget[1] = cam->offset[2] / 7 + 250;
         }
     } else {
@@ -876,32 +877,35 @@ void CameraOffsetsUpdate(CameraEntityData* cam, Entity* player) {
         }
         cam->offsetTarget[2] = 0;
     }
-    if (D_800775B0 != g_CameraFocusEntity && g_CameraFocusEntity == NULL) {
-        D_800775AE = 0;
-        D_800775B0 = NULL;
+    if (s_LastFocusEntity != g_CameraFocusEntity &&
+        g_CameraFocusEntity == NULL) {
+        s_LeadFacing = 0;
+        s_LastFocusEntity = NULL;
     }
-    if (playerData->props.facing != D_800775AE) {
+    if (playerData->props.facing != s_LeadFacing) {
         if (cam->offsetSpeed[0] == 0) {
             cam->offsetDelay[0] = 10;
         }
-        D_800775AE = playerData->props.facing;
+        s_LeadFacing = playerData->props.facing;
     }
-    if (!(D_8007B350.vars.unkC8 & 0x800)) {
-        if (!(D_8007B350.vars.unkC8 & 8) && D_8007B350.vars.unk12C == 0 &&
-            D_8007B350.vars.unk320 == 0 && D_8007B350.vars.unk324 == 0 &&
-            D_8007B350.vars.unk3D4 == 0 && g_CameraFocusEntity == NULL) {
+    if (!(g_ScriptGlobals.vars.levelFlags & 0x800)) {
+        if (!(g_ScriptGlobals.vars.levelFlags & 8) &&
+            g_ScriptGlobals.vars.unk12C == 0 &&
+            g_ScriptGlobals.vars.unk320 == 0 &&
+            g_ScriptGlobals.vars.unk324 == 0 &&
+            g_ScriptGlobals.vars.unk3D4 == 0 && g_CameraFocusEntity == NULL) {
             // Up (1) and Down (2) held on the default button map; 0x10000 and
             // 0x20000 are their new presses, which delay the look 20 frames.
-            if (D_8007C788[0].unk4 & 1) {
+            if (g_Pads[0].defaultButtons & 1) {
                 cam->offsetTarget[1] = 800;
                 if (cam->offsetSpeed[1] == 0 && cam->offset[1] == 0 &&
-                    (D_8007C788[0].unk4 & 0x10000)) {
+                    (g_Pads[0].defaultButtons & 0x10000)) {
                     cam->offsetDelay[1] = 20;
                 }
-            } else if (D_8007C788[0].unk4 & 2) {
+            } else if (g_Pads[0].defaultButtons & 2) {
                 cam->offsetTarget[1] = -800;
                 if (cam->offsetSpeed[1] == 0 && cam->offset[1] == 0 &&
-                    (D_8007C788[0].unk4 & 0x20000)) {
+                    (g_Pads[0].defaultButtons & 0x20000)) {
                     cam->offsetDelay[1] = 20;
                 }
             } else {
@@ -991,7 +995,7 @@ void VectorRotateX(s32* vec, s16 angle) {
     s32 zc;
     s32 zs;
 
-    sc = D_8006FE08[angle & 0xFFF];
+    sc = g_SinCosTable[angle & 0xFFF];
     s = sc >> 16;
     c = (s16)sc;
     yc = vec[1] * c;
@@ -1011,7 +1015,7 @@ void VectorRotateY(s32* vec, s16 angle) {
     s32 xs;
     s32 zs;
 
-    sc = D_8006FE08[angle & 0xFFF];
+    sc = g_SinCosTable[angle & 0xFFF];
     s = sc >> 16;
     c = (s16)sc;
     xc = vec[0] * c;
@@ -1031,7 +1035,7 @@ void VectorRotateZ(s32* vec, s16 angle) {
     s32 yc;
     s32 ys;
 
-    sc = D_8006FE08[angle & 0xFFF];
+    sc = g_SinCosTable[angle & 0xFFF];
     s = sc >> 16;
     c = (s16)sc;
     xc = vec[0] * c;

@@ -11,24 +11,24 @@
 #define NULL ((void*)0)
 #endif
 
-// Screen parameters, set by ScreenInit(width, height): `unk0`/`unk2`
-// the size, `unk4`/`unk6` its half (the GTE geometry offset), `unkC`/`unkE`
-// the last pixel (PointsOffScreen clips against them), `unk1C` the projection
-// distance (GTE H).
+// Screen parameters, set by ScreenInit(width, height): the size, its half (the
+// GTE geometry offset), the last pixel (PointsOffScreen clips against it), the
+// depths a primitive may have in the ordering table and the projection distance
+// (GTE H).
 typedef struct {
-    s16 unk0;  /* 0x00 */
-    s16 unk2;  /* 0x02 */
-    s16 unk4;  /* 0x04 */
-    s16 unk6;  /* 0x06 */
-    s16 unk8;  /* 0x08 */
-    s16 unkA;  /* 0x0A */
-    s16 unkC;  /* 0x0C */
-    s16 unkE;  /* 0x0E */
-    s32 unk10; /* 0x10 */
-    s32 unk14; /* 0x14 */
-    s32 unk18; /* 0x18 */
-    s32 unk1C; /* 0x1C */
-} D_80081258_Type;
+    s16 width;    /* 0x00 */
+    s16 height;   /* 0x02 */
+    s16 centerX;  /* 0x04 */
+    s16 centerY;  /* 0x06 */
+    s16 unk8;     /* 0x08 */
+    s16 unkA;     /* 0x0A */
+    s16 maxX;     /* 0x0C */
+    s16 maxY;     /* 0x0E */
+    s32 minOtz;   /* 0x10 */
+    s32 maxOtz;   /* 0x14 */
+    s32 unk18;    /* 0x18 */
+    s32 projDist; /* 0x1C */
+} ScreenParams;
 
 // True when `p` is neither in the scratchpad (0x1F800000..0x1F8003FF) nor in
 // main RAM (0x80000000..0x80200000). The functions that test it count such
@@ -57,16 +57,15 @@ typedef struct {
     s32 f2;
 } Afc;
 
-// Per port entry of D_8007C100: two values (`unk0`, `unk8`), each with the
-// frames it lasts (`unk4`, `unkC`). func_8001DA34 and func_8001DA70 raise
-// them; func_8001DAAC passes each to func_8001D96C or func_8001D9B8 until its
-// countdown ends, then passes 0.
+// Per port entry of g_PadRumbles: the level of each motor and the frames it
+// lasts. PadRumbleSmall and PadRumbleBig raise them; PadRumblesTick passes each
+// level to PadSetSmallMotor or PadSetBigMotor until its countdown ends, then 0.
 typedef struct {
-    s32 unk0;
-    s32 unk4;
-    s32 unk8;
-    s32 unkC;
-} D_8007C100_Entry;
+    s32 smallLevel;
+    s32 smallFrames;
+    s32 bigLevel;
+    s32 bigFrames;
+} PadRumble;
 
 // FAC2 chunk face, 0x20 bytes: a textured triangle. CddChunkHandle moves its
 // texture coordinates, CLUT and texture page to where the VDAT image was
@@ -160,9 +159,10 @@ typedef struct {
 } KxpsPoint;
 
 // Part record of a KxpsFrame, 0x10 bytes, one per part of the entity
-// (EntityAnimTick): the handwritten blend helpers func_80024328 and
-// func_80024398 read `m` as a 3x3 rotation of s8 values (`lb 0x1..0x9`, each
-// << 5 a 4.12 value), func_8002455C and func_80024578 `t` as the translation
+// (EntityAnimTick): the handwritten blend helpers ExpandKeyRot and
+// BlendKeyRotHalf read `m` as a 3x3 rotation of s8 values (`lb 0x1..0x9`, each
+// << 5 a 4.12 value), ExpandKeyTrans and BlendKeyTransHalf `t` as the
+// translation
 // (`lh 0xA..0xE`). Bit 0 of `flags` hides the part for the frame.
 typedef struct {
     u8 flags; /* 0x00 */
@@ -198,8 +198,8 @@ typedef struct {
     KxpsFrame frames[1]; /* 0x04 */
 } KxpsClip;
 
-// CLNK chunk record, 8 bytes: flags, then the animation (`unk2`) and the
-// frame (`unk4`) PathTakeLink links to.
+// CLNK chunk record, 8 bytes: flags, then the path and the point
+// PathTakeLink links to.
 typedef struct {
     u8 flags;     /* 0x00 */
     u8 pad1;      /* 0x01 */
@@ -510,8 +510,8 @@ typedef struct Entity {
 
 // Data block of the camera object g_CameraEntity (0x6C bytes, CameraCreate).
 // LevelLogicFrame copies the camera path's pose into it every frame; the
-// angles are in 4096ths of a turn. CameraUpdate turns unk18..unk20 (a point
-// in the world) and unkC..unk14 (an offset in the camera's axes) into the
+// angles are in 4096ths of a turn. CameraUpdate turns `pivot` (a point
+// in the world) and `view` (an offset in the camera's axes) into the
 // camera's translation. The offsets, eased by CameraOffsetsUpdate, are [0]
 // the side lead, [1] the look up or down and [2] the depth.
 typedef struct {
@@ -520,12 +520,12 @@ typedef struct {
     s16 rotY;            /* 0x06 */
     s16 roll;            /* 0x08 */
     s16 pathAngle;       /* 0x0A */
-    s32 unkC;            /* 0x0C */
-    s32 unk10;           /* 0x10 */
-    s32 unk14;           /* 0x14 */
-    s32 unk18;           /* 0x18 */
-    s32 unk1C;           /* 0x1C */
-    s32 unk20;           /* 0x20 */
+    s32 viewX;           /* 0x0C */
+    s32 viewY;           /* 0x10 */
+    s32 viewZ;           /* 0x14 */
+    s32 pivotX;          /* 0x18 */
+    s32 pivotY;          /* 0x1C */
+    s32 pivotZ;          /* 0x20 */
     u8 pad24[0x18];      /* 0x24 */
     s32 offsetDelay[3];  /* 0x3C */
     s32 offset[3];       /* 0x48 */
@@ -777,7 +777,7 @@ typedef struct {
     u16 shadowLength;         /* 0x13A */
 } EntityProps;
 
-// Variable length list at CameraKey.unk14 (CddChunkHandle relocates
+// Variable length list at CameraKey.models (CddChunkHandle relocates
 // it from g_CameraModelLists): `count`, then that many indexes into
 // g_WorldInstances, the world instances WorldRenderPathModels draws for that
 // key.
@@ -786,14 +786,15 @@ typedef struct {
     u16 index[1]; /* 0x02 */
 } CameraModelList;
 
-// Animation tables read by CameraPathUpdate.
+// Camera key of a path point, which CameraPathUpdate interpolates: `view` is
+// the offset in the camera's axes and `pivot` is relative to the point.
 typedef struct {
-    s16 unk0;                /* 0x00 */
-    s16 unk2;                /* 0x02 */
-    s16 unk4;                /* 0x04 */
-    s16 unk6;                /* 0x06 */
-    s16 unk8;                /* 0x08 */
-    s16 unkA;                /* 0x0A */
+    s16 viewX;               /* 0x00 */
+    s16 viewY;               /* 0x02 */
+    s16 viewZ;               /* 0x04 */
+    s16 pivotX;              /* 0x06 */
+    s16 pivotY;              /* 0x08 */
+    s16 pivotZ;              /* 0x0A */
     s16 unkC;                /* 0x0C */
     s16 rotX;                /* 0x0E */
     s16 rotY;                /* 0x10 */
@@ -827,7 +828,8 @@ typedef struct {
 } PathHeader;
 
 // Block at EntityData + 0x2CC, 0x40 bytes: PathStateCopy copies it,
-// PathMove works on a copy, D_8007748C points to the player's.
+// PathMove works on a copy, g_FocusPathState points to that of
+// the entity the camera follows.
 typedef struct {
     PathHeader* paths;  /* 0x00 */
     PathHeader* path;   /* 0x04 */
@@ -853,15 +855,15 @@ typedef struct {
     s16 unk3E;          /* 0x3E */
 } PathState;
 
-// Pose CameraPathUpdate writes, 0x40 bytes (D_8007F6B0).
+// Pose CameraPathUpdate writes, 0x40 bytes (g_CameraPose).
 typedef struct {
     s32 flags;     /* 0x00 */
-    s32 unk4;      /* 0x04 */
-    s32 unk8;      /* 0x08 */
-    s32 unkC;      /* 0x0C */
-    s32 unk10;     /* 0x10 */
-    s32 unk14;     /* 0x14 */
-    s32 unk18;     /* 0x18 */
+    s32 viewX;     /* 0x04 */
+    s32 viewY;     /* 0x08 */
+    s32 viewZ;     /* 0x0C */
+    s32 pivotX;    /* 0x10 */
+    s32 pivotY;    /* 0x14 */
+    s32 pivotZ;    /* 0x18 */
     s16 rotX;      /* 0x1C */
     s16 rotY;      /* 0x1E */
     u16 unk20;     /* 0x20 */
@@ -964,45 +966,49 @@ typedef struct {
 } BeamTrail;
 
 // Receive buffer of one pad port as PadInitDirect fills it (two of 0x24
-// bytes, indexed by port in func_8001DF7C): `unk0` the status (0 ok, 0xFF
-// none), `unk1` the terminal type (0x41 digital, 0x73 analog), `unk2` the
-// buttons (byte swapped, active low), `unk4`..`unk7` the analog sticks.
+// bytes, indexed by port in PadRead): `status` is 0 when ok and 0xFF with no
+// pad, `type` 0x41 for a digital pad and 0x73 for an analog one, `buttons` byte
+// swapped and active low.
 typedef struct {
-    u8 unk0;       /* 0x00 */
-    u8 unk1;       /* 0x01 */
-    u16 unk2;      /* 0x02 */
-    u8 unk4;       /* 0x04 */
-    u8 unk5;       /* 0x05 */
-    u8 unk6;       /* 0x06 */
-    u8 unk7;       /* 0x07 */
+    u8 status;     /* 0x00 */
+    u8 type;       /* 0x01 */
+    u16 buttons;   /* 0x02 */
+    u8 rightX;     /* 0x04 */
+    u8 rightY;     /* 0x05 */
+    u8 leftX;      /* 0x06 */
+    u8 leftY;      /* 0x07 */
     u8 pad8[0x1C]; /* 0x08 */
-} D_8007C230_Pad;
+} PadBuffer;
 
-// Pad recording of D_80077B84, indexed by D_800777D8: func_8001DCE8 stores
-// the frame (`unk0`, g_LogicFrameCount - D_800779DC) and the raw buttons
-// (`unk4`) each time they change, and replays them.
+// Record of g_PadReplay, indexed by g_PadReplayIndex: the raw buttons and the
+// frame, counted from g_PadReplayStartFrame, until which they are held.
+// PadStateUpdate writes and replays them.
 typedef struct {
-    s32 unk0; /* 0x00 */
-    s32 unk4; /* 0x04 */
-} D_80077B84_Entry;
+    s32 endFrame; /* 0x00 */
+    s32 buttons;  /* 0x04 */
+} PadReplayEntry;
 
-// 16 byte pad state of D_8007C788 (func_8001DF7C fills one per port).
+// State of a pad (g_Pads; PadRead fills one per port): the buttons held in the
+// low half and those pressed this frame in the high one, through the player's
+// button map and through the default one, and the sticks, centred on 0.
+// While pad 0 is recorded or replayed (g_PadReplayMode 5 and 6), its `buttons`
+// go through the default map, and in a replay come from the record.
 typedef struct {
-    s32 unk0; /* 0x00 */
-    s32 unk4; /* 0x04 */
-    s16 unk8; /* 0x08 */
-    s16 unkA; /* 0x0A */
-    s16 unkC; /* 0x0C */
-    s16 unkE; /* 0x0E */
-} D_8007C788_Pad;
+    s32 buttons;        /* 0x00 */
+    s32 defaultButtons; /* 0x04 */
+    s16 rightX;         /* 0x08 */
+    s16 rightY;         /* 0x0A */
+    s16 leftX;          /* 0x0C */
+    s16 leftY;          /* 0x0E */
+} PadInput;
 
-// Bits of D_8007C788_Pad.unk4, which keeps the default button map: the button
-// went down this frame.
+// Bits of PadInput.defaultButtons: the button went down this frame.
 #define PRESSED_CROSS 0x400000
 #define PRESSED_START 0x20000000
 
 // Block at EntityData + 0x3B4, 0x1C bytes: PathStateMeasure compares two
-// animation states and writes `unk10`..`unk18`, returning `unk10`.
+// path states and writes `distance`, `heightDiff` and `side`, returning the
+// first.
 typedef struct {
     struct Entity* entity;      /* 0x00 */
     struct Entity* savedEntity; /* 0x04 */
@@ -1128,12 +1134,12 @@ typedef struct {
         (data)->animTime = 0;                                                  \
     }
 
-// One of the three background layers at D_8007B350.vars.bgLayers that
+// One of the three background layers at g_ScriptGlobals.vars.bgLayers that
 // BgLayersDraw scrolls and draws by `type` (1 to 6, 0 none), from the sprite
 // sheet g_SpriteTable[sheetIndex]. `flags`: 0x1 flashes all three layers
 // (LayerFlashTick), 0x4 keeps the layer from scrolling with the camera, 0x8
 // scrolls it with the frame count, 0x10 bobs it, 0x20 moves it by a sine of
-// the camera's unk4, 0x40 changes how TiledLayerDraw fills the screen
+// the camera's rotX, 0x40 changes how TiledLayerDraw fills the screen
 // vertically. `unkC` and `unk10` depend on the type: the wrap width of
 // StripLayerDraw (StripLayerInit defaults them to the screen's size), the
 // split row and the dim flag of ReflectLayerDraw.
@@ -1153,10 +1159,10 @@ typedef struct {
 
 // Game state block, 0x578 bytes (g_TextStrings follows it), which the scripts
 // read and write as words (op 0x59). Its first 50 words are cleared only at
-// boot; the 250 from `unkC8` on last a level and the 50 from `unk4B0` on a life
-// of Wex (script_globals.h). `difficulty` is word 9: the code only tests it
-// against DIFFICULTY_EASY, and per Ghidra the options menu's script stores 0 or
-// 1 (hard) in it.
+// boot; the 250 from `levelFlags` on last a level and the 50 from `unk4B0` on a
+// life of Wex (script_globals.h). `difficulty` is word 9: the code only tests
+// it against DIFFICULTY_EASY, and per Ghidra the options menu's script stores 0
+// or 1 (hard) in it.
 //
 // `lives` counts the one being played, which the HUD does not. `gears` are the
 // EXTRA_LIFE pickups the results screen calls gears collected. `rigEnergy` runs
@@ -1166,13 +1172,24 @@ typedef struct {
 //
 // `continues` are those left. `stage` is the stage of the level select being
 // played, -1 for none: back there its script takes it as won and, if it is the
-// last of `stagesUnlocked`, unlocks one more. func_80010334 fills `resultGears`
+// last of `stagesUnlocked`, unlocks one more. GameMain fills `resultGears`
 // and `resultTorture`, 0 to 99, for the results screen. `levelEnd` ends the
-// level: the iris closes and func_80010334 goes on to `nextLevel`.
+// level: the iris closes and GameMain goes on to `nextLevel`. `levelResult`
+// says what comes first: 1 the continue screen (the ride code sets it with no
+// life left), 2 the results screen (LevelLoad sets it for the levels with flag
+// 4), 0 neither.
+//
+// `irisRequest` asks IrisTransitionTick to close (-1) or open (1) the iris, and
+// is 0 once that is done (0x80000000 while it runs); `irisNotOpen` is set from
+// a close to the end of the next opening. `pauseFlags` has 0x1 while the pause
+// menu is open (it also opens when pad 0 is missing or not supported) and 0x2
+// for the pause asked for through `unk304`, which cross or triangle ends.
+// `padStatus` is pad 0's: 0 digital, 1 analog, 2 not supported, 3 none.
+// `buttonMap` picks its button map (PadRead).
 //
 // `enemyCount` is how many enemies the level's spawn points hold
 // (SpawnPointsInit) and `enemiesKilled` how many the enemies' scripts have
-// counted as killed; func_80010334 makes the results percentage of them.
+// counted as killed; GameMain makes the results percentage of them.
 // `spawnCenter` is an entity around which the spawn points are active, which
 // class CRYSTAL's script sets to itself. `unkFC` adds 1 per EXTRA_LIFE spawn
 // point of variant 0, 5 per CRATEV and 10 per CRATEX; nothing found reads it.
@@ -1196,36 +1213,36 @@ typedef struct {
     s32 stagesUnlocked;         /* 0x018 */
     u8 pad1C[0x8];              /* 0x01C */
     s32 difficulty;             /* 0x024 */
-    s32 unk28;                  /* 0x028 */
-    s32 unk2C;                  /* 0x02C */
-    s32 unk30;                  /* 0x030 */
+    s32 buttonMap;              /* 0x028 */
+    s32 vibrationOn;            /* 0x02C */
+    s32 irisRequest;            /* 0x030 */
     s32 prevLevel;              /* 0x034 */
     u8 pad38[0x4];              /* 0x038 */
-    s32 unk3C;                  /* 0x03C */
-    s32 unk40;                  /* 0x040 */
-    s32 unk44;                  /* 0x044 */
-    s32 unk48;                  /* 0x048 */
+    s32 menuResetTimer;         /* 0x03C */
+    s32 idleTimer;              /* 0x040 */
+    s32 padStatus;              /* 0x044 */
+    s32 levelResult;            /* 0x048 */
     u8 pad4C[0x4];              /* 0x04C */
     s32 stage;                  /* 0x050 */
     s32 resultGears;            /* 0x054 */
     s32 resultTorture;          /* 0x058 */
-    s32 unk5C;                  /* 0x05C */
+    s32 irisNotOpen;            /* 0x05C */
     s32 unk60;                  /* 0x060 */
     s32 language;               /* 0x064 */
     u8 pad68[0x60];             /* 0x068 */
-    s32 unkC8;                  /* 0x0C8 */
+    s32 levelFlags;             /* 0x0C8 */
     u8 padCC[0x18];             /* 0x0CC */
     s32 weapon;                 /* 0x0E4 */
     struct Entity* unkE8;       /* 0x0E8 */
     s32 rigCableDist;           /* 0x0EC */
     s32 unkF0;                  /* 0x0F0 */
-    s32 unkF4;                  /* 0x0F4 */
-    s32 unkF8;                  /* 0x0F8 */
+    s32 missiles;               /* 0x0F4 */
+    s32 grenades;               /* 0x0F8 */
     s32 unkFC;                  /* 0x0FC */
     s32 gears;                  /* 0x100 */
-    s32 unk104;                 /* 0x104 */
+    s32 debugFly;               /* 0x104 */
     struct Entity* spawnCenter; /* 0x108 */
-    s32 unk10C;                 /* 0x10C */
+    s32 levelDone;              /* 0x10C */
     s32 levelEnd;               /* 0x110 */
     s32 unk114;                 /* 0x114 */
     u8 pad118[0x14];            /* 0x118 */
@@ -1242,7 +1259,7 @@ typedef struct {
     s32 unk2FC;                 /* 0x2FC */
     s32 rideConfig;             /* 0x300 */
     s32 unk304;                 /* 0x304 */
-    s32 unk308;                 /* 0x308 */
+    s32 pauseFlags;             /* 0x308 */
     s32 missileAmmo;            /* 0x30C */
     s32 homingAmmo;             /* 0x310 */
     u8 pad314[0x8];             /* 0x314 */
@@ -1250,7 +1267,7 @@ typedef struct {
     s32 unk320;                 /* 0x320 */
     s32 unk324;                 /* 0x324 */
     s32 unk328;                 /* 0x328 */
-    s32 unk32C;                 /* 0x32C */
+    s32 debugFlags;             /* 0x32C */
     u8 pad330[0x4];             /* 0x330 */
     BgLayer bgLayers[3];        /* 0x334 */
     s32 chaseSpeedZ;            /* 0x3B8 */
@@ -1258,12 +1275,12 @@ typedef struct {
     s32 unk3C0;                 /* 0x3C0 */
     u8 pad3C4[0x10];            /* 0x3C4 */
     s32 unk3D4;                 /* 0x3D4 */
-    s32 unk3D8;                 /* 0x3D8 */
-    s32 unk3DC;                 /* 0x3DC */
-    s32 unk3E0;                 /* 0x3E0 */
-    s32 unk3E4;                 /* 0x3E4 */
-    s32 unk3E8;                 /* 0x3E8 */
-    s32 unk3EC;                 /* 0x3EC */
+    s32 flashAddR;              /* 0x3D8 */
+    s32 flashAddG;              /* 0x3DC */
+    s32 flashAddB;              /* 0x3E0 */
+    s32 flashSubR;              /* 0x3E4 */
+    s32 flashSubG;              /* 0x3E8 */
+    s32 flashSubB;              /* 0x3EC */
     s32 footstepSurface;        /* 0x3F0 */
     u8 pad3F4[0x4];             /* 0x3F4 */
     s32 enemiesKilled;          /* 0x3F8 */
@@ -1278,9 +1295,9 @@ typedef struct {
     s32 warpId;                 /* 0x4F4 */
     s32 firedWeapon;            /* 0x4F8 */
     u8 pad4FC[0x7C];            /* 0x4FC */
-} D_8007B350_Type;
+} ScriptGlobalVars;
 
-// D_8007B350.vars.difficulty on easy (Ghidra's Wild9Difficulty EASY): the
+// g_ScriptGlobals.vars.difficulty on easy (Ghidra's Wild9Difficulty EASY): the
 // player, Wex, takes half damage (EntityApplyDamage).
 #define DIFFICULTY_EASY 0
 
@@ -1288,8 +1305,8 @@ typedef struct {
 // words. Their bound check (`sltiu 0x15F`) lets index 0x15E through, one word
 // past the 0x578 bytes that ScriptGlobalsClearLife and g_TextStrings delimit.
 typedef union {
-    D_8007B350_Type vars; /* 0x000 */
-    s32 words[0x15E];     /* 0x000 */
-} D_8007B350_Union;
+    ScriptGlobalVars vars; /* 0x000 */
+    s32 words[0x15E];      /* 0x000 */
+} ScriptGlobals;
 
 #endif

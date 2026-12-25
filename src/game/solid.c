@@ -67,7 +67,7 @@ s32 SignedDist2d(VECTOR* a, VECTOR* b, s32 angle) {
     s32 dx = b->vx - a->vx;
     s32 dz = b->vz - a->vz;
     s32 dist = ApproxDist2d(dx, dz);
-    s32 sinCos = D_8006FE08[-angle & 0xFFF];
+    s32 sinCos = g_SinCosTable[-angle & 0xFFF];
     s32 sine = sinCos >> 16;
     s32 cosine = (s16)sinCos;
 
@@ -166,7 +166,7 @@ s32 EntitySolidCollide(Entity* solid, Entity* other, s32 top, s32 bottom) {
         }
         if (otherData->props.velocity[1].unk14 >
             data->props.velocity[1].unk14) {
-            otherData->props.velocity[1].speed = func_80024300(
+            otherData->props.velocity[1].speed = FixedMulShift(
                 otherData->props.velocity[1].speed, otherData->props.bounce, 8);
             if (-g_Gravity * 2 < otherData->props.velocity[1].speed) {
                 otherData->props.velocity[1].speed = 0;
@@ -322,7 +322,7 @@ void EntitySolidDome(Entity* solid, Entity* other) {
 
     if (EntitySolidCollide(solid, other,
                            box->bounds.min[1] + (halfWidth << 12) -
-                               (s16)D_8006FE08[angle] * halfWidth,
+                               (s16)g_SinCosTable[angle] * halfWidth,
                            box->bounds.max[1])) {
         otherData->props.slope = angle;
     }

@@ -13,8 +13,8 @@
 // test that skips the next instruction when it fails is ScriptOpIf and the
 // test (ScriptOpIfTargetDistance). The operations on one store name the store
 // first: Reg a register of the thread (ScriptCtx.regs), EntityVar an entity
-// variable (s_EntityVars), Global a word of D_8007B350.words; Imm or Reg at the
-// end tells an immediate operand from a register one (ScriptOpRegAddImm,
+// variable (s_EntityVars), Global a word of g_ScriptGlobals.words; Imm or Reg
+// at the end tells an immediate operand from a register one (ScriptOpRegAddImm,
 // ScriptOpRegAddReg). A handler whose effect is not known keeps its address.
 
 #ifndef WILD9_SCRIPT_H
@@ -96,7 +96,7 @@ typedef struct {
 
 // 0x40-byte memory card save at s_CardSave; its first and last words are the
 // markers "aaaa" and "zzzz". ScriptOpMemoryCard reads it with CardReadFile and
-// writes it with CardWriteFile; `words` mirrors D_8007B350.words[0..11].
+// writes it with CardWriteFile; `words` mirrors g_ScriptGlobals.words[0..11].
 typedef struct {
     s32 unk0;      /* 0x00 */
     s32 unk4;      /* 0x04 */

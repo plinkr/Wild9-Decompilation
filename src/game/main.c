@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// The main module (func_80010000 to SaveScreenshot): see main.h. Its string
-// literals replace the labels config/unit_labels.txt lists; the short ones
-// sit in .sdata after the object GCC emitted before them.
+// The main module (IdleResetTimersTick to SaveScreenshot): see main.h. Its
+// string literals replace the labels config/unit_labels.txt lists; the short
+// ones sit in .sdata after the object GCC emitted before them.
 
 #include "types.h"
 #include "decomp.h"
@@ -40,12 +40,12 @@ s32 g_ScreenFeedbackDy = 0;
 // Nothing reads it.
 static s32 D_80077470 = 0;
 s8 D_80077474[4] = {0};
-static s32 D_80077478 = -1;
-static s32 D_8007747C = 0;
-static s32 D_80077480 = 2;
+static s32 s_PauseMenuDelay = -1;
+static s32 s_DrawAllPaths = 0;
+static s32 s_ReplayLevel = 2;
 volatile s32 g_FrameReadyToSubmit = 0;
 static s32 s_GpuDrawStart = 0;
-PathState* D_8007748C = 0;
+PathState* g_FocusPathState = 0;
 
 static char* s_SurfaceNames[12] = {
     "",       "1  ICY",      "2  STICKY", "3  SNOW",  "4  DEATH FLOOR",
@@ -57,7 +57,7 @@ static char* s_PathFlagNames[5] = {
     "", "1 NO_X_TRACK", "2 CRYSTAL LIGHT", "3 WOOD", "**UNKNOWN**",
 };
 
-static s32 D_800774C4 = 0;
+static s32 s_LoadingFlipTimer = 0;
 
 static u8 s_TgaHeader[18] = {
     0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x40, 1, 0xF0, 0, 16, 0,
@@ -65,7 +65,7 @@ static u8 s_TgaHeader[18] = {
 
 // PauseMenuUpdate's blink counter. The image's first .lcomm: entrypoint
 // clears the bss from its address, so the link script defines the label.
-static s32 D_800776D0;
+static s32 s_PauseMenuBlink;
 static s32 s_PauseMenuState;
 static s32 s_PauseMenuChoice;
 static s32 s_ScreenshotDelay;
@@ -75,61 +75,61 @@ static POLY_FT4 s_ScreenFeedbackPrims1[8];
 
 // Tentative definitions: commons in the ROM.
 s32 g_GpuDrawTime;
-s32 D_800777B4;
-s32 D_8007785C;
-s32 D_8007787C;
-s32 D_8007788C;
+s32 g_ProfTextReset;
+s32 g_ProfPauseCodes;
+s32 g_ProfIris;
+s32 g_ProfCollisionPoolReset;
 s32 g_GpuDrawPending;
-s32 D_80077958;
+s32 g_ProfHeapFlush;
 FrameEnv* g_SubmitDrawEnv;
 u32* g_SubmitOt;
-s32 D_800779B0;
-s32 D_800779B4;
+s32 g_ProfPadRead;
+s32 g_ProfSpriteTable;
 s32 g_FrameStartHcount;
 s32 g_ScreenFeedbackBlend;
-s32 D_80077A84;
+s32 g_ProfTexAnims;
 s16 g_SpriteDrawCount;
 s32 g_FrameHblanks;
-s32 D_80077B94;
+s32 g_ProfSfxVoices;
 s32 g_DrawSyncWait;
-s32 D_80077BB0;
+s32 g_ProfParticles;
 
-void func_80010000(void) {
-    D_8007B350_Type* base;
+void IdleResetTimersTick(void) {
+    ScriptGlobalVars* base;
     s32 temp_v0;
     s32 temp_v1;
 
-    base = &D_8007B350.vars;
+    base = &g_ScriptGlobals.vars;
 
     if (base->unkF0 != 0) {
-        temp_v1 = D_8007C788[0].unk4;
-        base->unk3C = 0x3C;
+        temp_v1 = g_Pads[0].defaultButtons;
+        base->menuResetTimer = 0x3C;
 
         if (temp_v1 != 0) {
-            base->unk40 = 0x384;
+            base->idleTimer = 0x384;
             return;
         }
 
-        temp_v0 = base->unk40 - 1;
-        base->unk40 = temp_v0;
+        temp_v0 = base->idleTimer - 1;
+        base->idleTimer = temp_v0;
         if (temp_v0 <= 0) {
             base->levelEnd = 1;
-            D_8007754C = 2;
+            g_PadReplayMode = 2;
         }
     } else {
-        base->unk40 = 0x384;
+        base->idleTimer = 0x384;
 
-        if ((D_8007C788[0].unk4 & 0x30000000) ||
-            (((D_8007C788[0].unk4 & 0x3000) == 0x3000) &&
-             (base->unk3C < 0x3C))) {
-            if (base->unk3C > 0) {
-                base->unk3C = base->unk3C - 1;
+        if ((g_Pads[0].defaultButtons & 0x30000000) ||
+            (((g_Pads[0].defaultButtons & 0x3000) == 0x3000) &&
+             (base->menuResetTimer < 0x3C))) {
+            if (base->menuResetTimer > 0) {
+                base->menuResetTimer = base->menuResetTimer - 1;
                 return;
             }
             return;
         }
 
-        D_8007B350.vars.unk3C = 0x3C;
+        g_ScriptGlobals.vars.menuResetTimer = 0x3C;
     }
 }
 
@@ -138,13 +138,13 @@ void VSyncSubmitFrame(void) {
 
     CdMusicVsyncTick();
 
-    if (D_800774C4 != 0) {
-        count = D_800774C4 + 1;
-        D_800774C4 = count;
+    if (s_LoadingFlipTimer != 0) {
+        count = s_LoadingFlipTimer + 1;
+        s_LoadingFlipTimer = count;
         if (count == 0x11) {
             PutDispEnv(&g_FrameEnvs[0].disp);
         } else if (count == 0x21) {
-            D_800774C4 = 1;
+            s_LoadingFlipTimer = 1;
             PutDispEnv(&g_FrameEnvs[1].disp);
         }
     } else if (g_FrameReadyToSubmit != 0) {
@@ -226,8 +226,8 @@ void DrawScreenBorder(void) {
     }
 }
 
-void func_80010334(void) {
-    D_8007B350_Type* object;
+void GameMain(void) {
+    ScriptGlobalVars* object;
     s32 one;
     s32 minusOne;
     register s32* spSave asm("sp");
@@ -242,8 +242,8 @@ void func_80010334(void) {
     ProfTimerInit();
     ResetGraph(0);
     CardInit();
-    func_8001DE60(0);
-    func_8001DA00();
+    PadInit(0);
+    PadRumblesClear();
     SoundInit();
     InitGeom();
     PauseCodesReset();
@@ -252,7 +252,7 @@ void func_80010334(void) {
     VSyncCallback(VSyncSubmitFrame);
     DrawSyncCallback(DrawSyncGpuTime);
     ScriptGlobalsClearGame();
-    object = &D_8007B350.vars;
+    object = &g_ScriptGlobals.vars;
     __asm__ volatile("" : "+r"(object));
     __asm__("" : "=r"(t1) : "0"(1) : "memory");
     object->lives = 4;
@@ -261,7 +261,7 @@ void func_80010334(void) {
     object->language = 2;
     object->stagesUnlocked = t1;
     object->stage = -1;
-    object->unk2C = t1;
+    object->vibrationOn = t1;
 
     MoviePlay(MOVIE_IPLOG);
     MoviePlay(MOVIE_SLOGO);
@@ -281,8 +281,8 @@ void func_80010334(void) {
 
     object->nextLevel = LEVEL_MAIN_MENU;
     object->nextLevel = LEVEL_MAIN_MENU;
-    D_8007C788[0].unk0 = 0;
-    D_8007C788[0].unk4 = 0;
+    g_Pads[0].buttons = 0;
+    g_Pads[0].defaultButtons = 0;
 
     while (1) {
         one = 1;
@@ -298,31 +298,31 @@ void func_80010334(void) {
         g_SubmitOt = 0;
         LevelLoadingScreen();
 
-        D_800774C4 = one;
+        s_LoadingFlipTimer = one;
         ScriptGlobalsClearLevel();
         ScriptGlobalsClearLife();
         RngSeed();
-        D_80077478 = minusOne;
+        s_PauseMenuDelay = minusOne;
 
         if (LevelLoad() == 0) {
-            D_800774C4 = 0;
+            s_LoadingFlipTimer = 0;
             DrawSync(0);
             continue;
         }
 
         g_ScreenFeedbackBlend = -2;
-        D_800774C4 = 0;
-        D_8007C788[0].unk0 = 0;
-        D_8007C788[0].unk4 = 0;
-        func_8001DE60(1);
+        s_LoadingFlipTimer = 0;
+        g_Pads[0].buttons = 0;
+        g_Pads[0].defaultButtons = 0;
+        PadInit(1);
         g_ScreenFeedbackPulseActive = 0;
         DrawSync(0);
         VSync(0);
 
         if (object->prevLevel == LEVEL_MAIN_MENU) {
-            D_8007754C = 0;
+            g_PadReplayMode = 0;
         } else {
-            func_8001D89C();
+            PadReplayStart();
         }
 
         SetDispMask(1);
@@ -338,39 +338,40 @@ void func_80010334(void) {
             spSave = scratch;
         }
 
-        if (object->unk10C == 0) {
+        if (object->levelDone == 0) {
             do {
-                func_80010000();
-                func_8001DAAC();
+                IdleResetTimersTick();
+                PadRumblesTick();
 
-                if (D_8007754C == 6) {
-                    if ((D_8007C788[0].unk4 != 0) ||
-                        (D_8007C788[0].unk0 & 0x2000)) {
+                if (g_PadReplayMode == 6) {
+                    if ((g_Pads[0].defaultButtons != 0) ||
+                        (g_Pads[0].buttons & 0x2000)) {
                         object->levelEnd = one;
                     }
-                    if ((D_8007754C == 6) && (object->unk308 != 0)) {
+                    if ((g_PadReplayMode == 6) && (object->pauseFlags != 0)) {
                         object->levelEnd = one;
                     }
                 }
 
-                if ((D_8007754C == 5) && (D_8007C788[0].unk4 & 0x2000)) {
+                if ((g_PadReplayMode == 5) &&
+                    (g_Pads[0].defaultButtons & 0x2000)) {
                     object->levelEnd = one;
                 }
 
-                if (object->unk3C <= 0) {
-                    object->unk3C = 0x3C;
+                if (object->menuResetTimer <= 0) {
+                    object->menuResetTimer = 0x3C;
                     object->stage = minusOne;
                     object->nextLevel = LEVEL_MAIN_MENU;
                     object->levelEnd = one;
-                    object->unk48 = 0;
+                    object->levelResult = 0;
                 }
 
                 if (object->levelEnd != 0) {
                     if (object->unk114 == 0) {
                         object->unk114 = one;
-                        object->unk30 = minusOne;
-                    } else if (object->unk30 == 0) {
-                        object->unk10C = one;
+                        object->irisRequest = minusOne;
+                    } else if (object->irisRequest == 0) {
+                        object->levelDone = one;
                     }
                 }
 
@@ -382,52 +383,53 @@ void func_80010334(void) {
                 g_DbgActorsProcessed = 0;
                 g_SpriteDrawCount = 0;
 
-                D_80077958 = ProfTimerStart();
+                g_ProfHeapFlush = ProfTimerStart();
                 HeapFlushDeferred();
-                D_80077958 = ProfTimerElapsed(D_80077958);
-                D_800777B4 = ProfTimerStart();
+                g_ProfHeapFlush = ProfTimerElapsed(g_ProfHeapFlush);
+                g_ProfTextReset = ProfTimerStart();
                 TextReset();
-                D_800777B4 = ProfTimerElapsed(D_800777B4);
-                D_800779B4 = ProfTimerStart();
+                g_ProfTextReset = ProfTimerElapsed(g_ProfTextReset);
+                g_ProfSpriteTable = ProfTimerStart();
                 SpriteTableTickFrames();
-                D_800779B4 = ProfTimerElapsed(D_800779B4);
-                D_8007788C = ProfTimerStart();
+                g_ProfSpriteTable = ProfTimerElapsed(g_ProfSpriteTable);
+                g_ProfCollisionPoolReset = ProfTimerStart();
                 CollisionPoolReset();
-                D_8007788C = ProfTimerElapsed(D_8007788C);
-                D_8007785C = ProfTimerStart();
+                g_ProfCollisionPoolReset =
+                    ProfTimerElapsed(g_ProfCollisionPoolReset);
+                g_ProfPauseCodes = ProfTimerStart();
                 PauseCodesMatch();
-                D_8007785C = ProfTimerElapsed(D_8007785C);
-                D_80077B94 = ProfTimerStart();
+                g_ProfPauseCodes = ProfTimerElapsed(g_ProfPauseCodes);
+                g_ProfSfxVoices = ProfTimerStart();
                 SfxVoicesTick();
-                D_80077B94 = ProfTimerElapsed(D_80077B94);
-                D_800779B0 = ProfTimerStart();
-                func_8001DF7C(0);
-                func_8001DF7C(1);
-                D_800779B0 = ProfTimerElapsed(D_800779B0);
+                g_ProfSfxVoices = ProfTimerElapsed(g_ProfSfxVoices);
+                g_ProfPadRead = ProfTimerStart();
+                PadRead(0);
+                PadRead(1);
+                g_ProfPadRead = ProfTimerElapsed(g_ProfPadRead);
                 LevelLogicFrame();
-                D_8007787C = ProfTimerStart();
+                g_ProfIris = ProfTimerStart();
                 IrisTransitionTick();
-                D_8007787C = ProfTimerElapsed(D_8007787C);
+                g_ProfIris = ProfTimerElapsed(g_ProfIris);
                 func_80011B24();
 
-                if (object->unk308 == 0) {
-                    D_80077BB0 = ProfTimerStart();
+                if (object->pauseFlags == 0) {
+                    g_ProfParticles = ProfTimerStart();
                     ParticlesTickFrames();
                 }
                 ParticlesUpdateDraw();
-                if (object->unk308 == 0) {
-                    D_80077BB0 = ProfTimerElapsed(D_80077BB0);
+                if (object->pauseFlags == 0) {
+                    g_ProfParticles = ProfTimerElapsed(g_ProfParticles);
                 }
 
                 PauseMenuUpdate();
-                if (object->unk32C & 4) {
-                    PathsDraw(D_8007747C);
+                if (object->debugFlags & 4) {
+                    PathsDraw(s_DrawAllPaths);
                 }
 
-                if (object->unk308 == 0) {
-                    D_80077A84 = ProfTimerStart();
+                if (object->pauseFlags == 0) {
+                    g_ProfTexAnims = ProfTimerStart();
                     TexAnimsTick();
-                    D_80077A84 = ProfTimerElapsed(D_80077A84);
+                    g_ProfTexAnims = ProfTimerElapsed(g_ProfTexAnims);
                 }
 
                 TextDraw();
@@ -440,42 +442,42 @@ void func_80010334(void) {
                 g_SubmitOt = &g_CurOt[0x3FF];
                 VSync(2);
                 g_FrameStartHcount = VSync(1);
-            } while (object->unk10C == 0);
+            } while (object->levelDone == 0);
         }
 
         {
-            s32 flag = D_8007754C;
+            s32 flag = g_PadReplayMode;
 
             if ((flag != 0) && (object->prevLevel != LEVEL_MAIN_MENU)) {
                 if (flag & 4) {
-                    object->unk48 = 0;
+                    object->levelResult = 0;
                     object->stage = minusOne;
-                    object->unkC8 |= 0x2000;
+                    object->levelFlags |= 0x2000;
                 }
-                func_8001D8D0();
+                PadReplayStop();
             }
         }
 
-        func_8001DA00();
+        PadRumblesClear();
         SfxVoicesStop();
         CdMusicStop();
         spSave = spSave + 1;
         spSave = *(s32**)spSave;
         ParticlePoolFree();
 
-        if (object->unk48 == one) {
+        if (object->levelResult == one) {
             object->lives = 4;
-            object->unk48 = 0;
+            object->levelResult = 0;
             object->nextLevel = 43;
             object->stage = 0;
         }
 
-        if (object->unk48 == 2) {
+        if (object->levelResult == 2) {
             s32 countdown;
             register s32 nextState asm("v0");
 
             countdown = object->gears;
-            object->unk48 = 0;
+            object->levelResult = 0;
             object->resultGears = countdown;
 
             if (countdown >= 0x64) {
@@ -514,7 +516,7 @@ void func_80010334(void) {
                 object->stagesUnlocked = one;
             } else {
                 register s32 flag asm("v0");
-                flag = object->unkC8 & 0x2000;
+                flag = object->levelFlags & 0x2000;
                 if (!flag) {
                     nextState = 44;
                 } else {
@@ -524,43 +526,43 @@ void func_80010334(void) {
             object->nextLevel = nextState;
         }
 
-        if (object->unk40 > 0) {
+        if (object->idleTimer > 0) {
             continue;
         }
 
-        object->unk40 = 0x384;
+        object->idleTimer = 0x384;
 
         two = 2;
-        if (D_80077480 == two) {
+        if (s_ReplayLevel == two) {
             object->nextLevel = one;
-            D_80077480 = one;
+            s_ReplayLevel = one;
             continue;
         }
 
         object->nextLevel = two;
-        D_80077480 = two;
+        s_ReplayLevel = two;
         continue;
     }
 }
 
 s32 CamKeysClose(CameraKey* key, PathPoint* frame) {
     if (frame->steps != 0) {
-        if (ABS(key[0].unk0 - key[1].unk0) >= 2) {
+        if (ABS(key[0].viewX - key[1].viewX) >= 2) {
             goto fail;
         }
-        if (ABS(key[0].unk2 - key[1].unk2) >= 2) {
+        if (ABS(key[0].viewY - key[1].viewY) >= 2) {
             goto fail;
         }
-        if (ABS(key[0].unk4 - key[1].unk4) >= 2) {
+        if (ABS(key[0].viewZ - key[1].viewZ) >= 2) {
             goto fail;
         }
-        if (ABS(key[0].unk6 - key[1].unk6) >= 2) {
+        if (ABS(key[0].pivotX - key[1].pivotX) >= 2) {
             goto fail;
         }
-        if (ABS(key[0].unk8 - key[1].unk8) >= 2) {
+        if (ABS(key[0].pivotY - key[1].pivotY) >= 2) {
             goto fail;
         }
-        if (ABS(key[0].unkA - key[1].unkA) >= 2) {
+        if (ABS(key[0].pivotZ - key[1].pivotZ) >= 2) {
             goto fail;
         }
         if (((key[0].rotX - key[1].rotX) & 0xFFF) >= 2) {
@@ -581,24 +583,24 @@ fail:
 }
 
 // A copy of CamKeysClose that nothing calls.
-s32 func_80010C8C(CameraKey* key, PathPoint* frame) {
+s32 CamKeysCloseUnused(CameraKey* key, PathPoint* frame) {
     if (frame->steps != 0) {
-        if (ABS(key[0].unk0 - key[1].unk0) >= 2) {
+        if (ABS(key[0].viewX - key[1].viewX) >= 2) {
             goto fail;
         }
-        if (ABS(key[0].unk2 - key[1].unk2) >= 2) {
+        if (ABS(key[0].viewY - key[1].viewY) >= 2) {
             goto fail;
         }
-        if (ABS(key[0].unk4 - key[1].unk4) >= 2) {
+        if (ABS(key[0].viewZ - key[1].viewZ) >= 2) {
             goto fail;
         }
-        if (ABS(key[0].unk6 - key[1].unk6) >= 2) {
+        if (ABS(key[0].pivotX - key[1].pivotX) >= 2) {
             goto fail;
         }
-        if (ABS(key[0].unk8 - key[1].unk8) >= 2) {
+        if (ABS(key[0].pivotY - key[1].pivotY) >= 2) {
             goto fail;
         }
-        if (ABS(key[0].unkA - key[1].unkA) >= 2) {
+        if (ABS(key[0].pivotZ - key[1].pivotZ) >= 2) {
             goto fail;
         }
         if (((key[0].rotX - key[1].rotX) & 0xFFF) >= 2) {
@@ -623,12 +625,12 @@ static inline void CamTweakWrite(s32 fd) {
     s32 done;
 
     len = 0;
-    while (D_8007C7A8[len] != 0) {
+    while (g_PrintBuffer[len] != 0) {
         len++;
     }
     done = 0;
     do {
-        done += PCwrite(fd, &D_8007C7A8[done], len - done);
+        done += PCwrite(fd, &g_PrintBuffer[done], len - done);
     } while (done != len);
 }
 
@@ -643,7 +645,7 @@ void CamTweakSave(void) {
     if (g_Paths != NULL) {
         fd = PCcreat("C:\\CAMTWEAK.PTH", 0);
         if (fd != -1) {
-            sprintf(D_8007C7A8, "; format: path position Y Z Rx Ry\r\n\r\n");
+            sprintf(g_PrintBuffer, "; format: path position Y Z Rx Ry\r\n\r\n");
             CamTweakWrite(fd);
             anim = g_Paths;
             for (i = 0; i < g_PathCount; i++, anim++) {
@@ -654,14 +656,14 @@ void CamTweakSave(void) {
                         (CamKeysClose(key - 1, frame - 1) == 0 &&
                          !(frame->unkF & 1))) {
                         sprintf(
-                            D_8007C7A8,
+                            g_PrintBuffer,
                             "@PATH%d: CAM_MOD % 6ld % 6d % 6d % 5d % 5d\r\n",
-                            anim->id, frame->distance, key->unk2, key->unk4,
+                            anim->id, frame->distance, key->viewY, key->viewZ,
                             key->rotX, (key->rotY - frame->angle) & 0xFFF);
                         CamTweakWrite(fd);
                     }
                 }
-                sprintf(D_8007C7A8, "\r\n");
+                sprintf(g_PrintBuffer, "\r\n");
                 CamTweakWrite(fd);
             }
             while (PCclose(fd) < 0) {
@@ -670,25 +672,25 @@ void CamTweakSave(void) {
     }
 }
 
-void func_800110F8(CameraKey* key, PathPoint* frame) {
+void CamKeyCopyToNext(CameraKey* key, PathPoint* frame) {
     if (frame->steps != 0) {
-        key[1].unk0 = key[0].unk0;
-        key[1].unk2 = key[0].unk2;
-        key[1].unk4 = key[0].unk4;
-        key[1].unk6 = key[0].unk6;
-        key[1].unk8 = key[0].unk8;
-        key[1].unkA = key[0].unkA;
+        key[1].viewX = key[0].viewX;
+        key[1].viewY = key[0].viewY;
+        key[1].viewZ = key[0].viewZ;
+        key[1].pivotX = key[0].pivotX;
+        key[1].pivotY = key[0].pivotY;
+        key[1].pivotZ = key[0].pivotZ;
         key[1].rotX = key[0].rotX;
         key[1].rotY = (frame[1].angle + key[0].rotY - frame[0].angle) & 0xFFF;
         key[1].unk12 = key[0].unk12;
     }
 }
 
-void func_80011170(CameraKey* key, PathPoint* frame) {
+void CamKeysFillInterpolated(CameraKey* key, PathPoint* frame) {
     if (frame->steps != 0) {
         do {
             if (frame[1].unkF & 1) {
-                func_800110F8(key, frame);
+                CamKeyCopyToNext(key, frame);
             } else if (CamKeysClose(key, frame) == 0) {
                 return;
             }
@@ -699,8 +701,8 @@ void func_80011170(CameraKey* key, PathPoint* frame) {
 }
 
 // Interpolates the keys between the previous key (the last one whose frame
-// has flag 0x1 at unkF clear) and this one, using the frame times at unk1C.
-void func_800111FC(CameraKey* key, PathPoint* frame) {
+// has flag 0x1 at unkF clear) and this one, by path distance.
+void CamKeysInterpolate(CameraKey* key, PathPoint* frame) {
     CameraKey* prev;
     PathPoint* prevFrame;
     CameraKey* k;
@@ -723,12 +725,12 @@ void func_800111FC(CameraKey* key, PathPoint* frame) {
         prevFrame--;
     }
     duration = frame->distance - prevFrame->distance;
-    d0 = key->unk0 - prev->unk0;
-    d2 = key->unk2 - prev->unk2;
-    d4 = key->unk4 - prev->unk4;
-    d6 = key->unk6 - prev->unk6;
-    d8 = key->unk8 - prev->unk8;
-    dA = key->unkA - prev->unkA;
+    d0 = key->viewX - prev->viewX;
+    d2 = key->viewY - prev->viewY;
+    d4 = key->viewZ - prev->viewZ;
+    d6 = key->pivotX - prev->pivotX;
+    d8 = key->pivotY - prev->pivotY;
+    dA = key->pivotZ - prev->pivotZ;
     dE = key->rotX - prev->rotX;
     base = (prev->rotY - prevFrame->angle) & 0xFFF;
     d10 =
@@ -737,19 +739,19 @@ void func_800111FC(CameraKey* key, PathPoint* frame) {
 
     for (k = prev + 1, f = prevFrame + 1; k < key; k++, f++) {
         t = f->distance - prevFrame->distance;
-        k->unk0 = prev->unk0 + d0 * t / duration;
-        k->unk2 = prev->unk2 + d2 * t / duration;
-        k->unk4 = prev->unk4 + d4 * t / duration;
-        k->unk6 = prev->unk6 + d6 * t / duration;
-        k->unk8 = prev->unk8 + d8 * t / duration;
-        k->unkA = prev->unkA + dA * t / duration;
+        k->viewX = prev->viewX + d0 * t / duration;
+        k->viewY = prev->viewY + d2 * t / duration;
+        k->viewZ = prev->viewZ + d4 * t / duration;
+        k->pivotX = prev->pivotX + d6 * t / duration;
+        k->pivotY = prev->pivotY + d8 * t / duration;
+        k->pivotZ = prev->pivotZ + dA * t / duration;
         k->rotX = prev->rotX + dE * t / duration;
         k->rotY = (f->angle + (d10 * t / duration + base)) & 0xFFF;
         k->unk12 = prev->unk12 + d12 * t / duration;
     }
 }
 
-void func_80011678(void) {
+void CamTweakApply(void) {
     EntityData* data;
     PathHeader* anim;
     PathPoint* frame;
@@ -771,7 +773,7 @@ void func_80011678(void) {
                 key--;
             }
 
-            func_80011170(key, frame);
+            CamKeysFillInterpolated(key, frame);
 
             ok = 1;
             for (i = index; i < data->pathState.path->pointCount; i++, frame++,
@@ -779,8 +781,8 @@ void func_80011678(void) {
                 if (CamKeysClose(key, frame) == 0) {
                     ok = 0;
                 }
-                key->unk2 += g_CamTweakOffset[1];
-                key->unk4 += g_CamTweakOffset[2];
+                key->viewY += g_CamTweakOffset[1];
+                key->viewZ += g_CamTweakOffset[2];
                 key->rotX += g_CamTweakRot[0];
                 key->rotY += g_CamTweakRot[1];
                 if (ok == 0) {
@@ -789,11 +791,11 @@ void func_80011678(void) {
             }
 
             if (frame->steps != 0) {
-                func_800111FC(key + 1, frame + 1);
+                CamKeysInterpolate(key + 1, frame + 1);
             }
 
-            func_800111FC(&data->pathState.path->cameraKeys[index],
-                          &data->pathState.path->points[index]);
+            CamKeysInterpolate(&data->pathState.path->cameraKeys[index],
+                               &data->pathState.path->points[index]);
 
             g_CamTweakOffset[0] = 0;
             g_CamTweakOffset[1] = 0;
@@ -805,7 +807,7 @@ void func_80011678(void) {
     }
 }
 
-void func_80011880(void) {
+void CamKeysCopyForward(void) {
     EntityData* data;
     PathHeader* anim;
     PathPoint* frame;
@@ -830,12 +832,12 @@ void func_80011880(void) {
             key = &anim->cameraKeys[data->pathState.point];
             if (CamKeysClose(key, frame) == 0) {
                 ok = 1;
-                x0 = key->unk0;
-                x2 = key->unk2;
-                x4 = key->unk4;
-                x6 = key->unk6;
-                x8 = key->unk8;
-                xA = key->unkA;
+                x0 = key->viewX;
+                x2 = key->viewY;
+                x4 = key->viewZ;
+                x6 = key->pivotX;
+                x8 = key->pivotY;
+                xA = key->pivotZ;
                 xE = key->rotX;
                 x10 = key->rotY - frame->angle;
                 x12 = key->unk12;
@@ -847,12 +849,12 @@ void func_80011880(void) {
                     if (CamKeysClose(key, frame) == 0) {
                         ok = 0;
                     }
-                    key->unk0 = x0;
-                    key->unk2 = x2;
-                    key->unk4 = x4;
-                    key->unk6 = x6;
-                    key->unk8 = x8;
-                    key->unkA = xA;
+                    key->viewX = x0;
+                    key->viewY = x2;
+                    key->viewZ = x4;
+                    key->pivotX = x6;
+                    key->pivotY = x8;
+                    key->pivotZ = xA;
                     key->rotX = xE;
                     key->rotY = (frame->angle + x10) & 0xFFF;
                     key->unk12 = x12;
@@ -865,7 +867,7 @@ void func_80011880(void) {
     }
 }
 
-void func_80011A50(void) {
+void CamKeysResetPath(void) {
     EntityData* data;
     PathHeader* anim;
     PathPoint* frame;
@@ -880,12 +882,12 @@ void func_80011A50(void) {
             key = anim->cameraKeys;
             for (i = 0; i < data->pathState.path->pointCount; i++, frame++,
                 key++) {
-                key->unk0 = 0;
-                key->unk2 = 0;
-                key->unk4 = -0x1900;
-                key->unk6 = 0;
-                key->unk8 = -0x640;
-                key->unkA = 0;
+                key->viewX = 0;
+                key->viewY = 0;
+                key->viewZ = -0x1900;
+                key->pivotX = 0;
+                key->pivotY = -0x640;
+                key->pivotZ = 0;
                 key->rotX = -0xE9;
                 key->rotY = (frame->angle + 0x400) & 0xFFF;
                 key->unk12 = 0;
@@ -932,30 +934,30 @@ void ScreenFeedbackPulseDraw(void) {
         vram.y = 0;
         vram.x = 0;
     }
-    remaining = D_80081258.unk0;
-    dx = (D_80081258.unk0 -
-          func_80024300(g_ScreenFeedbackScale, remaining, 8)) >>
-         1;
+    remaining = g_Screen.width;
+    dx =
+        (g_Screen.width - FixedMulShift(g_ScreenFeedbackScale, remaining, 8)) >>
+        1;
     x = 0;
-    dy = (D_80081258.unk2 -
-          func_80024300(g_ScreenFeedbackScale, D_80081258.unk2, 8)) >>
+    dy = (g_Screen.height -
+          FixedMulShift(g_ScreenFeedbackScale, g_Screen.height, 8)) >>
          1;
     dx += g_ScreenFeedbackDx;
     dy += g_ScreenFeedbackDy;
     step = 0xC0;
     height = 0xF0;
     while (remaining > 0) {
-        x0 = func_80024300(g_ScreenFeedbackScale, x, 8);
-        y0 = func_80024300(g_ScreenFeedbackScale, 0, 8);
+        x0 = FixedMulShift(g_ScreenFeedbackScale, x, 8);
+        y0 = FixedMulShift(g_ScreenFeedbackScale, 0, 8);
         // Both arms scale the height: the ROM has the call in each.
         if (remaining >= step) {
-            x1 = func_80024300(g_ScreenFeedbackScale, x + step, 8);
-            y2 = func_80024300(g_ScreenFeedbackScale, height, 8);
+            x1 = FixedMulShift(g_ScreenFeedbackScale, x + step, 8);
+            y2 = FixedMulShift(g_ScreenFeedbackScale, height, 8);
             w = step;
             h = height;
         } else {
-            x1 = func_80024300(g_ScreenFeedbackScale, x + remaining, 8);
-            y2 = func_80024300(g_ScreenFeedbackScale, height, 8);
+            x1 = FixedMulShift(g_ScreenFeedbackScale, x + remaining, 8);
+            y2 = FixedMulShift(g_ScreenFeedbackScale, height, 8);
             w = remaining;
             h = height;
         }
@@ -1015,12 +1017,12 @@ void AdjustDisplayPosition(void) {
     env.pad0 = 0;
     env.pad1 = 0;
 
-    if (D_8007C788[0].unk4 & 0x80) {
+    if (g_Pads[0].defaultButtons & 0x80) {
         do {
             VSync(0);
-            func_8001DF7C(0);
+            PadRead(0);
 
-            buttons = D_8007C788[0].unk4;
+            buttons = g_Pads[0].defaultButtons;
             if (buttons & 4) {
                 env.disp.x -= 8;
             }
@@ -1035,38 +1037,38 @@ void AdjustDisplayPosition(void) {
             }
 
             PutDispEnv(&env);
-        } while (D_8007C788[0].unk4 & 0x80);
+        } while (g_Pads[0].defaultButtons & 0x80);
     }
 }
 
-void ControllerPauseStart(void) {
-    D_8007B350_Type* base = &D_8007B350.vars;
+void RequestedPauseStart(void) {
+    ScriptGlobalVars* base = &g_ScriptGlobals.vars;
     register s32 flags asm("v1");
     register s32 value asm("v0");
 
-    flags = base->unk308;
+    flags = base->pauseFlags;
     value = flags & 2;
     if (value == 0) {
         value = flags | 2;
-        base->unk308 = value;
-        func_8001D8DC(0, 0, 0);
+        base->pauseFlags = value;
+        PadSetMotors(0, 0, 0);
 
-        value = base->unk308 & 1;
+        value = base->pauseFlags & 1;
         if (value == 0) {
             SfxVoicesPause();
         }
     }
 }
 
-void ControllerPauseEnd(void) {
-    D_8007B350_Type* base = &D_8007B350.vars;
+void RequestedPauseEnd(void) {
+    ScriptGlobalVars* base = &g_ScriptGlobals.vars;
     register s32 flags asm("v0");
     s32 original;
 
-    original = base->unk308;
+    original = base->pauseFlags;
     if (original & 2) {
         flags = original & ~2;
-        base->unk308 = flags;
+        base->pauseFlags = flags;
         if (flags == 0) {
             SfxVoicesResume();
         }
@@ -1074,19 +1076,19 @@ void ControllerPauseEnd(void) {
 }
 
 void PauseMenuOpen(void) {
-    D_8007B350_Type* base = &D_8007B350.vars;
+    ScriptGlobalVars* base = &g_ScriptGlobals.vars;
     register s32 flags asm("v1");
     register s32 value asm("v0");
 
-    flags = base->unk308;
+    flags = base->pauseFlags;
     value = flags & 1;
     if (value == 0) {
         value = flags | 1;
-        base->unk308 = value;
+        base->pauseFlags = value;
         CdMusicUserMute();
-        func_8001D8DC(0, 0, 0);
+        PadSetMotors(0, 0, 0);
 
-        value = base->unk308 & 2;
+        value = base->pauseFlags & 2;
         if (value == 0) {
             SfxVoicesPause();
         }
@@ -1094,18 +1096,18 @@ void PauseMenuOpen(void) {
 }
 
 void PauseMenuClose(void) {
-    D_8007B350_Type* base = &D_8007B350.vars;
+    ScriptGlobalVars* base = &g_ScriptGlobals.vars;
     register s32 flags asm("v1");
     register s32 value asm("v0");
 
-    flags = base->unk308;
+    flags = base->pauseFlags;
     value = flags & 1;
     if (value != 0) {
         value = flags & ~1;
-        base->unk308 = value;
+        base->pauseFlags = value;
         CdMusicUserDemute();
 
-        value = base->unk308;
+        value = base->pauseFlags;
         if (value == 0) {
             SfxVoicesResume();
         }
@@ -1116,53 +1118,58 @@ void PauseMenuUpdate(void) {
     s32 value;
     s32 mode;
 
-    if (D_8007B350.vars.levelEnd == 0 && D_8007B350.vars.unk5C == 0 &&
-        D_8007B350.vars.unk30 == 0) {
-        if (D_8007B350.vars.unk304 == 1 || D_8007B350.vars.unk304 < 0) {
-            ControllerPauseStart();
-            D_8007B350.vars.unk304 *= 2;
+    if (g_ScriptGlobals.vars.levelEnd == 0 &&
+        g_ScriptGlobals.vars.irisNotOpen == 0 &&
+        g_ScriptGlobals.vars.irisRequest == 0) {
+        if (g_ScriptGlobals.vars.unk304 == 1 ||
+            g_ScriptGlobals.vars.unk304 < 0) {
+            RequestedPauseStart();
+            g_ScriptGlobals.vars.unk304 *= 2;
             goto check_state;
         }
-    } else if (D_8007B350.vars.unk304 < 0) {
+    } else if (g_ScriptGlobals.vars.unk304 < 0) {
         goto check_state;
     }
-    value = D_8007B350.vars.unk304;
-    if (value >= 2 && !(D_8007B350.vars.unk308 & 1) &&
-        (D_8007C788[0].unk4 & 0x500000)) {
-        if ((D_8007B350.vars.unk304 = value - 2) == 0) {
-            ControllerPauseEnd();
+    value = g_ScriptGlobals.vars.unk304;
+    if (value >= 2 && !(g_ScriptGlobals.vars.pauseFlags & 1) &&
+        (g_Pads[0].defaultButtons & 0x500000)) {
+        if ((g_ScriptGlobals.vars.unk304 = value - 2) == 0) {
+            RequestedPauseEnd();
         }
     }
 
 check_state:
-    if ((u32)(D_8007B350.vars.unk44 - 2) < 2) {
-        D_80077478 = 1;
+    if ((u32)(g_ScriptGlobals.vars.padStatus - 2) < 2) {
+        s_PauseMenuDelay = 1;
     }
-    if (D_80077478 > 0 && D_8007B350.vars.unk5C == 0 &&
-        D_8007B350.vars.levelEnd == 0 && D_8007B350.vars.unk30 == 0) {
-        D_80077478--;
-        if (D_80077478 != 0) {
+    if (s_PauseMenuDelay > 0 && g_ScriptGlobals.vars.irisNotOpen == 0 &&
+        g_ScriptGlobals.vars.levelEnd == 0 &&
+        g_ScriptGlobals.vars.irisRequest == 0) {
+        s_PauseMenuDelay--;
+        if (s_PauseMenuDelay != 0) {
             return;
         }
         s_ScreenshotDelay = 0;
-        D_800776D0 = 0;
+        s_PauseMenuBlink = 0;
         s_PauseMenuState = 0;
         s_PauseMenuChoice = 0;
         PauseMenuOpen();
     } else if (
-        D_80077478 != 0 && !(D_8007B350.vars.unkC8 & 0x10) &&
-        (D_8007C788[0].unk4 & 0x20000000) && D_8007B350.vars.levelEnd == 0 &&
-        D_8007B350.vars.unk5C == 0 && D_8007B350.vars.unk30 == 0) {
-        D_80077478 = 2;
+        s_PauseMenuDelay != 0 && !(g_ScriptGlobals.vars.levelFlags & 0x10) &&
+        (g_Pads[0].defaultButtons & 0x20000000) &&
+        g_ScriptGlobals.vars.levelEnd == 0 &&
+        g_ScriptGlobals.vars.irisNotOpen == 0 &&
+        g_ScriptGlobals.vars.irisRequest == 0) {
+        s_PauseMenuDelay = 2;
     }
-    if (D_80077478 != 0) {
+    if (s_PauseMenuDelay != 0) {
         return;
     }
 
-    mode = D_8007B350.vars.unk44;
+    mode = g_ScriptGlobals.vars.padStatus;
     if (mode == 2) {
         TextBoxDraw(0x19, 0x3C, 0x10E, 0x42, 2);
-        switch (D_8007B350.vars.language) {
+        switch (g_ScriptGlobals.vars.language) {
         case 0:
             TextQueue(
                 "CONTROLLER NON SUPPORTATO RILEVATO", 0x23, 0x46, 8, 0x56);
@@ -1198,7 +1205,7 @@ check_state:
         }
     } else if (mode == 3) {
         TextBoxDraw(0x19, 0x3C, 0x10E, 0x42, 2);
-        switch (D_8007B350.vars.language) {
+        switch (g_ScriptGlobals.vars.language) {
         case 0:
             TextQueue("NESSUN CONTROLLER RILEVATO", 0x23, 0x46, 8, 0x56);
             TextQueue("NELL'INGRESSO CONTROLLER 1.", 0x23, 0x54, 8, 0x56);
@@ -1232,7 +1239,7 @@ check_state:
             break;
         }
     } else {
-        if (D_8007B350.vars.unkC8 & 0x10) {
+        if (g_ScriptGlobals.vars.levelFlags & 0x10) {
             goto quit;
         }
         if (s_ScreenshotDelay != 0) {
@@ -1247,33 +1254,34 @@ check_state:
         switch (s_PauseMenuState) {
         case 0:
             if (s_ScreenshotDelay == 0) {
-                SpriteFrameDraw(0x82, 0x32, 0x26, D_8007B350.vars.language);
+                SpriteFrameDraw(
+                    0x82, 0x32, 0x26, g_ScriptGlobals.vars.language);
                 SpriteFrameDraw(0x96, 0x5A, 0x26, 0xF);
             }
-            if (D_8007C788[0].unk4 & 0x10000000) {
+            if (g_Pads[0].defaultButtons & 0x10000000) {
                 SfxPlayVoice(
                     0x2E, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
                 s_PauseMenuState = 1;
             }
             break;
         case 1:
-            if (D_8007C788[0].unk4 & 0x30000) {
+            if (g_Pads[0].defaultButtons & 0x30000) {
                 SfxPlayVoice(
                     0x2D, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
             }
-            if (D_8007C788[0].unk4 & 0x10000) {
+            if (g_Pads[0].defaultButtons & 0x10000) {
                 s_PauseMenuChoice--;
                 if (s_PauseMenuChoice < 0) {
                     s_PauseMenuChoice = 1;
                 }
             }
-            if (D_8007C788[0].unk4 & 0x20000) {
+            if (g_Pads[0].defaultButtons & 0x20000) {
                 s_PauseMenuChoice++;
                 if (s_PauseMenuChoice >= 2) {
                     s_PauseMenuChoice = 0;
                 }
             }
-            if (D_8007C788[0].unk4 & 0x400000) {
+            if (g_Pads[0].defaultButtons & 0x400000) {
                 SfxPlayVoice(
                     0x2E, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
                 if (s_PauseMenuChoice != 1) {
@@ -1282,39 +1290,7 @@ check_state:
                 s_PauseMenuState = 2;
             }
             if (s_ScreenshotDelay == 0) {
-                if (!(D_800776D0 & 8)) {
-                    if (s_PauseMenuChoice == 0) {
-                        SpriteFrameDraw(0x87, 0x44, 0x26, 0x10);
-                    } else if (s_PauseMenuChoice == 1) {
-                        SpriteFrameDraw(0x88, 0x50, 0x26, 0x10);
-                    }
-                }
-                SpriteFrameDraw(0x82, 0x32, 0x26, D_8007B350.vars.language + 5);
-                SpriteFrameDraw(0x96, 0x5A, 0x26, 0xF);
-            }
-            break;
-        case 2:
-            if (D_8007B350.vars.levelEnd == 0) {
-                if (D_8007C788[0].unk4 & 0x30000) {
-                    SfxPlayVoice(0x2D, SFX_VOLUME_FULL, SFX_PAN_CENTER,
-                                 SFX_NOT_POSITIONAL);
-                    s_PauseMenuChoice ^= 1;
-                }
-                if (D_8007B350.vars.levelEnd == 0 &&
-                    (D_8007C788[0].unk4 & 0x400000)) {
-                    SfxPlayVoice(0x2E, SFX_VOLUME_FULL, SFX_PAN_CENTER,
-                                 SFX_NOT_POSITIONAL);
-                    if (s_PauseMenuChoice != 0) {
-                        goto quit;
-                    }
-                    D_8007B350.vars.stage = -1;
-                    D_8007B350.vars.levelEnd = 1;
-                    D_8007B350.vars.nextLevel = LEVEL_MAIN_MENU;
-                    D_8007B350.vars.unk48 = 0;
-                }
-            }
-            if (s_ScreenshotDelay == 0) {
-                if (!(D_800776D0 & 8) || D_8007B350.vars.levelEnd != 0) {
+                if (!(s_PauseMenuBlink & 8)) {
                     if (s_PauseMenuChoice == 0) {
                         SpriteFrameDraw(0x87, 0x44, 0x26, 0x10);
                     } else if (s_PauseMenuChoice == 1) {
@@ -1322,14 +1298,48 @@ check_state:
                     }
                 }
                 SpriteFrameDraw(
-                    0x82, 0x32, 0x26, D_8007B350.vars.language + 10);
+                    0x82, 0x32, 0x26, g_ScriptGlobals.vars.language + 5);
+                SpriteFrameDraw(0x96, 0x5A, 0x26, 0xF);
+            }
+            break;
+        case 2:
+            if (g_ScriptGlobals.vars.levelEnd == 0) {
+                if (g_Pads[0].defaultButtons & 0x30000) {
+                    SfxPlayVoice(0x2D, SFX_VOLUME_FULL, SFX_PAN_CENTER,
+                                 SFX_NOT_POSITIONAL);
+                    s_PauseMenuChoice ^= 1;
+                }
+                if (g_ScriptGlobals.vars.levelEnd == 0 &&
+                    (g_Pads[0].defaultButtons & 0x400000)) {
+                    SfxPlayVoice(0x2E, SFX_VOLUME_FULL, SFX_PAN_CENTER,
+                                 SFX_NOT_POSITIONAL);
+                    if (s_PauseMenuChoice != 0) {
+                        goto quit;
+                    }
+                    g_ScriptGlobals.vars.stage = -1;
+                    g_ScriptGlobals.vars.levelEnd = 1;
+                    g_ScriptGlobals.vars.nextLevel = LEVEL_MAIN_MENU;
+                    g_ScriptGlobals.vars.levelResult = 0;
+                }
+            }
+            if (s_ScreenshotDelay == 0) {
+                if (!(s_PauseMenuBlink & 8) ||
+                    g_ScriptGlobals.vars.levelEnd != 0) {
+                    if (s_PauseMenuChoice == 0) {
+                        SpriteFrameDraw(0x87, 0x44, 0x26, 0x10);
+                    } else if (s_PauseMenuChoice == 1) {
+                        SpriteFrameDraw(0x88, 0x50, 0x26, 0x10);
+                    }
+                }
+                SpriteFrameDraw(
+                    0x82, 0x32, 0x26, g_ScriptGlobals.vars.language + 10);
                 SpriteFrameDraw(0x96, 0x5A, 0x26, 0xF);
             }
             break;
         }
-        D_800776D0++;
-        if (D_8007B350.vars.levelEnd == 0 &&
-            (D_8007C788[0].unk4 & 0x20000000)) {
+        s_PauseMenuBlink++;
+        if (g_ScriptGlobals.vars.levelEnd == 0 &&
+            (g_Pads[0].defaultButtons & 0x20000000)) {
             goto quit;
         }
     }
@@ -1337,7 +1347,7 @@ check_state:
 
 quit:
     PauseMenuClose();
-    D_80077478 = -1;
+    s_PauseMenuDelay = -1;
 }
 
 void DebugOverlayDraw(void) {
@@ -1351,34 +1361,36 @@ void DebugOverlayDraw(void) {
 
     stat0 = HeapFreeBytes();
     stat1 = (u32)HeapTotalBytes() >> 10;
-    sprintf(D_8007C7A8, "MEMORY LEFT: %ldK/%ldK (%ld)", stat0 >> 10, stat1,
+    sprintf(g_PrintBuffer, "MEMORY LEFT: %ldK/%ldK (%ld)", stat0 >> 10, stat1,
             HeapAllocCount());
-    TextPrint(D_8007C7A8, row, row, 2);
-    sprintf(D_8007C7A8, "PROCESSOR USAGE : %3ld%% (%ld)",
+    TextPrint(g_PrintBuffer, row, row, 2);
+    sprintf(g_PrintBuffer, "PROCESSOR USAGE : %3ld%% (%ld)",
             (g_FrameHblanks * 0x64 + 0x80) >> 9, g_FrameHblanks);
-    TextPrint(D_8007C7A8, row, 0x19, 2);
-    sprintf(D_8007C7A8, "GPU USAGE : %3ld%% (%5ld) WAIT %ld",
+    TextPrint(g_PrintBuffer, row, 0x19, 2);
+    sprintf(g_PrintBuffer, "GPU USAGE : %3ld%% (%5ld) WAIT %ld",
             g_GpuDrawTime / 320, g_GpuDrawTime, g_DrawSyncWait);
-    TextPrint(D_8007C7A8, row, 0x23, 2);
-    sprintf(D_8007C7A8, "MODELS PROCESSED: %d", g_DbgModelsProcessed);
-    TextPrint(D_8007C7A8, row, 0x32, 2);
-    sprintf(D_8007C7A8, "MODELS ON SCREEN: %d", g_DbgModelsOnScreen);
-    TextPrint(D_8007C7A8, row, 0x3C, 2);
-    sprintf(D_8007C7A8, "ACTORS PROCESSED: %d/%ld", g_DbgActorsProcessed,
+    TextPrint(g_PrintBuffer, row, 0x23, 2);
+    sprintf(g_PrintBuffer, "MODELS PROCESSED: %d", g_DbgModelsProcessed);
+    TextPrint(g_PrintBuffer, row, 0x32, 2);
+    sprintf(g_PrintBuffer, "MODELS ON SCREEN: %d", g_DbgModelsOnScreen);
+    TextPrint(g_PrintBuffer, row, 0x3C, 2);
+    sprintf(g_PrintBuffer, "ACTORS PROCESSED: %d/%ld", g_DbgActorsProcessed,
             g_EntityPoolSize);
-    TextPrint(D_8007C7A8, row, 0x50, 2);
-    sprintf(D_8007C7A8, "ACTOR POLYS ON SCREEN: %d", D_80077B30);
-    TextPrint(D_8007C7A8, row, 0x64, 2);
-    sprintf(D_8007C7A8, "WORLD POLYS ON SCREEN: %d", D_80077B64);
-    TextPrint(D_8007C7A8, row, 0x6E, 2);
-    sprintf(D_8007C7A8, "POLYS IN WORLD: %d(%dT + %dQ)", g_WorldPolyCount,
+    TextPrint(g_PrintBuffer, row, 0x50, 2);
+    sprintf(
+        g_PrintBuffer, "ACTOR POLYS ON SCREEN: %d", g_DbgActorPolysOnScreen);
+    TextPrint(g_PrintBuffer, row, 0x64, 2);
+    sprintf(
+        g_PrintBuffer, "WORLD POLYS ON SCREEN: %d", g_DbgWorldPolysOnScreen);
+    TextPrint(g_PrintBuffer, row, 0x6E, 2);
+    sprintf(g_PrintBuffer, "POLYS IN WORLD: %d(%dT + %dQ)", g_WorldPolyCount,
             g_WorldTriCount, g_WorldQuadCount);
-    TextPrint(D_8007C7A8, row, 0x7D, 2);
-    sprintf(D_8007C7A8, "MODELS IN WORLD: %d*%d = %dK", g_WorldInstanceCount,
+    TextPrint(g_PrintBuffer, row, 0x7D, 2);
+    sprintf(g_PrintBuffer, "MODELS IN WORLD: %d*%d = %dK", g_WorldInstanceCount,
             0x24, ((u32)g_WorldInstanceCount * 0x24 + 0x3FF) >> 10);
-    TextPrint(D_8007C7A8, row, 0x87, 2);
-    sprintf(D_8007C7A8, "TOTAL PATH POINTS: %ld", g_PathPointCount);
-    TextPrint(D_8007C7A8, row, 0x91, 2);
+    TextPrint(g_PrintBuffer, row, 0x87, 2);
+    sprintf(g_PrintBuffer, "TOTAL PATH POINTS: %ld", g_PathPointCount);
+    TextPrint(g_PrintBuffer, row, 0x91, 2);
 
     if (g_PlayerEntity != NULL) {
         data = g_PlayerEntity->data;
@@ -1387,36 +1399,36 @@ void DebugOverlayDraw(void) {
             y = 0xA0;
             frame = &anim->points[data->pathState.point];
 
-            sprintf(D_8007C7A8, "%s",
+            sprintf(g_PrintBuffer, "%s",
                     frame->surface < 12 ? s_SurfaceNames[frame->surface]
                                         : s_SurfaceNames[11]);
-            TextPrint(D_8007C7A8, row, y, 0);
+            TextPrint(g_PrintBuffer, row, y, 0);
             y += 0xA;
 
             //! @bug Flags above 3 print "3 WOOD": both fallbacks are [3], not
             //! "**UNKNOWN**" at [4].
-            sprintf(D_8007C7A8, "%s",
+            sprintf(g_PrintBuffer, "%s",
                     frame->flags[0] < 3 ? s_PathFlagNames[frame->flags[0]]
                                         : s_PathFlagNames[3]);
-            TextPrint(D_8007C7A8, row, y, 0);
+            TextPrint(g_PrintBuffer, row, y, 0);
             y += 0xA;
 
-            sprintf(D_8007C7A8, "%s",
+            sprintf(g_PrintBuffer, "%s",
                     frame->flags[1] < 3 ? s_PathFlagNames[frame->flags[1]]
                                         : s_PathFlagNames[3]);
-            TextPrint(D_8007C7A8, row, y, 0);
+            TextPrint(g_PrintBuffer, row, y, 0);
             y += 0xF;
 
             TextPrint("WEX: PATH  COARSE FINE POS", row, y, 2);
             y += 0xA;
-            sprintf(D_8007C7A8, "%d", D_8007748C->path->id);
-            TextPrint(D_8007C7A8, row + 0x28, y, 0);
-            sprintf(D_8007C7A8, "%d", data->pathState.point);
-            TextPrint(D_8007C7A8, row + 0x58, y, 0);
-            sprintf(D_8007C7A8, "%d", data->pathState.step);
-            TextPrint(D_8007C7A8, row | 0x90, y, 0);
-            sprintf(D_8007C7A8, "%ld", data->pathState.distance >> 12);
-            TextPrint(D_8007C7A8, row + 0xB8, y, 0);
+            sprintf(g_PrintBuffer, "%d", g_FocusPathState->path->id);
+            TextPrint(g_PrintBuffer, row + 0x28, y, 0);
+            sprintf(g_PrintBuffer, "%d", data->pathState.point);
+            TextPrint(g_PrintBuffer, row + 0x58, y, 0);
+            sprintf(g_PrintBuffer, "%d", data->pathState.step);
+            TextPrint(g_PrintBuffer, row | 0x90, y, 0);
+            sprintf(g_PrintBuffer, "%ld", data->pathState.distance >> 12);
+            TextPrint(g_PrintBuffer, row + 0xB8, y, 0);
         }
     }
 }
@@ -1466,7 +1478,7 @@ void SaveScreenshot(void) {
         return;
     }
     rows = 16;
-    size = D_80081258.unk0 * 32;
+    size = g_Screen.width * 32;
     buf = HeapAlloc(size);
     if (buf == NULL) {
         return;
@@ -1482,9 +1494,9 @@ void SaveScreenshot(void) {
         rect.y = 0x100;
         break;
     }
-    left = D_80081258.unk2;
+    left = g_Screen.height;
     rect.y += left - rows;
-    rect.w = D_80081258.unk0;
+    rect.w = g_Screen.width;
     rect.h = rows;
     do {
         if (left < rows) {

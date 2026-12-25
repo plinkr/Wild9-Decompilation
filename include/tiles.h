@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // The tiles module (src/game/tiles.c): the background clear colour and the
-// three background layers of D_8007B350.vars.bgLayers, drawn by type behind
-// everything else (at the back of the ordering table).
+// three background layers of g_ScriptGlobals.vars.bgLayers, drawn by type
+// behind everything else (at the back of the ordering table).
 
 #ifndef WILD9_TILES_H
 #define WILD9_TILES_H

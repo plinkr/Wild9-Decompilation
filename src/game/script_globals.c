@@ -12,7 +12,7 @@ s32 g_SavedScriptGlobals[SCRIPT_GLOBALS_LIFE - SCRIPT_GLOBALS_LEVEL];
 
 // Runs at the start of a level and at each checkpoint.
 void ScriptGlobalsSave(void) {
-    s32* src = &D_8007B350.words[SCRIPT_GLOBALS_LEVEL];
+    s32* src = &g_ScriptGlobals.words[SCRIPT_GLOBALS_LEVEL];
     s32* dst = g_SavedScriptGlobals;
     s32 i;
 
@@ -27,21 +27,21 @@ void ScriptGlobalsSave(void) {
 // active; SpawnPointsRestore, called just before, frees them without counting
 // them off.
 void ScriptGlobalsRestore(void) {
-    s32* dst = &D_8007B350.words[SCRIPT_GLOBALS_LEVEL];
+    s32* dst = &g_ScriptGlobals.words[SCRIPT_GLOBALS_LEVEL];
     s32* src = g_SavedScriptGlobals;
-    s32 checkpointReached = D_8007B350.vars.checkpointReached;
+    s32 checkpointReached = g_ScriptGlobals.vars.checkpointReached;
     s32 i;
 
     for (i = 0; i < SCRIPT_GLOBALS_LIFE - SCRIPT_GLOBALS_LEVEL; i++) {
         *dst++ = *src++;
     }
-    D_8007B350.vars.checkpointReached = checkpointReached;
-    D_8007B350.vars.unk2F8 = 0;
-    D_8007B350.vars.unk2FC = 0;
+    g_ScriptGlobals.vars.checkpointReached = checkpointReached;
+    g_ScriptGlobals.vars.unk2F8 = 0;
+    g_ScriptGlobals.vars.unk2FC = 0;
 }
 
 void ScriptGlobalsClearGame(void) {
-    s32* word = D_8007B350.words;
+    s32* word = g_ScriptGlobals.words;
     s32 i;
 
     for (i = 0; i < SCRIPT_GLOBALS_LEVEL; i++) {
@@ -50,7 +50,7 @@ void ScriptGlobalsClearGame(void) {
 }
 
 void ScriptGlobalsClearLevel(void) {
-    s32* word = &D_8007B350.words[SCRIPT_GLOBALS_LEVEL];
+    s32* word = &g_ScriptGlobals.words[SCRIPT_GLOBALS_LEVEL];
     s32* saved = g_SavedScriptGlobals;
     s32 i;
 
@@ -63,7 +63,7 @@ void ScriptGlobalsClearLevel(void) {
 // Also script op 0x9B (ScriptOpClearLifeGlobals), which Wex's script runs
 // before each respawn.
 void ScriptGlobalsClearLife(void) {
-    s32* word = &D_8007B350.words[SCRIPT_GLOBALS_LIFE];
+    s32* word = &g_ScriptGlobals.words[SCRIPT_GLOBALS_LIFE];
     s32 i;
 
     for (i = 0; i < SCRIPT_GLOBALS_END - SCRIPT_GLOBALS_LIFE; i++) {

@@ -20,7 +20,7 @@
 #define WEAPON_COUNT 6
 
 // A weapon Wex fires (g_Weapons, by his EntityData.unk160[0]): the class
-// WeaponFire spawns and the D_8007B350 word that counts its ammo (0x3D the
+// WeaponFire spawns and the g_ScriptGlobals word that counts its ammo (0x3D the
 // missiles, 0x3E the grenades). `iconV` is the row of the weapon's icon in
 // the HUD's icon strip (frame 3 of sprite slot 102), which HudWeaponUpdate
 // scrolls to.

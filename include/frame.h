@@ -26,7 +26,7 @@ typedef struct {
 // OrderingTablesAlloc allocates each ordering table as 0x1000 bytes.
 #define OT_LENGTH 1024
 
-// Counts the frames begun with D_8007B350.vars.unk308 clear.
+// Counts the frames begun with g_ScriptGlobals.vars.pauseFlags clear.
 extern s32 g_LogicFrameCount;
 // The buffer being built (0 or 1): it selects g_CurDrawEnv and g_CurOt.
 extern s8 g_DrawBufferIndex;

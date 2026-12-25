@@ -54,7 +54,7 @@ glabel entrypoint
     lui        $ra, %hi(s_EntryRa)
     lw         $ra, %lo(s_EntryRa)($ra)
     nop
-    jal        func_80010334
+    jal        GameMain
      nop
     break      0, 1
 endlabel entrypoint

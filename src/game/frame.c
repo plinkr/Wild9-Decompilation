@@ -20,7 +20,7 @@ u32* g_CurOt;
 Iris g_Iris;
 
 void FrameBeginSwapOt(void) {
-    if (!D_8007B350.vars.unk308) {
+    if (!g_ScriptGlobals.vars.pauseFlags) {
         g_LogicFrameCount++;
     }
     g_DrawBufferIndex = (g_DrawBufferIndex + 1) & 1;
@@ -68,7 +68,7 @@ void IrisTransitionTick(void) {
             if (g_Iris.radius >= 256) {
                 g_Iris.radius = 255;
                 g_Iris.active = 0;
-                D_8007B350.vars.unk5C = 0;
+                g_ScriptGlobals.vars.irisNotOpen = 0;
             }
         } else {
             if (g_Iris.speed > -g_Iris.accel) {
@@ -82,21 +82,21 @@ void IrisTransitionTick(void) {
     } else if (g_Iris.radius == 0) {
         IrisTransitionDraw();
     }
-    switch (D_8007B350.vars.unk30) {
+    switch (g_ScriptGlobals.vars.irisRequest) {
     case -1:
         IrisCloseStart();
-        D_8007B350.vars.unk30 = 0x80000000;
-        D_8007B350.vars.unk5C = 1;
+        g_ScriptGlobals.vars.irisRequest = 0x80000000;
+        g_ScriptGlobals.vars.irisNotOpen = 1;
         break;
     case 0:
         break;
     case 1:
         IrisOpenStart();
-        D_8007B350.vars.unk30 = 0x80000000;
+        g_ScriptGlobals.vars.irisRequest = 0x80000000;
         break;
     case 0x80000000:
         if (!(g_Iris.active & 1)) {
-            D_8007B350.vars.unk30 = 0;
+            g_ScriptGlobals.vars.irisRequest = 0;
         }
         break;
     }
@@ -113,14 +113,14 @@ void IrisTransitionDraw(void) {
         return;
     }
     window = &g_Iris.window[g_DrawBufferIndex];
-    window->x0 = D_80081258.unk4 - g_Iris.radius;
-    window->y0 = D_80081258.unk6 - g_Iris.radius;
-    window->x1 = D_80081258.unk4 + g_Iris.radius;
-    window->y1 = D_80081258.unk6 - g_Iris.radius;
-    window->x2 = D_80081258.unk4 - g_Iris.radius;
-    window->y2 = D_80081258.unk6 + g_Iris.radius;
-    window->x3 = D_80081258.unk4 + g_Iris.radius;
-    window->y3 = D_80081258.unk6 + g_Iris.radius;
+    window->x0 = g_Screen.centerX - g_Iris.radius;
+    window->y0 = g_Screen.centerY - g_Iris.radius;
+    window->x1 = g_Screen.centerX + g_Iris.radius;
+    window->y1 = g_Screen.centerY - g_Iris.radius;
+    window->x2 = g_Screen.centerX - g_Iris.radius;
+    window->y2 = g_Screen.centerY + g_Iris.radius;
+    window->x3 = g_Screen.centerX + g_Iris.radius;
+    window->y3 = g_Screen.centerY + g_Iris.radius;
     window->r0 = 128;
     window->g0 = 128;
     window->b0 = 128;
@@ -150,19 +150,19 @@ void IrisTransitionDraw(void) {
         mask->x0 = mask->x2 = 0;
         mask->y0 = mask->y1 = 0;
         mask->x1 = mask->x3 = window->x0 + 1;
-        mask->y2 = mask->y3 = D_80081258.unk2;
+        mask->y2 = mask->y3 = g_Screen.height;
         mask->code = 0x28;
         addPrimLen(g_CurOt, mask, 5);
         mask++;
     }
-    if (window->x1 < D_80081258.unk0) {
+    if (window->x1 < g_Screen.width) {
         mask->r0 = 0;
         mask->g0 = 0;
         mask->b0 = 0;
         mask->x0 = mask->x2 = window->x1;
         mask->y0 = mask->y1 = 0;
-        mask->x1 = mask->x3 = D_80081258.unk0;
-        mask->y2 = mask->y3 = D_80081258.unk2;
+        mask->x1 = mask->x3 = g_Screen.width;
+        mask->y2 = mask->y3 = g_Screen.height;
         mask->code = 0x28;
         addPrimLen(g_CurOt, mask, 5);
         mask++;
@@ -179,14 +179,14 @@ void IrisTransitionDraw(void) {
         addPrimLen(g_CurOt, mask, 5);
         mask++;
     }
-    if (window->y2 < D_80081258.unk2) {
+    if (window->y2 < g_Screen.height) {
         mask->r0 = 0;
         mask->g0 = 0;
         mask->b0 = 0;
         mask->x0 = mask->x2 = window->x0;
         mask->x1 = mask->x3 = window->x1;
         mask->y0 = mask->y1 = window->y2;
-        mask->y2 = mask->y3 = D_80081258.unk2;
+        mask->y2 = mask->y3 = g_Screen.height;
         mask->code = 0x28;
         addPrimLen(g_CurOt, mask, 5);
     }

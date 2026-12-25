@@ -796,7 +796,7 @@ s32 ScriptOpIfStepDistance(ScriptCtx* ctx) {
         }
         break;
     }
-    D_8007B350.vars.unk31C = dist;
+    g_ScriptGlobals.vars.unk31C = dist;
     if (!result) {
         ScriptSkipInstruction();
     }
@@ -856,7 +856,7 @@ s32 ScriptOpIfPathEndDistance(ScriptCtx* ctx) {
         }
         break;
     }
-    D_8007B350.vars.unk31C = dist;
+    g_ScriptGlobals.vars.unk31C = dist;
     if (!result) {
         ScriptSkipInstruction();
     }
@@ -1710,7 +1710,7 @@ s32 SfxVolumeFromEntity(ScriptCtx* ctx) {
 
 s32 SfxPanFromEntity(ScriptCtx* ctx) {
     EntityData* data = ctx->entity->data;
-    s32 value = ((data->unk3F8 - D_80081258.unk4) >> 2) + 0x40;
+    s32 value = ((data->unk3F8 - g_Screen.centerX) >> 2) + 0x40;
 
     if (value < 0x20) {
         value = 0x20;
@@ -2123,8 +2123,8 @@ s32 func_800352E8(ScriptCtx* ctx) {
     return 1;
 }
 
-// Tests the buttons of pad `port & 1` against the mask: its unk4 word with
-// flag 4 of `port`, its unk0 word without; flag 2 asks for none of them. Left
+// Tests the buttons of pad `port & 1` against the mask: its defaultButtons with
+// flag 4 of `port`, its buttons without; flag 2 asks for none of them. Left
 // and right together (0xC) stand for the one behind the entity.
 s32 ScriptOpIfPad(ScriptCtx* ctx) {
     s16 result = 0;
@@ -2142,21 +2142,21 @@ s32 ScriptOpIfPad(ScriptCtx* ctx) {
     }
     if (port & 4) {
         if (!(port & 2)) {
-            if (D_8007C788[port & 1].unk4 & mask) {
+            if (g_Pads[port & 1].defaultButtons & mask) {
                 result = 1;
             }
         } else {
-            if (!(D_8007C788[port & 1].unk4 & mask)) {
+            if (!(g_Pads[port & 1].defaultButtons & mask)) {
                 result = 1;
             }
         }
     } else {
         if (!(port & 2)) {
-            if (D_8007C788[port & 1].unk0 & mask) {
+            if (g_Pads[port & 1].buttons & mask) {
                 result = 1;
             }
         } else {
-            if (!(D_8007C788[port & 1].unk0 & mask)) {
+            if (!(g_Pads[port & 1].buttons & mask)) {
                 result = 1;
             }
         }
@@ -3386,9 +3386,9 @@ s32 ScriptOpSetAnimTime(ScriptCtx* ctx) {
     return 1;
 }
 
-// Ops 0 to 2 address word `index` of D_8007B350.words, 3 to 5 the word whose
-// index is in register `index`: 0 and 3 load it into register `value`, 1 and
-// 4 store `value` in it, 2 and 5 store register `value`.
+// Ops 0 to 2 address word `index` of g_ScriptGlobals.words, 3 to 5 the word
+// whose index is in register `index`: 0 and 3 load it into register `value`, 1
+// and 4 store `value` in it, 2 and 5 store register `value`.
 s32 ScriptOpGlobalVar(ScriptCtx* ctx) {
     u8 op = ScriptReadU8();
     u32 index = ScriptReadU16();
@@ -3398,7 +3398,7 @@ s32 ScriptOpGlobalVar(ScriptCtx* ctx) {
     //! @bug The register bound is 16 where the last register is 14, here and
     //! in ScriptOpIfGlobal and ScriptOpIfGlobalMask: indexes 15 and 16 read
     //! `entity` and `pc`, whose addresses fail the next test. That test is one
-    //! too high: it lets word 0x15E through (D_8007B350_Union). `value`, a
+    //! too high: it lets word 0x15E through (ScriptGlobals). `value`, a
     //! register for ops 0, 2, 3 and 5, is not checked at all, and class
     //! CRYSTAL's script relies on it: it stores register 15, its `entity`, in
     //! vars.spawnCenter.
@@ -3411,7 +3411,7 @@ s32 ScriptOpGlobalVar(ScriptCtx* ctx) {
     if (index >= 0x15F) {
         return 1;
     }
-    var = &D_8007B350.words[index];
+    var = &g_ScriptGlobals.words[index];
     switch (op) {
     case 0:
     case 3:
@@ -3482,7 +3482,7 @@ s32 ScriptOpIfGlobal(ScriptCtx* ctx) {
         index = ctx->regs[index];
     }
     if (index < 0x15F) {
-        if (!ScriptCompare(D_8007B350.words[index], op, value)) {
+        if (!ScriptCompare(g_ScriptGlobals.words[index], op, value)) {
             ScriptSkipInstruction();
         }
     }
@@ -3508,7 +3508,7 @@ s32 ScriptOpIfGlobalMask(ScriptCtx* ctx) {
         return 1;
     }
     // The word reuses `index`: in a local of its own it takes other registers.
-    index = D_8007B350.words[index];
+    index = g_ScriptGlobals.words[index];
     result = 0;
     index &= mask;
     switch (mode) {
@@ -3640,7 +3640,7 @@ s32 ScriptOpAimAtEntity(ScriptCtx* ctx) {
                 pitch -= data->props.rot[0].angle;
                 back = yaw + 0x800;
                 yaw = back - data->props.rot[1].angle;
-                pitchSinCos = D_8006FE08[pitch & 0xFFF];
+                pitchSinCos = g_SinCosTable[pitch & 0xFFF];
                 pitchSin = pitchSinCos >> 16;
                 pitchCos = (s16)pitchSinCos;
                 mtx->m[0][0] = 0x1000;
@@ -3653,7 +3653,7 @@ s32 ScriptOpAimAtEntity(ScriptCtx* ctx) {
                 mtx->m[2][2] = pitchCos;
                 mtx->m[1][2] = -pitchSin;
                 if (yaw & 0xFFF) {
-                    yawSinCos = D_8006FE08[yaw & 0xFFF];
+                    yawSinCos = g_SinCosTable[yaw & 0xFFF];
                     yawSin = yawSinCos >> 16;
                     yawCos = (s16)yawSinCos;
                     row0 = mtx->m[0][0];
@@ -3686,7 +3686,7 @@ s32 ScriptOpAimAtEntity(ScriptCtx* ctx) {
             delta.vx = ApproxDist2d(
                 target->matrix.t[0] - pos.vx, target->matrix.t[2] - pos.vz);
             dx = target->matrix.t[0] - pos.vx;
-            pathSinCos = D_8006FE08[data->pathState.angle & 0xFFF];
+            pathSinCos = g_SinCosTable[data->pathState.angle & 0xFFF];
             if ((dx >> 12) * -(pathSinCos >> 16) +
                     ((target->matrix.t[2] - pos.vz) >> 12) * -(s16)pathSinCos <
                 0) {
@@ -3697,7 +3697,7 @@ s32 ScriptOpAimAtEntity(ScriptCtx* ctx) {
             pitch = Atan2(delta.vx >> 12, delta.vy >> 12);
             if (part >= 0) {
                 pitch -= data->props.rot[0].angle;
-                pathPitchSinCos = D_8006FE08[pitch & 0xFFF];
+                pathPitchSinCos = g_SinCosTable[pitch & 0xFFF];
                 pathPitchSin = pathPitchSinCos >> 16;
                 pitchCos = (s16)pathPitchSinCos;
                 mtx->m[0][0] = 0x1000;
@@ -3957,7 +3957,7 @@ s32 ScriptOpRegSin(ScriptCtx* ctx) {
 
     SCRIPT_READ8(dst);
     SCRIPT_READ8(src);
-    ctx->regs[dst] = D_8006FE08[ctx->regs[src] & 0xFFF] >> 16;
+    ctx->regs[dst] = g_SinCosTable[ctx->regs[src] & 0xFFF] >> 16;
     return 1;
 }
 
@@ -4188,16 +4188,16 @@ s32 ScriptOpSetTargetSpeedFromPad(ScriptCtx* ctx) {
     scale = ctx->regs[12];
     switch (padAxis) {
     case 0:
-        value = D_8007C788[0].unk8;
+        value = g_Pads[0].rightX;
         break;
     case 1:
-        value = D_8007C788[0].unkA;
+        value = g_Pads[0].rightY;
         break;
     case 2:
-        value = D_8007C788[0].unkC;
+        value = g_Pads[0].leftX;
         break;
     case 3:
-        value = D_8007C788[0].unkE;
+        value = g_Pads[0].leftY;
         break;
     default:
         g_ErrorCount++;
@@ -4209,7 +4209,7 @@ s32 ScriptOpSetTargetSpeedFromPad(ScriptCtx* ctx) {
     if (value < 0) {
         value = -0x80;
     }
-    value = func_80024300(data->props.moveSpeed * scale, value, 15);
+    value = FixedMulShift(data->props.moveSpeed * scale, value, 15);
     switch (axis) {
     case 1:
         data->props.velocity[0].targetSpeed = value;
@@ -4240,7 +4240,7 @@ s32 ScriptOpScatterParts(ScriptCtx* ctx) {
     spread = ScriptReadS16();
     data = ent->data;
     data->props.gravityScale = ScriptReadS16();
-    data->props.unk40 = func_80024300(data->props.scale, ScriptReadU16(), 8);
+    data->props.unk40 = FixedMulShift(data->props.scale, ScriptReadU16(), 8);
     data->props.facingTarget = data->props.facingAngle;
     riseMin = rise >> 1;
     spreadMin = -spread;
@@ -4323,7 +4323,7 @@ s32 ScriptOpRespawnAtCheckpoint(ScriptCtx* ctx) {
 
     PathPlace(&data->pathState, g_CheckpointPath[0], g_CheckpointPoint[0],
               g_CheckpointStep[0]);
-    CameraPathUpdate(data, &D_8007F6B0, 1);
+    CameraPathUpdate(data, &g_CameraPose, 1);
     data->flags.half[0] = 0;
     SpawnPointsRestore();
     ScriptGlobalsRestore();
@@ -4362,17 +4362,18 @@ void ScreenFeedbackPulseTick(void) {
         return;
     }
     phaseY = g_ScreenFeedbackPulsePhaseY;
-    g_ScreenFeedbackDx = D_8006FE08[g_ScreenFeedbackPulsePhaseX & 0xFFF] >> 26;
-    g_ScreenFeedbackDy = D_8006FE08[phaseY & 0xFFF] >> 26;
+    g_ScreenFeedbackDx =
+        g_SinCosTable[g_ScreenFeedbackPulsePhaseX & 0xFFF] >> 26;
+    g_ScreenFeedbackDy = g_SinCosTable[phaseY & 0xFFF] >> 26;
     g_ScreenFeedbackScale =
-        (D_8006FE08[g_ScreenFeedbackPulsePhaseScale & 0xFFF] >> 24) + 0x100;
+        (g_SinCosTable[g_ScreenFeedbackPulsePhaseScale & 0xFFF] >> 24) + 0x100;
     g_ScreenFeedbackColor[1] =
-        (D_8006FE08[g_ScreenFeedbackPulsePhaseScale & 0xFFF] >> 24) + 0x20;
+        (g_SinCosTable[g_ScreenFeedbackPulsePhaseScale & 0xFFF] >> 24) + 0x20;
     g_ScreenFeedbackColor[2] =
-        (D_8006FE08[g_ScreenFeedbackPulsePhaseScale & 0xFFF] >> 24) + 0x20;
+        (g_SinCosTable[g_ScreenFeedbackPulsePhaseScale & 0xFFF] >> 24) + 0x20;
     phaseY = (phaseY - 0x6C) & 0xFFF;
     phaseScale = (phaseY + 0xA4) & 0xFFF;
-    sine = D_8006FE08[phaseScale] >> 16;
+    sine = g_SinCosTable[phaseScale] >> 16;
     g_ScreenFeedbackPulsePhaseX = (g_ScreenFeedbackPulsePhaseX + 0x38) & 0xFFF;
     g_ScreenFeedbackPulsePhaseY = phaseY;
     g_ScreenFeedbackPulsePhaseScale = phaseScale;
@@ -4381,8 +4382,8 @@ void ScreenFeedbackPulseTick(void) {
     if (rumble > 0xFF) {
         rumble = 0xFF;
     }
-    func_8001DA34(0, 3, rumble);
-    func_8001DA70(0, 3, 0x50);
+    PadRumbleSmall(0, 3, rumble);
+    PadRumbleBig(0, 3, 0x50);
     if (--g_ScreenFeedbackPulseTimer < 0) {
         faded = 0;
         g_ScreenFeedbackColor[0] += g_ScreenFeedbackPulseTimer * 8;
@@ -4485,7 +4486,7 @@ s32 ScriptOpSpawnParticlesOutward(ScriptCtx* ctx) {
         pitch &= 0xFFF;
         pos[0] = 0;
         pos[2] = RngRange(range[0], range[1]);
-        sinCos = &D_8006FE08[pitch];
+        sinCos = &g_SinCosTable[pitch];
         pos[1] = ((*sinCos >> 16) * pos[2]) >> 12;
         pos[2] = ((s16)*sinCos * pos[2]) >> 12;
         VectorRotateY(pos, yaw);
@@ -5078,7 +5079,7 @@ s32 ScriptOpGetSpawnPointDistance(ScriptCtx* ctx) {
 // the save: CARD_OK, CARD_NO_FILE when its unk4 is set, or, with no readable
 // save, CARD_STATE_FULL or CARD_STATE_ROOM. It gives CARD_NONE with no card and
 // the last state otherwise. Mode 1 loads the save into
-// D_8007B350.words[0..11], mode 2 writes them (creating the file), mode 3
+// g_ScriptGlobals.words[0..11], mode 2 writes them (creating the file), mode 3
 // formats the card, mode 4 has the next mode 0 read it again.
 s32 ScriptOpMemoryCard(ScriptCtx* ctx) {
     CardSave saved;
@@ -5143,7 +5144,7 @@ s32 ScriptOpMemoryCard(ScriptCtx* ctx) {
                 s_CardState = CARD_NO_FILE;
             } else {
                 for (i = 0; i < 12; i++) {
-                    D_8007B350.words[i] = s_CardSave.words[i];
+                    g_ScriptGlobals.words[i] = s_CardSave.words[i];
                 }
             }
         }
@@ -5167,7 +5168,7 @@ s32 ScriptOpMemoryCard(ScriptCtx* ctx) {
             return 1;
         }
         for (i = 0; i < 12; i++) {
-            s_CardSave.words[i] = D_8007B350.words[i];
+            s_CardSave.words[i] = g_ScriptGlobals.words[i];
         }
         ctx->regs[index] = s_CardState = CardWriteFile(
             s_CardSaveName, s_CardChannel, &s_CardSave, sizeof(s_CardSave));
@@ -5200,13 +5201,13 @@ s32 ScriptOpSetMusicVolume(ScriptCtx* ctx) {
     u8 index;
 
     SCRIPT_READ8(index);
-    D_8007B350.vars.musicVolume = ctx->regs[index];
+    g_ScriptGlobals.vars.musicVolume = ctx->regs[index];
     CdMusicApplyVolume();
     return 1;
 }
 
 void BossHealthBarDraw(Entity* ent) {
-    if (D_8007B350.vars.unkC8 & 0x400) {
+    if (g_ScriptGlobals.vars.levelFlags & 0x400) {
         HudEnemyGaugeDraw(
             g_BossBarIcon, HUD_PANEL_TOP | HUD_PANEL_IN, NULL, &g_BossGauge, 0);
     } else {
@@ -5243,7 +5244,7 @@ s32 ScriptOpBossHealthBar(ScriptCtx* ctx) {
         data->pauseDraw = BossHealthBarDraw;
         HudGaugeUpdate(
             &g_BossGauge, (hitPoints * HUD_GAUGE_MAX) / g_BossBarMaxHitPoints);
-        if (D_8007B350.vars.unkC8 & 0x400) {
+        if (g_ScriptGlobals.vars.levelFlags & 0x400) {
             HudEnemyGaugeDraw(g_BossBarIcon, HUD_PANEL_TOP | HUD_PANEL_IN, NULL,
                               &g_BossGauge, 0);
         } else {
@@ -5315,9 +5316,9 @@ s32 ScriptOpRumblePad(ScriptCtx* ctx) {
         strength = ctx->regs[strength];
     }
     if (motor != 0) {
-        func_8001DA70(port & 0x7F, frames, strength);
+        PadRumbleBig(port & 0x7F, frames, strength);
     } else {
-        func_8001DA34(port & 0x7F, frames, strength);
+        PadRumbleSmall(port & 0x7F, frames, strength);
     }
     return 1;
 }

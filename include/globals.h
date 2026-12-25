@@ -11,7 +11,7 @@
 #include "psyq/libspu.h"
 #include "psyq/libgpu.h"
 
-extern s32 D_8006FE08[];
+extern s32 g_SinCosTable[];
 extern volatile s32 Vcount;
 extern s32 _spu_EVdma;
 extern u32 _spu_keystat;
@@ -63,55 +63,55 @@ extern s32 _padChanStart;
 extern s32 _padChanStop;
 extern s32 _padFixResult[];
 extern s32 (*padIntFunc[])(PadInfo*);
-extern s32 D_8007754C;
+extern s32 g_PadReplayMode;
 extern s32 g_ErrorCount;
 extern u8* g_CameraModelLists;
 extern CameraKey* g_CameraKeys;
-extern s32 D_80077778;
-extern s32 D_80077780;
-extern EntityData* D_800777E0;
-extern s32 D_800777E4;
-extern s32 D_8007781C;
+extern s32 g_ProfVelocity;
+extern s32 g_ProfMotion;
+extern EntityData* g_PlayerData;
+extern s32 g_ProfSpawnPoints;
+extern s32 g_ProfCollision;
 extern s32 g_InstanceColorCount;
 extern s16 g_DbgActorsProcessed;
-extern s32 D_80077874;
-extern s32 D_80077878;
-extern s32 D_800778B0;
-extern s32 D_800778B4;
+extern s32 g_ProfHudUpdate;
+extern s32 g_ProfFrameReset;
+extern s32 g_ProfWorldDraw;
+extern s32 g_ProfBackgrounds;
 extern s16 g_MeshCount;
 extern u16 g_WorldInstanceCount;
-extern s32 D_8007795C;
+extern s32 g_ProfCamera;
 extern WorldInstance* g_WorldInstances;
 extern s16 D_8007797C;
-extern s32 D_80077988;
-extern s32 D_800779D8;
-extern s32 D_80077A10;
-extern s32 D_80077A30;
+extern s32 g_ProfModelBoxes;
+extern s32 g_ProfEntityDraw;
+extern s32 g_ProfScripts;
+extern s32 g_ProfTargets;
 extern PathLink* g_PathLinks;
-extern s32 D_80077A4C;
+extern s32 g_ProfAnims;
 extern s16 D_80077A5C;
 extern u32* g_OrderingTables[];
-extern s32 D_80077AB8;
-extern u16 D_80077B30;
-extern u16 D_80077B64;
+extern s32 g_ProfProps;
+extern u16 g_DbgActorPolysOnScreen;
+extern u16 g_DbgWorldPolysOnScreen;
 extern PathPoint* g_PathPoints;
-extern s32 D_80077BD4;
+extern s32 g_ProfLevelEffects;
 extern s32 g_ParticleDrawCount;
-extern s32 D_80077BE4;
+extern s32 g_ProfPoints;
 extern MeshNode* g_WorldMeshes[];
 extern u32 Stframe_no;
 extern u32 _startTime;
 extern s16 Stsector_offset;
 extern s32 StRgb24;
 extern s32 StMode;
-extern D_8007B350_Union D_8007B350;
-extern D_8007C100_Entry D_8007C100[2];
+extern ScriptGlobals g_ScriptGlobals;
+extern PadRumble g_PadRumbles[2];
 extern void (*StFunc1)();
 extern void (*StFunc2)();
-extern D_8007C230_Pad D_8007C230[2];
+extern PadBuffer g_PadBuffers[2];
 extern s32 StCdIntrFlag;
-extern D_8007C788_Pad D_8007C788[];
-extern u8 D_8007C7A8[];
+extern PadInput g_Pads[];
+extern u8 g_PrintBuffer[];
 extern volatile u16 _spu_RQ[];
 extern s32 StCHANNEL;
 extern u32 StStartFrame;
@@ -120,7 +120,7 @@ extern s32 CChannel;
 extern FrameEnv g_FrameEnvs[];
 extern s32 StFinalSector;
 extern s32 StEmu_Idx;
-extern CameraPose D_8007F6B0;
+extern CameraPose g_CameraPose;
 extern s32 g_CameraPosition[];
 extern u32 _waitTime;
 extern s32 StRingIdx1;
@@ -132,7 +132,7 @@ extern s32 StSTART_FLAG;
 extern u32* StRingBase;
 extern StHEADER* StRingAddr;
 extern DIRENTRY g_CardFiles[];
-extern D_80081258_Type D_80081258;
+extern ScreenParams g_Screen;
 extern volatile s32 StRingSize;
 
 // g_CurOt as the module of LightConeQuadDraw declared it, an array (the lines
@@ -140,7 +140,7 @@ extern volatile s32 StRingSize;
 // there, while the other modules read the scalar above them.
 extern u32* DAT_800779A4[1];
 
-// Sine of the angle `i`, the high half of its D_8006FE08 entry.
-#define D_8006FE08_HI(i) (D_8006FE08[i] >> 16)
+// Sine of the angle `i`, the high half of its g_SinCosTable entry.
+#define SINE(i) (g_SinCosTable[i] >> 16)
 
 #endif

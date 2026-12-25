@@ -80,16 +80,17 @@ void PauseCodesReset(void) {
 }
 
 // Advances each armed code whose next button is the one pressed this frame
-// and the only one held, through the default button map (pad 0's `unk4`),
-// and rearms it on any other press, through the player's map (`unk0`). A
-// completed code plays a sound and waits at index 0 for LevelLogicFrame.
+// and the only one held, through the default button map (pad 0's
+// `defaultButtons`), and rearms it on any other press, through the player's map
+// (`buttons`). A completed code plays a sound and waits at index 0 for
+// LevelLogicFrame.
 void PauseCodesMatch(void) {
     u32** code;
     u32* seq;
     u32 want;
 
     // A flag the level's script sets where the codes are off.
-    if (D_8007B350.vars.unkC8 & 0x80) {
+    if (g_ScriptGlobals.vars.levelFlags & 0x80) {
         return;
     }
     for (code = s_PauseCodes; *code != NULL; code++) {
@@ -97,14 +98,14 @@ void PauseCodesMatch(void) {
         if (seq[0] != 0) {
             want = seq[seq[0]];
             want |= want >> 16;
-            if (D_8007C788[0].unk4 == want) {
+            if (g_Pads[0].defaultButtons == want) {
                 seq[0]++;
                 if (seq[seq[0]] == 0) {
                     SfxPlayVoice(0x2C, SFX_VOLUME_FULL, SFX_PAN_CENTER,
                                  SFX_NOT_POSITIONAL);
                     seq[0] = 0;
                 }
-            } else if (D_8007C788[0].unk0 & 0xFFFF0000) {
+            } else if (g_Pads[0].buttons & 0xFFFF0000) {
                 seq[0] = 1;
             }
         }
@@ -133,7 +134,7 @@ s32 RngNext(void) {
 }
 
 // Returns 0 to limit - 1: the low half of RngNext scaled to limit.
-s32 RngBelow(s32 limit) { return func_80024300(RngNext() & 0xFFFF, limit, 16); }
+s32 RngBelow(s32 limit) { return FixedMulShift(RngNext() & 0xFFFF, limit, 16); }
 
 // Returns a value from the lower of a and b up to, not including, the higher.
 s32 RngRange(s32 a, s32 b) {
@@ -152,5 +153,5 @@ s32 RngRange(s32 a, s32 b) {
         range = -range;
     }
 
-    return func_80024300(RngNext() & 0xFFFF, range, 16) + base;
+    return FixedMulShift(RngNext() & 0xFFFF, range, 16) + base;
 }

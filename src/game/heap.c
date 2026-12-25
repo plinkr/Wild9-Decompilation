@@ -522,7 +522,7 @@ void OrderingTablesAlloc(void) {
     g_OrderingTables[1] = HeapAlloc(OT_LENGTH * sizeof(u32));
 }
 
-// Sets up the screen: the parameters of D_80081258, the GTE geometry, the two
+// Sets up the screen: the parameters of g_Screen, the GTE geometry, the two
 // frame buffers of g_FrameEnvs (side by side when interlaced at 480 lines, one
 // above the other otherwise) and the VRAM allocator. Both callers pass 16 as
 // the third argument, which it never reads.
@@ -538,32 +538,32 @@ void ScreenInit(u16 width, u16 height, s32 unused) {
         h = height;
         interlace = 0;
     }
-    D_80081258.unk0 = width;
-    D_80081258.unk4 = width >> 1;
-    D_80081258.unk6 = h >> 1;
-    D_80081258.unkC = width - 1;
-    D_80081258.unkE = height - 1;
-    D_80081258.unk10 = 0x19;
-    D_80081258.unk14 = 0x3FF;
-    D_80081258.unk18 = 0x5000;
-    D_80081258.unk2 = height;
-    D_80081258.unk8 = 0;
-    D_80081258.unkA = 0;
+    g_Screen.width = width;
+    g_Screen.centerX = width >> 1;
+    g_Screen.centerY = h >> 1;
+    g_Screen.maxX = width - 1;
+    g_Screen.maxY = height - 1;
+    g_Screen.minOtz = 0x19;
+    g_Screen.maxOtz = 0x3FF;
+    g_Screen.unk18 = 0x5000;
+    g_Screen.height = height;
+    g_Screen.unk8 = 0;
+    g_Screen.unkA = 0;
     switch (width) {
     case 320:
     default:
-        D_80081258.unk1C = 0x105;
+        g_Screen.projDist = 0x105;
         break;
     case 512:
-        D_80081258.unk1C = 0x1A2;
+        g_Screen.projDist = 0x1A2;
         break;
     case 640:
-        D_80081258.unk1C = 0x20A;
+        g_Screen.projDist = 0x20A;
         break;
     }
-    func_800242D8(0x30, 0x24);
-    gte_SetGeomOffset(D_80081258.unk4, D_80081258.unk6);
-    gte_SetGeomScreen(D_80081258.unk1C);
+    GteSetDepthScales(0x30, 0x24);
+    gte_SetGeomOffset(g_Screen.centerX, g_Screen.centerY);
+    gte_SetGeomScreen(g_Screen.projDist);
     if (interlace) {
         SetDefDrawEnv(&g_FrameEnvs[0].draw, 0, 0, width, h);
         SetDefDispEnv(&g_FrameEnvs[0].disp, width, 0, width, h);

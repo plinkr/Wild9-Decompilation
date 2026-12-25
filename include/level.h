@@ -9,20 +9,20 @@
 #include "types.h"
 #include "decomp.h"
 
-// The levels of s_LevelTable; LevelLoad leaves D_8007B350.vars.nextLevel at
-// the main menu.
+// The levels of s_LevelTable; LevelLoad leaves g_ScriptGlobals.vars.nextLevel
+// at the main menu.
 #define LEVEL_COUNT 45
 #define LEVEL_MAIN_MENU 41
 
 // One of the 45 entries of s_LevelTable, indexed by level number.
 // `blocks` are the W9.CDD entries LevelLoad loads in order (0: none; 0x17 and
-// -2 stand for their copy in D_8007B350.vars.language), `screenBlocks` the
+// -2 stand for their copy in g_ScriptGlobals.vars.language), `screenBlocks` the
 // loading screen image of each language (LevelLoadingScreen), and `unk16`
-// the entry LevelLoad reads for func_8001D878 when D_8007754C is 2. `flags`:
-// 0x1 a 512 pixel wide display (else 320); 0x2 a loading screen without the
-// level name, held 300 frames or, from frame 150, until button 0x20000000;
-// 0x8 with 0x2, held 300 frames whatever the buttons; 0x4 sets
-// D_8007B350.vars.unk48 to 2; 0x20 60 entities instead of 50.
+// the entry LevelLoad reads for PadReplaySetBuffer when g_PadReplayMode is 2.
+// `flags`: 0x1 a 512 pixel wide display (else 320); 0x2 a loading screen
+// without the level name, held 300 frames or, from frame 150, until button
+// 0x20000000; 0x8 with 0x2, held 300 frames whatever the buttons; 0x4 sets
+// g_ScriptGlobals.vars.levelResult to 2; 0x20 60 entities instead of 50.
 typedef struct {
     s16 blocks[6];       /* 0x00 */
     s16 screenBlocks[5]; /* 0x0C */
@@ -49,7 +49,7 @@ void SpriteFrameDraw(s32 x, s32 y, u32 sheet, s32 index);
 s32 LevelLoadingScreen(void);
 s32 LevelLoad(void);
 void ScreenFlashDraw(void);
-void func_8001608C(void);
+void EntityListsPauseDraw(void);
 s32 LevelLogicFrame(void);
 
 #endif

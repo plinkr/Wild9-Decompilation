@@ -65,7 +65,7 @@ void BeamTrailStepAndEmit(BeamTrail* trail, BeamTrailStart* start) {
                 }
             }
             point->lateral += point->vel[2];
-            sinCos = D_8006FE08[point->pathState.angle & 0xFFF];
+            sinCos = g_SinCosTable[point->pathState.angle & 0xFFF];
             sine = sinCos >> 16;
             cosine = (s16)sinCos;
             point->pos[0] =
@@ -84,7 +84,7 @@ void BeamTrailStepAndEmit(BeamTrail* trail, BeamTrailStart* start) {
                 // i < 20: once the ring is full, the point RigBeamStateUpdate
                 // pins to the held actor (12 behind the newest) and the older
                 // ones. Before that it also takes newer ones.
-                s32 sinCos = D_8006FE08[trail->heldAngle & 0xFFF];
+                s32 sinCos = g_SinCosTable[trail->heldAngle & 0xFFF];
                 s32 sine = sinCos >> 16;
 
                 cosine = (s16)sinCos;
@@ -112,7 +112,7 @@ void BeamTrailStepAndEmit(BeamTrail* trail, BeamTrailStart* start) {
     }
     i = (trail->first + trail->count) & (BEAM_TRAIL_SIZE - 1);
     point = &trail->points[i];
-    PathStateCopy(&D_800777E0->pathState, &point->pathState);
+    PathStateCopy(&g_PlayerData->pathState, &point->pathState);
     point->pos[0] = start->pos[0];
     point->pos[1] = start->pos[1];
     point->pathState.y = start->pos[1];
@@ -181,7 +181,7 @@ void BeamTrailDraw(BeamTrail* trail, s32 brightness) {
     pos.vy = trail->origin[1] >> 12;
     pos.vz = trail->origin[2] >> 12;
     gte_SetRotMatrix(g_CameraMatrix);
-    func_80024240(&pos, &pos);
+    RotateVectorLarge(&pos, &pos);
     pos.vx += g_CameraMatrix->t[0];
     pos.vy += g_CameraMatrix->t[1];
     pos.vz += g_CameraMatrix->t[2];
@@ -189,7 +189,7 @@ void BeamTrailDraw(BeamTrail* trail, s32 brightness) {
     color.vx = brightness;
     color.vy = brightness;
     color.vz = brightness;
-    if (D_8007B350.vars.rigRedBeam) {
+    if (g_ScriptGlobals.vars.rigRedBeam) {
         colorStep.vx = -color.vx / 64;
     } else {
         colorStep.vx = 0;

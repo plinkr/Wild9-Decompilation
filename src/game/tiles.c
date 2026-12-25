@@ -59,9 +59,10 @@ void LayerFlashTick(s32 index, BgLayer* layer) {
     if (flash->timer <= 0) {
         flash->lit = (flash->lit + 1) & 1;
         if (flash->lit) {
-            flash->timer = (0x1000 - (s16)D_8006FE08[RngNext() & 0x3FF]) >> 8;
+            flash->timer =
+                (0x1000 - (s16)g_SinCosTable[RngNext() & 0x3FF]) >> 8;
         } else {
-            flash->timer = (D_8006FE08[RngNext() & 0x3FF] << 16) >> 21;
+            flash->timer = (g_SinCosTable[RngNext() & 0x3FF] << 16) >> 21;
         }
     } else {
         flash->timer--;
@@ -107,7 +108,7 @@ void StripLayerDraw(BgLayer* layer) {
     }
     HeapFreeDeferred(prim);
     for (i = 0; i < 6; i++) {
-        if (!D_8007B350.vars.unk308) {
+        if (!g_ScriptGlobals.vars.pauseFlags) {
             strip->x += strip->speed;
             if (layer->unkC < strip->x) {
                 strip->x = -strip->width;
@@ -127,8 +128,8 @@ void StripLayerDraw(BgLayer* layer) {
             x = 0;
         }
         over = x + w;
-        if (D_80081258.unk0 < over) {
-            over -= D_80081258.unk0;
+        if (g_Screen.width < over) {
+            over -= g_Screen.width;
             u1 -= (((over << 16) / w) * (u1 - u0)) >> 16;
             w -= over;
         }
@@ -156,7 +157,7 @@ void StripLayerDraw(BgLayer* layer) {
             rgbc |= 0x02000000;
         }
         setRGBC0(prim, rgbc);
-        if (prim->y2 > 0 && prim->y0 < D_80081258.unk2) {
+        if (prim->y2 > 0 && prim->y0 < g_Screen.height) {
             addPrimLen(&g_CurOt[OT_LENGTH - 1], prim, 9);
         }
         prim++;
@@ -170,10 +171,10 @@ void StripLayerInit(BgLayer* layer) {
     s32 i;
 
     if (layer->unkC == 0) {
-        layer->unkC = D_80081258.unk0;
+        layer->unkC = g_Screen.width;
     }
     if (layer->unk10 == 0) {
-        layer->unk10 = D_80081258.unk2;
+        layer->unk10 = g_Screen.height;
     }
     for (i = 0; i < 6; i++) {
         strip->x = s_StripX[i];
@@ -221,7 +222,7 @@ void TiledLayerDraw(BgLayer* layer) {
     if (sheet->frames[0].flags & SPRITE_FRAME_SEMI_TRANS) {
         rgbc |= 0x02000000;
     }
-    cols = ((D_80081258.unk0 + 31) >> 5) + 1;
+    cols = ((g_Screen.width + 31) >> 5) + 1;
     if (sheet->use.layer.columns + 1 < cols) {
         cols = sheet->use.layer.columns;
         scrollX--;
@@ -230,15 +231,15 @@ void TiledLayerDraw(BgLayer* layer) {
     if (layer->flags & 0x40) {
         if (scrollY > 0) {
             flag = 1;
-            rows = ((D_80081258.unk2 - scrollY + 31) >> 5) + 1;
-        } else if ((sheet->use.layer.rows << 5) + scrollY >= D_80081258.unk2) {
-            rows = ((D_80081258.unk2 + 31) >> 5) + 1;
+            rows = ((g_Screen.height - scrollY + 31) >> 5) + 1;
+        } else if ((sheet->use.layer.rows << 5) + scrollY >= g_Screen.height) {
+            rows = ((g_Screen.height + 31) >> 5) + 1;
         } else {
             rows = sheet->use.layer.rows + (scrollY >> 5);
         }
         SET_BG_COLOR();
     } else {
-        rows = ((D_80081258.unk2 + 31) >> 5) + 1;
+        rows = ((g_Screen.height + 31) >> 5) + 1;
     }
     if (sheet->use.layer.rows + 1 < rows) {
         flag = 1;
@@ -346,8 +347,8 @@ void ReflectLayerDraw(BgLayer* layer) {
         rgbc |= 0x02000000;
         rgbcDim |= 0x02000000;
     }
-    cols = ((D_80081258.unk0 + 31) >> 5) + 3;
-    rows = ((D_80081258.unk2 + 31) >> 5) + 1;
+    cols = ((g_Screen.width + 31) >> 5) + 3;
+    rows = ((g_Screen.height + 31) >> 5) + 1;
     if (sheet->use.layer.columns + 1 < cols) {
         cols = sheet->use.layer.columns;
         scrollX--;
@@ -381,9 +382,9 @@ void ReflectLayerDraw(BgLayer* layer) {
             }
             rowFrames = &sheet->frames[index * sheet->use.layer.columns];
         }
-        wave = D_8006FE08[phase] >> 25;
+        wave = g_SinCosTable[phase] >> 25;
         phase = (phase + 0x400) & 0xFFF;
-        slope = (D_8006FE08[phase] >> 25) - wave;
+        slope = (g_SinCosTable[phase] >> 25) - wave;
         for (col = 0; col < cols; col++) {
             index = col - 2 - (scrollX >> 5);
             x = (scrollX & 0x1F) + col * 32;
@@ -498,8 +499,8 @@ void WaveLayerDraw(BgLayer* layer) {
     if (sheet->frames[0].flags & SPRITE_FRAME_SEMI_TRANS) {
         rgbc |= 0x02000000;
     }
-    cols = ((D_80081258.unk0 + 31) >> 5) + 3;
-    rows = ((D_80081258.unk2 + 31) >> 5) + 1;
+    cols = ((g_Screen.width + 31) >> 5) + 3;
+    rows = ((g_Screen.height + 31) >> 5) + 1;
     if (sheet->use.layer.columns + 1 < cols) {
         cols = sheet->use.layer.columns;
         scrollX--;
@@ -532,12 +533,12 @@ void WaveLayerDraw(BgLayer* layer) {
             }
             rowFrames = &sheet->frames[index * sheet->use.layer.columns];
         }
-        wave = D_8006FE08[phase] >> 25;
+        wave = g_SinCosTable[phase] >> 25;
         if (row == 0) {
             wave = 0;
         }
         phase = (phase + 0x400) & 0xFFF;
-        slope = D_8006FE08[phase] >> 25;
+        slope = g_SinCosTable[phase] >> 25;
         slope -= wave;
         for (col = 0; col < cols; col++) {
             index = col - (scrollX >> 5) - 2;
@@ -575,14 +576,14 @@ void WaveLayerDraw(BgLayer* layer) {
             prim++;
         }
     }
-    if (!D_8007B350.vars.unk308) {
+    if (!g_ScriptGlobals.vars.pauseFlags) {
         s_WaveLayerPhase = (s_WaveLayerPhase + 0x40) & 0xFFF;
     }
 }
 
-// Sine of the phase (high half of a D_8006FE08 entry) as an x or y offset.
-#define WAVE_X(phase) (D_8006FE08[(phase) & 0xFFF] >> 24)
-#define WAVE_Y(phase) (D_8006FE08[(phase) & 0xFFF] >> 25)
+// Sine of the phase (high half of a g_SinCosTable entry) as an x or y offset.
+#define WAVE_X(phase) (g_SinCosTable[(phase) & 0xFFF] >> 24)
+#define WAVE_Y(phase) (g_SinCosTable[(phase) & 0xFFF] >> 25)
 
 void WarpLayerDraw(BgLayer* layer) {
     SpriteSheet* sheet;
@@ -613,8 +614,8 @@ void WarpLayerDraw(BgLayer* layer) {
     if (sheet->frames[0].flags & SPRITE_FRAME_SEMI_TRANS) {
         rgbc |= 0x02000000;
     }
-    cols = ((D_80081258.unk0 + 31) >> 5) + 1;
-    rows = ((D_80081258.unk2 + 31) >> 5) + 1;
+    cols = ((g_Screen.width + 31) >> 5) + 1;
+    rows = ((g_Screen.height + 31) >> 5) + 1;
     prim = HeapAlloc(cols * rows * sizeof(POLY_FT4));
     if (prim == NULL) {
         SET_BG_COLOR();
@@ -664,19 +665,20 @@ void BgLayersDraw(void) {
 
     // One variable for both ORs: a second local changes the register
     // allocation.
-    flags = D_8007B350.vars.bgLayers[0].type |
-            D_8007B350.vars.bgLayers[1].type | D_8007B350.vars.bgLayers[2].type;
+    flags = g_ScriptGlobals.vars.bgLayers[0].type |
+            g_ScriptGlobals.vars.bgLayers[1].type |
+            g_ScriptGlobals.vars.bgLayers[2].type;
     if (flags == 0) {
         SET_BG_COLOR();
     } else {
         g_CurDrawEnv->draw.isbg = 0;
     }
-    flags = D_8007B350.vars.bgLayers[0].flags |
-            D_8007B350.vars.bgLayers[1].flags |
-            D_8007B350.vars.bgLayers[2].flags;
+    flags = g_ScriptGlobals.vars.bgLayers[0].flags |
+            g_ScriptGlobals.vars.bgLayers[1].flags |
+            g_ScriptGlobals.vars.bgLayers[2].flags;
     data = g_CameraEntity->data;
-    for (i = 0, layer = D_8007B350.vars.bgLayers; i < 3; i++, layer++) {
-        if (!D_8007B350.vars.unk308) {
+    for (i = 0, layer = g_ScriptGlobals.vars.bgLayers; i < 3; i++, layer++) {
+        if (!g_ScriptGlobals.vars.pauseFlags) {
             layer->scrollX = layer->originX;
             layer->scrollY = layer->originY;
             if (layer->flags & 0x8) {
@@ -686,13 +688,11 @@ void BgLayersDraw(void) {
             }
             if (layer->flags & 0x10) {
                 layer->scrollY +=
-                    ((D_8006FE08_HI((g_LogicFrameCount << 6) & 0xFC0) +
-                      0x100) >>
-                     9) -
-                    8;
+                    ((SINE((g_LogicFrameCount << 6) & 0xFC0) + 0x100) >> 9) - 8;
             }
             if (layer->flags & 0x20) {
-                layer->scrollY += D_8006FE08[(data->rotX + 0xEC) & 0xFFF] >> 20;
+                layer->scrollY +=
+                    g_SinCosTable[(data->rotX + 0xEC) & 0xFFF] >> 20;
             }
             if (flags & 0x1) {
                 LayerFlashTick(i, layer);

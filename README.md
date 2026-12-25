@@ -11,7 +11,7 @@ Matching decompilation of Wild 9 for the Sony PlayStation 1, NTSC-U executable `
 
 The project rewrites the Wild 9 executable (MIPS R3000A machine code) as C source that compiles to the same bytes as the original.
 
-The source is one translation unit per original object, and `config/link_order.txt` lists the units in link order. The hand-written assembly of the original (`config/handwritten_functions.txt`) is assembly here too, in `.s` units; everything else is C. The executable holds three kinds of code, each built with its own toolchain (see [Pipelines](#pipelines)): the game, the Sony PsyQ 4.2 library and the library's LIBSN objects.
+The source is one translation unit per original object, and `config/link_order.txt` lists the units in link order. The hand-written assembly of the original (`config/handwritten_functions.txt`) is assembly here too, in `.s` units; everything else is C. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) describes the game's modules and how it runs. The executable holds three kinds of code, each built with its own toolchain (see [Pipelines](#pipelines)): the game, the Sony PsyQ 4.2 library and the library's LIBSN objects.
 
 `make` compiles the units and links them into `build/SLUS_004.25`. It reads neither the original executable nor its disassembly; `make verify` compares the result with your copy of `SLUS_004.25`.
 
@@ -113,7 +113,7 @@ Every C object depends on every header under `include/`, so a header change reco
 
 A translation unit is one source file per original object: `src/sdk/<library>/<object>` for the Sony library or `src/game/<module>` for the game, `.c` or, for the hand-written code, `.s`. Its directory selects its toolchain. To add one, create the file and give it a line in `config/link_order.txt`.
 
-A C unit holds its functions in ROM order and its object's data. The data only its functions use is `static` (a common stays a tentative definition), and a game unit's API, the data and functions other modules use, is in `include/<module>.h` (`frame.h`, `lines.h`, `main.h`; `game/pad` has no header yet).
+A C unit holds its functions in ROM order and its object's data. The data only its functions use is `static` (a common stays a tentative definition), and a game unit's API, the data and functions other modules use, is in `include/<module>.h` (the prototypes of `game/pad` and `game/blend` are in `functions.h`).
 
 Five units are not original objects as far as is known: `game/shared` (the commons whose module is not known), `game/sine_table`, `game/zero_block` (a 4 KB gap in the code), and `game/mod_800239D8` and `game/blend`. `mod_800239D8` is one empty function between the gap and the hand-written `blend`; it may belong to that assembly file.
 
@@ -220,7 +220,7 @@ Sony shipped the library prebuilt. Its compiler fills branch delay slots itself 
 
 ### Naming
 
-A symbol keeps its placeholder until there is evidence for a name ([docs/STYLE.md](docs/STYLE.md), "Naming"): `func_XXXXXXXX` for a function or an entry point, `D_XXXXXXXX` for a data object, a type named after its global or function (`D_8007C788_Pad`), `unkXX` for a member. The Sony library functions carry their PsyQ names.
+A symbol keeps its placeholder until there is evidence for a name ([docs/STYLE.md](docs/STYLE.md), "Naming"): `func_XXXXXXXX` for a function or an entry point, `D_XXXXXXXX` for a data object, a type named after its global or function (`func_8001938C_Out`), `unkXX` for a member. The Sony library functions carry their PsyQ names.
 
 `symbols/slus_004.25.txt` holds every name the image has, and splat writes them into the disassembly. A function is `type:func`, an entry point inside a function `type:label`, and a data object or a bss symbol has no type (splat accepts no data type there):
 
@@ -277,7 +277,7 @@ symbols/slus_004.25.txt      Names of functions, entry points and data objects
 scripts/                     Build scripts; each one's docstring says what it does
 tools/                       Submodules: maspsx, decomp-permuter,
                              psx_psyq_signatures
-docs/                        STYLE.md, TOOLCHAIN.md, REPOSITORY.md
+docs/                        ARCHITECTURE.md, STYLE.md, TOOLCHAIN.md, REPOSITORY.md
 .decomp/report.json          objdiff progress report
 .githooks/pre-commit         Regenerates the report on commit
 .github/workflows/           build.yml builds without the ROM and checks the SHA-1;

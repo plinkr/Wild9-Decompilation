@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // The script_globals module (src/game/script_globals.c): clears the words of
-// D_8007B350, the scripts' globals, and saves some at a checkpoint. They are in
-// three parts by how long they last: from boot on, through every game; a level
-// (these a checkpoint saves and a respawn restores); and a life of Wex.
+// g_ScriptGlobals, the scripts' globals, and saves some at a checkpoint. They
+// are in three parts by how long they last: from boot on, through every game; a
+// level (these a checkpoint saves and a respawn restores); and a life of Wex.
 
 #ifndef WILD9_SCRIPT_GLOBALS_H
 #define WILD9_SCRIPT_GLOBALS_H

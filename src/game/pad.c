@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// The pad module (func_8001D878 to func_8001DF7C).
+// The pad module (PadReplaySetBuffer to PadRead).
 
 #include "types.h"
 #include "decomp.h"
@@ -7,144 +7,146 @@
 #include "globals.h"
 #include "frame.h"
 
-// Button maps from the raw pad bits to the game's (func_8001DB68): the
-// default one and the two that D_8007B350.vars.unk28 selects for pad 0.
-static u16 D_8006A3E4[16] = {
+// Button maps from the raw pad bits to the game's (PadMapButtons): the default
+// one and the two that vars.buttonMap selects for pad 0.
+static u16 s_ButtonMapDefault[16] = {
     0x1000, 0x4000, 0x8000, 0x2000, 0x0010, 0x0080, 0x0020, 0x0040,
     0x0004, 0x0001, 0x0008, 0x0002, 0x0800, 0x0100, 0x0200, 0x0400,
 };
-static u16 D_8006A404[16] = {
+static u16 s_ButtonMap1[16] = {
     0x1000, 0x4000, 0x8000, 0x2000, 0x0008, 0x0004, 0x0020, 0x0010,
     0x0080, 0x0001, 0x0040, 0x0002, 0x0800, 0x0100, 0x0200, 0x0400,
 };
-static u16 D_8006A424[16] = {
+static u16 s_ButtonMap2[16] = {
     0x1000, 0x4000, 0x8000, 0x2000, 0x0020, 0x0010, 0x0040, 0x0080,
     0x0004, 0x0001, 0x0008, 0x0002, 0x0800, 0x0100, 0x0200, 0x0400,
 };
 
-// The actuator alignment func_8001DF7C passes to PadSetActAlign, and the mode
+// The actuator alignment PadRead passes to PadSetActAlign, and the mode
 // word (5 records pad 0, 6 replays it), which other modules reach through
 // lui/%lo, not $gp.
 static u8 s_PadActAlign[6] = {0, 1, 0xFF, 0xFF, 0xFF, 0xFF};
-s32 D_8007754C = 0;
+s32 g_PadReplayMode = 0;
 
 // Per port tables. They lie in .sbss before the commons, among the `.lcomm`
-// statics of each module, and func_8001DE60 reaches their second elements
+// statics of each module, and PadInit reaches their second elements
 // through $gp, which ASPSX does only for a symbol its module defines.
-static u8 D_800776E8[2];
-static s32 D_800776F0[2];
-static u8 D_800776F8[2][2];
-static s32 D_80077700[2];
-static s32 D_80077708[2];
+static u8 s_PadActReady[2];
+static s32 s_PadTypes[2];
+static u8 s_PadActData[2][2];
+static s32 s_SmallMotorPhase[2];
+static s32 s_SmallMotorLevel[2];
 
 // Tentative definitions: commons in the ROM, reached through $gp here.
-D_80077B84_Entry* D_80077B84;
-s32 D_800777D8;
-s32 D_800779DC;
-u16* D_800779C8;
+PadReplayEntry* g_PadReplay;
+s32 g_PadReplayIndex;
+s32 g_PadReplayStartFrame;
+u16* g_ButtonMap;
 
-// The bodies of func_8001D96C and func_8001D9B8, which func_8001D8DC has
+// The bodies of PadSetSmallMotor and PadSetBigMotor, which PadSetMotors has
 // inlined although it comes first. The u8 parameter is the `andi 0xFF`
-// func_8001D8DC applies to its s32 arguments.
-static inline void func_8001D96C_inline(s32 port, u8 value) {
-    if ((D_8007B350.vars.unk2C != 0 && D_8007754C != 6) || value == 0) {
-        D_80077708[port] = value;
+// PadSetMotors applies to its s32 arguments.
+static inline void PadSetSmallMotorInline(s32 port, u8 value) {
+    if ((g_ScriptGlobals.vars.vibrationOn != 0 && g_PadReplayMode != 6) ||
+        value == 0) {
+        s_SmallMotorLevel[port] = value;
     }
 }
 
-static inline void func_8001D9B8_inline(s32 port, u8 value) {
-    if ((D_8007B350.vars.unk2C != 0 && D_8007754C != 6) || value == 0) {
-        D_800776F8[port][1] = value;
+static inline void PadSetBigMotorInline(s32 port, u8 value) {
+    if ((g_ScriptGlobals.vars.vibrationOn != 0 && g_PadReplayMode != 6) ||
+        value == 0) {
+        s_PadActData[port][1] = value;
     }
 }
 
-void func_8001D878(D_80077B84_Entry* buffer) {
-    D_80077B84 = buffer;
+void PadReplaySetBuffer(PadReplayEntry* buffer) {
+    g_PadReplay = buffer;
     if (buffer != NULL) {
-        D_8007754C = 2;
+        g_PadReplayMode = 2;
     } else {
-        D_8007754C = 0;
+        g_PadReplayMode = 0;
     }
 }
 
-void func_8001D89C(void) {
-    if (D_80077B84 != 0) {
-        D_800777D8 = 0;
-        D_8007754C |= 4;
-        D_800779DC = g_LogicFrameCount;
+void PadReplayStart(void) {
+    if (g_PadReplay != 0) {
+        g_PadReplayIndex = 0;
+        g_PadReplayMode |= 4;
+        g_PadReplayStartFrame = g_LogicFrameCount;
     }
 }
 
-void func_8001D8D0(void) { D_8007754C = 0; }
+void PadReplayStop(void) { g_PadReplayMode = 0; }
 
-void func_8001D8DC(s32 arg0, s32 arg1, s32 arg2) {
-    func_8001D96C_inline(arg0, arg1);
-    func_8001D9B8_inline(arg0, arg2);
+void PadSetMotors(s32 arg0, s32 arg1, s32 arg2) {
+    PadSetSmallMotorInline(arg0, arg1);
+    PadSetBigMotorInline(arg0, arg2);
 }
 
-void func_8001D96C(s32 arg0, u8 arg1) { func_8001D96C_inline(arg0, arg1); }
+void PadSetSmallMotor(s32 arg0, u8 arg1) { PadSetSmallMotorInline(arg0, arg1); }
 
-void func_8001D9B8(s32 arg0, u8 arg1) { func_8001D9B8_inline(arg0, arg1); }
+void PadSetBigMotor(s32 arg0, u8 arg1) { PadSetBigMotorInline(arg0, arg1); }
 
-void func_8001DA00(void) {
+void PadRumblesClear(void) {
     s32 i;
 
     for (i = 0; i < 2; i++) {
-        D_8007C100[i].unk0 = 0;
-        D_8007C100[i].unk4 = 0;
-        D_8007C100[i].unk8 = 0;
-        D_8007C100[i].unkC = 0;
+        g_PadRumbles[i].smallLevel = 0;
+        g_PadRumbles[i].smallFrames = 0;
+        g_PadRumbles[i].bigLevel = 0;
+        g_PadRumbles[i].bigFrames = 0;
     }
 }
 
-void func_8001DA34(s32 index, s32 arg1, s32 value) {
-    D_8007C100_Entry* entry;
+void PadRumbleSmall(s32 index, s32 arg1, s32 value) {
+    PadRumble* entry;
 
     if (index < 2) {
-        entry = &D_8007C100[index];
-        if (value >= entry->unk0) {
-            entry->unk0 = value;
-            entry->unk4 = arg1;
+        entry = &g_PadRumbles[index];
+        if (value >= entry->smallLevel) {
+            entry->smallLevel = value;
+            entry->smallFrames = arg1;
         }
     }
 }
 
-void func_8001DA70(s32 index, s32 arg1, s32 value) {
-    D_8007C100_Entry* entry;
+void PadRumbleBig(s32 index, s32 arg1, s32 value) {
+    PadRumble* entry;
 
     if (index < 2) {
-        entry = &D_8007C100[index];
-        if (value >= entry->unk8) {
-            entry->unk8 = value;
-            entry->unkC = arg1;
+        entry = &g_PadRumbles[index];
+        if (value >= entry->bigLevel) {
+            entry->bigLevel = value;
+            entry->bigFrames = arg1;
         }
     }
 }
 
-void func_8001DAAC(void) {
+void PadRumblesTick(void) {
     s32 i;
 
     for (i = 0; i < 2; i++) {
-        if (D_8007C100[i].unk4 != 0) {
-            if (--D_8007C100[i].unk4 > 0) {
-                func_8001D96C(i, D_8007C100[i].unk0);
+        if (g_PadRumbles[i].smallFrames != 0) {
+            if (--g_PadRumbles[i].smallFrames > 0) {
+                PadSetSmallMotor(i, g_PadRumbles[i].smallLevel);
             } else {
-                func_8001D96C(i, 0);
-                D_8007C100[i].unk0 = 0;
+                PadSetSmallMotor(i, 0);
+                g_PadRumbles[i].smallLevel = 0;
             }
         }
-        if (D_8007C100[i].unkC != 0) {
-            if (--D_8007C100[i].unkC > 0) {
-                func_8001D9B8(i, D_8007C100[i].unk8);
+        if (g_PadRumbles[i].bigFrames != 0) {
+            if (--g_PadRumbles[i].bigFrames > 0) {
+                PadSetBigMotor(i, g_PadRumbles[i].bigLevel);
             } else {
-                func_8001D9B8(i, 0);
-                D_8007C100[i].unk8 = 0;
+                PadSetBigMotor(i, 0);
+                g_PadRumbles[i].bigLevel = 0;
             }
         }
     }
 }
 
-s32 func_8001DB68(u16* flags, u16 mask) {
+s32 PadMapButtons(u16* flags, u16 mask) {
     s32 result;
 
     result = (flags[0] & mask) != 0;
@@ -198,82 +200,85 @@ s32 func_8001DB68(u16* flags, u16 mask) {
 
 // Updates a pad state from its raw buttons: the low half holds the buttons
 // held, the high half those pressed this frame. Pad 0 is recorded to or
-// replayed from D_80077B84 in modes 5 and 6 of D_8007754C.
-void func_8001DCE8(D_8007C788_Pad* pad, u16 raw) {
+// replayed from g_PadReplay in modes 5 and 6 of g_PadReplayMode.
+void PadStateUpdate(PadInput* pad, u16 raw) {
     s32 buttons;
     s32 frame;
     s32 old;
 
-    if (pad == D_8007C788 && D_8007754C == 6) {
-        if (g_LogicFrameCount - D_800779DC >= D_80077B84[D_800777D8].unk0) {
-            if (++D_800777D8 >= 10000) {
-                D_800777D8 = 9999;
+    if (pad == g_Pads && g_PadReplayMode == 6) {
+        if (g_LogicFrameCount - g_PadReplayStartFrame >=
+            g_PadReplay[g_PadReplayIndex].endFrame) {
+            if (++g_PadReplayIndex >= 10000) {
+                g_PadReplayIndex = 9999;
             }
         }
-        buttons = func_8001DB68(D_8006A3E4, D_80077B84[D_800777D8].unk4);
-    } else if (pad == D_8007C788 && D_8007754C == 5) {
-        D_80077B84[D_800777D8].unk0 = frame = g_LogicFrameCount - D_800779DC;
-        if (raw != D_80077B84[D_800777D8].unk4) {
-            if (++D_800777D8 >= 10000) {
-                D_800777D8 = 9999;
+        buttons = PadMapButtons(
+            s_ButtonMapDefault, g_PadReplay[g_PadReplayIndex].buttons);
+    } else if (pad == g_Pads && g_PadReplayMode == 5) {
+        g_PadReplay[g_PadReplayIndex].endFrame = frame =
+            g_LogicFrameCount - g_PadReplayStartFrame;
+        if (raw != g_PadReplay[g_PadReplayIndex].buttons) {
+            if (++g_PadReplayIndex >= 10000) {
+                g_PadReplayIndex = 9999;
             }
-            D_80077B84[D_800777D8].unk0 = frame;
-            D_80077B84[D_800777D8].unk4 = raw;
+            g_PadReplay[g_PadReplayIndex].endFrame = frame;
+            g_PadReplay[g_PadReplayIndex].buttons = raw;
         }
-        buttons = func_8001DB68(D_8006A3E4, raw);
+        buttons = PadMapButtons(s_ButtonMapDefault, raw);
     } else {
-        buttons = func_8001DB68(D_800779C8, raw);
+        buttons = PadMapButtons(g_ButtonMap, raw);
     }
-    old = pad->unk0;
-    pad->unk0 = buttons | (((old ^ buttons) & buttons) << 16);
-    buttons = func_8001DB68(D_8006A3E4, raw);
-    old = pad->unk4;
-    pad->unk4 = buttons | (((old ^ buttons) & buttons) << 16);
+    old = pad->buttons;
+    pad->buttons = buttons | (((old ^ buttons) & buttons) << 16);
+    buttons = PadMapButtons(s_ButtonMapDefault, raw);
+    old = pad->defaultButtons;
+    pad->defaultButtons = buttons | (((old ^ buttons) & buttons) << 16);
 }
 
-void func_8001DE60(s32 arg0) {
+void PadInit(s32 arg0) {
     if (arg0 == 0) {
-        PadInitDirect((u8*)&D_8007C230[0], (u8*)&D_8007C230[1]);
+        PadInitDirect((u8*)&g_PadBuffers[0], (u8*)&g_PadBuffers[1]);
         PadStartCom();
-        D_800776F0[0] = D_8007C230[0].unk1;
-        D_800776F0[1] = D_8007C230[1].unk1;
+        s_PadTypes[0] = g_PadBuffers[0].type;
+        s_PadTypes[1] = g_PadBuffers[1].type;
     }
-    D_800776E8[0] = 0;
-    D_800776E8[1] = 0;
-    D_800776F8[0][0] = 0;
-    D_800776F8[0][1] = 0;
-    D_800776F8[1][0] = 0;
-    D_800776F8[1][1] = 0;
-    D_80077700[0] = 0;
-    D_80077700[1] = 0;
-    D_80077708[0] = 0;
-    D_80077708[1] = 0;
+    s_PadActReady[0] = 0;
+    s_PadActReady[1] = 0;
+    s_PadActData[0][0] = 0;
+    s_PadActData[0][1] = 0;
+    s_PadActData[1][0] = 0;
+    s_PadActData[1][1] = 0;
+    s_SmallMotorPhase[0] = 0;
+    s_SmallMotorPhase[1] = 0;
+    s_SmallMotorLevel[0] = 0;
+    s_SmallMotorLevel[1] = 0;
 }
 
-void func_8001DED4(D_8007C788_Pad* pad) {
-    s32 buttons = pad->unk0;
+void PadSticksFromButtons(PadInput* pad) {
+    s32 buttons = pad->buttons;
 
     if (buttons & 4) {
-        pad->unkC = -0x80;
+        pad->leftX = -0x80;
     } else if (buttons & 8) {
-        pad->unkC = 0x80;
+        pad->leftX = 0x80;
     } else {
-        pad->unkC = 0;
+        pad->leftX = 0;
     }
-    buttons = pad->unk0;
+    buttons = pad->buttons;
 
     if (buttons & 1) {
-        pad->unkE = -0x80;
+        pad->leftY = -0x80;
     } else if (buttons & 2) {
-        pad->unkE = 0x80;
+        pad->leftY = 0x80;
     } else {
-        pad->unkE = 0;
+        pad->leftY = 0;
     }
-    pad->unk8 = 0;
-    pad->unkA = 0;
+    pad->rightX = 0;
+    pad->rightY = 0;
 }
 
-s32 func_8001DF48(s32 value, s32 range) {
+s32 PadStickCenter(s32 value, s32 range) {
     s32 inside;
 
     value -= 0x80;
@@ -288,93 +293,94 @@ s32 func_8001DF48(s32 value, s32 range) {
     return value;
 }
 
-void func_8001DF7C(s32 port) {
-    D_8007C230_Pad* buf = &D_8007C230[port];
-    D_8007C788_Pad* pad = &D_8007C788[port];
+void PadRead(s32 port) {
+    PadBuffer* buf = &g_PadBuffers[port];
+    PadInput* pad = &g_Pads[port];
     s32 state = PadGetState(port << 4);
     s32 buttons;
 
     if (port == 0) {
         if (state == PadStateStable) {
-            D_8007B350.vars.unk60 = 10;
-        } else if (D_8007B350.vars.unk60 > 0) {
-            D_8007B350.vars.unk60--;
+            g_ScriptGlobals.vars.unk60 = 10;
+        } else if (g_ScriptGlobals.vars.unk60 > 0) {
+            g_ScriptGlobals.vars.unk60--;
         }
     }
-    if (state == PadStateFindPad || D_800776F0[port] != buf->unk1) {
-        D_800776E8[port] = 0;
+    if (state == PadStateFindPad || s_PadTypes[port] != buf->type) {
+        s_PadActReady[port] = 0;
     }
-    D_800776F0[port] = buf->unk1;
-    if (D_800776E8[port] == 0) {
-        PadSetAct(port << 4, D_800776F8[port], 2);
+    s_PadTypes[port] = buf->type;
+    if (s_PadActReady[port] == 0) {
+        PadSetAct(port << 4, s_PadActData[port], 2);
         if (state == PadStateFindCTP1) {
-            D_800776E8[port] = 1;
+            s_PadActReady[port] = 1;
         } else if (state == PadStateStable &&
                    PadSetActAlign(port << 4, s_PadActAlign) != 0) {
-            D_800776E8[port] = 1;
+            s_PadActReady[port] = 1;
         }
     }
-    D_80077700[port] += D_80077708[port];
-    if (D_80077700[port] >= 0xFF) {
-        D_800776F8[port][0] = 1;
-        D_80077700[port] -= 0xFF;
+    s_SmallMotorPhase[port] += s_SmallMotorLevel[port];
+    if (s_SmallMotorPhase[port] >= 0xFF) {
+        s_PadActData[port][0] = 1;
+        s_SmallMotorPhase[port] -= 0xFF;
     } else {
-        D_800776F8[port][0] = 0;
+        s_PadActData[port][0] = 0;
     }
-    if (buf->unk0 == 0) {
-        D_800779C8 = D_8006A3E4;
-        if (port == 0 && !(D_8007B350.vars.unkC8 & 0x1000)) {
-            switch (D_8007B350.vars.unk28) {
+    if (buf->status == 0) {
+        g_ButtonMap = s_ButtonMapDefault;
+        if (port == 0 && !(g_ScriptGlobals.vars.levelFlags & 0x1000)) {
+            switch (g_ScriptGlobals.vars.buttonMap) {
             case 1:
-                D_800779C8 = D_8006A404;
+                g_ButtonMap = s_ButtonMap1;
                 break;
             case 2:
-                D_800779C8 = D_8006A424;
+                g_ButtonMap = s_ButtonMap2;
                 break;
             }
         }
-        switch (buf->unk1) {
+        switch (buf->type) {
         case 0x41:
             if (port == 0) {
-                D_8007B350.vars.unk44 = 0;
+                g_ScriptGlobals.vars.padStatus = 0;
             }
-            buttons = (((buf->unk2 & 0xFF) << 8) | (buf->unk2 >> 8)) ^ 0xFFFF;
-            func_8001DCE8(pad, buttons);
-            func_8001DED4(pad);
+            buttons =
+                (((buf->buttons & 0xFF) << 8) | (buf->buttons >> 8)) ^ 0xFFFF;
+            PadStateUpdate(pad, buttons);
+            PadSticksFromButtons(pad);
             break;
         case 0x73:
             if (port == 0) {
-                D_8007B350.vars.unk44 = 1;
+                g_ScriptGlobals.vars.padStatus = 1;
             }
-            pad->unk8 = func_8001DF48(buf->unk4, pad->unk8);
-            pad->unkA = func_8001DF48(buf->unk5, pad->unkA);
-            pad->unkC = func_8001DF48(buf->unk6, pad->unkC);
-            pad->unkE = func_8001DF48(buf->unk7, pad->unkE);
-            buttons =
-                ((((buf->unk2 & 0xFF) << 8) | (buf->unk2 >> 8)) ^ 0xFFFF) &
-                0xFFF;
-            if (pad->unkC < 0) {
+            pad->rightX = PadStickCenter(buf->rightX, pad->rightX);
+            pad->rightY = PadStickCenter(buf->rightY, pad->rightY);
+            pad->leftX = PadStickCenter(buf->leftX, pad->leftX);
+            pad->leftY = PadStickCenter(buf->leftY, pad->leftY);
+            buttons = ((((buf->buttons & 0xFF) << 8) | (buf->buttons >> 8)) ^
+                       0xFFFF) &
+                      0xFFF;
+            if (pad->leftX < 0) {
                 buttons |= 0x8000;
-            } else if (pad->unkC > 0) {
+            } else if (pad->leftX > 0) {
                 buttons |= 0x2000;
             }
-            if (pad->unkE < 0) {
+            if (pad->leftY < 0) {
                 buttons |= 0x1000;
-            } else if (pad->unkE > 0) {
+            } else if (pad->leftY > 0) {
                 buttons |= 0x4000;
             }
-            func_8001DCE8(pad, buttons);
-            if (D_8007754C == 6) {
-                func_8001DED4(pad);
+            PadStateUpdate(pad, buttons);
+            if (g_PadReplayMode == 6) {
+                PadSticksFromButtons(pad);
             }
             break;
         default:
             if (port == 0) {
-                D_8007B350.vars.unk44 = 2;
+                g_ScriptGlobals.vars.padStatus = 2;
             }
             break;
         }
-    } else if (buf->unk0 == 0xFF && port == 0) {
-        D_8007B350.vars.unk44 = 3;
+    } else if (buf->status == 0xFF && port == 0) {
+        g_ScriptGlobals.vars.padStatus = 3;
     }
 }

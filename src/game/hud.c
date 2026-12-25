@@ -64,7 +64,7 @@ enum {
 // changes the code of the other.
 #define HUD_MATRIX_NEEDLE(mat, angle)                                          \
     {                                                                          \
-        s32* sc = &D_8006FE08[(angle) & 0xFFF];                                \
+        s32* sc = &g_SinCosTable[(angle) & 0xFFF];                             \
                                                                                \
         (mat).m[0][0] = (*sc << 16) >> 17;                                     \
         (mat).m[1][0] = *sc >> 17;                                             \
@@ -79,11 +79,11 @@ enum {
 
 #define HUD_MATRIX_NEEDLE_INDEXED(mat, angle)                                  \
     {                                                                          \
-        (mat).m[0][0] = (D_8006FE08[(angle) & 0xFFF] << 16) >> 17;             \
-        (mat).m[1][0] = D_8006FE08[(angle) & 0xFFF] >> 17;                     \
+        (mat).m[0][0] = (g_SinCosTable[(angle) & 0xFFF] << 16) >> 17;          \
+        (mat).m[1][0] = g_SinCosTable[(angle) & 0xFFF] >> 17;                  \
         (mat).m[2][0] = 0;                                                     \
-        (mat).m[0][1] = -D_8006FE08_HI((angle) & 0xFFF) >> 1;                  \
-        (mat).m[1][1] = (D_8006FE08[(angle) & 0xFFF] << 16) >> 17;             \
+        (mat).m[0][1] = -SINE((angle) & 0xFFF) >> 1;                           \
+        (mat).m[1][1] = (g_SinCosTable[(angle) & 0xFFF] << 16) >> 17;          \
         (mat).m[2][1] = 0;                                                     \
         (mat).m[0][2] = 0;                                                     \
         (mat).m[1][2] = 0;                                                     \
@@ -127,34 +127,35 @@ void HudStatsReset(void) {
     memset(g_ContinuesDigits, 0, sizeof(g_ContinuesDigits));
     memset(g_ResultsDigits, 0, sizeof(g_ResultsDigits));
     g_Hud.energyGauge.phase = 11;
-    D_8007B350.vars.rigEnergy = RIG_ENERGY_START;
-    D_8007B350.vars.rigEnergyMax = RIG_ENERGY_START;
+    g_ScriptGlobals.vars.rigEnergy = RIG_ENERGY_START;
+    g_ScriptGlobals.vars.rigEnergyMax = RIG_ENERGY_START;
     g_HudEnemyGaugeSlide = 0;
 }
 
 s32 RigEnergyAdd(s32 delta) {
-    D_8007B350.vars.rigEnergy += delta;
-    if (D_8007B350.vars.rigEnergy < 0) {
-        D_8007B350.vars.rigEnergy = 0;
-    } else if (D_8007B350.vars.rigEnergy > D_8007B350.vars.rigEnergyMax) {
-        D_8007B350.vars.rigEnergy = D_8007B350.vars.rigEnergyMax;
+    g_ScriptGlobals.vars.rigEnergy += delta;
+    if (g_ScriptGlobals.vars.rigEnergy < 0) {
+        g_ScriptGlobals.vars.rigEnergy = 0;
+    } else if (
+        g_ScriptGlobals.vars.rigEnergy > g_ScriptGlobals.vars.rigEnergyMax) {
+        g_ScriptGlobals.vars.rigEnergy = g_ScriptGlobals.vars.rigEnergyMax;
     }
-    return D_8007B350.vars.rigEnergy;
+    return g_ScriptGlobals.vars.rigEnergy;
 }
 
 // Returns the energy, not its maximum; no caller uses it.
 s32 RigEnergyMaxAdd(s32 delta) {
-    D_8007B350.vars.rigEnergyMax += delta;
-    if (D_8007B350.vars.rigEnergyMax < RIG_ENERGY_START) {
-        D_8007B350.vars.rigEnergyMax = RIG_ENERGY_START;
-    } else if (D_8007B350.vars.rigEnergyMax >= RIG_ENERGY_LIMIT) {
-        D_8007B350.vars.rigEnergyMax = RIG_ENERGY_LIMIT;
-        D_8007B350.vars.rigRedBeam = 1;
+    g_ScriptGlobals.vars.rigEnergyMax += delta;
+    if (g_ScriptGlobals.vars.rigEnergyMax < RIG_ENERGY_START) {
+        g_ScriptGlobals.vars.rigEnergyMax = RIG_ENERGY_START;
+    } else if (g_ScriptGlobals.vars.rigEnergyMax >= RIG_ENERGY_LIMIT) {
+        g_ScriptGlobals.vars.rigEnergyMax = RIG_ENERGY_LIMIT;
+        g_ScriptGlobals.vars.rigRedBeam = 1;
     }
-    if (D_8007B350.vars.rigEnergy > D_8007B350.vars.rigEnergyMax) {
-        D_8007B350.vars.rigEnergy = D_8007B350.vars.rigEnergyMax;
+    if (g_ScriptGlobals.vars.rigEnergy > g_ScriptGlobals.vars.rigEnergyMax) {
+        g_ScriptGlobals.vars.rigEnergy = g_ScriptGlobals.vars.rigEnergyMax;
     }
-    return D_8007B350.vars.rigEnergy;
+    return g_ScriptGlobals.vars.rigEnergy;
 }
 
 // Draws the two digits of a counter (HudCounterUpdate) with the units at (x, y)
@@ -264,7 +265,7 @@ void HudStatsDraw(void) {
     Hud* hud;
     s32 level;
 
-    if (D_800777E0 == NULL) {
+    if (g_PlayerData == NULL) {
         return;
     }
     packets = HeapAllocTop(size);
@@ -287,8 +288,8 @@ void HudStatsDraw(void) {
     m.t[2] = 1;
     HUD_SPRITE_GRAY(sprite, 128);
     sprite.frame = 2;
-    m.t[0] = 64 - D_80081258.unk4;
-    m.t[1] = 34 - D_80081258.unk6;
+    m.t[0] = 64 - g_Screen.centerX;
+    m.t[1] = 34 - g_Screen.centerY;
     sprite.sheet = g_SpriteTable[HUD_SHEET_PANEL].sheet;
     prim -= SpriteDraw(&sprite, &m, (POLY_FT4*)prim);
 
@@ -297,7 +298,7 @@ void HudStatsDraw(void) {
     sprite.sheet = g_SpriteTable[HUD_SHEET_GLARE_LEFT].sheet;
     prim -= SpriteDraw(&sprite, &m, (POLY_FT4*)prim);
 
-    if (D_8007B350.vars.rigRedBeam) {
+    if (g_ScriptGlobals.vars.rigRedBeam) {
         sprite.frame = 1;
         sprite.sheet = g_SpriteTable[HUD_SHEET_GLARE_RIGHT].sheet;
         prim -= SpriteDraw(&sprite, &m, (POLY_FT4*)prim);
@@ -307,14 +308,14 @@ void HudStatsDraw(void) {
     prim -= SpriteDraw(&sprite, &m, (POLY_FT4*)prim);
 
     HUD_SPRITE_GRAY(sprite, 128);
-    m.t[1] = 34 - D_80081258.unk6;
+    m.t[1] = 34 - g_Screen.centerY;
     angle = HUD_NEEDLE_TURN(hud->healthGauge.value, HUD_GAUGE_MAX) +
             HUD_NEEDLE_LEFT_ZERO;
     HUD_MATRIX_NEEDLE(m, angle);
     sprite.sheet = g_SpriteTable[HUD_SHEET_NEEDLE].sheet;
     prim -= SpriteDraw(&sprite, &m, (POLY_FT4*)prim);
 
-    m.t[1] = 34 - D_80081258.unk6;
+    m.t[1] = 34 - g_Screen.centerY;
     angle = HUD_NEEDLE_RIGHT_ZERO -
             HUD_NEEDLE_TURN(hud->energyGauge.value, RIG_ENERGY_LIMIT);
     HUD_MATRIX_NEEDLE(m, angle);
@@ -323,8 +324,8 @@ void HudStatsDraw(void) {
 
     m.t[2] = 1;
     HUD_MATRIX_IDENTITY(m);
-    m.t[0] = 64 - D_80081258.unk4;
-    m.t[1] = 34 - D_80081258.unk6;
+    m.t[0] = 64 - g_Screen.centerX;
+    m.t[1] = 34 - g_Screen.centerY;
     if ((hud->health < HUD_LOW) &&
         !((g_LogicFrameCount >> 1) & (hud->health / 111))) {
         sprite.frame = 0;
@@ -337,10 +338,10 @@ void HudStatsDraw(void) {
     prim -= SpriteDraw(&sprite, &m, (POLY_FT4*)prim);
 
     sprite.frame = 1;
-    if (D_8007B350.vars.rigRedBeam) {
+    if (g_ScriptGlobals.vars.rigRedBeam) {
         sprite.frame = 3;
     }
-    if (D_8007B350.vars.unk324) {
+    if (g_ScriptGlobals.vars.unk324) {
         sprite.frame = 2;
     }
     if ((hud->energy < HUD_LOW) &&
@@ -383,7 +384,7 @@ void HudWeaponDraw(void) {
     Hud* hud;
     s32 size = 50 * sizeof(POLY_FT4);
 
-    if (D_800777E0 == NULL) {
+    if (g_PlayerData == NULL) {
         return;
     }
     packets = HeapAllocTop(size);
@@ -398,11 +399,11 @@ void HudWeaponDraw(void) {
     sprite.flags = SPRITE_SCREEN;
     sprite.frame = 0;
     HUD_MATRIX_IDENTITY(m);
-    m.t[0] = 35 - D_80081258.unk4;
-    m.t[1] = 205 - D_80081258.unk6;
+    m.t[0] = 35 - g_Screen.centerX;
+    m.t[1] = 205 - g_Screen.centerY;
     hud = &g_Hud;
-    if (D_8007B350.words[g_Weapons[D_8007B350.vars.weapon].ammoVar] ||
-        (D_8007B350.vars.weapon == 4)) {
+    if (g_ScriptGlobals.words[g_Weapons[g_ScriptGlobals.vars.weapon].ammoVar] ||
+        (g_ScriptGlobals.vars.weapon == 4)) {
         prim = packets + size - sizeof(HudQuad);
         prim -= HudDigitsDraw(35, 215, hud->ammoDigits, prim);
         prim += sizeof(HudQuad) - sizeof(POLY_FT4);
@@ -446,7 +447,7 @@ void HudEnemyGaugeDraw(
     s32 level;
     s32 size;
 
-    if (D_800777E0 == NULL) {
+    if (g_PlayerData == NULL) {
         return;
     }
     atTop = 1;
@@ -499,8 +500,8 @@ void HudEnemyGaugeDraw(
     sprite.frame = 0;
     HUD_MATRIX_IDENTITY(m);
     m.t[2] = 1;
-    m.t[0] = 268 + g_HudEnemyGaugeSlide - D_80081258.unk4;
-    m.t[1] = 63 - D_80081258.unk6;
+    m.t[0] = 268 + g_HudEnemyGaugeSlide - g_Screen.centerX;
+    m.t[1] = 63 - g_Screen.centerY;
     if (atTop == 1) {
         m.t[0] -= 2;
         m.t[1] -= 53;
@@ -512,8 +513,8 @@ void HudEnemyGaugeDraw(
 
     angle =
         HUD_NEEDLE_RIGHT_ZERO - HUD_NEEDLE_TURN(gauge->value, HUD_GAUGE_MAX);
-    m.t[0] = 277 + g_HudEnemyGaugeSlide - D_80081258.unk4;
-    m.t[1] = 88 - D_80081258.unk6;
+    m.t[0] = 277 + g_HudEnemyGaugeSlide - g_Screen.centerX;
+    m.t[1] = 88 - g_Screen.centerY;
     if (atTop == 1) {
         m.t[0] -= 1;
         m.t[1] -= 53;
@@ -525,8 +526,8 @@ void HudEnemyGaugeDraw(
     prim -= SpriteDraw(&sprite, &m, (POLY_FT4*)prim);
 
     m.t[2] = 1;
-    m.t[0] = 306 + g_HudEnemyGaugeSlide - D_80081258.unk4;
-    m.t[1] = 89 - D_80081258.unk6;
+    m.t[0] = 306 + g_HudEnemyGaugeSlide - g_Screen.centerX;
+    m.t[1] = 89 - g_Screen.centerY;
     if (atTop == 1) {
         m.t[0] -= 2;
         m.t[1] -= 53;
@@ -552,8 +553,8 @@ void HudEnemyGaugeDraw(
     } else {
         HUD_SPRITE_GRAY(sprite, 128);
     }
-    m.t[0] = 268 + g_HudEnemyGaugeSlide - D_80081258.unk4;
-    m.t[1] = 63 - D_80081258.unk6;
+    m.t[0] = 268 + g_HudEnemyGaugeSlide - g_Screen.centerX;
+    m.t[1] = 63 - g_Screen.centerY;
     if (atTop == 1) {
         m.t[0] += 20;
         m.t[1] -= 27;
@@ -584,7 +585,7 @@ void HudPlayerGaugeDraw(s32 frame, s32* digits, HudGauge* gauge, s32 pulse) {
     s32 t;
     s32 size = 40 * sizeof(POLY_FT4);
 
-    if (D_800777E0 == NULL) {
+    if (g_PlayerData == NULL) {
         return;
     }
     packets = HeapAllocTop(size);
@@ -604,16 +605,16 @@ void HudPlayerGaugeDraw(s32 frame, s32* digits, HudGauge* gauge, s32 pulse) {
     sprite.frame = frame;
     HUD_MATRIX_IDENTITY(m);
     m.t[2] = 1;
-    m.t[0] = 53 - D_80081258.unk4;
-    m.t[1] = 61 - D_80081258.unk6;
+    m.t[0] = 53 - g_Screen.centerX;
+    m.t[1] = 61 - g_Screen.centerY;
     HUD_SPRITE_GRAY(sprite, 48);
     sprite.frame = frame + 1;
     sprite.sheet = g_SpriteTable[HUD_SHEET_PLAYER].sheet;
     prim -= SpriteDraw(&sprite, &m, (POLY_FT4*)prim);
 
     t = HUD_NEEDLE_TURN(gauge->value, HUD_GAUGE_MAX) + HUD_NEEDLE_LEFT_ZERO;
-    m.t[0] = 46 - D_80081258.unk4;
-    m.t[1] = 86 - D_80081258.unk6;
+    m.t[0] = 46 - g_Screen.centerX;
+    m.t[1] = 86 - g_Screen.centerY;
     HUD_MATRIX_NEEDLE_INDEXED(m, t);
     HUD_SPRITE_GRAY(sprite, 128);
     sprite.frame = frame;
@@ -622,8 +623,8 @@ void HudPlayerGaugeDraw(s32 frame, s32* digits, HudGauge* gauge, s32 pulse) {
 
     m.t[2] = 1;
     HUD_MATRIX_IDENTITY(m);
-    m.t[0] = 49 - D_80081258.unk4;
-    m.t[1] = 87 - D_80081258.unk6;
+    m.t[0] = 49 - g_Screen.centerX;
+    m.t[1] = 87 - g_Screen.centerY;
     if ((gauge->value < HUD_LOW) &&
         !((g_LogicFrameCount >> 1) & (gauge->value / 111))) {
         sprite.frame = frame;
@@ -643,8 +644,8 @@ void HudPlayerGaugeDraw(s32 frame, s32* digits, HudGauge* gauge, s32 pulse) {
     }
     HUD_MATRIX_IDENTITY(m);
     sprite.frame = frame;
-    m.t[0] = 53 - D_80081258.unk4;
-    m.t[1] = 61 - D_80081258.unk6;
+    m.t[0] = 53 - g_Screen.centerX;
+    m.t[1] = 61 - g_Screen.centerY;
     sprite.sheet = g_SpriteTable[HUD_SHEET_PLAYER].sheet;
     prim -= SpriteDraw(&sprite, &m, (POLY_FT4*)prim);
 
@@ -661,7 +662,7 @@ void HudPlayerGaugeDraw(s32 frame, s32* digits, HudGauge* gauge, s32 pulse) {
 // the fraction, and the tens with them only while the units go from 9 to 0. The
 // target is kept in 0..99, unless `shift` is negative: the step is then
 // 1 << -shift and the results' counter can go on to 100, where both digits roll
-// to the 0 after the 9. While the screen opens or closes (vars.unk30) the
+// to the 0 after the 9. While the screen opens or closes (vars.irisRequest) the
 // counter gets there at once, and the target is kept in 0..99 whatever the
 // shift.
 void HudCounterUpdate(s32* digits, s32 target, s32 shift) {
@@ -670,7 +671,7 @@ void HudCounterUpdate(s32* digits, s32 target, s32 shift) {
     s32 frac;
     s32 i;
 
-    if (D_8007B350.vars.unk30 != 0) {
+    if (g_ScriptGlobals.vars.irisRequest != 0) {
         shift = 16;
     }
     if (shift >= 0) {
@@ -774,22 +775,24 @@ void HudWeaponUpdate(void) {
     Hud* hud = &g_Hud;
     s32 value;
 
-    if (D_800777E0 == NULL) {
+    if (g_PlayerData == NULL) {
         return;
     }
-    if (D_8007B350.vars.weapon != 4) {
+    if (g_ScriptGlobals.vars.weapon != 4) {
         HudCounterUpdate(
             hud->ammoDigits,
-            D_8007B350.words[g_Weapons[D_800777E0->unk160[0]].ammoVar], 5);
+            g_ScriptGlobals.words[g_Weapons[g_PlayerData->unk160[0]].ammoVar],
+            5);
     } else {
-        value = D_8007B350.words[g_Weapons[D_800777E0->unk160[0]].ammoVar];
+        value =
+            g_ScriptGlobals.words[g_Weapons[g_PlayerData->unk160[0]].ammoVar];
         if ((hud->ammoDigits[0] >> 8) < value) {
             HudCounterUpdate(hud->ammoDigits, value, 6);
         } else {
             HudCounterUpdate(hud->ammoDigits, value, 8);
         }
     }
-    hud->iconScrollTarget = g_Weapons[D_800777E0->unk160[0]].iconV << 8;
+    hud->iconScrollTarget = g_Weapons[g_PlayerData->unk160[0]].iconV << 8;
     if (hud->iconScroll < hud->iconScrollTarget) {
         hud->iconScroll += 0x100;
     }
@@ -805,53 +808,54 @@ void HudWeaponUpdate(void) {
 void HudStatsUpdate(void) {
     Hud* hud = &g_Hud;
 
-    if (D_800777E0 == NULL) {
+    if (g_PlayerData == NULL) {
         return;
     }
-    if (D_8007B350.vars.rigEnergyPickups != 0) {
-        RigEnergyMaxAdd(D_8007B350.vars.rigEnergyPickups * 8);
-        RigEnergyAdd(D_8007B350.vars.rigEnergyPickups * 8);
-        if (D_8007B350.vars.difficulty == DIFFICULTY_EASY) {
-            RigEnergyMaxAdd(D_8007B350.vars.rigEnergyPickups * 8);
-            RigEnergyAdd(D_8007B350.vars.rigEnergyPickups * 8);
+    if (g_ScriptGlobals.vars.rigEnergyPickups != 0) {
+        RigEnergyMaxAdd(g_ScriptGlobals.vars.rigEnergyPickups * 8);
+        RigEnergyAdd(g_ScriptGlobals.vars.rigEnergyPickups * 8);
+        if (g_ScriptGlobals.vars.difficulty == DIFFICULTY_EASY) {
+            RigEnergyMaxAdd(g_ScriptGlobals.vars.rigEnergyPickups * 8);
+            RigEnergyAdd(g_ScriptGlobals.vars.rigEnergyPickups * 8);
         }
-        D_8007B350.vars.rigEnergyPickups = 0;
+        g_ScriptGlobals.vars.rigEnergyPickups = 0;
     }
-    if (D_800777E0->props.hitPoints > HUD_GAUGE_MAX) {
-        D_800777E0->props.hitPoints = HUD_GAUGE_MAX;
+    if (g_PlayerData->props.hitPoints > HUD_GAUGE_MAX) {
+        g_PlayerData->props.hitPoints = HUD_GAUGE_MAX;
     }
-    if (hud->health < D_800777E0->props.hitPoints) {
+    if (hud->health < g_PlayerData->props.hitPoints) {
         hud->health += 20;
-        if (D_800777E0->props.hitPoints < hud->health) {
-            hud->health = D_800777E0->props.hitPoints;
+        if (g_PlayerData->props.hitPoints < hud->health) {
+            hud->health = g_PlayerData->props.hitPoints;
         }
-    } else if (D_800777E0->props.hitPoints < hud->health) {
+    } else if (g_PlayerData->props.hitPoints < hud->health) {
         hud->health -= 20;
-        if (hud->health < D_800777E0->props.hitPoints) {
-            hud->health = D_800777E0->props.hitPoints;
+        if (hud->health < g_PlayerData->props.hitPoints) {
+            hud->health = g_PlayerData->props.hitPoints;
         }
     }
-    if (hud->energy < D_8007B350.vars.rigEnergy) {
+    if (hud->energy < g_ScriptGlobals.vars.rigEnergy) {
         hud->energy += 20;
-        if (D_8007B350.vars.rigEnergy < hud->energy) {
-            hud->energy = D_8007B350.vars.rigEnergy;
+        if (g_ScriptGlobals.vars.rigEnergy < hud->energy) {
+            hud->energy = g_ScriptGlobals.vars.rigEnergy;
         }
-    } else if (D_8007B350.vars.rigEnergy < hud->energy) {
+    } else if (g_ScriptGlobals.vars.rigEnergy < hud->energy) {
         hud->energy -= 20;
-        if (hud->energy < D_8007B350.vars.rigEnergy) {
-            hud->energy = D_8007B350.vars.rigEnergy;
+        if (hud->energy < g_ScriptGlobals.vars.rigEnergy) {
+            hud->energy = g_ScriptGlobals.vars.rigEnergy;
         }
     }
-    if (D_8007B350.words[g_Weapons[D_800777E0->unk160[0]].ammoVar] == 0) {
-        WeaponSelect(D_800777E0, -1);
+    if (g_ScriptGlobals.words[g_Weapons[g_PlayerData->unk160[0]].ammoVar] ==
+        0) {
+        WeaponSelect(g_PlayerData, -1);
     }
-    HudCounterUpdate(hud->gearsDigits, D_8007B350.vars.gears, 5);
-    HudCounterUpdate(hud->livesDigits, D_8007B350.vars.lives - 1, 5);
-    HudGaugeUpdate(&hud->healthGauge, D_800777E0->props.hitPoints);
-    HudGaugeUpdate(&hud->energyGauge, D_8007B350.vars.rigEnergy);
+    HudCounterUpdate(hud->gearsDigits, g_ScriptGlobals.vars.gears, 5);
+    HudCounterUpdate(hud->livesDigits, g_ScriptGlobals.vars.lives - 1, 5);
+    HudGaugeUpdate(&hud->healthGauge, g_PlayerData->props.hitPoints);
+    HudGaugeUpdate(&hud->energyGauge, g_ScriptGlobals.vars.rigEnergy);
     if (hud->health <= 0) {
         RigEnergyAdd(-10);
-    } else if ((D_800777E0 == NULL) || (D_800777E0->unk160[1] >= 0)) {
+    } else if ((g_PlayerData == NULL) || (g_PlayerData->unk160[1] >= 0)) {
         // The NULL test is in the ROM, though Wex was used above.
         RigEnergyAdd(10);
     }

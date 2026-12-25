@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Rotations of a MATRIX's 3x3 part by an angle in 4096ths of a turn, through
-// the sine/cosine table D_8006FE08 (sine high, cosine low). They are brace
+// the sine/cosine table g_SinCosTable (sine high, cosine low). They are brace
 // blocks, not do-while(0): the loop notes of a do-while change flow's use
 // counts and with them the registers EntityShadowsDraw gets.
 
 #ifndef WILD9_ROTATE_H
 #define WILD9_ROTATE_H
 
-// D_8006FE08, used only inside the macro bodies.
+// g_SinCosTable, used only inside the macro bodies.
 #include "globals.h" // IWYU pragma: keep
 
 // Rotates rows 1 and 2 of mat about the x axis.
@@ -24,7 +24,7 @@
         s32 m12c, m22s, m12s, m22c;                                            \
         s32 ang = (angle) & 0xFFF;                                             \
         if (ang != 0) {                                                        \
-            sc = D_8006FE08[ang];                                              \
+            sc = g_SinCosTable[ang];                                           \
             s = sc >> 16;                                                      \
             c = (s16)sc;                                                       \
             a = (mat).m[1][0];                                                 \
@@ -67,7 +67,7 @@
         s32 m02c, m22s, m22c, m02s;                                            \
         s32 ang = (angle) & 0xFFF;                                             \
         if (ang != 0) {                                                        \
-            sc = D_8006FE08[ang];                                              \
+            sc = g_SinCosTable[ang];                                           \
             s = sc >> 16;                                                      \
             c = (s16)sc;                                                       \
             a = (mat).m[0][0];                                                 \
@@ -111,7 +111,7 @@
                                                                                \
         s32 ang = (angle) & 0xFFF;                                             \
         if (ang != 0) {                                                        \
-            sc = D_8006FE08[ang];                                              \
+            sc = g_SinCosTable[ang];                                           \
             s = sc >> 16;                                                      \
             c = (s16)sc;                                                       \
             a = (mat).m[0][0];                                                 \

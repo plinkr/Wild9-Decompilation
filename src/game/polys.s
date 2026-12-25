@@ -13,7 +13,7 @@
 
 .section .text, "ax"
 
-glabel func_8001A614
+glabel MeshDrawTextured
     addiu      $sp, $sp, -0x1C
     sw         $s0, 0x18($sp)
     sw         $s1, 0x14($sp)
@@ -24,8 +24,8 @@ glabel func_8001A614
     sw         $s6, 0x0($sp)
     addiu      $t2, $zero, -0x1
     lui        $s4, (0xFFFF0000 >> 16)
-    lui        $at, %hi(D_80081258)
-    ori        $at, $at, %lo(D_80081258)
+    lui        $at, %hi(g_Screen)
+    ori        $at, $at, %lo(g_Screen)
     lw         $t5, 0xC($at)
     lw         $t6, 0x18($at)
     sll        $t4, $t5, 16
@@ -35,22 +35,22 @@ glabel func_8001A614
     addiu      $s5, $t8, 0x0
     lwc2       $1, 0x28($a1)
     ori        $t1, $zero, 0x7
-  .Lfunc_8001A614_1:
+  .LMeshDrawTextured_1:
     mtc2       $s5, $0
     addiu      $t1, $t1, -0x1
     ori        $t3, $zero, 0x0
     rtps
     andi       $at, $t1, 0x1
-    bnez       $at, .Lfunc_8001A614_2
+    bnez       $at, .LMeshDrawTextured_2
      sll       $s5, $t8, 16
     sll        $s5, $t7, 16
-  .Lfunc_8001A614_2:
+  .LMeshDrawTextured_2:
     andi       $at, $t1, 0x2
     srl        $s5, $s5, 16
-    bnez       $at, .Lfunc_8001A614_3
+    bnez       $at, .LMeshDrawTextured_3
      and       $t0, $t8, $s4
     and        $t0, $t7, $s4
-  .Lfunc_8001A614_3:
+  .LMeshDrawTextured_3:
     mfc2       $s6, $14
     or         $s5, $s5, $t0
     slti       $at, $s6, 0x0
@@ -73,24 +73,24 @@ glabel func_8001A614
     sll        $t0, $t0, 5
     addi       $at, $t1, -0x3
     or         $t3, $t3, $t0
-    bnez       $at, .Lfunc_8001A614_4
+    bnez       $at, .LMeshDrawTextured_4
      and       $t2, $t2, $t3
     lwc2       $1, 0x20($a1)
-  .Lfunc_8001A614_4:
-    beqz       $t2, .Lfunc_8001A614_5
+  .LMeshDrawTextured_4:
+    beqz       $t2, .LMeshDrawTextured_5
      nop
-    bgez       $t1, .Lfunc_8001A614_1
+    bgez       $t1, .LMeshDrawTextured_1
      nop
-    b          .Lfunc_8001A614_6
+    b          .LMeshDrawTextured_6
      nop
-  .Lfunc_8001A614_5:
+  .LMeshDrawTextured_5:
     lui        $s6, %hi(g_CurOt)
     ori        $s6, $s6, %lo(g_CurOt)
     lw         $s6, 0x0($s6)
     lui        $t9, (0xFFFFFF >> 16)
     ori        $t9, $t9, (0xFFFFFF & 0xFFFF)
-    lui        $at, %hi(D_80081258)
-    ori        $at, $at, %lo(D_80081258)
+    lui        $at, %hi(g_Screen)
+    ori        $at, $at, %lo(g_Screen)
     lh         $s1, 0xE($at)
     lh         $s0, 0xC($at)
     sll        $s1, $s1, 16
@@ -101,10 +101,10 @@ glabel func_8001A614
     ori        $s2, $s2, (0x40004000 & 0xFFFF)
     lh         $s5, 0xE($a1)
     lw         $a3, 0x10($a1)
-    beqz       $s5, .Lfunc_8001A614_7
+    beqz       $s5, .LMeshDrawTextured_7
      lui       $t8, (0x9000000 >> 16)
     addiu      $a0, $a0, -0x28
-  .Lfunc_8001A614_8:
+  .LMeshDrawTextured_8:
     lwc2       $0, 0x0($a3)
     lwc2       $1, 0x4($a3)
     lwc2       $2, 0xC($a3)
@@ -131,12 +131,12 @@ glabel func_8001A614
     lbu        $at, 0x6($a3)
     sh         $t1, 0x24($a0)
     andi       $at, $at, 0x2
-    bnez       $at, .Lfunc_8001A614_9
+    bnez       $at, .LMeshDrawTextured_9
      nop
     mfc2       $at, $24
     nop
-    blez       $at, .Lfunc_8001A614_10
-  .Lfunc_8001A614_9:
+    blez       $at, .LMeshDrawTextured_10
+  .LMeshDrawTextured_9:
      addiu     $a2, $a2, 0x6
     mfc2       $t0, $12
     mfc2       $s4, $13
@@ -146,7 +146,7 @@ glabel func_8001A614
     sw         $t0, 0x8($a0)
     and        $at, $t3, $at
     sub        $t0, $s0, $t0
-    bnez       $at, .Lfunc_8001A614_10
+    bnez       $at, .LMeshDrawTextured_10
      and       $t0, $t0, $s2
     sw         $s4, 0x14($a0)
     sub        $s4, $s0, $s4
@@ -154,7 +154,7 @@ glabel func_8001A614
     and        $t0, $s4, $t0
     and        $t0, $at, $t0
     sw         $t3, 0x20($a0)
-    bnez       $t0, .Lfunc_8001A614_10
+    bnez       $t0, .LMeshDrawTextured_10
      sll       $t0, $t6, 5
     sll        $at, $t6, 2
     andi       $t0, $t0, 0x7C00
@@ -177,12 +177,12 @@ glabel func_8001A614
     mfc2       $s4, $7
     andi       $t2, $t2, 0x4
     slti       $at, $s4, 0x3E0
-    beqz       $at, .Lfunc_8001A614_10
+    beqz       $at, .LMeshDrawTextured_10
      sll       $s4, $s4, 2
-    beqz       $t2, .Lfunc_8001A614_11
+    beqz       $t2, .LMeshDrawTextured_11
      lui       $t2, (0x34000000 >> 16)
     lui        $t2, (0x36000000 >> 16)
-  .Lfunc_8001A614_11:
+  .LMeshDrawTextured_11:
     mtc2       $t7, $20
     mtc2       $t6, $21
     mtc2       $t5, $22
@@ -200,19 +200,19 @@ glabel func_8001A614
     swc2       $21, 0x10($a0)
     swc2       $22, 0x1C($a0)
     addiu      $a0, $a0, -0x28
-  .Lfunc_8001A614_10:
-    bnez       $s5, .Lfunc_8001A614_8
+  .LMeshDrawTextured_10:
+    bnez       $s5, .LMeshDrawTextured_8
      addiu     $a3, $a3, 0x20
     addiu      $a0, $a0, 0x28
-  .Lfunc_8001A614_7:
+  .LMeshDrawTextured_7:
     lh         $s5, 0xA($a1)
     lh         $at, 0xE($a1)
     nop
     sub        $s5, $s5, $at
-    beqz       $s5, .Lfunc_8001A614_6
+    beqz       $s5, .LMeshDrawTextured_6
      lui       $t8, (0xC000000 >> 16)
     addiu      $a0, $a0, -0x34
-  .Lfunc_8001A614_12:
+  .LMeshDrawTextured_12:
     lwc2       $0, 0x0($a3)
     lwc2       $1, 0x4($a3)
     lwc2       $2, 0xC($a3)
@@ -233,10 +233,10 @@ glabel func_8001A614
     sh         $at, 0x30($a0)
     andi       $at, $s3, 0x4
     sh         $t1, 0x24($a0)
-    beqz       $at, .Lfunc_8001A614_13
+    beqz       $at, .LMeshDrawTextured_13
      lui       $t2, (0x3C000000 >> 16)
     lui        $t2, (0x3E000000 >> 16)
-  .Lfunc_8001A614_13:
+  .LMeshDrawTextured_13:
     mfc2       $at, $24
     mfc2       $t0, $12
     neg        $at, $at
@@ -247,12 +247,12 @@ glabel func_8001A614
     rtps
     sw         $t0, 0x8($a0)
     andi       $at, $s3, 0x2
-    bnez       $at, .Lfunc_8001A614_14
+    bnez       $at, .LMeshDrawTextured_14
      nclip
     mfc2       $at, $24
     nop
-    bgez       $at, .Lfunc_8001A614_15
-  .Lfunc_8001A614_14:
+    bgez       $at, .LMeshDrawTextured_15
+  .LMeshDrawTextured_14:
      mfc2      $s4, $12
     mfc2       $t3, $13
     mfc2       $t1, $14
@@ -263,7 +263,7 @@ glabel func_8001A614
     and        $at, $s4, $at
     and        $at, $t3, $at
     and        $at, $t1, $at
-    bnez       $at, .Lfunc_8001A614_15
+    bnez       $at, .LMeshDrawTextured_15
      sub       $t0, $s0, $t0
     sub        $s4, $s0, $s4
     sub        $t3, $s0, $t3
@@ -272,12 +272,12 @@ glabel func_8001A614
     and        $t0, $s4, $t0
     and        $t0, $t3, $t0
     and        $t0, $t1, $t0
-    bnez       $t0, .Lfunc_8001A614_15
+    bnez       $t0, .LMeshDrawTextured_15
      avsz4
     mfc2       $s4, $7
     nop
     slti       $at, $s4, 0x3E0
-    beqz       $at, .Lfunc_8001A614_15
+    beqz       $at, .LMeshDrawTextured_15
      sll       $s4, $s4, 2
     add        $s4, $s4, $s6
     lw         $t0, 0x0($s4)
@@ -337,11 +337,11 @@ glabel func_8001A614
     dpcs
     swc2       $22, 0x28($a0)
     addiu      $a0, $a0, -0x34
-  .Lfunc_8001A614_15:
-    bnez       $s5, .Lfunc_8001A614_12
+  .LMeshDrawTextured_15:
+    bnez       $s5, .LMeshDrawTextured_12
      addiu     $a3, $a3, 0x28
     addiu      $a0, $a0, 0x34
-  .Lfunc_8001A614_6:
+  .LMeshDrawTextured_6:
     lw         $s0, 0x18($sp)
     lw         $s1, 0x14($sp)
     lw         $s2, 0x10($sp)
@@ -352,4 +352,4 @@ glabel func_8001A614
     addiu      $sp, $sp, 0x1C
     jr         $ra
      addiu     $v0, $a0, 0x0
-endlabel func_8001A614
+endlabel MeshDrawTextured

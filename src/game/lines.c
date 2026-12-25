@@ -98,7 +98,7 @@ void DrawWorldBox(s32* min, s32* max, u32 color, s32 value) {
     mid.vx = ((min[0] >> 1) + (max[0] >> 1)) >> 12;
     mid.vy = ((min[1] >> 1) + (max[1] >> 1)) >> 12;
     mid.vz = ((min[2] >> 1) + (max[2] >> 1)) >> 12;
-    func_80024240(&mid, &mid);
+    RotateVectorLarge(&mid, &mid);
     mid.vx += g_CameraMatrix->t[0];
     mid.vy += g_CameraMatrix->t[1];
     mid.vz += g_CameraMatrix->t[2];
@@ -154,9 +154,9 @@ void DrawWorldBox(s32* min, s32* max, u32 color, s32 value) {
     gte_ldv0(&v);
     gte_rtps();
     gte_stsxy(&sxy[0]);
-    sprintf(D_8007C7A8, "%ld", value);
+    sprintf(g_PrintBuffer, "%ld", value);
     x = sxy[0].v.x;
-    TextPrint(D_8007C7A8, x - strlen(D_8007C7A8) * 4, sxy[0].v.y, color);
+    TextPrint(g_PrintBuffer, x - strlen(g_PrintBuffer) * 4, sxy[0].v.y, color);
 }
 
 LINE_F2* AddLine3D(SVECTOR* pos, u32 color, LINE_F2* line) {
@@ -191,8 +191,8 @@ s32 PointsOffScreen(ScreenXy* xy, s32 count) {
     s32 clip = -1;
     s32 code;
     s32 i;
-    s32 maxX = D_80081258.unkC;
-    s32 maxY = D_80081258.unkE;
+    s32 maxX = g_Screen.maxX;
+    s32 maxY = g_Screen.maxY;
     s16 x;
     s16 y;
 

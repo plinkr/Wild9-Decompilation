@@ -43,7 +43,7 @@ s32 g_RigCableTarget;
 s16 g_CheckpointPoint[1];
 
 // The beam's aim (4096 a turn, 0 straight up) for the D-pad bits of
-// D_8007C788[0] (1 up, 2 down, 4 left, 8 right), with Wex facing left
+// g_Pads[0] (1 up, 2 down, 4 left, 8 right), with Wex facing left
 // (props.facing -1) or right.
 static s16 s_RigAimFacingLeft[16] = {
     -0x400, 0x0,   -0x600, -0x400, -0x400, -0x200, -0x600, -0x400,
@@ -133,7 +133,7 @@ void EntityPointersClear(void) {
     g_RigHeldActor = NULL;
     g_CameraFocusEntity = NULL;
     g_PlayerEntity = NULL;
-    D_800777E0 = NULL;
+    g_PlayerData = NULL;
 }
 
 // The measure of SignedDist2d (solid.c), from the state's position to `pos`
@@ -142,7 +142,7 @@ s32 PathSignedDistance(PathState* state, s32* pos) {
     s32 dx = pos[0] - state->x;
     s32 dz = pos[2] - state->z;
     s32 dist = ApproxDist2d(dx, dz);
-    s32 sc = D_8006FE08[state->angle & 0xFFF];
+    s32 sc = g_SinCosTable[state->angle & 0xFFF];
 
     dx >>= 12;
     dz >>= 12;
@@ -179,9 +179,9 @@ void RigBeamStateInit(ScriptCtx* ctx) {
         return;
     }
     if (holder->props.facing == -1) {
-        aim = s_RigAimFacingLeft[D_8007C788[0].unk0 & 0xF];
+        aim = s_RigAimFacingLeft[g_Pads[0].buttons & 0xF];
     } else {
-        aim = s_RigAimFacingRight[D_8007C788[0].unk0 & 0xF];
+        aim = s_RigAimFacingRight[g_Pads[0].buttons & 0xF];
     }
     data->unk160[4] = aim;
     ctx->regs[8] = aim;
@@ -239,7 +239,7 @@ void RigBeamStateUpdate(ScriptCtx* ctx) {
     s32 cur;
     s32 sound;
 
-    D_8007B350.vars.rigSparkTimer = 15;
+    g_ScriptGlobals.vars.rigSparkTimer = 15;
     ent = ctx->entity;
     if (ent == NULL || (trail = (data = ent->data)->beamTrail) == NULL ||
         data->parent == NULL) {
@@ -255,7 +255,7 @@ void RigBeamStateUpdate(ScriptCtx* ctx) {
             break;
         }
     }
-    if (D_8007B350.vars.rigRedBeam != 0) {
+    if (g_ScriptGlobals.vars.rigRedBeam != 0) {
         trail->spriteSlot = 0x2E;
     } else {
         trail->spriteSlot = 0x1E;
@@ -272,7 +272,8 @@ void RigBeamStateUpdate(ScriptCtx* ctx) {
         start.pos[2] =
             heldEnt->matrix.t[2] - RngBelow(held->props.width << 12) +
             (held->props.width << 11);
-        if (D_8007B350.vars.rigRedBeam && !(held->props.grabFlags & 0x30)) {
+        if (g_ScriptGlobals.vars.rigRedBeam &&
+            !(held->props.grabFlags & 0x30)) {
             BeamTrailEmitSpark(trail, 1, 128, start.pos);
         } else {
             trail->spriteSlot = 0x1E;
@@ -317,9 +318,9 @@ void RigBeamStateUpdate(ScriptCtx* ctx) {
         ctx->regs[9] = 0;
     }
     if (holder->props.facing == -1) {
-        delta = s_RigAimFacingLeft[D_8007C788[0].unk0 & 0xF] - ctx->regs[8];
+        delta = s_RigAimFacingLeft[g_Pads[0].buttons & 0xF] - ctx->regs[8];
     } else {
-        delta = s_RigAimFacingRight[D_8007C788[0].unk0 & 0xF] - ctx->regs[8];
+        delta = s_RigAimFacingRight[g_Pads[0].buttons & 0xF] - ctx->regs[8];
     }
     turn = 0x100;
     limit = 0x40;
@@ -342,8 +343,8 @@ void RigBeamStateUpdate(ScriptCtx* ctx) {
     radius = data->props.moveSpeed;
     radius >>= 12;
     radius += RngNext() & 0x3F;
-    start.vel[0] = (D_8006FE08_HI(angle) * radius) >> 12;
-    start.vel[1] = -((s16)D_8006FE08[angle] * radius) >> 12;
+    start.vel[0] = (SINE(angle) * radius) >> 12;
+    start.vel[1] = -((s16)g_SinCosTable[angle] * radius) >> 12;
     start.vel[2] = RngRange(-0x20, 0x20);
     start.pos[0] = trail->origin[0];
     start.pos[1] = trail->origin[1];
@@ -402,7 +403,7 @@ void RigBeamStateUpdate(ScriptCtx* ctx) {
     } else {
         RigCarrySpring(ctx);
     }
-    if (D_8007B350.vars.rigCableDist > 0x1770000 && ctx->regs[4] < 4) {
+    if (g_ScriptGlobals.vars.rigCableDist > 0x1770000 && ctx->regs[4] < 4) {
         ctx->regs[4] = 3;
     }
     accel = 0x28000;
@@ -434,11 +435,11 @@ void RigBeamStateUpdate(ScriptCtx* ctx) {
             maxSpeed = 0;
         } else if (i == 13) {
             tmp = (RngNext() << 6) & 0xFC0;
-            point->vel[0] = D_8006FE08_HI(tmp) * 400;
-            radius = ((s16)D_8006FE08[tmp] * 25) >> 8;
+            point->vel[0] = SINE(tmp) * 400;
+            radius = ((s16)g_SinCosTable[tmp] * 25) >> 8;
             tmp = (RngNext() << 6) & 0xFC0;
-            point->vel[1] = radius * D_8006FE08_HI(tmp);
-            point->vel[2] = radius * (s16)D_8006FE08[tmp];
+            point->vel[1] = radius * SINE(tmp);
+            point->vel[2] = radius * (s16)g_SinCosTable[tmp];
             point->pos[0] = target[0];
             point->pos[1] = target[1];
             point->pos[2] = target[2];
@@ -601,18 +602,18 @@ void RigCarrySpring(ScriptCtx* ctx) {
             CameraShakeRequest(&heldEnt->matrix.t[0], -n * 2, 0);
             held->props.flags |= 0x10;
             n = 200;
-            if (D_8007B350.vars.unk12C > 8) {
+            if (g_ScriptGlobals.vars.unk12C > 8) {
                 n = 0;
             }
             if (EntityApplyDamage(held, -n) == 0) {
-                func_8001DA34(0, 8, 0xFF);
-                func_8001DA70(0, 0xF, 0x96);
+                PadRumbleSmall(0, 8, 0xFF);
+                PadRumbleBig(0, 0xF, 0x96);
                 for (n = held->dropCount; n != 0; n--) {
                     ActorCreateAtParent(heldEnt, 0x25, 7);
                 }
             } else {
-                func_8001DA34(0, 8, 0xA0);
-                func_8001DA70(0, 0xF, 0x82);
+                PadRumbleSmall(0, 8, 0xA0);
+                PadRumbleBig(0, 0xF, 0x82);
             }
         }
         data->unk160[0] = (data->unk160[0] >> 1) - data->unk160[0];
@@ -624,17 +625,17 @@ void RigCarrySpring(ScriptCtx* ctx) {
     }
     base[0] = PathSignedDistance(&holder->pathState, held->props.anchor);
     base[1] = held->props.anchor[1] - trail->origin[1];
-    D_8007B350.vars.rigCableDist = ApproxDist2d(base[0], base[1]);
+    g_ScriptGlobals.vars.rigCableDist = ApproxDist2d(base[0], base[1]);
     pos[0] = base[0];
     pos[1] = base[1];
     angle = -Atan2(base[0] >> 9, base[1] >> 9) + 0x800;
     grab = held->props.grabFlags;
-    if (!(grab & 2) && (D_8007B350.vars.rigRedBeam != 0 || !(grab & 1))) {
-        d = D_8007B350.vars.rigCableDist >> 12;
+    if (!(grab & 2) && (g_ScriptGlobals.vars.rigRedBeam != 0 || !(grab & 1))) {
+        d = g_ScriptGlobals.vars.rigCableDist >> 12;
         push = 0;
         if (d < 3000) {
             push = (3000 - d) >> 1;
-        } else if (D_8007B350.vars.rigCableDist > 0xCB2000) {
+        } else if (g_ScriptGlobals.vars.rigCableDist > 0xCB2000) {
             push = (0xCB2 - d) >> 1;
         }
         if (push > 250) {
@@ -644,7 +645,7 @@ void RigCarrySpring(ScriptCtx* ctx) {
             push = -250;
         }
         if (push != 0) {
-            t = D_8006FE08[angle & 0xFFF];
+            t = g_SinCosTable[angle & 0xFFF];
             sine = t >> 16;
             cosine = (s16)t;
             delta[0] = push * sine;
@@ -660,7 +661,7 @@ void RigCarrySpring(ScriptCtx* ctx) {
             pos[1] -= delta[1];
         }
     }
-    pad = D_8007C788[0].unk0;
+    pad = g_Pads[0].buttons;
     if (pad & 0xF) {
         prev = ctx->regs[5] & 0xF;
         if (prev & pad) {
@@ -676,22 +677,22 @@ void RigCarrySpring(ScriptCtx* ctx) {
             ctx->regs[7] = 0;
             holder->unk160[8] = 0;
             if (ctx->regs[6] >= 2) {
-                if (angle <= 0 && (D_8007C788[0].unk0 & 4)) {
+                if (angle <= 0 && (g_Pads[0].buttons & 4)) {
                     holder->unk160[8] = 1;
                 }
-                if (angle >= 0 && (D_8007C788[0].unk0 & 8)) {
+                if (angle >= 0 && (g_Pads[0].buttons & 8)) {
                     holder->unk160[8] = 1;
                 }
             }
         }
-        ctx->regs[5] = D_8007C788[0].unk0 & 0xF;
+        ctx->regs[5] = g_Pads[0].buttons & 0xF;
         data->unk160[2] = 0x200;
         data->unk160[3] = 0x40;
         if (holder->unk160[8] == 0) {
             if (holder->props.facing == -1) {
-                data->unk160[4] = s_RigAimFacingLeft[D_8007C788[0].unk0 & 0xF];
+                data->unk160[4] = s_RigAimFacingLeft[g_Pads[0].buttons & 0xF];
             } else {
-                data->unk160[4] = s_RigAimFacingRight[D_8007C788[0].unk0 & 0xF];
+                data->unk160[4] = s_RigAimFacingRight[g_Pads[0].buttons & 0xF];
             }
             if (ctx->regs[6] >= 3 && ctx->regs[7] < 8) {
                 data->unk160[2] = 0x100;
@@ -718,7 +719,7 @@ void RigCarrySpring(ScriptCtx* ctx) {
     }
     aim = data->unk160[4];
     ctx->regs[10] += 0x100;
-    aim += D_8006FE08[ctx->regs[10] & 0xFFF] >> 24;
+    aim += g_SinCosTable[ctx->regs[10] & 0xFFF] >> 24;
     // The share of the swing the actor takes (0x100 - k): none with grab flag
     // 2, none with 1 unless the beam is red, most on the red beam without 0x20.
     // The goto shares the red beam's block as the ROM does: an else-if testing
@@ -729,13 +730,13 @@ void RigCarrySpring(ScriptCtx* ctx) {
         k = 0x100;
     } else {
         if (grab & 1) {
-            if (D_8007B350.vars.rigRedBeam != 0) {
+            if (g_ScriptGlobals.vars.rigRedBeam != 0) {
                 goto redBeam;
             }
             k = 0x100;
         } else {
             k = 0x96;
-            if (D_8007B350.vars.rigRedBeam != 0) {
+            if (g_ScriptGlobals.vars.rigRedBeam != 0) {
             redBeam:
                 k = 0x96;
                 if (!(held->props.grabFlags & 0x20)) {
@@ -771,13 +772,13 @@ void RigCarrySpring(ScriptCtx* ctx) {
         angle = r2;
     }
     data->unk160[0] += angle;
-    t = D_8006FE08[data->unk160[0] & 0xFFF];
+    t = g_SinCosTable[data->unk160[0] & 0xFFF];
     sine = t >> 16;
     cosine = (s16)t;
-    delta[0] = func_80024300(pos[0], cosine, 12) -
-               func_80024300(pos[1], sine, 12) - base[0];
-    delta[1] = func_80024300(pos[0], sine, 12) +
-               func_80024300(pos[1], cosine, 12) - base[1];
+    delta[0] = FixedMulShift(pos[0], cosine, 12) -
+               FixedMulShift(pos[1], sine, 12) - base[0];
+    delta[1] = FixedMulShift(pos[0], sine, 12) +
+               FixedMulShift(pos[1], cosine, 12) - base[1];
     if ((delta[0] < 0 && (held->props.flags & PROPS_CONTACT_BEHIND)) ||
         (delta[0] > 0 && (held->props.flags & PROPS_CONTACT_AHEAD))) {
         held->props.velocity[0].speed = 0;
@@ -813,25 +814,26 @@ void RigSwingCableUpdate(ScriptCtx* ctx, Entity* grabber, Entity* heldEnt) {
 
     // The else-if hangs from the whole test: with both held, up and down
     // cancel unless up reaches the clamp.
-    if ((D_8007C788[0].unk0 & 1) && (g_RigCableTarget -= 0x64000) < 0x7D0000) {
+    if ((g_Pads[0].buttons & 1) && (g_RigCableTarget -= 0x64000) < 0x7D0000) {
         g_RigCableTarget = 0x7D0000;
     } else if (
-        (D_8007C788[0].unk0 & 2) && (g_RigCableTarget += 0x64000) > 0xFA0000) {
+        (g_Pads[0].buttons & 2) && (g_RigCableTarget += 0x64000) > 0xFA0000) {
         g_RigCableTarget = 0xFA0000;
     }
-    if (D_8007B350.vars.rigCableDist > g_RigCableTarget &&
-        (D_8007B350.vars.rigCableDist -= 0x96000) < g_RigCableTarget) {
-        D_8007B350.vars.rigCableDist = g_RigCableTarget;
-    } else if (D_8007B350.vars.rigCableDist < g_RigCableTarget &&
-               (D_8007B350.vars.rigCableDist += 0x96000) > g_RigCableTarget) {
-        D_8007B350.vars.rigCableDist = g_RigCableTarget;
+    if (g_ScriptGlobals.vars.rigCableDist > g_RigCableTarget &&
+        (g_ScriptGlobals.vars.rigCableDist -= 0x96000) < g_RigCableTarget) {
+        g_ScriptGlobals.vars.rigCableDist = g_RigCableTarget;
+    } else if (
+        g_ScriptGlobals.vars.rigCableDist < g_RigCableTarget &&
+        (g_ScriptGlobals.vars.rigCableDist += 0x96000) > g_RigCableTarget) {
+        g_ScriptGlobals.vars.rigCableDist = g_RigCableTarget;
     }
-    base[0] =
-        -func_80024300(D_8007B350.vars.rigCableDist,
-                       D_8006FE08[data->props.rot[0].angle & 0xFFF] >> 16, 12);
+    base[0] = -FixedMulShift(
+        g_ScriptGlobals.vars.rigCableDist,
+        g_SinCosTable[data->props.rot[0].angle & 0xFFF] >> 16, 12);
     base[1] =
-        func_80024300(D_8007B350.vars.rigCableDist,
-                      (s16)D_8006FE08[data->props.rot[0].angle & 0xFFF], 12);
+        FixedMulShift(g_ScriptGlobals.vars.rigCableDist,
+                      (s16)g_SinCosTable[data->props.rot[0].angle & 0xFFF], 12);
     base[0] -= PathSignedDistance(&held->pathState, &data->pathState.x);
     base[1] = held->pathState.y + base[1] - data->pathState.y;
     PathMove(&data->pathState, base[0], data->props.width);
@@ -839,9 +841,9 @@ void RigSwingCableUpdate(ScriptCtx* ctx, Entity* grabber, Entity* heldEnt) {
     if (data->pathState.y >= data->pathState.groundY) {
         data->pathState.y = data->pathState.groundY;
     }
-    if (D_8007C788[0].unk0 & 8) {
+    if (g_Pads[0].buttons & 8) {
         data->props.rot[0].speed -= 8;
-    } else if (D_8007C788[0].unk0 & 4) {
+    } else if (g_Pads[0].buttons & 4) {
         data->props.rot[0].speed += 8;
     }
     if (data->props.rot[0].speed < 0) {
@@ -910,7 +912,7 @@ void RigBeamOnHitGrab(ScriptCtx* ctx) {
         g_RigHeldActor = contact;
         base[0] = PathSignedDistance(&holder->pathState, &other->pathState.x);
         base[1] = other->pathState.y - trail->origin[1];
-        D_8007B350.vars.rigCableDist = ApproxDist2d(base[0], base[1]);
+        g_ScriptGlobals.vars.rigCableDist = ApproxDist2d(base[0], base[1]);
         holder->unk160[8] = 0;
         data->props.rot[0].accel = 0x11;
         data->props.rot[0].maxSpeed = 0x93;
@@ -985,7 +987,7 @@ void NativeTiltOnContact(ScriptCtx* ctx) {
     EntityData* data = ctx->entity->data;
     s32 pos = data->pathState.y;
     s16 angle = data->props.rot[2].angle + 0x400;
-    s32 sc = D_8006FE08[angle & 0xFFF];
+    s32 sc = g_SinCosTable[angle & 0xFFF];
     s32 sin = sc >> 16;
     s32 cos = (s16)sc;
     EntityData* other = data->contact->data;
@@ -1128,7 +1130,7 @@ void NativeSolidFlatLaunch(ScriptCtx* ctx) {
 
     case 2:
         if (data->props.flags & 0x200) {
-            sc = D_8006FE08[data->pathState.slope & 0xFFF];
+            sc = g_SinCosTable[data->pathState.slope & 0xFFF];
             sine = sc >> 16;
             cosine = (s16)sc;
             data->props.velocity[0].speed += sine * 150;
@@ -1192,12 +1194,12 @@ void NativeImpactEffect(ScriptCtx* ctx) {
     s32 slot;
     s32 i;
 
-    if (D_800777E0 == NULL) {
+    if (g_PlayerData == NULL) {
         rumble = 0x100;
     } else {
-        delta.vx = (D_800777E0->pathState.x - data->pathState.x) >> 12;
-        delta.vy = (D_800777E0->pathState.y - data->pathState.y) >> 12;
-        delta.vz = (D_800777E0->pathState.z - data->pathState.z) >> 12;
+        delta.vx = (g_PlayerData->pathState.x - data->pathState.x) >> 12;
+        delta.vy = (g_PlayerData->pathState.y - data->pathState.y) >> 12;
+        delta.vz = (g_PlayerData->pathState.z - data->pathState.z) >> 12;
         rumble = ApproxDist3d(&delta);
         //! @bug No else: the near case's 0x100 then goes through the formula
         //! below as a distance (311), not as the full strength it is above.
@@ -1215,11 +1217,11 @@ void NativeImpactEffect(ScriptCtx* ctx) {
         if (rumble > 255) {
             rumble = 255;
         }
-        func_8001DA34(0, 12, rumble);
+        PadRumbleSmall(0, 12, rumble);
         if (rumble > 200) {
             rumble = 200;
         }
-        func_8001DA70(0, 20, rumble);
+        PadRumbleBig(0, 20, rumble);
     }
     count = ctx->regs[4];
     slot = ctx->regs[5];
@@ -1252,24 +1254,24 @@ void WeaponSelect(EntityData* data, s8 index) {
     Weapon* entry;
     s32 i;
 
-    if (D_8007B350.vars.unk3C0 == 0 || data->unk160[0] != 4) {
+    if (g_ScriptGlobals.vars.unk3C0 == 0 || data->unk160[0] != 4) {
         if (index >= 0) {
             if (index < WEAPON_COUNT) {
                 entry = &g_Weapons[index];
-                if (D_8007B350.words[entry->ammoVar] != 0) {
+                if (g_ScriptGlobals.words[entry->ammoVar] != 0) {
                     data->unk160[0] = index;
                 }
             }
         } else {
             for (i = 0; i < WEAPON_COUNT; i++) {
-                if (D_8007B350.words[g_Weapons[i].ammoVar] != 0) {
+                if (g_ScriptGlobals.words[g_Weapons[i].ammoVar] != 0) {
                     data->unk160[0] = i;
                     break;
                 }
             }
         }
     }
-    D_8007B350.vars.weapon = data->unk160[0];
+    g_ScriptGlobals.vars.weapon = data->unk160[0];
 }
 
 // Native 14.
@@ -1289,7 +1291,7 @@ void WeaponFire(ScriptCtx* ctx) {
 
     ctx->regs[4] = 0;
     entry = &g_Weapons[data->unk160[0]];
-    words = D_8007B350.words;
+    words = g_ScriptGlobals.words;
     g_SpawnedActor = NULL;
     if (words[entry->ammoVar] == 0) {
         return;
@@ -1299,7 +1301,7 @@ void WeaponFire(ScriptCtx* ctx) {
         return;
     }
     ctx->regs[4] = 1;
-    D_8007B350.vars.firedWeapon = data->unk160[0];
+    g_ScriptGlobals.vars.firedWeapon = data->unk160[0];
     words[entry->ammoVar]--;
     if (words[entry->ammoVar] == 0) {
         WeaponSelect(data, -1);
@@ -1330,7 +1332,7 @@ void NativeRollDownSlope(ScriptCtx* ctx) {
     }
     speed = (angle * data->props.moveSpeed) >> 9;
     if (g_CameraData->roll != 0) {
-        speed += func_80024300(g_CameraData->roll, data->props.moveSpeed, 7);
+        speed += FixedMulShift(g_CameraData->roll, data->props.moveSpeed, 7);
         data->props.flags |= PROPS_DRIVE_X;
         if (data->props.facing == 1) {
             data->props.velocity[0].targetSpeed = speed;
@@ -1411,9 +1413,9 @@ void NativeAimAtTarget(ScriptCtx* ctx) {
         angle = (data->props.rot[0].angle + diff) & 0xFFF;
         data->props.rot[0].angle = angle;
         data->props.velocity[0].targetSpeed = data->props.velocity[0].speed =
-            func_80024300((s16)D_8006FE08[angle], data->props.moveSpeed, 12);
+            FixedMulShift((s16)g_SinCosTable[angle], data->props.moveSpeed, 12);
         data->props.velocity[1].targetSpeed = data->props.velocity[1].speed =
-            func_80024300(D_8006FE08_HI(angle), data->props.moveSpeed, 12);
+            FixedMulShift(SINE(angle), data->props.moveSpeed, 12);
         return;
     }
     data->props.flags &= ~0x20;
@@ -1456,7 +1458,7 @@ void NativeAimAtTarget(ScriptCtx* ctx) {
 
         ang = data->props.rot[0].angle & 0xFFF;
         if (ang != 0) {
-            sc = D_8006FE08[ang];
+            sc = g_SinCosTable[ang];
             s = sc >> 16;
             c = (s16)sc;
             t = ent->matrix.m[1][0];
@@ -1479,7 +1481,7 @@ void NativeAimAtTarget(ScriptCtx* ctx) {
 
         ang = data->props.rot[1].angle & 0xFFF;
         if (ang != 0) {
-            sc = D_8006FE08[ang];
+            sc = g_SinCosTable[ang];
             s = sc >> 16;
             c = (s16)sc;
             t = ent->matrix.m[0][0];
@@ -1678,9 +1680,9 @@ void NativeParticleRing(ScriptCtx* ctx) {
         node->sprite->scale = RngRange(0x380, 0x480);
     }
     for (i = 0; i < count; i++, angle += step) {
-        vel[0] = (D_8006FE08[angle & 0xFFF] >> 16) * 100;
+        vel[0] = (g_SinCosTable[angle & 0xFFF] >> 16) * 100;
         vel[1] = -0xC8000 - (RngRange(0x50, 0x78) << 12);
-        vel[2] = (s16)D_8006FE08[angle & 0xFFF] * 100;
+        vel[2] = (s16)g_SinCosTable[angle & 0xFFF] * 100;
         node = ParticleSpawn(slot, ent->matrix.t, vel, 0);
         if (node != NULL) {
             node->color.c.r = RngRange(0x40, 0x80);
@@ -1689,9 +1691,9 @@ void NativeParticleRing(ScriptCtx* ctx) {
             node->accelY = 0x10000;
             node->sprite->scale = RngRange(0x300, 0x400);
         }
-        vel[0] = (D_8006FE08[angle & 0xFFF] >> 16) * 25;
+        vel[0] = (g_SinCosTable[angle & 0xFFF] >> 16) * 25;
         vel[1] = (RngNext() & 0x7FFF) - 0x64000;
-        vel[2] = (s16)D_8006FE08[angle & 0xFFF] * 25;
+        vel[2] = (s16)g_SinCosTable[angle & 0xFFF] * 25;
         node = ParticleSpawn(slot, ent->matrix.t, vel, 0);
         if (node != NULL) {
             node->color.c.r = RngRange(0x40, 0x80);
@@ -1699,9 +1701,9 @@ void NativeParticleRing(ScriptCtx* ctx) {
             node->color.c.b = RngRange(0x40, 0x80);
             node->sprite->scale = RngRange(0x300, 0x400);
         }
-        vel[0] = (D_8006FE08[angle & 0xFFF] >> 16) * 50;
+        vel[0] = (g_SinCosTable[angle & 0xFFF] >> 16) * 50;
         vel[1] = -0x19000;
-        vel[2] = (s16)D_8006FE08[angle & 0xFFF] * 50;
+        vel[2] = (s16)g_SinCosTable[angle & 0xFFF] * 50;
         node = ParticleSpawn(slot, ent->matrix.t, vel, 0);
         if (node != NULL) {
             node->color.c.r = RngRange(0x40, 0x80);
@@ -1717,7 +1719,8 @@ void NativeParticleRing(ScriptCtx* ctx) {
 void NativeScreenFlashBlue(ScriptCtx* ctx) {
     EntityData* data = ctx->entity->data;
 
-    D_8007B350.vars.unk3E0 += 10 + ((data->props.rot[1].angle & 0x7FF) >> 6);
+    g_ScriptGlobals.vars.flashAddB +=
+        10 + ((data->props.rot[1].angle & 0x7FF) >> 6);
 }
 
 // Native 20: shakes the camera (CameraShakeRequest) from the owner's place by
@@ -1826,9 +1829,9 @@ void func_8002E40C(ScriptCtx* ctx) {
     pos[0] = ent->matrix.t[0];
     pos[1] = ent->matrix.t[1];
     pos[2] = ent->matrix.t[2];
-    vel[0] = func_80024300(ent->matrix.m[0][2], -0xC8000, 12);
-    vel[1] = func_80024300(ent->matrix.m[1][2], -0xC8000, 12);
-    vel[2] = func_80024300(ent->matrix.m[2][2], -0xC8000, 12);
+    vel[0] = FixedMulShift(ent->matrix.m[0][2], -0xC8000, 12);
+    vel[1] = FixedMulShift(ent->matrix.m[1][2], -0xC8000, 12);
+    vel[2] = FixedMulShift(ent->matrix.m[2][2], -0xC8000, 12);
     node = ParticleSpawn(0xF, pos, vel, PARTICLE_LOOP | PARTICLE_FADE_END);
     if (node != NULL) {
         node->color.c.r = 0x40;
@@ -1989,10 +1992,10 @@ void func_8002E984(ScriptCtx* ctx) {
     pitch = data->props.rot[0].angle;
     speed = ctx->regs[4] - 0x20;
     yaw = data->props.rot[1].angle;
-    sc1 = D_8006FE08[pitch & 0xFFF];
+    sc1 = g_SinCosTable[pitch & 0xFFF];
     vel[1] = sc1 >> 16;
     vel[2] = (s16)sc1;
-    sc2 = D_8006FE08[yaw & 0xFFF];
+    sc2 = g_SinCosTable[yaw & 0xFFF];
     vel[0] = (vel[2] * (sc2 >> 16)) >> 12;
     vel[2] = (vel[2] * (s16)sc2) >> 12;
     speed += value & 0x3F;
@@ -2097,10 +2100,10 @@ void func_8002EC74(ScriptCtx* ctx) {
     speed = ctx->regs[4] - 0x20;
     yaw = data->props.rot[1].angle;
     fade = -ctx->regs[7];
-    sc1 = D_8006FE08[pitch & 0xFFF];
+    sc1 = g_SinCosTable[pitch & 0xFFF];
     vel[1] = sc1 >> 16;
     vel[2] = (s16)sc1;
-    sc2 = D_8006FE08[yaw & 0xFFF];
+    sc2 = g_SinCosTable[yaw & 0xFFF];
     vel[0] = (vel[2] * (sc2 >> 16)) >> 12;
     vel[2] = (vel[2] * (s16)sc2) >> 12;
     speed += value & 0x3F;
@@ -2175,7 +2178,7 @@ void LightConeBuild(
     pos.vy = ent->matrix.t[1] >> 12;
     pos.vz = ent->matrix.t[2] >> 12;
     gte_SetRotMatrix(g_CameraMatrix);
-    func_80024240(&pos, &pos);
+    RotateVectorLarge(&pos, &pos);
     pos.vx += g_CameraMatrix->t[0];
     pos.vy += g_CameraMatrix->t[1];
     pos.vz += g_CameraMatrix->t[2];
@@ -2184,9 +2187,9 @@ void LightConeBuild(
     step = -0x1000 / 6;
     limit = (data->pathState.groundY - data->pathState.y) >> 12;
     for (i = 0; i < 6; i++) {
-        v.vx = ((D_8006FE08[angle & 0xFFF] >> 16) * radius) >> 12;
+        v.vx = ((g_SinCosTable[angle & 0xFFF] >> 16) * radius) >> 12;
         v.vy = height;
-        v.vz = ((s16)D_8006FE08[angle & 0xFFF] * radius) >> 12;
+        v.vz = ((s16)g_SinCosTable[angle & 0xFFF] * radius) >> 12;
         VectorRotateX(&v.vx, data->props.rot[0].angle);
         VectorRotateY(&v.vx, data->pathState.angle);
         angle += step;
@@ -2198,9 +2201,9 @@ void LightConeBuild(
     angle = 0;
     step = -0x1000 / 6;
     for (i = 0; i < 6; i++) {
-        v.vx = ((D_8006FE08[angle & 0xFFF] >> 16) * groundRadius) >> 12;
+        v.vx = ((g_SinCosTable[angle & 0xFFF] >> 16) * groundRadius) >> 12;
         v.vy = 0x2000;
-        v.vz = ((s16)D_8006FE08[angle & 0xFFF] * groundRadius) >> 12;
+        v.vz = ((s16)g_SinCosTable[angle & 0xFFF] * groundRadius) >> 12;
         VectorRotateX(&v.vx, data->props.rot[0].angle);
         VectorRotateY(&v.vx, data->pathState.angle);
         over = v.vy - limit;
@@ -2291,8 +2294,8 @@ void LightConeDraw(LightConePoint* points) {
         &points[5], &points[0], &points[11], &points[6], prim, &style);
 }
 
-// The cone's pauseDraw hook, which func_8001608C runs while the game is paused:
-// the owner's main thread holds the registers.
+// The cone's pauseDraw hook, which EntityListsPauseDraw runs while the game is
+// paused: the owner's main thread holds the registers.
 void LightConeDrawHook(Entity* ent) {
     LightConePoint points[12];
     EntityData* data = ent->data;
@@ -2332,7 +2335,7 @@ void LightConeQuadDraw(
     gte_ldsz4(p0->screen.sz, p1->screen.sz, p2->screen.sz, p3->screen.sz);
     gte_avsz4();
     gte_stotz(&value);
-    if (value < D_80081258.unk10 || value > D_80081258.unk14) {
+    if (value < g_Screen.minOtz || value > g_Screen.maxOtz) {
         return;
     }
     setSXY0(&prim->poly, p0->screen.sxy);
@@ -2431,11 +2434,11 @@ void NativeTextPrintNumber(ScriptCtx* ctx) {
     s32 value = ctx->regs[7];
 
     if (color < 0) {
-        sprintf(D_8007C7A8, g_HexFormat, value);
+        sprintf(g_PrintBuffer, g_HexFormat, value);
     } else {
-        sprintf(D_8007C7A8, g_DecimalFormat, value);
+        sprintf(g_PrintBuffer, g_DecimalFormat, value);
     }
-    TextPrint(D_8007C7A8, x, y, color & 0xFF);
+    TextPrint(g_PrintBuffer, x, y, color & 0xFF);
 }
 
 // Native 39: a wave of amplitude register 4, frequency register 5 and phase
@@ -2458,7 +2461,7 @@ void NativeOscillate(ScriptCtx* ctx) {
     }
     if (flags < 0) {
         value = ((g_LogicFrameCount * freq) >> 16) + phase;
-        value = (D_8006FE08[value & 0xFFF] >> 16) << 4;
+        value = (g_SinCosTable[value & 0xFFF] >> 16) << 4;
         if (flags & 0x20000000) {
             ctx->regs[5] = value;
         }
@@ -2543,10 +2546,10 @@ void NativeOrbitTarget(ScriptCtx* ctx) {
         break;
     case 2:
         angle = ctx->regs[5] + targetData->props.rot[0].angle;
-        value = (s16)D_8006FE08[angle & 0xFFF] * radius;
+        value = (s16)g_SinCosTable[angle & 0xFFF] * radius;
         PathStateCopy(&targetData->pathState, &data->pathState);
         PathMove(&data->pathState, value, 0);
-        data->pathState.y = (D_8006FE08[angle & 0xFFF] >> 16) * radius +
+        data->pathState.y = (g_SinCosTable[angle & 0xFFF] >> 16) * radius +
                             targetData->pathState.y;
         break;
     }
@@ -2863,12 +2866,12 @@ s32 ParticleGetParam(s32 field) {
         s16 cos;                                                               \
         s32 sin;                                                               \
                                                                                \
-        value = D_8006FE08[(xrot) & 0xFFF];                                    \
+        value = g_SinCosTable[(xrot) & 0xFFF];                                 \
         cos = value;                                                           \
         sin = value >> 16;                                                     \
         (vel)[1] = (speed) * cos;                                              \
         (vel)[2] = ((speed) * sin) >> 12;                                      \
-        value2 = D_8006FE08[(zrot) & 0xFFF];                                   \
+        value2 = g_SinCosTable[(zrot) & 0xFFF];                                \
         cos = value2;                                                          \
         sin = value2 >> 16;                                                    \
         (vel)[0] = (vel)[2] * cos;                                             \
@@ -2932,7 +2935,7 @@ void ParticleEmit(ParticleEmitter* desc, Entity* ent, s32* origin, s32 angle) {
             PARAM(radius, =, desc, random, EMIT_CONESIZE)
             PARAM(xrot, =, desc, random, EMIT_CONEXROT)
             PARAM(zrot, =, desc, random, EMIT_CONEZROT)
-            value = D_8006FE08[xrot & 0xFFF];
+            value = g_SinCosTable[xrot & 0xFFF];
             sin = value >> 16;
             cos = (s16)value;
             tmp[0] = vel[0] >> 12;
@@ -2946,7 +2949,7 @@ void ParticleEmit(ParticleEmitter* desc, Entity* ent, s32* origin, s32 angle) {
             // block's registers shift by one.
             dist = radius * sin;
             dist >>= 12;
-            value2 = D_8006FE08[zrot & 0xFFF];
+            value2 = g_SinCosTable[zrot & 0xFFF];
             sin = value2 >> 16;
             cos = (s16)value2;
             pos[0] += dist * cos;
@@ -2977,7 +2980,7 @@ void ParticleEmit(ParticleEmitter* desc, Entity* ent, s32* origin, s32 angle) {
             s16 cos;
             s16 sin;
 
-            value = D_8006FE08[angle & 0xFFF];
+            value = g_SinCosTable[angle & 0xFFF];
             cos = value;
             sin = value >> 16;
             tmp2[0] = pos[0] >> 12;
@@ -3415,19 +3418,19 @@ void NativeWarpToDestination(ScriptCtx* ctx) {
         return;
     }
     node = g_SpawnPoints->head;
-    id = D_8007B350.vars.warpId;
+    id = g_ScriptGlobals.vars.warpId;
     for (; node != NULL; node = node->next) {
         if (node->classId == ACTOR_CLASS_TELEPORT &&
             (node->variant == 3 || node->variant == 4) && node->id == id) {
             data = ctx->entity->data;
             PathPlace(
                 &data->pathState, node->pathIndex, node->point, node->step);
-            CameraPathUpdate(data, &D_8007F6B0, 1);
-            D_8007B350.vars.warpId = node->variant - 3;
+            CameraPathUpdate(data, &g_CameraPose, 1);
+            g_ScriptGlobals.vars.warpId = node->variant - 3;
             return;
         }
     }
-    D_8007B350.vars.warpId = 0;
+    g_ScriptGlobals.vars.warpId = 0;
 }
 
 // Native 46: one particle of slot 0x45 within 200 of the owner in x and z

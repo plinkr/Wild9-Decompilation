@@ -188,7 +188,7 @@ void EntityMoveOnPath(Entity* ent, EntityData* data) {
     data->pathState.y += dy;
     PathMove(&data->pathState, dx, data->props.width);
     data->props.velocity[2].oscOffset += dz;
-    sinCos = D_8006FE08[(data->pathState.angle + 0x400) & 0xFFF];
+    sinCos = g_SinCosTable[(data->pathState.angle + 0x400) & 0xFFF];
     data->props.velocity[1].unk1C = data->props.velocity[1].oscOffset;
     sine = sinCos >> 16;
     cosine = (s16)sinCos;
@@ -242,7 +242,7 @@ void EntityMoveOnPath(Entity* ent, EntityData* data) {
         data->pathState.y = data->pathState.groundY;
         if (dy > 0 && ent != g_RigHeldActor) {
             if ((data->props.flags & 0x100000) && data->props.bounce != 0) {
-                dy = func_80024300(dy, data->props.bounce, 8);
+                dy = FixedMulShift(dy, data->props.bounce, 8);
                 if (-gravity * 2 < dy) {
                     dy = 0;
                 }
@@ -476,7 +476,7 @@ s32 PathStateMeasure(PathState* from, PathState* to, EntityTarget* out) {
         dz = to->z - from->z;
         out->distance = ApproxDist2d(dx, dz);
         point = &from->path->points[from->point];
-        sinCos = D_8006FE08[point->angle & 0xFFF];
+        sinCos = g_SinCosTable[point->angle & 0xFFF];
         if (-(sinCos >> 16) * (dx >> 12) + -(s16)sinCos * (dz >> 12) < 0) {
             out->side = -1;
         } else {
@@ -565,8 +565,8 @@ s32 func_80018F0C(PathState* state, s32* pos) {
 
     vec[0][0] = pos[0] - (state->x >> 12);
     vec[0][2] = pos[2] - (state->z >> 12);
-    vec[1][0] = -(D_8006FE08[state->angle & 0xFFF] >> 16);
-    vec[1][2] = -(s16)D_8006FE08[state->angle & 0xFFF];
+    vec[1][0] = -(g_SinCosTable[state->angle & 0xFFF] >> 16);
+    vec[1][2] = -(s16)g_SinCosTable[state->angle & 0xFFF];
     dot = vec[0][0] * vec[1][0] + vec[0][2] * vec[1][2];
     dist = ApproxDist2d(vec[0][0], vec[0][2]);
     if (dot < 0) {
@@ -840,14 +840,14 @@ void CameraPathUpdate(EntityData* data, CameraPose* pose, s32 mode) {
                 next = key + 1;
                 steps = point->steps;
             }
-            d = next->unk0 - key->unk0;
-            x0 = d * state->step / steps + key->unk0;
-            d = next->unk6 + nextPoint->x - key->unk6 - point->x;
-            px = d * state->step / steps + key->unk6 + point->x;
-            d = next->unk2 - key->unk2;
-            y0 = d * state->step / steps + key->unk2;
-            d = next->unk8 + nextPoint->y - key->unk8 - point->y;
-            py = d * state->step / steps + key->unk8 + point->y;
+            d = next->viewX - key->viewX;
+            x0 = d * state->step / steps + key->viewX;
+            d = next->pivotX + nextPoint->x - key->pivotX - point->x;
+            px = d * state->step / steps + key->pivotX + point->x;
+            d = next->viewY - key->viewY;
+            y0 = d * state->step / steps + key->viewY;
+            d = next->pivotY + nextPoint->y - key->pivotY - point->y;
+            py = d * state->step / steps + key->pivotY + point->y;
             if (mode & 4) {
                 d = (groundY - data->props.anchor[1]) >> 12;
                 py -= d;
@@ -869,10 +869,10 @@ void CameraPathUpdate(EntityData* data, CameraPose* pose, s32 mode) {
                     }
                 }
             }
-            d = next->unk4 - key->unk4;
-            z0 = d * state->step / steps + key->unk4;
-            d = next->unkA + nextPoint->z - key->unkA - point->z;
-            pz = d * state->step / steps + key->unkA + point->z;
+            d = next->viewZ - key->viewZ;
+            z0 = d * state->step / steps + key->viewZ;
+            d = next->pivotZ + nextPoint->z - key->pivotZ - point->z;
+            pz = d * state->step / steps + key->pivotZ + point->z;
             d = (next->rotX - key->rotX) & 0xFFF;
             if (d > 0x800) {
                 d -= 0x1000;
@@ -884,22 +884,22 @@ void CameraPathUpdate(EntityData* data, CameraPose* pose, s32 mode) {
             }
             ry = d * state->step / steps + key->rotY;
             if (mode & 1) {
-                pose->unk4 = x0;
-                pose->unk8 = y0;
-                pose->unkC = z0;
-                pose->unk10 = px;
-                pose->unk14 = py;
-                pose->unk18 = pz;
+                pose->viewX = x0;
+                pose->viewY = y0;
+                pose->viewZ = z0;
+                pose->pivotX = px;
+                pose->pivotY = py;
+                pose->pivotZ = pz;
                 pose->rotX = rx;
                 pose->rotY = ry;
                 pose->unk20 = key->unk12;
             } else {
-                pose->unk4 += (x0 - pose->unk4) >> 2;
-                pose->unk8 += (y0 - pose->unk8) >> 2;
-                pose->unkC += (z0 - pose->unkC) >> 2;
-                pose->unk10 += (px - pose->unk10) >> 2;
-                pose->unk14 += (py - pose->unk14) >> 2;
-                pose->unk18 += (pz - pose->unk18) >> 2;
+                pose->viewX += (x0 - pose->viewX) >> 2;
+                pose->viewY += (y0 - pose->viewY) >> 2;
+                pose->viewZ += (z0 - pose->viewZ) >> 2;
+                pose->pivotX += (px - pose->pivotX) >> 2;
+                pose->pivotY += (py - pose->pivotY) >> 2;
+                pose->pivotZ += (pz - pose->pivotZ) >> 2;
                 d = (rx - pose->rotX) & 0xFFF;
                 if (d > 0x800) {
                     d -= 0x1000;
@@ -969,10 +969,10 @@ void PathsDraw(s32 all) {
     u32 color;
     u32 other;
 
-    if (g_Paths == NULL || D_800777E0 == NULL) {
+    if (g_Paths == NULL || g_PlayerData == NULL) {
         return;
     }
-    count = D_800777E0->pathState.pathIndex;
+    count = g_PlayerData->pathState.pathIndex;
     if (all || count < 0) {
         count = 0;
     }
@@ -997,7 +997,7 @@ void PathsDraw(s32 all) {
             pos.vx = point->x;
             pos.vy = point->y;
             pos.vz = point->z;
-            func_80024240(&pos, &out);
+            RotateVectorLarge(&pos, &out);
             out.vx += g_CameraMatrix->t[0];
             out.vy += g_CameraMatrix->t[1];
             out.vz += g_CameraMatrix->t[2];

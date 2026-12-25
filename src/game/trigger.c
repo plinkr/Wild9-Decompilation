@@ -179,25 +179,25 @@ void SpawnPointsInit(SpawnPointList* list) {
         switch (node->classId) {
         case ACTOR_CLASS_EXTRA_LIFE:
             if (node->variant == 0) {
-                D_8007B350.vars.unkFC++;
+                g_ScriptGlobals.vars.unkFC++;
             }
             break;
         case ACTOR_CLASS_CRATEV:
-            D_8007B350.vars.unkFC += 5;
+            g_ScriptGlobals.vars.unkFC += 5;
             break;
         case ACTOR_CLASS_CRATEX:
-            D_8007B350.vars.unkFC += 10;
+            g_ScriptGlobals.vars.unkFC += 10;
             break;
         case ACTOR_CLASS_MIDBOSS:
             if (!(node->id & 0x100)) {
-                D_8007B350.vars.enemyCount++;
+                g_ScriptGlobals.vars.enemyCount++;
             }
             break;
         case ACTOR_CLASS_FGENX:
         case ACTOR_CLASS_FILBERT:
         case ACTOR_CLASS_BIGEGM:
             if (node->variant == 0) {
-                D_8007B350.vars.enemyCount++;
+                g_ScriptGlobals.vars.enemyCount++;
             }
             break;
         case ACTOR_CLASS_FGRUNT:
@@ -208,10 +208,10 @@ void SpawnPointsInit(SpawnPointList* list) {
         case ACTOR_CLASS_GEARGUY:
         case ACTOR_CLASS_BIGYELLOWGRUNT:
         case ACTOR_CLASS_GRUNTLGM:
-            D_8007B350.vars.enemyCount++;
+            g_ScriptGlobals.vars.enemyCount++;
             break;
         case ACTOR_CLASS_GENX:
-            D_8007B350.vars.enemyCount += 3;
+            g_ScriptGlobals.vars.enemyCount += 3;
             break;
         }
         if (node->classId == ACTOR_CLASS_WEX) {
@@ -224,7 +224,7 @@ void SpawnPointsInit(SpawnPointList* list) {
                     g_PlayerEntity = ent;
                     data->props.flags |=
                         PROPS_COLLIDABLE | PROPS_ON_PATH | 0xC22;
-                    D_800777E0 = data;
+                    g_PlayerData = data;
                     PathPlace(&data->pathState, node->pathIndex, node->point,
                               node->step);
                     data->pathState.y = ent->matrix.t[1] = node->y << 12;
@@ -383,7 +383,7 @@ void SpawnPointsUpdate(SpawnPointList* list) {
         //! generation checked, as an EntityTarget's is: it can be a free or
         //! reused node.
         // In `ent`: a local of its own changes the registers.
-        ent = D_8007B350.vars.spawnCenter;
+        ent = g_ScriptGlobals.vars.spawnCenter;
         if (ent != NULL) {
             center = ent->data;
         }
@@ -391,8 +391,8 @@ void SpawnPointsUpdate(SpawnPointList* list) {
         origin.vx = 0;
         origin.vy = 0;
         origin.vz = 0;
-        width = D_80081258.unk0;
-        height = D_80081258.unk2;
+        width = g_Screen.width;
+        height = g_Screen.height;
         gte_SetRotMatrix(&m);
         link = &list->head;
         for (node = list->head; node != NULL; node = node->next) {
@@ -476,7 +476,7 @@ void SpawnPointsUpdate(SpawnPointList* list) {
                 }
             } else if (data != NULL) {
                 if (!(data->flags.half[0] & (ENTITY_HELD | ENTITY_NO_CULL)) &&
-                    (D_8007B350.vars.unk2FC == 0 ||
+                    (g_ScriptGlobals.vars.unk2FC == 0 ||
                      !(data->flags.half[0] & 0x400)) &&
                     !(data->props.flags & PROPS_CONTACT_ABOVE)) {
                     PROJECT_POINT(

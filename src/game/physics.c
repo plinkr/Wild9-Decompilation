@@ -12,17 +12,17 @@
 #include "actor.h"
 
 static SurfacePhysics s_SurfacePhysics[SURFACE_COUNT] = {
-    {0x10000, 0x10000, 0x3333, 0x4CCC, NULL},      // 0
-    {0x1999, 0x1999, 0x147, 0x147, NULL},          // 1 ICY
-    {0x20000, 0x20000, 0x51E, 0x51E, NULL},        // 2 STICKY
-    {0xCCCC, 0xCCCC, 0x147, 0x147, NULL},          // 3 SNOW
-    {0x10000, 0x10000, 0x3333, 0x4CCC, NULL},      // 4 DEATH FLOOR
-    {0x4000, 0x4000, 0x147, 0x147, func_800171E8}, // 5
-    {0x4000, 0x4000, 0x147, 0x147, func_800171E8}, // 6
-    {0x4000, 0x4000, 0x147, 0x147, func_800171E8}, // 7 WATER
-    {0x10000, 0x4000, 0x3D7, 0, func_80017224},    // 8 SLIDE
-    {0x10000, 0x10000, 0x28F, 0x28F, NULL},        // 9 DEATH FALL
-    {0x10000, 0x10000, 0x28F, 0x28F, NULL},        // 10 AIR
+    {0x10000, 0x10000, 0x3333, 0x4CCC, NULL},         // 0
+    {0x1999, 0x1999, 0x147, 0x147, NULL},             // 1 ICY
+    {0x20000, 0x20000, 0x51E, 0x51E, NULL},           // 2 STICKY
+    {0xCCCC, 0xCCCC, 0x147, 0x147, NULL},             // 3 SNOW
+    {0x10000, 0x10000, 0x3333, 0x4CCC, NULL},         // 4 DEATH FLOOR
+    {0x4000, 0x4000, 0x147, 0x147, SurfaceSlopePush}, // 5
+    {0x4000, 0x4000, 0x147, 0x147, SurfaceSlopePush}, // 6
+    {0x4000, 0x4000, 0x147, 0x147, SurfaceSlopePush}, // 7 WATER
+    {0x10000, 0x4000, 0x3D7, 0, SurfaceSlide},        // 8 SLIDE
+    {0x10000, 0x10000, 0x28F, 0x28F, NULL},           // 9 DEATH FALL
+    {0x10000, 0x10000, 0x28F, 0x28F, NULL},           // 10 AIR
 };
 
 s32 g_Gravity = 0x20000;
@@ -161,8 +161,8 @@ void RotAxisStep(RotAxis* axis) {
         }
         diff = ((target - angle + 0x800) & 0xFFF) - 0x800;
         if ((flags & 8) && step != 0) {
-            sine = D_8006FE08[diff & 0xFFF] >> 16;
-            step = func_80024300(step, ABS(sine), 12);
+            sine = g_SinCosTable[diff & 0xFFF] >> 16;
+            step = FixedMulShift(step, ABS(sine), 12);
             if (step <= 0) {
                 step = 1;
             }
@@ -174,7 +174,7 @@ void RotAxisStep(RotAxis* axis) {
             }
             angle += speed;
             if (axis->damping != 0) {
-                speed = func_80024300(speed, axis->damping, 12);
+                speed = FixedMulShift(speed, axis->damping, 12);
             } else if (!(diff < speed) && (flags & 2)) {
                 angle = target;
                 speed = 0;
@@ -186,7 +186,7 @@ void RotAxisStep(RotAxis* axis) {
             }
             angle += speed;
             if (axis->damping != 0) {
-                speed = func_80024300(speed, axis->damping, 12);
+                speed = FixedMulShift(speed, axis->damping, 12);
             } else if (!(speed < diff) && (flags & 2)) {
                 angle = target;
                 speed = 0;
@@ -210,7 +210,7 @@ void EntityPropsTick(Entity* ent) {
     for (i = 0; i < 3; i++) {
         if (data->props.oscAmplitude[i] != 0) {
             data->props.velocity[i].oscOffset =
-                (s16)(D_8006FE08[data->props.oscPhase[i] & 0xFFF] >> 16) *
+                (s16)(g_SinCosTable[data->props.oscPhase[i] & 0xFFF] >> 16) *
                 data->props.oscAmplitude[i];
             data->props.oscPhase[i] =
                 (data->props.oscPhase[i] + data->props.oscStep[i]) & 0xFFF;
@@ -262,7 +262,7 @@ void EntityListsPropsTick(void) {
 
 // With PROPS_ON_GROUND, pushes the x speed by `delta`, stopping at `limit`
 // in the direction of the push.
-void func_8001719C(EntityData* data, s32 delta, s32 limit) {
+void PhysicsPushX(EntityData* data, s32 delta, s32 limit) {
     s32 value;
     s32 over;
 
@@ -281,8 +281,8 @@ void func_8001719C(EntityData* data, s32 delta, s32 limit) {
     }
 }
 
-// The hook of surfaces 5 to 7: pushes the x speed by the path angle unk36.
-void func_800171E8(EntityData* data) {
+// The hook of surfaces 5 to 7: pushes the x speed by the path's slope.
+void SurfaceSlopePush(EntityData* data) {
     register s32 delta asm("v0");
     register s32 angle asm("a1");
 
@@ -292,12 +292,12 @@ void func_800171E8(EntityData* data) {
     } else {
         delta = angle;
     }
-    func_8001719C(data, delta << 8, 0x100000);
+    PhysicsPushX(data, delta << 8, 0x100000);
 }
 
-// The hook of surface 8 (SLIDE): adds the path angle unk36 times 0xB0 to the
+// The hook of surface 8 (SLIDE): adds the path's slope times 0xB0 to the
 // x and y velocity offsets.
-void func_80017224(EntityData* data) {
+void SurfaceSlide(EntityData* data) {
     s32 angle;
     register s32 result asm("a0");
 
@@ -307,7 +307,7 @@ void func_80017224(EntityData* data) {
             angle -= 0x1000;
         }
 
-        result = func_80024300(angle, 0xB000, 8);
+        result = FixedMulShift(angle, 0xB000, 8);
         data->props.velocity[0].unkC += result;
         data->props.velocity[1].unk10 += result;
     }
@@ -370,7 +370,7 @@ void PhysicsVelocityFree(EntityData* data) {
         y = Approach(y, data->props.velocity[1].targetSpeed, step);
     }
     if (!(data->props.flags & 0xC0000)) {
-        y += func_80024300(data->props.gravityScale, g_Gravity, 8);
+        y += FixedMulShift(data->props.gravityScale, g_Gravity, 8);
     }
     y = ClampAbs(y, data->props.velocity[1].maxSpeed);
     z = data->props.velocity[2].speed;
@@ -433,7 +433,7 @@ void PhysicsVelocityPath(EntityData* data) {
             data->props.turnSpeed = delta + 0x1000;
         }
         data->props.turnSpeed =
-            func_80024300(data->props.turnSpeed, data->props.turnRate, 12);
+            FixedMulShift(data->props.turnSpeed, data->props.turnRate, 12);
     }
     diff = (data->props.facingAngle - data->props.facingTarget) & 0xFFF;
     data->props.facingAngle =
@@ -478,7 +478,7 @@ void PhysicsVelocityPath(EntityData* data) {
             accel = entry->accel;
             friction = entry->friction;
         }
-        speed = func_80024300(data->props.velocity[0].targetSpeed, speed, 8);
+        speed = FixedMulShift(data->props.velocity[0].targetSpeed, speed, 8);
         if ((data->props.flags & 0x800) && entry->hook != NULL) {
             entry->hook(data);
         }
@@ -489,8 +489,8 @@ void PhysicsVelocityPath(EntityData* data) {
         friction = entry->friction;
     }
     if (data->props.flags & 0x800) {
-        step = func_80024300(data->props.accel, accel, 16);
-        decelStep = func_80024300(data->props.decel, accel, 16);
+        step = FixedMulShift(data->props.accel, accel, 16);
+        decelStep = FixedMulShift(data->props.decel, accel, 16);
     } else {
         step = data->props.accel;
         decelStep = data->props.decel;
@@ -506,7 +506,7 @@ void PhysicsVelocityPath(EntityData* data) {
     }
     x = ClampAbs(x, data->props.velocity[0].maxSpeed);
     if (data->props.flags & 0x800) {
-        x -= func_80024300(x, friction, 16);
+        x -= FixedMulShift(x, friction, 16);
     }
 
     z = data->props.velocity[2].speed;
@@ -516,7 +516,7 @@ void PhysicsVelocityPath(EntityData* data) {
     }
     z = ClampAbs(z, data->props.velocity[2].maxSpeed);
     if (data->props.flags & 0x800) {
-        z -= func_80024300(z, friction, 16);
+        z -= FixedMulShift(z, friction, 16);
     }
 
     y = data->props.velocity[1].speed;

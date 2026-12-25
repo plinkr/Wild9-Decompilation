@@ -128,7 +128,7 @@ void MatrixRotScale(MATRIX* m, s32 mode, s32 a, s32 b) {
     sine = 0;
     cosine = 0;
     if (mode == MATRIX_ROT_X || mode == MATRIX_ROT_Z) {
-        entry = D_8006FE08[a & 0xFFF];
+        entry = g_SinCosTable[a & 0xFFF];
         sine = entry >> 16;
         cosine = (s16)entry;
     }
@@ -236,7 +236,7 @@ s32 SpriteDraw(Sprite* sprite, MATRIX* m, POLY_FT4* prim) {
             MatrixRotScale(m, MATRIX_SCALE, sprite->scale << 4, 0);
         }
         gte_SetRotMatrix(m);
-        m->t[2] = D_80081258.unk1C;
+        m->t[2] = g_Screen.projDist;
         gte_SetTransMatrix(m);
         corner[2].vx = corner[0].vx = frame->x0;
         corner[1].vx = corner[3].vx = frame->x1;
@@ -336,7 +336,7 @@ s32 SpriteDraw(Sprite* sprite, MATRIX* m, POLY_FT4* prim) {
         gte_strgb(&prim->r0);
         gte_stsxy(&sprite->unk10);
     }
-    if (otz >= 2 && otz <= D_80081258.unk14) {
+    if (otz >= 2 && otz <= g_Screen.maxOtz) {
         copyUV0Clut(prim, frame);
         copyUV1TPage(prim, frame);
         prim->v1 = frame->v0;
@@ -365,8 +365,8 @@ s32 SpriteDraw(Sprite* sprite, MATRIX* m, POLY_FT4* prim) {
     return 0;
 }
 
-// While the game is paused (D_8007B350.vars.unk308) the particles are still
-// drawn, but not updated.
+// While the game is paused (g_ScriptGlobals.vars.pauseFlags) the particles are
+// still drawn, but not updated.
 void ParticlesUpdateDraw(void) {
     MATRIX m;
     MATRIX cam;
@@ -400,14 +400,15 @@ void ParticlesUpdateDraw(void) {
     while (particle != NULL) {
         next = particle->next;
         if (particle->delay != 0) {
-            if (D_8007B350.vars.unk308 == 0) {
+            if (g_ScriptGlobals.vars.pauseFlags == 0) {
                 particle->delay--;
             }
         } else {
-            if (D_8007B350.vars.unk308 == 0 && particle->update != NULL) {
+            if (g_ScriptGlobals.vars.pauseFlags == 0 &&
+                particle->update != NULL) {
                 particle->update(particle);
             }
-            sc = D_8006FE08[particle->rotY & 0xFFF];
+            sc = g_SinCosTable[particle->rotY & 0xFFF];
             sin = sc >> 16;
             cos = (s16)sc;
             m.m[0][0] = cos;
@@ -425,7 +426,7 @@ void ParticlesUpdateDraw(void) {
             if (particle->rotZ & 0xFFF) {
                 MatrixRotScale(&m, MATRIX_ROT_Z, particle->rotZ, 0);
             }
-            if (D_8007B350.vars.unk308 == 0) {
+            if (g_ScriptGlobals.vars.pauseFlags == 0) {
                 particle->rotX += particle->spinX;
                 particle->rotY += particle->spinY;
                 particle->rotZ += particle->spinZ;
@@ -440,7 +441,7 @@ void ParticlesUpdateDraw(void) {
                     prim--;
                 }
             }
-            if (D_8007B350.vars.unk308 == 0) {
+            if (g_ScriptGlobals.vars.pauseFlags == 0) {
                 if ((particle->flags & PARTICLE_NO_LIFE) ||
                     --particle->color.c.life != 0) {
                     color = particle->color.rgb;

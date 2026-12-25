@@ -15,7 +15,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Validate objdiff report
         shell: bash
@@ -26,7 +26,7 @@ jobs:
           jq -e '.measures and .units' .decomp/report.json >/dev/null
 
       - name: Upload decomp.dev report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: slus_004.25_report
           path: .decomp/report.json

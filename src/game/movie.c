@@ -268,10 +268,11 @@ DISPENV* MovieStep(void) {
     if (g_MoviePlayer->skipDelay > 0) {
         g_MoviePlayer->skipDelay--;
     } else {
-        if (g_MoviePlayer->skipDelay < 0 && (D_8007C788[0].unk4 & 0xFFFF0000)) {
+        if (g_MoviePlayer->skipDelay < 0 &&
+            (g_Pads[0].defaultButtons & 0xFFFF0000)) {
             return NULL;
         }
-        if (D_8007C788[0].unk4 & (PRESSED_START | PRESSED_CROSS)) {
+        if (g_Pads[0].defaultButtons & (PRESSED_START | PRESSED_CROSS)) {
             return NULL;
         }
     }
@@ -321,19 +322,19 @@ void MoviePlay(s32 index) {
     SpuSetCommonCDMix(SPU_ON);
     SpuSetCommonCDVolume(0x1AE1, 0x1AE1);
     SetDispMask(0);
-    func_8001D8DC(0, 0, 0);
-    func_8001D8DC(1, 0, 0);
+    PadSetMotors(0, 0, 0);
+    PadSetMotors(1, 0, 0);
     CdMusicStop();
     SoundUnload();
     HeapReset();
     // The pads are read twice so that a button already held does not count as
     // just pressed, which can skip the movie.
     VSync(0);
-    func_8001DF7C(0);
-    func_8001DF7C(1);
+    PadRead(0);
+    PadRead(1);
     VSync(0);
-    func_8001DF7C(0);
-    func_8001DF7C(1);
+    PadRead(0);
+    PadRead(1);
     VSync(0);
     frame = 0;
     if (MovieOpen(index)) {
@@ -344,8 +345,8 @@ void MoviePlay(s32 index) {
             if (frame == 0) {
                 CdControl(CdlDemute, NULL, NULL);
             }
-            func_8001DF7C(0);
-            func_8001DF7C(1);
+            PadRead(0);
+            PadRead(1);
             frame++;
         }
         MovieClose();

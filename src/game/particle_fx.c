@@ -137,7 +137,7 @@ void BoltStripDraw(s32* from, s32* to, BoltStrip* strip) {
     origin.vy = from[1] >> 12;
     origin.vz = from[2] >> 12;
     gte_SetRotMatrix(g_CameraMatrix);
-    func_80024240(&origin, &origin);
+    RotateVectorLarge(&origin, &origin);
     origin.vx += g_CameraMatrix->t[0];
     origin.vy += g_CameraMatrix->t[1];
     origin.vz += g_CameraMatrix->t[2];
@@ -334,7 +334,7 @@ void BoltUpdateDraw(Bolt* bolt, s32* from, s32* to) {
     pos.vy = bolt->pos[1];
     pos.vz = bolt->pos[2];
     gte_SetRotMatrix(g_CameraMatrix);
-    func_80024240(&pos, &pos);
+    RotateVectorLarge(&pos, &pos);
     pos.vx += g_CameraMatrix->t[0];
     pos.vy += g_CameraMatrix->t[1];
     pos.vz += g_CameraMatrix->t[2];
@@ -458,7 +458,7 @@ void SpawnWarmGlow(s32* pos, s32 scale) {
 // The angle in two parts: as one expression GCC moves the vertex offsets out
 // of the shifted part, which the ROM adds first.
 static inline s32 WaveOffset(s32 a, s32 b) {
-    return D_8006FE08_HI((a + b) & 0xFFF) >> 9;
+    return SINE((a + b) & 0xFFF) >> 9;
 }
 
 // Draws the frame of sprite slot 42 over a grid of `size[0]` by `size[1]`
@@ -551,7 +551,7 @@ void WaveGridsInit(void) {
     WaveGrid* grid = g_WaveGrids;
     s32 i;
 
-    grid->columns = (D_80081258.unk0 >> 4) + 2;
+    grid->columns = (g_Screen.width >> 4) + 2;
     grid->rows = WAVE_GRID_ROWS;
     grid->phase[0] = 0;
     grid->phase[1] = 0;
@@ -568,7 +568,7 @@ void WaveGridsInit(void) {
         grid->phase[0] = RngRange(0xC8, 0x800);
         grid->phase[1] = RngRange(0xC8, 0x800);
         grid->pos[0] =
-            ((i & 1) * (D_80081258.unk0 - grid->columns * WAVE_CELL + 32) +
+            ((i & 1) * (g_Screen.width - grid->columns * WAVE_CELL + 32) +
              ((i - 1) & 1) * -32)
             << 12;
         grid->pos[1] = ((RngNext() & 0xF) + 190) << 12;

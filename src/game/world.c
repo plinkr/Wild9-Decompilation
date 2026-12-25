@@ -31,7 +31,7 @@ CollisionBox g_CollisionBoxPool[COLLISION_POOL_SIZE];
 // variant).
 void* WorldRenderModel(void* prim, MeshNode* model, u8* mrg) {
     g_DbgModelsProcessed++;
-    if (D_8007B350.vars.unk32C & 2) {
+    if (g_ScriptGlobals.vars.debugFlags & 2) {
         DrawBox(&model->boxMin, &model->boxMax, 7);
     }
     g_DbgPolyCounter += model->faceCount;
@@ -40,12 +40,12 @@ void* WorldRenderModel(void* prim, MeshNode* model, u8* mrg) {
     //! PROCESSED in the debug overlay.
     g_DbgModelsOnScreen++;
     if (model->flags & 0x2000) {
-        if (!(D_8007B350.vars.unk32C & 0x18)) {
-            return func_8001A614(prim, model, mrg);
-        } else if (D_8007B350.vars.unk32C & 8) {
-            return func_800239E0(prim, model, mrg);
+        if (!(g_ScriptGlobals.vars.debugFlags & 0x18)) {
+            return MeshDrawTextured(prim, model, mrg);
+        } else if (g_ScriptGlobals.vars.debugFlags & 8) {
+            return MeshDrawWireframe(prim, model, mrg);
         } else {
-            return func_80023E3C(prim, model, mrg);
+            return MeshDrawGouraud(prim, model, mrg);
         }
     }
     return prim;
@@ -211,7 +211,7 @@ void EntityListDraw(Entity* ent, MATRIX* m) {
     u8 flags;
 
     for (; ent != NULL; ent = ent->next) {
-        D_8007B350_Type* base = &D_8007B350.vars;
+        ScriptGlobalVars* base = &g_ScriptGlobals.vars;
         EntityData* data = ent->data;
 
         switch (ent->unkC.half[1]) {
@@ -272,7 +272,7 @@ void EntityListDraw(Entity* ent, MATRIX* m) {
         default:
             return;
         }
-        if (base->unk32C & 1) {
+        if (base->debugFlags & 1) {
             EntityBoxesDraw(ent);
         }
         if (ent->parts != NULL && ent->unkC.half[1] == 5 &&

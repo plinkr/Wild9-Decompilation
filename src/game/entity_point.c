@@ -139,20 +139,20 @@ void PointBeastStep(Entity* ent, EntityData* data, EntityPoint* spot) {
     base = index + 3;
     SfxPlayVoice(index + 130, SFX_VOLUME_FULL,
                  SfxPanFromEntity(&data->mainThread), SFX_NOT_POSITIONAL);
-    sound = base + D_8007B350.vars.footstepSurface * 4;
+    sound = base + g_ScriptGlobals.vars.footstepSurface * 4;
     SfxPlayVoice(sound, SFX_VOLUME_FULL, SfxPanFromEntity(&data->mainThread),
                  SFX_NOT_POSITIONAL);
-    if (!(D_8007B350.vars.unkC8 & 0x100) && g_QuakeStrength < 0xC0) {
+    if (!(g_ScriptGlobals.vars.levelFlags & 0x100) && g_QuakeStrength < 0xC0) {
         g_QuakeStrength = 0xC0;
     }
-    func_8001DA34(0, 8, RngRange(100, 140));
-    D_8007B350.vars.footstepTimer = 2;
+    PadRumbleSmall(0, 8, RngRange(100, 140));
+    g_ScriptGlobals.vars.footstepTimer = 2;
 }
 
 // One of the four footstep sounds of the surface, never the last one again, and
 // a dim puff of smoke, which Karn's chase carries along with the world.
 void PointFootstep(Entity* ent, EntityData* data, EntityPoint* spot) {
-    D_8007B350_Type* vars = &D_8007B350.vars;
+    ScriptGlobalVars* vars = &g_ScriptGlobals.vars;
     s32 index;
     s32 base;
     s32 sound;
@@ -184,7 +184,7 @@ void PointFootstep(Entity* ent, EntityData* data, EntityPoint* spot) {
         }
     }
     // Not through `vars`: the ROM addresses this store on its own.
-    D_8007B350.vars.footstepTimer = 2;
+    g_ScriptGlobals.vars.footstepTimer = 2;
 }
 
 void PointWhitePuff(Entity* ent, EntityData* data, EntityPoint* spot) {
@@ -225,8 +225,8 @@ void PointRigBeamSpark(Entity* ent, EntityData* data, EntityPoint* spot) {
     Particle* node;
     EntityData* held;
 
-    if (D_8007B350.vars.rigSparkTimer != 0) {
-        D_8007B350.vars.rigSparkTimer--;
+    if (g_ScriptGlobals.vars.rigSparkTimer != 0) {
+        g_ScriptGlobals.vars.rigSparkTimer--;
         if (!(g_LogicFrameCount & 1)) {
             vel[0] = ((RngNext() & 0xF) - 8) << 12;
             vel[1] = -((RngNext() & 0xF) + 0x10) << 12;
@@ -241,7 +241,7 @@ void PointRigBeamSpark(Entity* ent, EntityData* data, EntityPoint* spot) {
                     node->color.c.r = 24;
                     node->color.c.g = 48;
                     node->color.c.b = 32;
-                } else if (D_8007B350.vars.rigRedBeam) {
+                } else if (g_ScriptGlobals.vars.rigRedBeam) {
                     node->color.c.r = 48;
                     node->color.c.g = 32;
                     node->color.c.b = 24;
@@ -597,9 +597,10 @@ void PointGroundBolt(Entity* ent, EntityData* data, EntityPoint* spot) {
     //! @bug PathStateCopy leaves `height` unset: if the move reaches a link,
     //! PathTakeLink tests that garbage against the height of the link.
     PathStateCopy(&data->pathState, &state);
-    PathMove(&state,
-             (s16)D_8006FE08[data->props.facingAngle & 0xFFF] * data->unk160[0],
-             0);
+    PathMove(
+        &state,
+        (s16)g_SinCosTable[data->props.facingAngle & 0xFFF] * data->unk160[0],
+        0);
     to[0] = state.pathX;
     to[1] = state.groundY;
     to[2] = state.pathZ;
@@ -660,10 +661,10 @@ void PointGlowFalling(Entity* ent, EntityData* data, EntityPoint* spot) {
 void PointBoltToPlayerTop(Entity* ent, EntityData* data, EntityPoint* spot) {
     s32 to[3];
 
-    if (D_800777E0 != NULL) {
-        to[0] = D_800777E0->pathState.x;
-        to[1] = D_800777E0->pathState.y - (D_800777E0->props.height << 12);
-        to[2] = D_800777E0->pathState.z;
+    if (g_PlayerData != NULL) {
+        to[0] = g_PlayerData->pathState.x;
+        to[1] = g_PlayerData->pathState.y - (g_PlayerData->props.height << 12);
+        to[2] = g_PlayerData->pathState.z;
         BoltInit(&g_Bolt, spot->pos, to);
         BoltUpdateDraw(&g_Bolt, spot->pos, to);
     }
@@ -672,10 +673,10 @@ void PointBoltToPlayerTop(Entity* ent, EntityData* data, EntityPoint* spot) {
 void PointBoltToPlayerMiddle(Entity* ent, EntityData* data, EntityPoint* spot) {
     s32 to[3];
 
-    if (D_800777E0 != NULL) {
-        to[0] = D_800777E0->pathState.x;
-        to[1] = D_800777E0->pathState.y - (D_800777E0->props.height << 11);
-        to[2] = D_800777E0->pathState.z;
+    if (g_PlayerData != NULL) {
+        to[0] = g_PlayerData->pathState.x;
+        to[1] = g_PlayerData->pathState.y - (g_PlayerData->props.height << 11);
+        to[2] = g_PlayerData->pathState.z;
         BoltInit(&g_Bolt, spot->pos, to);
         BoltUpdateDraw(&g_Bolt, spot->pos, to);
     }
@@ -684,10 +685,10 @@ void PointBoltToPlayerMiddle(Entity* ent, EntityData* data, EntityPoint* spot) {
 void PointBoltToPlayerFeet(Entity* ent, EntityData* data, EntityPoint* spot) {
     s32 to[3];
 
-    if (D_800777E0 != NULL) {
-        to[0] = D_800777E0->pathState.x;
-        to[1] = D_800777E0->pathState.y;
-        to[2] = D_800777E0->pathState.z;
+    if (g_PlayerData != NULL) {
+        to[0] = g_PlayerData->pathState.x;
+        to[1] = g_PlayerData->pathState.y;
+        to[2] = g_PlayerData->pathState.z;
         BoltInit(&g_Bolt, spot->pos, to);
         BoltUpdateDraw(&g_Bolt, spot->pos, to);
     }
@@ -727,8 +728,8 @@ void PointSmokeJet(Entity* ent, EntityData* data, EntityPoint* spot) {
     if (!(g_LogicFrameCount & 1)) {
         angle = RngRange(-0xC0, 0xC0) + 0x100;
         dir.vx = 0;
-        dir.vy = (D_8006FE08_HI(angle & 0xFFF) * 75) >> 11;
-        dir.vz = (-((s16)D_8006FE08[angle & 0xFFF] * 150) >> 12) +
+        dir.vy = (SINE(angle & 0xFFF) * 75) >> 11;
+        dir.vz = (-((s16)g_SinCosTable[angle & 0xFFF] * 150) >> 12) +
                  (RngNext() & 0x1F);
         gte_SetRotMatrix(&ent->matrix);
         gte_ldv0(&dir);
@@ -810,7 +811,7 @@ void PointLgmOrbit(Entity* ent, EntityData* data, EntityPoint* spot) {
     if ((s32)spot & 0x10) {
         angle = -angle;
     }
-    sinCos = D_8006FE08[(angle << 8) & 0xF00];
+    sinCos = g_SinCosTable[(angle << 8) & 0xF00];
     pos[0] = spot->pos[0] + (sinCos >> 16) * 45;
     pos[1] = spot->pos[1] + (s16)sinCos * 45;
     pos[2] = spot->pos[2];

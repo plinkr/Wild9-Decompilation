@@ -606,9 +606,9 @@ s32 SfxPlayVoice(s32 id, s32 volume, s32 pan, s32 flags) {
     } else if (pan > SFX_PAN_CENTER) {
         volL = (volL * (0x7F - pan)) >> 6;
     }
-    if (D_8007B350.vars.sfxVolume != 0x100) {
-        volL = (volL * D_8007B350.vars.sfxVolume) >> 8;
-        volR = (volR * D_8007B350.vars.sfxVolume) >> 8;
+    if (g_ScriptGlobals.vars.sfxVolume != 0x100) {
+        volL = (volL * g_ScriptGlobals.vars.sfxVolume) >> 8;
+        volR = (volR * g_ScriptGlobals.vars.sfxVolume) >> 8;
     }
     if (flags & SFX_NO_PITCH_JITTER) {
         s_SfxVoices[voice].pitchOffset = 0;
@@ -741,9 +741,9 @@ void SfxVoiceUpdate(s32 voice, s32 id, s32 volume, s32 pan, s32 pitch) {
     } else if (pan > SFX_PAN_CENTER) {
         volL = (volL * (0x7F - pan)) / 64;
     }
-    if (D_8007B350.vars.sfxVolume != 0x100) {
-        volL = (volL * D_8007B350.vars.sfxVolume) >> 8;
-        volR = (volR * D_8007B350.vars.sfxVolume) >> 8;
+    if (g_ScriptGlobals.vars.sfxVolume != 0x100) {
+        volL = (volL * g_ScriptGlobals.vars.sfxVolume) >> 8;
+        volR = (volR * g_ScriptGlobals.vars.sfxVolume) >> 8;
     }
     shift = 0;
     if (!(s_SfxVoices[voice].flags & SFX_NOT_POSITIONAL)) {
@@ -831,9 +831,9 @@ void SfxVoicesTick(void) {
             counts = s_SoundBank0Active;
         }
         if (D_80077474[0] == 3) {
-            sprintf(D_8007C7A8, s_VoiceMonitorFormat, i, voice->state,
+            sprintf(g_PrintBuffer, s_VoiceMonitorFormat, i, voice->state,
                     status[i], snd->name);
-            TextPrint(D_8007C7A8, 10, y, 2);
+            TextPrint(g_PrintBuffer, 10, y, 2);
             y += 10;
         }
         switch (voice->state) {

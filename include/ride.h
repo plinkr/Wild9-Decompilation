@@ -2,10 +2,10 @@
 
 // The ride module (src/game/ride.c): the levels Wex rides through at a fixed
 // place in view space while the world moves around him: on a hover bike or a
-// beast (D_8007B350.vars.rideConfig 1 to 4) and in free fall. The scripts of
-// its actors run it through op 0x98 (ScriptOpCallRide), which calls a routine
-// of s_RideRoutines by index (RideDispatch); RideInit and FreefallInit set up
-// each kind and pick its RideConfig, RideHudDraw draws the HUD gauges
+// beast (g_ScriptGlobals.vars.rideConfig 1 to 4) and in free fall. The scripts
+// of its actors run it through op 0x98 (ScriptOpCallRide), which calls a
+// routine of s_RideRoutines by index (RideDispatch); RideInit and FreefallInit
+// set up each kind and pick its RideConfig, RideHudDraw draws the HUD gauges
 // (LevelLogicFrame).
 //
 // Names: `Ride` is what both kinds share and the hover bike and the beast,
@@ -68,7 +68,7 @@ enum {
 #define FREEFALL_COLLIDED_WALL 0x2
 
 // Level descriptor, 0xF0 bytes, that g_RideConfig points to. By
-// D_8007B350.vars.rideConfig, RideInit selects s_RideConfigLevel3,
+// g_ScriptGlobals.vars.rideConfig, RideInit selects s_RideConfigLevel3,
 // s_RideConfigLevel6, s_RideConfigLevel9 or s_RideConfigLevel13 and
 // FreefallInit g_FreefallConfigLevel5 or g_FreefallConfigLevel11.
 typedef struct {

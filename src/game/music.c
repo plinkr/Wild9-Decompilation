@@ -43,9 +43,9 @@ CdlLOC g_CdMusicToc[102];
 void CdMusicDebugPrint(void) {
     //! @bug The minute and second are the report's BCD bytes, printed as
     //! decimal numbers: 3:59 shows as 3:89.
-    sprintf(D_8007C7A8, "TRCK %ld CUR %ld %2ld:%2ld", g_CdMusicTrack,
+    sprintf(g_PrintBuffer, "TRCK %ld CUR %ld %2ld:%2ld", g_CdMusicTrack,
             s_CdMusicCurTrack, s_CdMusicMinute, s_CdMusicSecond);
-    TextPrint(D_8007C7A8, 100, 20, 0);
+    TextPrint(g_PrintBuffer, 100, 20, 0);
     if (s_CdMusicFlags & CD_MUSIC_READY) {
         TextPrint("MUSIC READY", 100, 30, 0);
     }
@@ -100,7 +100,7 @@ void CdMusicUserMute(void) {
 // CdMusicVsyncTick demutes on the drive's next report while it plays.
 void CdMusicUserDemute(void) { s_CdMusicFlags &= ~CD_MUSIC_USER_MUTE; }
 
-// Sends the CD audio to the SPU at D_8007B350.vars.musicVolume.
+// Sends the CD audio to the SPU at g_ScriptGlobals.vars.musicVolume.
 void CdMusicApplyVolume(void) {
     CdlATV vol;
     s32 volume;
@@ -111,7 +111,7 @@ void CdMusicApplyVolume(void) {
     vol.val3 = 0;
     CdMix(&vol);
     SpuSetCommonCDMix(SPU_ON);
-    volume = (D_8007B350.vars.musicVolume * 0x266600) >> 16;
+    volume = (g_ScriptGlobals.vars.musicVolume * 0x266600) >> 16;
     SpuSetCommonCDVolume(volume, volume);
 }
 

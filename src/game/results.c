@@ -89,7 +89,8 @@ enum { RESULTS_SKIP_NONE = 0, RESULTS_SKIP_COUNT = 1, RESULTS_SKIP_ALL = 2 };
 // A count with this result, the most a counter shows, earns a continue.
 #define RESULT_MAX 99
 
-// Words of D_8007B350 with the results: vars.resultGears, vars.resultTorture.
+// Words of g_ScriptGlobals with the results: vars.resultGears,
+// vars.resultTorture.
 #define RESULT_WORD_GEARS 21
 #define RESULT_WORD_TORTURE 22
 
@@ -164,8 +165,8 @@ void HudPositionGet(s32 element, s32* outX, s32* outY) {
         y = 34;
         break;
     }
-    *outX = x - D_80081258.unk4;
-    *outY = y - D_80081258.unk6;
+    *outX = x - g_Screen.centerX;
+    *outY = y - g_Screen.centerY;
 }
 
 // Draws a counter of HudCounterUpdate as HudDigitsDraw does, larger: the units
@@ -250,8 +251,8 @@ void ResultsDraw(Entity* ent) {
     m.m[0][2] = 0;
     m.m[1][2] = 0;
     // HudWeaponDraw's position: replaced before anything is drawn.
-    m.t[0] = 35 - D_80081258.unk4;
-    m.t[1] = 205 - D_80081258.unk6;
+    m.t[0] = 35 - g_Screen.centerX;
+    m.t[1] = 205 - g_Screen.centerY;
     sprite.sheet = g_SpriteTable[RESULTS_SHEET].sheet;
     if (g_ResultsSkip == RESULTS_SKIP_NONE) {
         if (g_ResultsStep < RESULTS_STEP_TORTURE) {
@@ -260,40 +261,41 @@ void ResultsDraw(Entity* ent) {
             sprite.frame = RESULTS_FRAME_TORTURE_PICTURE;
         }
         if (g_ResultsStep < RESULTS_STEP_END) {
-            m.t[0] = 187 - D_80081258.unk4;
-            m.t[1] = 76 - D_80081258.unk6;
+            m.t[0] = 187 - g_Screen.centerX;
+            m.t[1] = 76 - g_Screen.centerY;
             prim -= SpriteDraw(&sprite, &m, (POLY_FT4*)prim);
         }
     }
     sprite.frame = RESULTS_FRAME_SHADE;
-    m.t[0] = 203 - D_80081258.unk4;
-    m.t[1] = 191 - D_80081258.unk6;
+    m.t[0] = 203 - g_Screen.centerX;
+    m.t[1] = 191 - g_Screen.centerY;
     prim -= SpriteDraw(&sprite, &m, (POLY_FT4*)prim);
-    m.t[0] = 178 - D_80081258.unk4;
+    m.t[0] = 178 - g_Screen.centerX;
     prim -= SpriteDraw(&sprite, &m, (POLY_FT4*)prim);
-    m.t[0] = 76 - D_80081258.unk4;
-    m.t[1] = 172 - D_80081258.unk6;
+    m.t[0] = 76 - g_Screen.centerX;
+    m.t[1] = 172 - g_Screen.centerY;
     prim -= SpriteDraw(&sprite, &m, (POLY_FT4*)prim);
     sprite.frame = RESULTS_FRAME_SHADE_LEFT;
-    m.t[0] = 51 - D_80081258.unk4;
+    m.t[0] = 51 - g_Screen.centerX;
     prim -= SpriteDraw(&sprite, &m, (POLY_FT4*)prim);
     prim -= sizeof(HudQuad) - sizeof(POLY_FT4);
     prim -= ResultsDigitsDraw(64, 162, g_ContinuesDigits, prim);
     prim -= ResultsDigitsDraw(191, 181, g_ResultsDigits, prim);
     prim += sizeof(HudQuad) - sizeof(POLY_FT4);
-    sprite.frame = D_8007B350.vars.language + RESULTS_FRAME_CONTINUES;
-    m.t[0] = 114 - D_80081258.unk4;
-    m.t[1] = 133 - D_80081258.unk6;
+    sprite.frame = g_ScriptGlobals.vars.language + RESULTS_FRAME_CONTINUES;
+    m.t[0] = 114 - g_Screen.centerX;
+    m.t[1] = 133 - g_Screen.centerY;
     prim -= SpriteDraw(&sprite, &m, (POLY_FT4*)prim);
     if ((g_LogicFrameCount & 8) && g_ResultsStep < RESULTS_STEP_END &&
         g_ResultsSkip == RESULTS_SKIP_NONE) {
         if (g_ResultsStep < RESULTS_STEP_TORTURE) {
-            sprite.frame = D_8007B350.vars.language + RESULTS_FRAME_GEARS;
+            sprite.frame = g_ScriptGlobals.vars.language + RESULTS_FRAME_GEARS;
         } else {
-            sprite.frame = D_8007B350.vars.language + RESULTS_FRAME_TORTURE;
+            sprite.frame =
+                g_ScriptGlobals.vars.language + RESULTS_FRAME_TORTURE;
         }
-        m.t[0] = 239 - D_80081258.unk4;
-        m.t[1] = 139 - D_80081258.unk6;
+        m.t[0] = 239 - g_Screen.centerX;
+        m.t[1] = 139 - g_Screen.centerY;
         prim -= SpriteDraw(&sprite, &m, (POLY_FT4*)prim);
     }
     if (prim == packets + size - sizeof(POLY_FT4)) {
@@ -307,13 +309,13 @@ void ResultsDraw(Entity* ent) {
 // reads the pad (cross skips the running count, start all of them) and counts
 // the timer down.
 void ResultsUpdate(Entity* ent, EntityData* data) {
-    HudCounterUpdate(g_ContinuesDigits, D_8007B350.vars.continues, 5);
+    HudCounterUpdate(g_ContinuesDigits, g_ScriptGlobals.vars.continues, 5);
     data->pauseDraw = ResultsDraw;
     ResultsDraw(ent);
-    if (D_8007C788[0].unk4 & PRESSED_CROSS) {
+    if (g_Pads[0].defaultButtons & PRESSED_CROSS) {
         g_ResultsSkip = RESULTS_SKIP_COUNT;
     }
-    if (D_8007C788[0].unk4 & PRESSED_START) {
+    if (g_Pads[0].defaultButtons & PRESSED_START) {
         g_ResultsSkip = RESULTS_SKIP_ALL;
     }
     if (g_ResultsTimer != 0) {
@@ -332,16 +334,16 @@ s32 ResultsCountStep(s32 step, Entity* ent, EntityData* data, s32 word) {
             g_ResultsSkip = RESULTS_SKIP_NONE;
         }
         ResultsUpdate(ent, data);
-        HudCounterUpdate(g_ResultsDigits, D_8007B350.words[word], 7);
+        HudCounterUpdate(g_ResultsDigits, g_ScriptGlobals.words[word], 7);
         if (g_ResultsSkip != RESULTS_SKIP_NONE ||
-            g_ResultsDigits[0] >= (D_8007B350.words[word] << 8)) {
-            g_ResultsDigits[0] = D_8007B350.words[word] << 8;
+            g_ResultsDigits[0] >= (g_ScriptGlobals.words[word] << 8)) {
+            g_ResultsDigits[0] = g_ScriptGlobals.words[word] << 8;
             if (g_ResultsSkip != RESULTS_SKIP_NONE) {
                 g_ResultsDigits[0] = 0;
             }
             g_ResultsTimer = RESULTS_WAIT;
-            if (D_8007B350.words[word] == RESULT_MAX) {
-                D_8007B350.vars.continues++;
+            if (g_ScriptGlobals.words[word] == RESULT_MAX) {
+                g_ScriptGlobals.vars.continues++;
             }
             return 1;
         }
@@ -351,12 +353,13 @@ s32 ResultsCountStep(s32 step, Entity* ent, EntityData* data, s32 word) {
     case COUNT_STEP_HOLD:
         ResultsUpdate(ent, data);
         if (g_ResultsTimer == RESULTS_WAIT - 30) {
-            SfxPlayVoice(D_8007B350.words[word] < RESULT_MAX ? SOUND_RESULT
-                                                             : SOUND_CONTINUE,
+            SfxPlayVoice(g_ScriptGlobals.words[word] < RESULT_MAX
+                             ? SOUND_RESULT
+                             : SOUND_CONTINUE,
                          SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
         }
-        if (g_ResultsTimer <= 0 && D_8007B350.words[word] != 0 &&
-            D_8007B350.words[word] < RESULT_MAX) {
+        if (g_ResultsTimer <= 0 && g_ScriptGlobals.words[word] != 0 &&
+            g_ScriptGlobals.words[word] < RESULT_MAX) {
             g_ResultsVoice = SfxPlayVoice(SOUND_COUNT_LOOP, SFX_VOLUME_FULL,
                                           SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
         }
@@ -366,7 +369,7 @@ s32 ResultsCountStep(s32 step, Entity* ent, EntityData* data, s32 word) {
         return 1;
     case COUNT_STEP_AWAY:
         ResultsUpdate(ent, data);
-        if (D_8007B350.words[word] == RESULT_MAX) {
+        if (g_ScriptGlobals.words[word] == RESULT_MAX) {
             HudCounterUpdate(g_ResultsDigits, 100, -5);
         } else {
             SfxVoiceUpdate(g_ResultsVoice, SOUND_COUNT_LOOP, SFX_VOLUME_FULL,
@@ -401,8 +404,8 @@ s32 ResultsScreenStep(s32 step, Entity* ent, EntityData* data) {
     switch (step) {
     case RESULTS_STEP_START:
         g_ResultsSkip = RESULTS_SKIP_NONE;
-        g_ContinuesDigits[0] = D_8007B350.vars.continues << 8;
-        if (D_8007B350.vars.resultGears != 0) {
+        g_ContinuesDigits[0] = g_ScriptGlobals.vars.continues << 8;
+        if (g_ScriptGlobals.vars.resultGears != 0) {
             g_ResultsVoice = SfxPlayVoice(SOUND_COUNT_LOOP, SFX_VOLUME_FULL,
                                           SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
         }
@@ -414,7 +417,7 @@ s32 ResultsScreenStep(s32 step, Entity* ent, EntityData* data) {
         result = ResultsCountStep(
             step - RESULTS_STEP_GEARS, ent, data, RESULT_WORD_GEARS);
         if (result == 1 && step == RESULTS_STEP_GEARS + COUNT_STEP_PAUSE &&
-            D_8007B350.vars.resultTorture != 0) {
+            g_ScriptGlobals.vars.resultTorture != 0) {
             g_ResultsVoice = SfxPlayVoice(SOUND_COUNT_LOOP, SFX_VOLUME_FULL,
                                           SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
         }
@@ -430,11 +433,11 @@ s32 ResultsScreenStep(s32 step, Entity* ent, EntityData* data) {
         //! @bug HudCounterUpdate stops at 99: with more continues than that the
         //! counter never gets there, and the screen never ends.
         if (g_ResultsTimer > 0 ||
-            g_ContinuesDigits[0] != D_8007B350.vars.continues << 8) {
+            g_ContinuesDigits[0] != g_ScriptGlobals.vars.continues << 8) {
             return 0;
         }
-        D_8007B350.vars.levelEnd = 1;
-        D_8007B350.vars.nextLevel = LEVEL_MAIN_MENU;
+        g_ScriptGlobals.vars.levelEnd = 1;
+        g_ScriptGlobals.vars.nextLevel = LEVEL_MAIN_MENU;
         return 1;
     case RESULTS_STEP_LEAVING:
         ResultsUpdate(ent, data);
@@ -506,26 +509,31 @@ void ContinueDraw(Entity* ent) {
     prim = packets + 50 * sizeof(POLY_FT4);
     switch (g_ResultsStep) {
     case CONTINUE_STEP_ASK:
-        if (D_8007B350.vars.continues == 0) {
+        if (g_ScriptGlobals.vars.continues == 0) {
             prim = ContinueSpriteDraw(
                 227, 65, CONTINUE_SHEET,
-                (D_8007B350.vars.language + CONTINUE_FRAME_NO_CONTINUES / 2) *
+                (g_ScriptGlobals.vars.language +
+                 CONTINUE_FRAME_NO_CONTINUES / 2) *
                     2,
                 prim);
             prim = ContinueSpriteDraw(
                 227, 65, CONTINUE_SHEET,
-                (D_8007B350.vars.language + CONTINUE_FRAME_NO_CONTINUES / 2) *
+                (g_ScriptGlobals.vars.language +
+                 CONTINUE_FRAME_NO_CONTINUES / 2) *
                         2 +
                     1,
                 prim);
         } else {
             prim = ContinueSpriteDraw(
                 229, 63, CONTINUE_SHEET,
-                (D_8007B350.vars.language + CONTINUE_FRAME_PRESS_X / 2) * 2,
+                (g_ScriptGlobals.vars.language + CONTINUE_FRAME_PRESS_X / 2) *
+                    2,
                 prim);
             prim = ContinueSpriteDraw(
                 229, 63, CONTINUE_SHEET,
-                (D_8007B350.vars.language + CONTINUE_FRAME_PRESS_X / 2) * 2 + 1,
+                (g_ScriptGlobals.vars.language + CONTINUE_FRAME_PRESS_X / 2) *
+                        2 +
+                    1,
                 prim);
             prim = ContinueSpriteDraw(
                 224, 101, CONTINUE_SHEET,
@@ -541,10 +549,11 @@ void ContinueDraw(Entity* ent) {
     case CONTINUE_STEP_GAME_OVER:
         prim = ContinueSpriteDraw(
             225, 60, CONTINUE_SHEET,
-            D_8007B350.vars.language * 2 + CONTINUE_FRAME_GAME_OVER, prim);
+            g_ScriptGlobals.vars.language * 2 + CONTINUE_FRAME_GAME_OVER, prim);
         prim = ContinueSpriteDraw(
             225, 60, CONTINUE_SHEET,
-            D_8007B350.vars.language * 2 + CONTINUE_FRAME_GAME_OVER + 1, prim);
+            g_ScriptGlobals.vars.language * 2 + CONTINUE_FRAME_GAME_OVER + 1,
+            prim);
         break;
     }
     prim =
@@ -555,7 +564,7 @@ void ContinueDraw(Entity* ent) {
         ContinueSpriteDraw(84, 216, CONTINUE_SHEET, CONTINUE_FRAME_TIMES, prim);
     prim = ContinueSpriteDraw(
         84, 216, CONTINUE_SHEET, CONTINUE_FRAME_TIMES + 1, prim);
-    count = D_8007B350.vars.continues;
+    count = g_ScriptGlobals.vars.continues;
     if (count < 0) {
         count = 0;
     }
@@ -578,7 +587,7 @@ void ContinueDraw(Entity* ent) {
 
 // Runs a step (CONTINUE_STEP_*) of the continue screen; returns 1 when it is
 // over, which the last one never is. Using a continue takes 1 off vars.stage
-// too, which func_80010334 left at 0, so the main menu finds no stage won (-1);
+// too, which GameMain left at 0, so the main menu finds no stage won (-1);
 // not using one also locks the stages again.
 s32 ContinueScreenStep(s32 step, Entity* ent, EntityData* data) {
     switch (step) {
@@ -588,7 +597,7 @@ s32 ContinueScreenStep(s32 step, Entity* ent, EntityData* data) {
         g_ResultsSkip = RESULTS_SKIP_NONE;
         g_ResultsStep = CONTINUE_STEP_START;
         g_ResultsTimer = CONTINUE_WAIT;
-        if (D_8007B350.vars.continues > 0) {
+        if (g_ScriptGlobals.vars.continues > 0) {
             g_ResultsTimer = CONTINUE_WAIT_ASK;
         }
         return 1;
@@ -601,23 +610,23 @@ s32 ContinueScreenStep(s32 step, Entity* ent, EntityData* data) {
         if (g_ResultsTimer != 0) {
             g_ResultsTimer--;
         }
-        if (D_8007B350.vars.continues > 0) {
-            if (D_8007C788[0].unk4 & (PRESSED_START | PRESSED_CROSS)) {
+        if (g_ScriptGlobals.vars.continues > 0) {
+            if (g_Pads[0].defaultButtons & (PRESSED_START | PRESSED_CROSS)) {
                 SfxPlayVoice(SOUND_CONTINUE, SFX_VOLUME_FULL, SFX_PAN_CENTER,
                              SFX_NOT_POSITIONAL);
                 g_ResultsTimer = CONTINUE_WAIT;
                 g_ResultsStep = CONTINUE_STEP_CONTINUING;
-                D_8007B350.vars.stage--;
-                D_8007B350.vars.continues--;
+                g_ScriptGlobals.vars.stage--;
+                g_ScriptGlobals.vars.continues--;
                 return 1;
             }
-        } else if (D_8007C788[0].unk4 & (PRESSED_START | PRESSED_CROSS)) {
+        } else if (g_Pads[0].defaultButtons & (PRESSED_START | PRESSED_CROSS)) {
             g_ResultsSkip = RESULTS_SKIP_COUNT;
         }
         if (g_ResultsSkip != RESULTS_SKIP_NONE || g_ResultsTimer <= 0) {
-            D_8007B350.vars.stage = -1;
-            D_8007B350.vars.continues = 0;
-            D_8007B350.vars.stagesUnlocked = 1;
+            g_ScriptGlobals.vars.stage = -1;
+            g_ScriptGlobals.vars.continues = 0;
+            g_ScriptGlobals.vars.stagesUnlocked = 1;
             g_ResultsTimer = CONTINUE_WAIT;
             g_ResultsStep = CONTINUE_STEP_GAME_OVER;
             return 1;
@@ -629,12 +638,12 @@ s32 ContinueScreenStep(s32 step, Entity* ent, EntityData* data) {
         if (g_ResultsTimer != 0) {
             g_ResultsTimer--;
         }
-        if (D_8007C788[0].unk4 & (PRESSED_START | PRESSED_CROSS)) {
+        if (g_Pads[0].defaultButtons & (PRESSED_START | PRESSED_CROSS)) {
             g_ResultsSkip = RESULTS_SKIP_COUNT;
         }
         if (g_ResultsSkip != RESULTS_SKIP_NONE || g_ResultsTimer <= 0) {
-            D_8007B350.vars.levelEnd = 1;
-            D_8007B350.vars.nextLevel = LEVEL_MAIN_MENU;
+            g_ScriptGlobals.vars.levelEnd = 1;
+            g_ScriptGlobals.vars.nextLevel = LEVEL_MAIN_MENU;
         } else {
             SfxVoiceUpdate(g_ResultsVoice, SOUND_CONTINUE_LOOP, SFX_VOLUME_FULL,
                            SFX_PAN_CENTER, SFX_PITCH_NORMAL);

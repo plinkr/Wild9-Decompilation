@@ -13,18 +13,19 @@
 #include "text.h"
 #include "actor.h"
 
-// Starts the entities' logic frame. unk3D8 to unk3EC are the flash colours
-// they add up for ScreenFlashDraw; flags.half[1] keeps last frame's flags.
+// Starts the entities' logic frame. flashAddR to flashSubB are the flash
+// colours they add up for ScreenFlashDraw; flags.half[1] keeps last frame's
+// flags.
 void EntityListsFrameReset(void) {
     s32 i = 0;
     Entity** p = g_EntityLists;
 
-    D_8007B350.vars.unk3D8 = 0;
-    D_8007B350.vars.unk3DC = 0;
-    D_8007B350.vars.unk3E0 = 0;
-    D_8007B350.vars.unk3E4 = 0;
-    D_8007B350.vars.unk3E8 = 0;
-    D_8007B350.vars.unk3EC = 0;
+    g_ScriptGlobals.vars.flashAddR = 0;
+    g_ScriptGlobals.vars.flashAddG = 0;
+    g_ScriptGlobals.vars.flashAddB = 0;
+    g_ScriptGlobals.vars.flashSubR = 0;
+    g_ScriptGlobals.vars.flashSubG = 0;
+    g_ScriptGlobals.vars.flashSubB = 0;
 
     do {
         Entity* node = *p;
