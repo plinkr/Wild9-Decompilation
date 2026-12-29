@@ -16,6 +16,7 @@
 #include "script.h"
 #include "script_native.h"
 #include "sprite.h"
+#include "sprite_table.h"
 #include "entity_point.h"
 #include "sound.h"
 #include "particle_fx.h"
@@ -107,7 +108,6 @@ static EntityPoint* s_BoltStart = NULL;
 
 void PointNone(Entity* ent, EntityData* data, EntityPoint* spot) {}
 
-// The explosion of sprite slot 1.
 //! @bug `facing == -1` (left) goes in as the flags, where bit 0x1 is
 //! PARTICLE_NO_LIFE, not the SPRITE_FLIP_X that the next handlers set: facing
 //! left, the explosion loops in place and its particle is never freed. The same
@@ -119,11 +119,11 @@ void PointExplosion(Entity* ent, EntityData* data, EntityPoint* spot) {
     vel[2] = 0;
     vel[1] = 0;
     vel[0] = 0;
-    ParticleSpawn(1, spot->pos, vel, data->props.facing == -1);
+    ParticleSpawn(SHEET_EXPLOSION, spot->pos, vel, data->props.facing == -1);
 }
 
-// A step of class BEAST: one of sounds 130 to 133, never the last one again,
-// the surface's footstep, a quake and a rumble.
+// A step of class BEAST: one of its four sounds, never the last one again, the
+// surface's footstep, a quake and a rumble.
 void PointBeastStep(Entity* ent, EntityData* data, EntityPoint* spot) {
     s32 index;
     s32 base;
@@ -134,10 +134,10 @@ void PointBeastStep(Entity* ent, EntityData* data, EntityPoint* spot) {
         index = (index + 1) & 3;
     }
     s_LastBeastStep = index;
-    // A separate `base`: the ROM adds 3 to the index before the surface's
-    // offset.
-    base = index + 3;
-    SfxPlayVoice(index + 130, SFX_VOLUME_FULL,
+    // A separate `base`: the ROM adds SOUND_FOOTSTEP to the index before the
+    // surface's offset.
+    base = index + SOUND_FOOTSTEP;
+    SfxPlayVoice(index + SOUND_BEAST_STEP, SFX_VOLUME_FULL,
                  SfxPanFromEntity(&data->mainThread), SFX_NOT_POSITIONAL);
     sound = base + g_ScriptGlobals.vars.footstepSurface * 4;
     SfxPlayVoice(sound, SFX_VOLUME_FULL, SfxPanFromEntity(&data->mainThread),
@@ -164,15 +164,15 @@ void PointFootstep(Entity* ent, EntityData* data, EntityPoint* spot) {
         index = (index + 1) & 3;
     }
     s_LastFootstep = index;
-    // A separate `base`: the ROM adds 3 to the index before the surface's
-    // offset.
-    base = index + 3;
+    // A separate `base`: the ROM adds SOUND_FOOTSTEP to the index before the
+    // surface's offset.
+    base = index + SOUND_FOOTSTEP;
     sound = base + vars->footstepSurface * 4;
     SfxPlayVoice(sound, SFX_VOLUME_FULL, SfxPanFromEntity(&data->mainThread),
                  SFX_NOT_POSITIONAL);
     node = ParticleCreate(0);
     if (node != NULL) {
-        SpriteInit(node->sprite, 53);
+        SpriteInit(node->sprite, SHEET_SMOKE_PUFF);
         node->color.c.r = 64;
         node->color.c.g = 64;
         node->color.c.b = 64;
@@ -192,7 +192,7 @@ void PointWhitePuff(Entity* ent, EntityData* data, EntityPoint* spot) {
     Particle* node = ParticleCreate(0);
 
     if (node != NULL) {
-        SpriteInit(node->sprite, 3);
+        SpriteInit(node->sprite, SHEET_WHITE_PUFF);
         node->x = spot->pos[0];
         node->y = spot->pos[1];
         node->z = spot->pos[2];
@@ -206,7 +206,7 @@ void PointGreenBurst(Entity* ent, EntityData* data, EntityPoint* spot) {
     Particle* node = ParticleCreate(0);
 
     if (node != NULL) {
-        SpriteInit(node->sprite, 17);
+        SpriteInit(node->sprite, SHEET_BURST);
         node->color.c.r = 32;
         node->color.c.b = 32;
         node->x = spot->pos[0];
@@ -229,9 +229,9 @@ void PointRigBeamSpark(Entity* ent, EntityData* data, EntityPoint* spot) {
     if (g_ScriptGlobals.vars.rigSparkTimer != 0) {
         g_ScriptGlobals.vars.rigSparkTimer--;
         if (!(g_LogicFrameCount & 1)) {
-            vel[0] = ((RngNext() & 0xF) - 8) << 12;
-            vel[1] = -((RngNext() & 0xF) + 0x10) << 12;
-            vel[2] = ((RngNext() & 0xF) - 8) << 12;
+            vel[0] = FIXED((RngNext() & 0xF) - 8);
+            vel[1] = FIXED(-((RngNext() & 0xF) + 0x10));
+            vel[2] = FIXED((RngNext() & 0xF) - 8);
             node = ParticleSpawn(
                 7, spot->pos, vel, PARTICLE_LOOP | PARTICLE_FADE_END);
             if (node != NULL) {
@@ -266,7 +266,7 @@ void func_8004D590(Entity* ent, EntityData* data, EntityPoint* spot) {
     vel[2] = 0;
     vel[1] = 0;
     vel[0] = 0;
-    ParticleSpawn(1, spot->pos, vel, data->props.facing == -1);
+    ParticleSpawn(SHEET_EXPLOSION, spot->pos, vel, data->props.facing == -1);
 }
 
 // An explosion and a MISSILE1 actor that faces as the entity does.
@@ -278,7 +278,7 @@ void PointFireMissile(Entity* ent, EntityData* data, EntityPoint* spot) {
     vel[0] = 0;
     vel[1] = 0;
     vel[2] = 0;
-    ParticleSpawn(1, spot->pos, vel, data->props.facing == -1);
+    ParticleSpawn(SHEET_EXPLOSION, spot->pos, vel, data->props.facing == -1);
     missile = ActorCreate(ACTOR_CLASS_MISSILE1, 1);
     if (missile != NULL) {
         missileData = missile->data;
@@ -310,9 +310,9 @@ void PointExhaust(Entity* ent, EntityData* data, EntityPoint* spot) {
     vel[2] <<= 9;
     node = ParticleSpawn(7, spot->pos, vel, PARTICLE_FADE_END);
     if (node != NULL) {
-        node->x += RngRange(-100, 100) << 12;
-        node->y += RngRange(-100, 100) << 12;
-        node->z += RngRange(-100, 100) << 12;
+        node->x += FIXED(RngRange(-100, 100));
+        node->y += FIXED(RngRange(-100, 100));
+        node->z += FIXED(RngRange(-100, 100));
         node->color.c.r = 128;
         node->color.c.g = 128;
         node->color.c.b = 96;
@@ -330,7 +330,7 @@ void PointDustSparse(Entity* ent, EntityData* data, EntityPoint* spot) {
         vel[2] = 0;
         vel[1] = 0;
         vel[0] = 0;
-        ParticleSpawn(4, spot->pos, vel, 0);
+        ParticleSpawn(SHEET_DUST, spot->pos, vel, 0);
     }
 }
 
@@ -343,12 +343,12 @@ void PointPuffRising(Entity* ent, EntityData* data, EntityPoint* spot) {
         // One bit, not a range: the speed is 0x20000 or 0x40000.
         vel[1] = -0x20000 - (RngNext() & 0x20000);
         vel[2] = 0;
-        node = ParticleSpawn(3, spot->pos, vel, 0);
+        node = ParticleSpawn(SHEET_WHITE_PUFF, spot->pos, vel, 0);
         if (node != NULL) {
             node->color.c.step[0] = -8;
             node->color.c.step[1] = -8;
             node->color.c.step[2] = -8;
-            node->accelX = -(RngRange(0, 8) << 12);
+            node->accelX = -FIXED(RngRange(0, 8));
         }
     }
 }
@@ -361,7 +361,7 @@ void PointExplosionRising(Entity* ent, EntityData* data, EntityPoint* spot) {
         vel[0] = 0;
         vel[1] = (RngNext() & 0x7F000) - 0xC0000;
         vel[2] = 0;
-        node = ParticleSpawn(1, spot->pos, vel, 0);
+        node = ParticleSpawn(SHEET_EXPLOSION, spot->pos, vel, 0);
         if (node != NULL) {
             node->accelY = 0x4000;
             node->color.c.r = 128 - (RngNext() & 0x1F);
@@ -382,10 +382,10 @@ void PointPuffFalling(Entity* ent, EntityData* data, EntityPoint* spot) {
         vel[0] = 0;
         vel[1] = 0;
         vel[2] = 0;
-        node = ParticleSpawn(3, spot->pos, vel, 0);
+        node = ParticleSpawn(SHEET_WHITE_PUFF, spot->pos, vel, 0);
         if (node != NULL) {
             node->accelY = 0x4000;
-            node->accelX = -(RngRange(0, 8) << 12);
+            node->accelX = -FIXED(RngRange(0, 8));
         }
     }
 }
@@ -397,7 +397,7 @@ void PointDust(Entity* ent, EntityData* data, EntityPoint* spot) {
         vel[0] = 0;
         vel[1] = 0;
         vel[2] = 0;
-        ParticleSpawn(4, spot->pos, vel, 0);
+        ParticleSpawn(SHEET_DUST, spot->pos, vel, 0);
     }
 }
 
@@ -407,7 +407,7 @@ void PointFireball(Entity* ent, EntityData* data, EntityPoint* spot) {
     vel[0] = 0;
     vel[1] = 0;
     vel[2] = 0;
-    ParticleSpawn(2, spot->pos, vel, 0);
+    ParticleSpawn(SHEET_FIREBALL, spot->pos, vel, 0);
 }
 
 // The same as PointExhaust.
@@ -425,9 +425,9 @@ void func_8004DADC(Entity* ent, EntityData* data, EntityPoint* spot) {
     vel[2] <<= 9;
     node = ParticleSpawn(7, spot->pos, vel, PARTICLE_FADE_END);
     if (node != NULL) {
-        node->x += RngRange(-100, 100) << 12;
-        node->y += RngRange(-100, 100) << 12;
-        node->z += RngRange(-100, 100) << 12;
+        node->x += FIXED(RngRange(-100, 100));
+        node->y += FIXED(RngRange(-100, 100));
+        node->z += FIXED(RngRange(-100, 100));
         node->color.c.r = 128;
         node->color.c.g = 128;
         node->color.c.b = 96;
@@ -443,15 +443,15 @@ void func_8004DADC(Entity* ent, EntityData* data, EntityPoint* spot) {
 void PointBurstSmall(Entity* ent, EntityData* data, EntityPoint* spot) {
     // Locals: the ROM keeps both constants in saved registers across the loop.
     s32 count = 6;
-    s32 slot = 1;
+    s32 slot = SHEET_EXPLOSION;
     s32 vel[3];
     Particle* node;
     s32 i;
 
     for (i = 0; i < count; i++) {
-        vel[0] = RngRange(-100, 100) << 12;
+        vel[0] = FIXED(RngRange(-100, 100));
         vel[1] = (RngNext() & 0x7F000) - 0x40000;
-        vel[2] = RngRange(-100, 100) << 12;
+        vel[2] = FIXED(RngRange(-100, 100));
         node = ParticleSpawn(slot, ent->matrix.t, vel, 0);
         if (node != NULL) {
             node->color.c.r = RngRange(64, 128);
@@ -469,15 +469,15 @@ void PointBurstSmall(Entity* ent, EntityData* data, EntityPoint* spot) {
 void PointBurstLarge(Entity* ent, EntityData* data, EntityPoint* spot) {
     // Locals: the ROM keeps both constants in saved registers across the loop.
     s32 count = 12;
-    s32 slot = 1;
+    s32 slot = SHEET_EXPLOSION;
     s32 vel[3];
     Particle* node;
     s32 i;
 
     for (i = 0; i < count; i++) {
-        vel[0] = RngRange(-100, 100) << 12;
+        vel[0] = FIXED(RngRange(-100, 100));
         vel[1] = (RngNext() & 0x7F000) - 0x40000;
-        vel[2] = RngRange(-100, 100) << 12;
+        vel[2] = FIXED(RngRange(-100, 100));
         node = ParticleSpawn(slot, ent->matrix.t, vel, 0);
         if (node != NULL) {
             node->color.c.r = RngRange(64, 128);
@@ -548,11 +548,11 @@ void PointBlueSpark(Entity* ent, EntityData* data, EntityPoint* spot) {
     Particle* node;
 
     if ((RngNext() & 0xF) == 0) {
-        vel[0] = ((RngNext() & 0x7F) - 0x40) << 12;
-        vel[1] = -((RngNext() & 0x7F) + 0x80) << 12;
-        vel[2] = ((RngNext() & 0x7F) - 0x40) << 12;
+        vel[0] = FIXED((RngNext() & 0x7F) - 0x40);
+        vel[1] = FIXED(-((RngNext() & 0x7F) + 0x80));
+        vel[2] = FIXED((RngNext() & 0x7F) - 0x40);
         node = ParticleSpawn(
-            14, spot->pos, vel, PARTICLE_LOOP | PARTICLE_FADE_END);
+            SHEET_SPARK, spot->pos, vel, PARTICLE_LOOP | PARTICLE_FADE_END);
         if (node != NULL) {
             node->color.c.life = 30;
             node->color.c.r = 128;
@@ -573,9 +573,9 @@ void PointSetAnchor(Entity* ent, EntityData* data, EntityPoint* spot) {
     data->props.anchor[2] = spot->pos[2];
 }
 
-// A bolt from the point to the ground unk160[0] ahead of the entity, with
-// attack boxes along it (BoltAddAttackBoxes), a flash at the point and some at
-// the ground.
+// A bolt from the point to the ground PROPGUY_VAR_BOLT_DISTANCE ahead of the
+// entity, with attack boxes along it (BoltAddAttackBoxes), a flash at the point
+// and some at the ground.
 void PointGroundBolt(Entity* ent, EntityData* data, EntityPoint* spot) {
     s32 vel[3];
     s32 to[3];
@@ -585,7 +585,8 @@ void PointGroundBolt(Entity* ent, EntityData* data, EntityPoint* spot) {
     vel[0] = 0;
     vel[1] = 0;
     vel[2] = 0;
-    node = ParticleSpawn(18, spot->pos, vel, PARTICLE_LOOP | PARTICLE_FADE_END);
+    node = ParticleSpawn(
+        SHEET_BOLT_FLASH, spot->pos, vel, PARTICLE_LOOP | PARTICLE_FADE_END);
     if (node != NULL) {
         node->color.c.life = 4;
         node->color.c.r = 128;
@@ -598,10 +599,10 @@ void PointGroundBolt(Entity* ent, EntityData* data, EntityPoint* spot) {
     //! @bug PathStateCopy leaves `height` unset: if the move reaches a link,
     //! PathTakeLink tests that garbage against the height of the link.
     PathStateCopy(&data->pathState, &state);
-    PathMove(
-        &state,
-        (s16)g_SinCosTable[data->props.facingAngle & 0xFFF] * data->unk160[0],
-        0);
+    PathMove(&state,
+             (s16)g_SinCosTable[data->props.facingAngle & 0xFFF] *
+                 data->unk160[PROPGUY_VAR_BOLT_DISTANCE],
+             0);
     to[0] = state.pathX;
     to[1] = state.groundY;
     to[2] = state.pathZ;
@@ -609,7 +610,8 @@ void PointGroundBolt(Entity* ent, EntityData* data, EntityPoint* spot) {
     BoltUpdateDraw(&g_Bolt, spot->pos, to);
     BoltAddAttackBoxes(&g_Bolt, data);
     if ((RngNext() & 3) == 0) {
-        node = ParticleSpawn(19, to, vel, PARTICLE_LOOP | PARTICLE_FADE_END);
+        node = ParticleSpawn(
+            SHEET_BOLT_IMPACT, to, vel, PARTICLE_LOOP | PARTICLE_FADE_END);
         if (node != NULL) {
             node->color.c.life = 15;
             node->scaleStep = 0x40;
@@ -640,9 +642,9 @@ void PointGlowFalling(Entity* ent, EntityData* data, EntityPoint* spot) {
     Particle* node;
 
     if (!(g_LogicFrameCount & 1)) {
-        vel[0] = ((RngNext() & 0xF) - 8) << 12;
-        vel[1] = ((RngNext() & 0xF) + 0x10) << 12;
-        vel[2] = (((RngNext() & 0xF) - 8) << 12) + 0x18000;
+        vel[0] = FIXED((RngNext() & 0xF) - 8);
+        vel[1] = FIXED((RngNext() & 0xF) + 0x10);
+        vel[2] = FIXED((RngNext() & 0xF) - 8) + 0x18000;
         VectorRotateY(vel, data->pathState.angle);
         node =
             ParticleSpawn(7, spot->pos, vel, PARTICLE_LOOP | PARTICLE_FADE_END);
@@ -664,7 +666,7 @@ void PointBoltToPlayerTop(Entity* ent, EntityData* data, EntityPoint* spot) {
 
     if (g_PlayerData != NULL) {
         to[0] = g_PlayerData->pathState.x;
-        to[1] = g_PlayerData->pathState.y - (g_PlayerData->props.height << 12);
+        to[1] = g_PlayerData->pathState.y - FIXED(g_PlayerData->props.height);
         to[2] = g_PlayerData->pathState.z;
         BoltInit(&g_Bolt, spot->pos, to);
         BoltUpdateDraw(&g_Bolt, spot->pos, to);
@@ -703,7 +705,7 @@ void PointGlowOutward(Entity* ent, EntityData* data, EntityPoint* spot) {
     if (!(g_LogicFrameCount & 1)) {
         vel[0] = (spot->pos[0] - data->pathState.x) >> 5;
         vel[2] = (spot->pos[2] - data->pathState.z) >> 5;
-        vel[1] = ((RngNext() & 0xF) + 0x10) << 12;
+        vel[1] = FIXED((RngNext() & 0xF) + 0x10);
         node =
             ParticleSpawn(7, spot->pos, vel, PARTICLE_LOOP | PARTICLE_FADE_END);
         if (node != NULL) {
@@ -739,7 +741,7 @@ void PointSmokeJet(Entity* ent, EntityData* data, EntityPoint* spot) {
         vel[0] <<= 11;
         vel[1] <<= 11;
         vel[2] <<= 11;
-        node = ParticleSpawn(53, spot->pos, vel, 0);
+        node = ParticleSpawn(SHEET_SMOKE_PUFF, spot->pos, vel, 0);
         if (node != NULL) {
             node->color.c.life = 30;
             node->color.c.b = 0;
@@ -753,9 +755,9 @@ void PointGlowSpray(Entity* ent, EntityData* data, EntityPoint* spot) {
     Particle* node;
 
     if (!(g_LogicFrameCount & 1)) {
-        vel[0] = ((RngNext() & 0xFF) - 0x80) << 12;
-        vel[2] = ((RngNext() & 0xFF) - 0x80) << 12;
-        vel[1] = -(RngNext() & 0x7F) << 12;
+        vel[0] = FIXED((RngNext() & 0xFF) - 0x80);
+        vel[2] = FIXED((RngNext() & 0xFF) - 0x80);
+        vel[1] = FIXED(-(RngNext() & 0x7F));
         node =
             ParticleSpawn(7, spot->pos, vel, PARTICLE_LOOP | PARTICLE_FADE_END);
         if (node != NULL) {
@@ -816,7 +818,7 @@ void PointLgmOrbit(Entity* ent, EntityData* data, EntityPoint* spot) {
     pos[0] = spot->pos[0] + (sinCos >> 16) * 45;
     pos[1] = spot->pos[1] + (s16)sinCos * 45;
     pos[2] = spot->pos[2];
-    node = ParticleSpawn(56, pos, vel, PARTICLE_LOOP);
+    node = ParticleSpawn(SHEET_LGM, pos, vel, PARTICLE_LOOP);
     if (node != NULL) {
         node->color.c.life = 1;
         node->sprite->scale = 0x180;
@@ -843,7 +845,7 @@ void EntityListsRunPoints(void) {
                 continue;
             }
             spot = data->points;
-            for (i = 0; i < data->boxCounts[5]; spot++, i++) {
+            for (i = 0; i < data->boxCounts[BOX_POINTS]; spot++, i++) {
                 if (spot->id < POINT_HANDLER_COUNT) {
                     g_PointHandlers[spot->id](ent, data, spot);
                 }

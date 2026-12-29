@@ -373,7 +373,7 @@ void HudStatsDraw(void) {
 }
 
 // Draws the panel at the bottom left, the selected weapon's icon and ammo,
-// while it has any. Weapon 4 is shown without ammo too.
+// while it has any. WEAPON_POKKIT is shown without ammo too.
 void HudWeaponDraw(void) {
     Sprite sprite;
     MATRIX m;
@@ -403,7 +403,7 @@ void HudWeaponDraw(void) {
     m.t[1] = 205 - g_Screen.centerY;
     hud = &g_Hud;
     if (g_ScriptGlobals.words[g_Weapons[g_ScriptGlobals.vars.weapon].ammoVar] ||
-        (g_ScriptGlobals.vars.weapon == 4)) {
+        (g_ScriptGlobals.vars.weapon == WEAPON_POKKIT)) {
         prim = packets + size - sizeof(HudQuad);
         prim -= HudDigitsDraw(35, 215, hud->ammoDigits, prim);
         prim += sizeof(HudQuad) - sizeof(POLY_FT4);
@@ -671,7 +671,7 @@ void HudCounterUpdate(s32* digits, s32 target, s32 shift) {
     s32 frac;
     s32 i;
 
-    if (g_ScriptGlobals.vars.irisRequest != 0) {
+    if (g_ScriptGlobals.vars.irisRequest != IRIS_NONE) {
         shift = 16;
     }
     if (shift >= 0) {
@@ -770,7 +770,7 @@ void HudGaugeUpdate(HudGauge* gauge, s32 target) {
 }
 
 // Steps the ammo counter of the selected weapon, by 1/8 per frame, and scrolls
-// its icon, by a row. Weapon 4's counter rises by 1/4 and falls by a whole one.
+// its icon, by a row. WEAPON_POKKIT's counter rises by 1/4 and falls by 1.
 void HudWeaponUpdate(void) {
     Hud* hud = &g_Hud;
     s32 value;
@@ -778,21 +778,24 @@ void HudWeaponUpdate(void) {
     if (g_PlayerData == NULL) {
         return;
     }
-    if (g_ScriptGlobals.vars.weapon != 4) {
+    if (g_ScriptGlobals.vars.weapon != WEAPON_POKKIT) {
         HudCounterUpdate(
             hud->ammoDigits,
-            g_ScriptGlobals.words[g_Weapons[g_PlayerData->unk160[0]].ammoVar],
+            g_ScriptGlobals
+                .words[g_Weapons[g_PlayerData->unk160[WEX_VAR_WEAPON]].ammoVar],
             5);
     } else {
         value =
-            g_ScriptGlobals.words[g_Weapons[g_PlayerData->unk160[0]].ammoVar];
+            g_ScriptGlobals
+                .words[g_Weapons[g_PlayerData->unk160[WEX_VAR_WEAPON]].ammoVar];
         if ((hud->ammoDigits[0] >> 8) < value) {
             HudCounterUpdate(hud->ammoDigits, value, 6);
         } else {
             HudCounterUpdate(hud->ammoDigits, value, 8);
         }
     }
-    hud->iconScrollTarget = g_Weapons[g_PlayerData->unk160[0]].iconV << 8;
+    hud->iconScrollTarget =
+        g_Weapons[g_PlayerData->unk160[WEX_VAR_WEAPON]].iconV << 8;
     if (hud->iconScroll < hud->iconScrollTarget) {
         hud->iconScroll += 0x100;
     }
@@ -803,8 +806,8 @@ void HudWeaponUpdate(void) {
 
 // Steps what HudStatsDraw shows. Each energy pickup adds 8 to the Rig's energy
 // and to its maximum, twice on easy. The energy comes back by 10 per frame
-// unless Wex has the beam out (his script keeps unk160[1] at -1 or less then),
-// and drains by 10 once the health shown (`hud->health`) is 0.
+// unless Wex has the beam out (his script keeps WEX_VAR_BEAM_TIMER at -1 or
+// less then), and drains by 10 once the health shown (`hud->health`) is 0.
 void HudStatsUpdate(void) {
     Hud* hud = &g_Hud;
 
@@ -845,9 +848,10 @@ void HudStatsUpdate(void) {
             hud->energy = g_ScriptGlobals.vars.rigEnergy;
         }
     }
-    if (g_ScriptGlobals.words[g_Weapons[g_PlayerData->unk160[0]].ammoVar] ==
+    if (g_ScriptGlobals
+            .words[g_Weapons[g_PlayerData->unk160[WEX_VAR_WEAPON]].ammoVar] ==
         0) {
-        WeaponSelect(g_PlayerData, -1);
+        WeaponSelect(g_PlayerData, WEAPON_ANY);
     }
     HudCounterUpdate(hud->gearsDigits, g_ScriptGlobals.vars.gears, 5);
     HudCounterUpdate(hud->livesDigits, g_ScriptGlobals.vars.lives - 1, 5);
@@ -855,7 +859,8 @@ void HudStatsUpdate(void) {
     HudGaugeUpdate(&hud->energyGauge, g_ScriptGlobals.vars.rigEnergy);
     if (hud->health <= 0) {
         RigEnergyAdd(-10);
-    } else if ((g_PlayerData == NULL) || (g_PlayerData->unk160[1] >= 0)) {
+    } else if ((g_PlayerData == NULL) ||
+               (g_PlayerData->unk160[WEX_VAR_BEAM_TIMER] >= 0)) {
         // The NULL test is in the ROM, though Wex was used above.
         RigEnergyAdd(10);
     }

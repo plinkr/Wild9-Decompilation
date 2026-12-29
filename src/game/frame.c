@@ -83,20 +83,20 @@ void IrisTransitionTick(void) {
         IrisTransitionDraw();
     }
     switch (g_ScriptGlobals.vars.irisRequest) {
-    case -1:
+    case IRIS_CLOSE:
         IrisCloseStart();
-        g_ScriptGlobals.vars.irisRequest = 0x80000000;
+        g_ScriptGlobals.vars.irisRequest = IRIS_RUNNING;
         g_ScriptGlobals.vars.irisNotOpen = 1;
         break;
-    case 0:
+    case IRIS_NONE:
         break;
-    case 1:
+    case IRIS_OPEN:
         IrisOpenStart();
-        g_ScriptGlobals.vars.irisRequest = 0x80000000;
+        g_ScriptGlobals.vars.irisRequest = IRIS_RUNNING;
         break;
-    case 0x80000000:
+    case IRIS_RUNNING:
         if (!(g_Iris.active & 1)) {
-            g_ScriptGlobals.vars.irisRequest = 0;
+            g_ScriptGlobals.vars.irisRequest = IRIS_NONE;
         }
         break;
     }
@@ -108,7 +108,7 @@ void IrisTransitionDraw(void) {
     POLY_FT4* window;
     POLY_F4* mask;
 
-    sheet = g_SpriteTable[43].sheet;
+    sheet = g_SpriteTable[SHEET_IRIS].sheet;
     if (sheet == NULL) {
         return;
     }

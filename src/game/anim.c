@@ -193,9 +193,9 @@ void EntityAnimTick(Entity* ent) {
                 part->scaleXY.half[0] += 0xCC;
                 part->scaleXY.half[1] += 0xCC;
                 part->scaleZ += 0xCC;
-                pos.vx = ent->matrix.t[0] + (m.t[0] << 12);
-                pos.vy = ent->matrix.t[1] + (m.t[1] << 12);
-                pos.vz = ent->matrix.t[2] + (m.t[2] << 12);
+                pos.vx = ent->matrix.t[0] + FIXED(m.t[0]);
+                pos.vy = ent->matrix.t[1] + FIXED(m.t[1]);
+                pos.vz = ent->matrix.t[2] + FIXED(m.t[2]);
                 if (g_LogicFrameCount & 1) {
                     SpawnWarmGlow(&pos.vx, data->props.scatterGlowScale);
                 }

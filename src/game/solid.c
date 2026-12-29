@@ -375,7 +375,7 @@ void EntitySolidDome(Entity* solid, Entity* other) {
     s32 angle = (((distance >> 12) << 10) / halfWidth) & 0xFFF;
 
     if (EntitySolidCollide(solid, other,
-                           box->bounds.min[1] + (halfWidth << 12) -
+                           box->bounds.min[1] + FIXED(halfWidth) -
                                (s16)g_SinCosTable[angle] * halfWidth,
                            box->bounds.max[1])) {
         otherData->props.slope = angle;

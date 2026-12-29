@@ -12,7 +12,13 @@
 // The levels of s_LevelTable; LevelLoad leaves g_ScriptGlobals.vars.nextLevel
 // at the main menu.
 #define LEVEL_COUNT 45
+#define LEVEL_THANKS_SCREEN 15     // "Thank you for playing Wild 9"
+#define LEVEL_TEAM_GREEN_SCREEN 17 // the logo "Team Green"
+#define LEVEL_LAST 24              // the ending follows it
+#define LEVEL_LEGAL_SCREEN 40      // the copyright notice
 #define LEVEL_MAIN_MENU 41
+#define LEVEL_CONTINUE_SCREEN 43
+#define LEVEL_RESULTS_SCREEN 44
 
 // One of the 45 entries of s_LevelTable, indexed by level number.
 // `blocks` are the W9.CDD entries LevelLoad loads in order (0: none; 0x17 and
@@ -32,7 +38,7 @@ typedef struct {
 // A loading screen without the level's name, held 300 frames or, from frame
 // 150, until start is pressed.
 #define LEVEL_ENTRY_TIMED_SCREEN 0x2
-#define LEVEL_ENTRY_RESULTS 0x4   // asks for the results screen (levelResult 2)
+#define LEVEL_ENTRY_RESULTS 0x4   // LevelLoad sets LEVEL_RESULT_RESULTS
 #define LEVEL_ENTRY_NO_SKIP 0x8   // start does not end the timed screen
 #define LEVEL_ENTRY_BIG_POOL 0x20 // 60 entities instead of 50
 

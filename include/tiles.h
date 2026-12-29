@@ -18,9 +18,9 @@ typedef struct {
     s8 fadeStep; /* 0x03 */
 } LayerFlash;
 
-// One of the six strips of a type 6 layer (StripLayerDraw): a stretched copy
-// of the sheet's first frame that moves `speed` pixels a frame and wraps
-// around the layer's width, in the grey level `shade`.
+// One of the six strips of a LAYER_STRIP (StripLayerDraw): a stretched copy of
+// the sheet's first frame that moves `speed` pixels a frame and wraps around
+// the layer's width, in the grey level `shade`.
 typedef struct {
     s16 width;  /* 0x00 */
     s16 height; /* 0x02 */

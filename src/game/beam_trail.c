@@ -23,9 +23,9 @@ BeamTrail* BeamTrailAlloc(s32* pos) {
     if (trail != NULL) {
         trail->count = -1;
         trail->first = 0;
-        trail->spriteSlot = 0x1E;
+        trail->spriteSlot = SHEET_BEAM;
         //! @bug `origin` is 20.12 everywhere else, so this seed is 4096 times
-        //! too small. It only shows if Wex has no frame point 9:
+        //! too small. It only shows if Wex has no POINT_RIG_BEAM:
         //! RigBeamStateUpdate then leaves it as it is.
         trail->origin[0] = pos[0] >> 12;
         trail->origin[1] = pos[1] >> 12;
@@ -315,9 +315,9 @@ void BeamTrailEmitSpark(BeamTrail* trail, s32 slot, s32 maxSpeed, s32* from) {
             pos[2] = point->pos[2];
         }
         if (maxSpeed != 0) {
-            vel[0] = RngRange(-maxSpeed, maxSpeed) << 12;
-            vel[1] = RngRange(-maxSpeed, maxSpeed) << 12;
-            vel[2] = RngRange(-maxSpeed, maxSpeed) << 12;
+            vel[0] = FIXED(RngRange(-maxSpeed, maxSpeed));
+            vel[1] = FIXED(RngRange(-maxSpeed, maxSpeed));
+            vel[2] = FIXED(RngRange(-maxSpeed, maxSpeed));
         } else {
             vel[0] = 0;
             vel[1] = 0;

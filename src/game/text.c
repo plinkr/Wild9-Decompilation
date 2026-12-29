@@ -226,7 +226,7 @@ s32 TextCharDraw(u8 c, s32 x, s32 y, TextColor* colors, s32 font) {
 void TextDraw(void) {
     s32 i;
 
-    if (g_SpriteTable[0].sheet == NULL) {
+    if (g_SpriteTable[SHEET_FONT].sheet == NULL) {
         return;
     }
     for (i = 0; i < g_TextStringCount; i++) {
@@ -275,7 +275,7 @@ void TextQueue(u8* str, s32 x, s32 y, u32 color, s32 font) {
 }
 
 void TextPrint(u8* str, s32 x, s32 y, s32 color) {
-    TextQueue(str, x, y, color, 0);
+    TextQueue(str, x, y, color, SHEET_FONT);
 }
 
 // Meant to clear the screen and show a red octagon, 46 pixels across, at its

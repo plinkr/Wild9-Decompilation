@@ -260,9 +260,9 @@ s32 LevelLoadingScreen(void) {
         return 0;
     }
     TextInit(500);
-    g_ScriptGlobals.vars.bgLayers[0].sheetIndex = 47;
+    g_ScriptGlobals.vars.bgLayers[0].sheetIndex = SHEET_BACKGROUND;
     g_ScriptGlobals.vars.bgLayers[0].flags = 0;
-    g_ScriptGlobals.vars.bgLayers[0].type = 1;
+    g_ScriptGlobals.vars.bgLayers[0].type = LAYER_TILED;
     for (i = 0; i < 2; i++) {
         FrameBeginSwapOt();
         HeapFlushDeferred();
@@ -273,7 +273,7 @@ s32 LevelLoadingScreen(void) {
         g_FrameEnvs[1].draw.isbg = 1;
         if (i == 1 && !(level->flags & LEVEL_ENTRY_TIMED_SCREEN)) {
             switch (g_ScriptGlobals.vars.nextLevel) {
-            case 24:
+            case LEVEL_LAST:
                 x = 40;
                 y = 33;
                 break;
@@ -299,9 +299,10 @@ s32 LevelLoadingScreen(void) {
                 y = 180;
                 break;
             }
-            SpriteFrameDraw(x, y, 89, g_ScriptGlobals.vars.language * 2);
             SpriteFrameDraw(
-                x - 6, y - 6, 89, g_ScriptGlobals.vars.language * 2 | 1);
+                x, y, SHEET_LOADING, g_ScriptGlobals.vars.language * 2);
+            SpriteFrameDraw(x - 6, y - 6, SHEET_LOADING,
+                            g_ScriptGlobals.vars.language * 2 | 1);
         }
         TextDraw();
         DrawSync(0);
@@ -313,7 +314,7 @@ s32 LevelLoadingScreen(void) {
     SetDispMask(1);
     //! @bug The loop only runs for the levels with LEVEL_ENTRY_TIMED_SCREEN, so
     //! its branches for the others never do: no loading screen waits for
-    //! cross or blinks the prompt (sheet 88).
+    //! cross or blinks SHEET_LOADING_PROMPT.
     if (level->flags & LEVEL_ENTRY_TIMED_SCREEN) {
         i = 1;
         do {
@@ -339,7 +340,7 @@ s32 LevelLoadingScreen(void) {
             g_FrameEnvs[0].draw.isbg = 1;
             g_FrameEnvs[1].draw.isbg = 1;
             if (!(level->flags & LEVEL_ENTRY_TIMED_SCREEN) && !(i & 8)) {
-                SpriteFrameDraw(33, 203, 88, 0);
+                SpriteFrameDraw(33, 203, SHEET_LOADING_PROMPT, 0);
             }
             TextDraw();
             DrawSync(0);
@@ -372,7 +373,7 @@ s32 LevelLoad(void) {
     }
     level = &s_LevelTable[g_ScriptGlobals.vars.prevLevel];
     if (level->flags & LEVEL_ENTRY_RESULTS) {
-        g_ScriptGlobals.vars.levelResult = 2;
+        g_ScriptGlobals.vars.levelResult = LEVEL_RESULT_RESULTS;
     }
     rect.x = 512;
     rect.y = 0;
@@ -418,37 +419,37 @@ s32 LevelLoad(void) {
         }
         if (level->blocks[i] == 23) {
             switch (g_ScriptGlobals.vars.language) {
-            case 2:
+            case LANGUAGE_ENGLISH:
                 CddBlockLoad("\\W9.CDD;1", offsets, 23);
                 break;
-            case 4:
+            case LANGUAGE_FRENCH:
                 CddBlockLoad("\\W9.CDD;1", offsets, 24);
                 break;
-            case 3:
+            case LANGUAGE_GERMAN:
                 CddBlockLoad("\\W9.CDD;1", offsets, 25);
                 break;
-            case 0:
+            case LANGUAGE_ITALIAN:
                 CddBlockLoad("\\W9.CDD;1", offsets, 26);
                 break;
-            case 1:
+            case LANGUAGE_SPANISH:
                 CddBlockLoad("\\W9.CDD;1", offsets, 27);
                 break;
             }
         } else if (level->blocks[i] == -2) {
             switch (g_ScriptGlobals.vars.language) {
-            case 2:
+            case LANGUAGE_ENGLISH:
                 CddBlockLoad("\\W9.CDD;1", offsets, 123);
                 break;
-            case 4:
+            case LANGUAGE_FRENCH:
                 CddBlockLoad("\\W9.CDD;1", offsets, 124);
                 break;
-            case 3:
+            case LANGUAGE_GERMAN:
                 CddBlockLoad("\\W9.CDD;1", offsets, 125);
                 break;
-            case 0:
+            case LANGUAGE_ITALIAN:
                 CddBlockLoad("\\W9.CDD;1", offsets, 126);
                 break;
-            case 1:
+            case LANGUAGE_SPANISH:
                 CddBlockLoad("\\W9.CDD;1", offsets, 127);
                 break;
             }
@@ -466,7 +467,7 @@ s32 LevelLoad(void) {
         }
         if (i < 0) {
         clear:
-            g_PadReplayMode = 0;
+            g_PadReplayMode = PAD_REPLAY_OFF;
         fail:
             HeapFree(offsets);
             return 0;
@@ -698,10 +699,10 @@ static inline void SpawnPointActorInit(SpawnPoint* spawn, Entity* actor) {
         actor->matrix.t[2] = actorData->pathState.z;
     } else {
         actorData->props.flags &= ~PROPS_ON_PATH;
-        value = spawn->x << 12;
+        value = FIXED(spawn->x);
         actor->matrix.t[0] = value;
         actorData->pathState.x = value;
-        value = spawn->z << 12;
+        value = FIXED(spawn->z);
         actor->matrix.t[2] = value;
         actorData->pathState.z = value;
     }
@@ -713,6 +714,10 @@ static inline void PauseCodeSpawnRescue(void) {
     SpawnPoint* spawn;
     Entity* actor;
 
+    //! @bug Pokkit is in LIST_ALLY (his VCIB record's list, where FINPT's
+    //! script looks for him); 5 has the friends of the other levels. The
+    //! search never finds him, so the code has no effect while he is in the
+    //! level.
     actor = EntityListFindClass(5, ACTOR_CLASS_POKKIT, 0);
     if (actor == NULL) {
         spawn = SpawnPointFindUnspawned(ACTOR_CLASS_POKKIT);
@@ -790,17 +795,17 @@ static inline void CameraPoseApply(EntityData* focus) {
     if (focus->flags.half[0] & ENTITY_NO_X_TRACK) {
         state->flags = flags | CAMERA_NO_X_TRACK;
     }
-    state->viewX = g_CameraPose.viewX << 12;
-    state->viewY = g_CameraPose.viewY << 12;
-    state->viewZ = g_CameraPose.viewZ << 12;
+    state->viewX = FIXED(g_CameraPose.viewX);
+    state->viewY = FIXED(g_CameraPose.viewY);
+    state->viewZ = FIXED(g_CameraPose.viewZ);
     if (state->flags & CAMERA_NO_PIVOT) {
         state->pivotX = 0;
         state->pivotY = 0;
         state->pivotZ = 0;
     } else {
-        state->pivotX = g_CameraPose.pivotX << 12;
-        state->pivotY = g_CameraPose.pivotY << 12;
-        state->pivotZ = g_CameraPose.pivotZ << 12;
+        state->pivotX = FIXED(g_CameraPose.pivotX);
+        state->pivotY = FIXED(g_CameraPose.pivotY);
+        state->pivotZ = FIXED(g_CameraPose.pivotZ);
     }
     cam = &g_CameraPose;
     state->rotX = cam->rotX;
@@ -856,7 +861,8 @@ static inline void LevelHudDraw(void) {
 static inline void LevelSceneDraw(EntityData* focus) {
     g_ProfBackgrounds = ProfTimerStart();
     BgLayersDraw();
-    if (g_ScriptGlobals.vars.pauseFlags == 0 && g_ScreenFeedbackBlend != -2) {
+    if (g_ScriptGlobals.vars.pauseFlags == 0 &&
+        g_ScreenFeedbackBlend != SCREEN_FEEDBACK_OFF) {
         ScreenFeedbackPulseDraw();
     }
     g_ProfBackgrounds = ProfTimerElapsed(g_ProfBackgrounds);
@@ -935,7 +941,7 @@ s32 LevelLogicFrame(void) {
         EntityListsPauseDraw();
     }
     if (g_PadReplayMode == PAD_REPLAY_PLAYING && (g_LogicFrameCount & 0x10)) {
-        SpriteFrameDraw(200, 40, 91, g_ScriptGlobals.vars.language);
+        SpriteFrameDraw(200, 40, SHEET_DEMO, g_ScriptGlobals.vars.language);
     }
     ScreenFlashDraw();
     LevelHudDraw();

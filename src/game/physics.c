@@ -10,6 +10,7 @@
 #include "camera.h"
 #include "physics.h"
 #include "actor.h"
+#include "script_native.h"
 
 static SurfacePhysics s_SurfacePhysics[SURFACE_COUNT] = {
     {0x10000, 0x10000, 0x3333, 0x4CCC, NULL},         // 0
@@ -95,15 +96,15 @@ void EntityPropsInit(EntityProps* props) {
 void EntityInitFromVcib(EntityProps* props, VcibRecord* rec) {
     props->targetPeriod = rec->targetPeriod;
     props->targetTimer = 1;
-    props->moveSpeed = rec->moveSpeed << 12;
-    props->moveSpeedY = rec->moveSpeedY << 12;
-    props->jumpSpeed = rec->jumpSpeed << 12;
+    props->moveSpeed = FIXED(rec->moveSpeed);
+    props->moveSpeedY = FIXED(rec->moveSpeedY);
+    props->jumpSpeed = FIXED(rec->jumpSpeed);
     props->slopeSpeedNeg = rec->slopeSpeedNeg;
     props->slopeSpeedPos = rec->slopeSpeedPos;
-    props->accel = rec->accel << 12;
-    props->decel = rec->decel << 12;
-    props->accelY = rec->accelY << 12;
-    props->decelY = rec->decelY << 12;
+    props->accel = FIXED(rec->accel);
+    props->decel = FIXED(rec->decel);
+    props->accelY = FIXED(rec->accelY);
+    props->decelY = FIXED(rec->decelY);
     props->unk2C = rec->unk28;
     props->gravityScale = rec->gravityScale;
     props->bounce = rec->bounce;
@@ -304,7 +305,8 @@ void SurfaceSlopePush(EntityData* data) {
 void SurfaceSlide(EntityData* data) {
     s32 angle;
 
-    if ((data->props.flags & PROPS_ON_GROUND) && (data->props.state != 0x1B)) {
+    if ((data->props.flags & PROPS_ON_GROUND) &&
+        (data->props.state != WEX_STATE_HANG_EDGE)) {
         angle = data->pathState.slope;
         if (angle > 0x800) {
             angle -= 0x1000;
@@ -428,7 +430,7 @@ void PhysicsVelocityPath(EntityData* data) {
     if (!(data->props.flags & PROPS_ON_SOLID)) {
         data->props.slope = data->pathState.slope;
     }
-    if ((data->props.flags & PROPS_TURN_MODE) == 3) {
+    if ((data->props.flags & PROPS_TURN_MODE) == PROPS_TURN_EASED) {
         data->props.turnSpeed = delta =
             data->props.facingTarget - data->props.facingAngle;
         if (delta > 0x800) {

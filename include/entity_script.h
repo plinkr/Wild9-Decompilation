@@ -2,7 +2,7 @@
 
 // The entity_script module (src/game/entity_script.c): the script threads of
 // the entities. An entity has three of its own in EntityData (`thread0`,
-// `thread1` and `mainThread`, which script op 0x46 restarts by number) and a
+// `thread1` and `mainThread`, ScriptOpRestartThread's SCRIPT_THREAD_*) and a
 // list of extra ones from the heap (`extraThreads`): script op 0x6F starts one,
 // and EntityRunScriptThreads frees it once it ends (a NULL pc). ScriptThreadRun
 // (script.h) runs one thread, EntityListsRunScripts those of every entity, once

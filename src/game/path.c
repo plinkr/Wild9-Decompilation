@@ -33,7 +33,7 @@ s32 PathTakeLink(
             ((link->flags & PATH_LINK_FORWARD) ? dir > 0 : dir < 0)) {
             target = &state->paths[link->path];
             dest = &target->points[link->point];
-            if ((dest->y + (state->height >> 2)) << 12 >= state->y) {
+            if (FIXED(dest->y + (state->height >> 2)) >= state->y) {
                 state->pathIndex = link->path;
                 state->path = target;
                 state->point = link->point;
@@ -132,7 +132,7 @@ void PathMove(PathState* state, s32 dist, s32 margin) {
             if (margin != 0) {
                 copy = *state;
                 rest = margin >> 1;
-                if ((margin << 12) >= state->distance) {
+                if (FIXED(margin) >= state->distance) {
                     rest = -rest;
                 }
                 do {
@@ -141,14 +141,14 @@ void PathMove(PathState* state, s32 dist, s32 margin) {
                         rest -= done;
                     } while (done != 0);
                 } while (moved);
-                if ((margin << 12) >= state->distance) {
+                if (FIXED(margin) >= state->distance) {
                     rest = -rest;
                 }
                 if (rest > 0) {
                     if (dist < 0) {
                         dist = -dist;
                     }
-                    if ((margin << 12) >= state->distance) {
+                    if (FIXED(margin) >= state->distance) {
                         if (dist + 30 < rest) {
                             rest = dist + 30;
                         }
@@ -257,7 +257,7 @@ void EntityMoveOnPath(Entity* ent, EntityData* data) {
         (PATH_STATE_AT_END | PATH_STATE_AT_START)) {
         data->props.velocity[0].speed = 0;
     }
-    minY = data->pathState.ceilingY + (data->props.height << 12) -
+    minY = data->pathState.ceilingY + FIXED(data->props.height) -
            data->props.velocity[1].oscApplied;
     if (data->pathState.y < minY &&
         !(data->pathState.flags.half[0] & PATH_STATE_NO_CEILING)) {
@@ -327,7 +327,7 @@ void PathPointEval(PathState* state) {
     s32 i;
 
     if (point->steps == 0) {
-        state->distance = point->distance << 12;
+        state->distance = FIXED(point->distance);
         state->pathX = point->x;
         state->groundY = point->y;
         state->pathZ = point->z;
@@ -335,14 +335,13 @@ void PathPointEval(PathState* state) {
         if (!(state->flags.half[0] & PATH_STATE_KEEP_SLOPE)) {
             state->slope = point->slope;
         }
-        state->ceilingY = (state->groundY - point->ceilingHeight) << 12;
+        state->ceilingY = FIXED(state->groundY - point->ceilingHeight);
     } else {
         next = point + 1;
-        state->distance =
-            ((next->distance - point->distance) * state->step / point->steps +
-             point->distance)
-            << 12;
-        gte_lddp((state->step << 12) / point->steps);
+        state->distance = FIXED(
+            (next->distance - point->distance) * state->step / point->steps +
+            point->distance);
+        gte_lddp(FIXED(state->step) / point->steps);
         v.vx = next->x - point->x;
         v.vy = next->y - point->y;
         v.vz = next->z - point->z;
@@ -368,8 +367,7 @@ void PathPointEval(PathState* state) {
         if (!(state->flags.half[0] & PATH_STATE_KEEP_SLOPE)) {
             state->slope = point->slope + v.vy;
         }
-        state->ceilingY =
-            (state->groundY - (point->ceilingHeight + v.vz)) << 12;
+        state->ceilingY = FIXED(state->groundY - (point->ceilingHeight + v.vz));
     }
     state->surface = point->surface;
     for (i = 0; i < 2; i++) {
@@ -420,9 +418,9 @@ void PathStateInit(PathState* state, PathHeader* paths) {
         state->height = 500;
         state->angle = 0;
         point = &state->path->points[state->point];
-        state->pathX = state->x = point->x << 12;
-        state->groundY = state->y = point->y << 12;
-        state->pathZ = state->z = point->z << 12;
+        state->pathX = state->x = FIXED(point->x);
+        state->groundY = state->y = FIXED(point->y);
+        state->pathZ = state->z = FIXED(point->z);
     } else {
         state->paths = NULL;
         state->path = NULL;
@@ -618,7 +616,7 @@ s32 PathDropDistance(PathState* state, u8 flags) {
             i = 0;
         }
         if (i >= 0) {
-            best = state->distance - (point->distance << 12);
+            best = state->distance - FIXED(point->distance);
             if (best < 0) {
                 best = -best;
             }
@@ -648,7 +646,7 @@ s32 PathDropDistance(PathState* state, u8 flags) {
             i--;
         }
         if (i < path->pointCount) {
-            dist = state->distance - (point->distance << 12);
+            dist = state->distance - FIXED(point->distance);
             if (dist < 0) {
                 dist = -dist;
             }
@@ -669,7 +667,7 @@ s32 PathEndPointDistance(PathState* state, s32 index) {
         (path->links[point->link].flags & PATH_LINK_DOWN)) {
         return 0x7FFFFFFF;
     }
-    diff = state->distance - (point->distance << 12);
+    diff = state->distance - FIXED(point->distance);
     if (diff < 0) {
         diff = -diff;
     }
@@ -686,13 +684,13 @@ s32 PathEndDistance(PathState* state, s8 mode) {
     }
     result = 0x7FFFFFF;
     switch (mode) {
-    case 0:
+    case PATH_END_FIRST:
         result = PathEndPointDistance(state, 0);
         break;
-    case 1:
+    case PATH_END_LAST:
         result = PathEndPointDistance(state, path->pointCount - 1);
         break;
-    case 2:
+    case PATH_END_NEAREST:
         result = PathEndPointDistance(state, 0);
         last = PathEndPointDistance(state, path->pointCount - 1);
         if (last < result) {
@@ -759,7 +757,7 @@ s32 PathFindLedge(EntityData* data, PathLedge* out) {
                 out->pathIndex = copy.pathIndex;
                 out->point = copy.point;
                 out->step = copy.step;
-                out->y = dest->y << 12;
+                out->y = FIXED(dest->y);
                 out->side = -1;
                 break;
             }
@@ -797,7 +795,7 @@ s32 PathFindLedge(EntityData* data, PathLedge* out) {
                 out->pathIndex = copy.pathIndex;
                 out->point = copy.point;
                 out->step = copy.step;
-                out->y = dest->y << 12;
+                out->y = FIXED(dest->y);
                 out->side = 1;
                 break;
             }

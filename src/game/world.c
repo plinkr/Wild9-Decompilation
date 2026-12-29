@@ -143,10 +143,10 @@ void MatrixCompose(MATRIX* m0, MATRIX* m1, MATRIX* out) {
     out->t[2] = hi.vz + lo.vz + m0->t[2];
 }
 
-// A part (kind 3) without PART_NOT_DRAWN has a mesh as data. The u8 return's
-// truncation keeps the drawing loop long enough that the mask stays in it.
+// A part without PART_NOT_DRAWN has a mesh as data. The u8 return's truncation
+// keeps the drawing loop long enough that the mask stays in it.
 static inline u8 PartDrawsMesh(Entity* ent) {
-    return ent->flagsKind.half[1] == 3 &&
+    return ent->flagsKind.half[1] == ENTITY_KIND_PART &&
            !(ent->flagsKind.half[0] & PART_NOT_DRAWN);
 }
 
@@ -200,8 +200,8 @@ void EntityPartsDraw(Entity* list, MATRIX* view) {
     }
 }
 
-// Draws the entities of a list until one of another kind: a sprite (kind 4)
-// gets its entity's position and angles, an actor (kind 5) composes its matrix
+// Draws the entities of a list until one that is not a SPRITE or a MODEL: a
+// SPRITE's particle gets its position and angles, a MODEL composes its matrix
 // with the camera's `m`, projects its origin to `screenX`, `screenY` and
 // `screenZ`, and draws its parts with that matrix.
 void EntityListDraw(Entity* ent, MATRIX* m) {
@@ -217,7 +217,7 @@ void EntityListDraw(Entity* ent, MATRIX* m) {
         EntityData* data = ent->data;
 
         switch (ent->flagsKind.half[1]) {
-        case 4:
+        case ENTITY_KIND_SPRITE:
             if (ent->sprite != NULL) {
                 if (!(ent->sprite->sprite->flags & SPRITE_SCREEN)) {
                     ent->sprite->x = ent->matrix.t[0];
@@ -243,7 +243,7 @@ void EntityListDraw(Entity* ent, MATRIX* m) {
                 sprite->flags = flags;
             }
             break;
-        case 5:
+        case ENTITY_KIND_MODEL:
             pos.vx = ent->matrix.t[0];
             pos.vy = ent->matrix.t[1];
             pos.vz = ent->matrix.t[2];
@@ -277,7 +277,7 @@ void EntityListDraw(Entity* ent, MATRIX* m) {
         if (base->debugFlags & DEBUG_ENTITY_BOXES) {
             EntityBoxesDraw(ent);
         }
-        if (ent->parts != NULL && ent->flagsKind.half[1] == 5 &&
+        if (ent->parts != NULL && ent->flagsKind.half[1] == ENTITY_KIND_MODEL &&
             !(data->flags.half[0] & ENTITY_HIDDEN)) {
             EntityPartsDraw(ent->parts, &mat);
         }
@@ -379,7 +379,7 @@ void EntityInit(Entity* ent) {
     ent->next = NULL;
     ent->parts = NULL;
     ent->flagsKind.half[0] = 0;
-    ent->flagsKind.half[1] = 0;
+    ent->flagsKind.half[1] = ENTITY_KIND_NONE;
     ent->data = NULL;
     ent->sprite = NULL;
     ent->scaleXY.half[0] = 0x1000;

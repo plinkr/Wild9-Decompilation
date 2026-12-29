@@ -18,7 +18,7 @@ void SpriteTableClear(void) {
 }
 
 // u and v move by the image's offset within its texture page; u in texels,
-// of which a VRAM word holds four at 4 bits (mode 0) and two at 8 (mode 1).
+// of which a VRAM word holds four at 4 bits and two at 8.
 void SpriteSheetRelocate(SpriteSheet* sheet) {
     s32 i;
     s32 value;
@@ -34,10 +34,10 @@ void SpriteSheetRelocate(SpriteSheet* sheet) {
         if (x != 0) {
             mode = sheet->frames[i].flags & 3;
             switch (mode) {
-            case 1:
+            case TEXTURE_8BIT:
                 x <<= 1;
                 break;
-            case 0:
+            case TEXTURE_4BIT:
                 x <<= 2;
                 break;
             }

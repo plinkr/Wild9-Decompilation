@@ -616,7 +616,7 @@ s32 ScriptOpIfTargetDistance(ScriptCtx* ctx) {
     s8 result = 0;
 
     op = ScriptReadS8();
-    value = ScriptReadS16() << 12;
+    value = FIXED(ScriptReadS16());
     data = ctx->entity->data;
     //! @bug Unlike the other target tests, this one does not check for a live
     //! target: with none (none found, or it died) it tests the last distance
@@ -657,8 +657,7 @@ s32 ScriptOpIfTargetDistance(ScriptCtx* ctx) {
 
 s32 ScriptOpNop(ScriptCtx* ctx) { return 1; }
 
-// Tests the height above the path's ground (0 on a solid); op 0 holds in the
-// air, op 1 on the ground or a solid.
+// Tests the height above the path's ground (0 on a solid).
 s32 ScriptOpIfHeightAboveGround(ScriptCtx* ctx) {
     u8 op;
     s32 value;
@@ -667,7 +666,7 @@ s32 ScriptOpIfHeightAboveGround(ScriptCtx* ctx) {
     s8 result;
 
     op = ScriptReadS8();
-    value = ScriptReadS16() << 12;
+    value = FIXED(ScriptReadS16());
     data = ctx->entity->data;
     if (data->props.flags & PROPS_ON_SOLID) {
         dist = 0;
@@ -676,13 +675,13 @@ s32 ScriptOpIfHeightAboveGround(ScriptCtx* ctx) {
     }
     result = 0;
     switch (op) {
-    case 0:
+    case SCRIPT_TEST_IN_AIR:
         if (!(data->props.flags & (PROPS_ON_GROUND | PROPS_ON_SOLID))) {
             result = 1;
         }
         break;
 
-    case 1:
+    case SCRIPT_TEST_ON_GROUND:
         if (data->props.flags & (PROPS_ON_GROUND | PROPS_ON_SOLID)) {
             result = 1;
         }
@@ -752,7 +751,7 @@ s32 ScriptOpIfDropDistance(ScriptCtx* ctx) {
     SCRIPT_READ8(kind);
     flags = ScriptReadU8();
     op = flags & 0x7F;
-    value = ScriptReadS16() << 12;
+    value = FIXED(ScriptReadS16());
     data = ctx->entity->data;
     mode = flags & PATH_DROP_END;
     if (kind == SCRIPT_TEST_AHEAD) {
@@ -814,22 +813,22 @@ s32 ScriptOpIfPathEndDistance(ScriptCtx* ctx) {
 
     SCRIPT_READ8(kind);
     op = ScriptReadU8();
-    value = ScriptReadS16() << 12;
+    value = FIXED(ScriptReadS16());
     data = ctx->entity->data;
     if (kind == SCRIPT_TEST_AHEAD) {
         if (data->props.facing == -1) {
-            dist = PathEndDistance(&data->pathState, 0);
+            dist = PathEndDistance(&data->pathState, PATH_END_FIRST);
         } else {
-            dist = PathEndDistance(&data->pathState, 1);
+            dist = PathEndDistance(&data->pathState, PATH_END_LAST);
         }
     } else if (kind == SCRIPT_TEST_BEHIND) {
         if (data->props.facing == -1) {
-            dist = PathEndDistance(&data->pathState, 1);
+            dist = PathEndDistance(&data->pathState, PATH_END_LAST);
         } else {
-            dist = PathEndDistance(&data->pathState, 0);
+            dist = PathEndDistance(&data->pathState, PATH_END_FIRST);
         }
     } else {
-        dist = PathEndDistance(&data->pathState, 2);
+        dist = PathEndDistance(&data->pathState, PATH_END_NEAREST);
     }
     result = 0;
     switch (op) {
@@ -873,7 +872,7 @@ s32 ScriptOpSyncAnim(ScriptCtx* ctx) {
 
     data = ent->data;
     other = ScriptSelectEntity(ent, which);
-    if (ent->flagsKind.half[1] != 5 || other == NULL ||
+    if (ent->flagsKind.half[1] != ENTITY_KIND_MODEL || other == NULL ||
         other->flagsKind.half[1] != ent->flagsKind.half[1]) {
         return 1;
     }
@@ -898,7 +897,7 @@ s32 ScriptOpSetAnim(ScriptCtx* ctx) {
     u16 indexReg;
     Particle* node;
 
-    if (ent->flagsKind.half[1] != 4) {
+    if (ent->flagsKind.half[1] != ENTITY_KIND_SPRITE) {
         request = ScriptReadU16();
         slopeNeg = ScriptReadU16();
         slopePos = ScriptReadU16();
@@ -957,7 +956,7 @@ s32 ScriptOpGetAnimFrame(ScriptCtx* ctx) {
     Particle* node;
 
     switch (ent->flagsKind.half[1]) {
-    case 5:
+    case ENTITY_KIND_MODEL:
         data = ent->data;
         if (dst & SCRIPT_ANIM_CURRENT) {
             ctx->regs[dst & 0x7F] = data->animTime >> 8;
@@ -966,7 +965,7 @@ s32 ScriptOpGetAnimFrame(ScriptCtx* ctx) {
         }
         break;
 
-    case 4:
+    case ENTITY_KIND_SPRITE:
         node = ent->sprite;
         if (node != NULL) {
             if (dst & SCRIPT_ANIM_CURRENT) {
@@ -1022,13 +1021,13 @@ s32 ScriptOpIfOnPath(ScriptCtx* ctx) {
     path = ScriptReadU8();
     point = ScriptReadU16();
     switch (mode) {
-    case 0:
+    case SCRIPT_TEST_ON_PATH:
         if (EntityIsOnPath(ent, path, point)) {
             result = 1;
         }
         break;
 
-    case 1:
+    case SCRIPT_TEST_OFF_PATH:
         if (!EntityIsOnPath(ent, path, point)) {
             result = 1;
         }
@@ -1078,7 +1077,7 @@ s32 ScriptOpSetMoveSpeed(ScriptCtx* ctx) {
     s32 value = ScriptReadS16();
     EntityData* data = ctx->entity->data;
 
-    data->props.moveSpeed = value << 12;
+    data->props.moveSpeed = FIXED(value);
     return 1;
 }
 
@@ -1094,7 +1093,7 @@ s32 ScriptOpSetAccel(ScriptCtx* ctx) {
     s32 value = ScriptReadS16();
     EntityData* data = ctx->entity->data;
 
-    data->props.accel = value << 12;
+    data->props.accel = FIXED(value);
     return 1;
 }
 
@@ -1102,7 +1101,7 @@ s32 ScriptOpSetDecel(ScriptCtx* ctx) {
     s32 value = ScriptReadS16();
     EntityData* data = ctx->entity->data;
 
-    data->props.decel = value << 12;
+    data->props.decel = FIXED(value);
     return 1;
 }
 
@@ -1482,7 +1481,7 @@ s32 ScriptOpSetJumpSpeed(ScriptCtx* ctx) {
     s32 value = ScriptReadS16();
     EntityData* data = ctx->entity->data;
 
-    data->props.jumpSpeed = value << 12;
+    data->props.jumpSpeed = FIXED(value);
     return 1;
 }
 
@@ -1665,11 +1664,11 @@ s32 ScriptOpSetPartVisible(ScriptCtx* ctx) {
         return 1;
     }
     switch (mode) {
-    case 0:
+    case SCRIPT_PART_HIDE:
         part->flagsKind.half[0] |= PART_HIDE;
         break;
 
-    case 1:
+    case SCRIPT_PART_SHOW:
         part->flagsKind.half[0] &= ~PART_HIDE;
         break;
     }
@@ -1724,7 +1723,7 @@ s32 SfxPanFromEntity(ScriptCtx* ctx) {
 
 // Plays sound `id` from the entity's place and keeps the voice in register
 // `flags & 0xF`, with the SCRIPT_SOUND_* flags. `volumeIndex` names a register
-// that scales the volume (0x10000 is 1.0), 0x80 none.
+// that scales the volume (0x10000 is 1.0), or is SCRIPT_NO_REG.
 s32 ScriptOpPlaySound(ScriptCtx* ctx) {
     s32 id;
     s32 flags;
@@ -1744,7 +1743,7 @@ s32 ScriptOpPlaySound(ScriptCtx* ctx) {
         volume = SfxVolumeFromEntity(ctx);
         pan = SfxPanFromEntity(ctx);
     }
-    if (volumeIndex != 0x80) {
+    if (volumeIndex != SCRIPT_NO_REG) {
         volume = (volume * ctx->regs[volumeIndex]) >> 16;
     }
     playFlags = SFX_NOT_POSITIONAL;
@@ -1773,7 +1772,7 @@ s32 ScriptOpPlaySound(ScriptCtx* ctx) {
 // Sets the volume, pan and pitch of the voice in register `flags & 0xF`, if it
 // still plays `id` (SCRIPT_SOUND_CENTERED, SCRIPT_SOUND_ID_REG and
 // `volumeIndex` as in ScriptOpPlaySound); `pitch` names a register that scales
-// the frequency (0x10000 is 1.0), 0x80 none.
+// the frequency (0x10000 is 1.0), or is SCRIPT_NO_REG.
 s32 ScriptOpUpdateSound(ScriptCtx* ctx) {
     s32 id;
     s32 flags;
@@ -1793,10 +1792,10 @@ s32 ScriptOpUpdateSound(ScriptCtx* ctx) {
         volume = SfxVolumeFromEntity(ctx);
         pan = SfxPanFromEntity(ctx);
     }
-    if (volumeIndex != 0x80) {
+    if (volumeIndex != SCRIPT_NO_REG) {
         volume = (volume * ctx->regs[volumeIndex]) >> 16;
     }
-    if (pitch == 0x80) {
+    if (pitch == SCRIPT_NO_REG) {
         pitch = SFX_PITCH_NORMAL;
     } else {
         pitch = (ctx->regs[pitch] >> 9) - 1;
@@ -1811,10 +1810,8 @@ s32 ScriptOpUpdateSound(ScriptCtx* ctx) {
     return 1;
 }
 
-// Sets the facing: op -1, 0 or 1 itself, 2 and 3 toward and away from the
-// target, 4 the other way, 5 the angle in register `index` (facing 5). The
-// turn mode (PROPS_TURN_MODE, ScriptOpSetTurnRate) turns at once, at turnRate
-// a frame or at a speed in proportion to the turn; the physics eases mode 3.
+// SCRIPT_FACE_ANGLE, whose angle is in register `index`, stays as the facing.
+// PROPS_TURN_EASED has no case here: PhysicsVelocityPath sets its speed.
 s32 ScriptOpSetFacing(ScriptCtx* ctx) {
     s8 op;
     s8 index;
@@ -1829,24 +1826,24 @@ s32 ScriptOpSetFacing(ScriptCtx* ctx) {
     data = ctx->entity->data;
     facing = op;
     switch (op) {
-    case 2:
+    case SCRIPT_FACE_TARGET:
         facing = data->target.side;
         break;
 
-    case 3:
+    case SCRIPT_FACE_AWAY:
         facing = -data->target.side;
         break;
 
-    case 4:
+    case SCRIPT_FACE_REVERSE:
         facing = -data->props.facing;
         break;
 
-    case 5:
+    case SCRIPT_FACE_ANGLE:
         angle = ctx->regs[index];
         break;
     }
     data->props.facing = facing;
-    if (facing != 5) {
+    if (facing != SCRIPT_FACE_ANGLE) {
         if (facing == -1) {
             angle = -0x800;
         }
@@ -1856,12 +1853,12 @@ s32 ScriptOpSetFacing(ScriptCtx* ctx) {
     }
     data->props.facingTarget = angle;
     switch (data->props.flags & PROPS_TURN_MODE) {
-    case 0:
+    case PROPS_TURN_AT_ONCE:
         data->props.turnSpeed = 0;
         data->props.facingAngle = data->props.facingTarget;
         break;
 
-    case 1:
+    case PROPS_TURN_AT_RATE:
         diff = (data->props.facingAngle - data->props.facingTarget) & 0xFFF;
         if (diff == 0) {
             data->props.turnSpeed = 0;
@@ -1872,7 +1869,7 @@ s32 ScriptOpSetFacing(ScriptCtx* ctx) {
         }
         break;
 
-    case 2:
+    case PROPS_TURN_SCALED:
         diff = data->props.facingTarget - data->props.facingAngle;
         if (diff > 0x800) {
             diff -= 0x1000;
@@ -2035,7 +2032,8 @@ s32 ScriptOpSpawnChild(ScriptCtx* ctx) {
 
 // Sets the EntityData.flags of `mode` in s_ScriptRemoveFlags: modes 0 and 1
 // ask for the entity's removal, and with 1 and 2 its spawn point will not
-// create it again. Every mode but 2 also ends the thread's run for this frame.
+// create it again. Every mode but SCRIPT_REMOVE_NO_RESPAWN_ONLY also ends the
+// thread's run for this frame.
 s32 ScriptOpRemove(ScriptCtx* ctx) {
     s8 mode;
     EntityData* data;
@@ -2045,7 +2043,7 @@ s32 ScriptOpRemove(ScriptCtx* ctx) {
     //! @bug `mode` is a signed byte used unchecked: past 3, or below 0, it
     //! reads beside s_ScriptRemoveFlags.
     data->flags.half[0] |= s_ScriptRemoveFlags[mode];
-    return mode == 2;
+    return mode == SCRIPT_REMOVE_NO_RESPAWN_ONLY;
 }
 
 // Looks for a ledge (PathFindLedge) on the side the entity faces and keeps it
@@ -2075,7 +2073,7 @@ s32 ScriptOpIfFacingLedge(ScriptCtx* ctx) {
 }
 
 // Puts the entity at props.ledge, register `value` tenths of its height below
-// it (mode 1: 10 less; negative: its whole height), and stops it.
+// it (SCRIPT_EDGE_FROM_HANG: 10 less; negative: its whole height) and stops it.
 s32 ScriptOpPlaceOnLedge(ScriptCtx* ctx) {
     s32 mode;
     s32 value;
@@ -2091,23 +2089,22 @@ s32 ScriptOpPlaceOnLedge(ScriptCtx* ctx) {
     }
     PathPlace(&data->pathState, data->props.ledge.pathIndex,
               data->props.ledge.point, data->props.ledge.step);
-    if (mode == 1) {
+    if (mode == SCRIPT_EDGE_FROM_HANG) {
         value = 10 - value;
     }
     if (value < 0) {
-        data->pathState.y =
-            data->props.ledge.y + (data->pathState.height << 12);
+        data->pathState.y = data->props.ledge.y + FIXED(data->pathState.height);
     } else {
         data->pathState.y =
-            data->props.ledge.y + ((data->pathState.height * value / 10) << 12);
+            data->props.ledge.y + FIXED(data->pathState.height * value / 10);
     }
     delta = 0;
     if (data->props.ledge.side == -1) {
         if (value >= 0 && value <= 5) {
-            delta = (-(data->props.width << 12) * (5 - value)) / 5;
+            delta = (-FIXED(data->props.width) * (5 - value)) / 5;
         }
     } else if (value >= 0 && value <= 5) {
-        delta = ((data->props.width << 12) * (5 - value)) / 5;
+        delta = (FIXED(data->props.width) * (5 - value)) / 5;
     }
     if (delta != 0) {
         PathMove(&data->pathState, delta, data->props.width);
@@ -2169,8 +2166,7 @@ s32 ScriptOpIfPad(ScriptCtx* ctx) {
     return 1;
 }
 
-// Op 0 holds with no live target and op 1 with one; the named tests need a
-// live target.
+// Every test but SCRIPT_TEST_NO_TARGET needs a live target.
 s32 ScriptOpIfTarget(ScriptCtx* ctx) {
     u8 op = ScriptReadU8();
     s32 value = ScriptReadS16();
@@ -2182,12 +2178,12 @@ s32 ScriptOpIfTarget(ScriptCtx* ctx) {
         (other = data->target.entity->data)->generation ==
             data->target.generation) {
         switch (op) {
-        case 0:
+        case SCRIPT_TEST_NO_TARGET:
             if (data->target.entity == NULL) {
                 result = 1;
             }
             break;
-        case 1:
+        case SCRIPT_TEST_HAS_TARGET:
             if (data->target.entity != NULL) {
                 result = 1;
             }
@@ -2253,7 +2249,7 @@ s32 ScriptOpIfTarget(ScriptCtx* ctx) {
             }
             break;
         }
-    } else if (op == 0) {
+    } else if (op == SCRIPT_TEST_NO_TARGET) {
         result = 1;
     }
     if (!result) {
@@ -2311,7 +2307,7 @@ s32 ScriptOpSetMoveSpeedY(ScriptCtx* ctx) {
     s32 value = ScriptReadS16();
     EntityData* data = ctx->entity->data;
 
-    data->props.moveSpeedY = value << 12;
+    data->props.moveSpeedY = FIXED(value);
     return 1;
 }
 
@@ -2367,7 +2363,7 @@ s32 ScriptOpSetAccelY(ScriptCtx* ctx) {
     s32 value = ScriptReadS16();
     EntityData* data = ctx->entity->data;
 
-    data->props.accelY = value << 12;
+    data->props.accelY = FIXED(value);
     return 1;
 }
 
@@ -2375,7 +2371,7 @@ s32 ScriptOpSetDecelY(ScriptCtx* ctx) {
     s32 value = ScriptReadS16();
     EntityData* data = ctx->entity->data;
 
-    data->props.decelY = value << 12;
+    data->props.decelY = FIXED(value);
     return 1;
 }
 
@@ -2534,7 +2530,7 @@ s32 ScriptOpIfSprite(ScriptCtx* ctx) {
 
     ent = ScriptSelectEntity(ent, which & 0x7F);
     if (ent != NULL) {
-        result = ent->flagsKind.half[1] == 4;
+        result = ent->flagsKind.half[1] == ENTITY_KIND_SPRITE;
     }
     if (which & SCRIPT_NOT) {
         result = !result;
@@ -2569,31 +2565,31 @@ s32 ScriptOpSetEntity(ScriptCtx* ctx) {
     //! @bug No case checks for NULL: with no such entity the next handler
     //! reads through a NULL `entity`.
     switch (which) {
-    case 0:
+    case SCRIPT_ENTITY_SAVE:
         s_ScriptSavedEntity = ctx->entity;
         break;
-    case 1:
+    case SCRIPT_ENTITY_RESTORE:
         ctx->entity = s_ScriptSavedEntity;
         break;
-    case 2:
+    case SCRIPT_ENTITY_TARGET:
         ctx->entity = data->target.entity;
         break;
-    case 3:
+    case SCRIPT_ENTITY_SPAWNED:
         ctx->entity = g_SpawnedActor;
         break;
-    case 4:
+    case SCRIPT_ENTITY_HELD:
         ctx->entity = data->held;
         break;
-    case 5:
+    case SCRIPT_ENTITY_PARENT:
         ctx->entity = data->parent;
         break;
-    case 6:
+    case SCRIPT_ENTITY_CONTACT:
         ctx->entity = data->contact;
         break;
-    case 7:
+    case SCRIPT_ENTITY_PLAYER:
         ctx->entity = g_PlayerEntity;
         break;
-    case 8:
+    case SCRIPT_ENTITY_REG:
         ctx->entity = (Entity*)ctx->regs[index];
         break;
     }
@@ -2618,11 +2614,11 @@ s32 ScriptOpSetTarget(ScriptCtx* ctx) {
     mode = ScriptReadS8();
     index = ScriptReadS8();
     switch (mode) {
-    case 0:
+    case SCRIPT_TARGET_SAVE:
         data->target.savedEntity = data->target.entity;
         data->target.savedGeneration = data->target.generation;
         break;
-    case 1:
+    case SCRIPT_TARGET_RESTORE:
         data->target.generation = data->target.savedGeneration;
         data->target.entity = target = data->target.savedEntity;
         if (target == NULL) {
@@ -2643,7 +2639,7 @@ s32 ScriptOpSetTarget(ScriptCtx* ctx) {
         }
         EntityTargetUpdateNow(data);
         return 1;
-    case 2:
+    case SCRIPT_TARGET_CONTACT:
         target = data->contact;
         if (target != NULL) {
             other = target->data;
@@ -2654,7 +2650,7 @@ s32 ScriptOpSetTarget(ScriptCtx* ctx) {
         }
         data->target.entity = NULL;
         break;
-    case 3:
+    case SCRIPT_TARGET_SPAWNED:
         target = g_SpawnedActor;
         if (target != NULL) {
             other = target->data;
@@ -2665,7 +2661,7 @@ s32 ScriptOpSetTarget(ScriptCtx* ctx) {
         }
         data->target.entity = NULL;
         break;
-    case 4:
+    case SCRIPT_TARGET_PARENT:
         target = data->parent;
         if (target != NULL) {
             other = target->data;
@@ -2676,7 +2672,7 @@ s32 ScriptOpSetTarget(ScriptCtx* ctx) {
         }
         data->target.entity = NULL;
         break;
-    case 5:
+    case SCRIPT_TARGET_HELD:
         target = data->held;
         if (target != NULL) {
             other = target->data;
@@ -2687,7 +2683,7 @@ s32 ScriptOpSetTarget(ScriptCtx* ctx) {
         }
         data->target.entity = NULL;
         break;
-    case 6:
+    case SCRIPT_TARGET_PLAYER:
         target = g_PlayerEntity;
         if (target != NULL) {
             other = target->data;
@@ -2698,7 +2694,7 @@ s32 ScriptOpSetTarget(ScriptCtx* ctx) {
         }
         data->target.entity = NULL;
         break;
-    case 7:
+    case SCRIPT_TARGET_REG:
         target = (Entity*)ctx->regs[index];
         if (target != NULL) {
             other = target->data;
@@ -2810,21 +2806,19 @@ s32 ScriptOpRestartThread(ScriptCtx* ctx) {
     offset = ScriptReadU16();
     data = ctx->entity->data;
     switch (which) {
-    case 0:
+    case SCRIPT_THREAD_0:
         RESTART(data->thread0, offset);
         break;
-    case 1:
+    case SCRIPT_THREAD_1:
         RESTART(data->thread1, offset);
         break;
-    case 2:
+    case SCRIPT_THREAD_MAIN:
         RESTART(data->mainThread, offset);
         break;
     }
     return 1;
 }
 
-// Mode 0 sets the entity's state; 1 and 2 test that it is or is not `value`, 3
-// and 4 the same of its target.
 s32 ScriptOpState(ScriptCtx* ctx) {
     EntityData* data = ctx->entity->data;
     EntityData* other;
@@ -2844,30 +2838,30 @@ s32 ScriptOpState(ScriptCtx* ctx) {
     value = ScriptReadU8();
     result = 0;
     switch (op) {
-    case 0:
+    case SCRIPT_STATE_SET:
         data->props.state = value;
         result = 1;
         break;
 
-    case 1:
+    case SCRIPT_STATE_IS:
         if (data->props.state == value) {
             result = 1;
         }
         break;
 
-    case 2:
+    case SCRIPT_STATE_IS_NOT:
         if (data->props.state != value) {
             result = 1;
         }
         break;
 
-    case 3:
+    case SCRIPT_STATE_TARGET_IS:
         if (other != NULL && other->props.state == value) {
             result = 1;
         }
         break;
 
-    case 4:
+    case SCRIPT_STATE_TARGET_IS_NOT:
         if (other != NULL && other->props.state != value) {
             result = 1;
         }
@@ -2980,10 +2974,10 @@ void EntityVarBitOp(u8* data, u8 field, u8 op, s32 value) {
         return;
     }
     switch (op) {
-    case 0:
+    case SCRIPT_BIT_OR:
         current |= value;
         break;
-    case 1:
+    case SCRIPT_BIT_AND:
         current &= value;
         break;
     }
@@ -3221,28 +3215,26 @@ s32 ScriptOpIfRegMask(ScriptCtx* ctx) {
     return 1;
 }
 
-// Mode 1 makes the entity a sprite (kind 4) drawn by the particle in
-// `sprite`; mode 0 makes it a model again (kind 5) and frees that particle.
 s32 ScriptOpSetSpriteMode(ScriptCtx* ctx) {
     Entity* ent = ctx->entity;
     Particle* node;
 
     switch (ScriptReadU8()) {
-    case 0:
-        ent->flagsKind.half[1] = 5;
+    case SCRIPT_DRAW_MODEL:
+        ent->flagsKind.half[1] = ENTITY_KIND_MODEL;
         if (ent->sprite != NULL) {
             ParticleFree(ent->sprite);
             ent->sprite = NULL;
         }
         break;
-    case 1:
+    case SCRIPT_DRAW_SPRITE:
         if (ent->sprite != NULL) {
-            ent->flagsKind.half[1] = 4;
+            ent->flagsKind.half[1] = ENTITY_KIND_SPRITE;
         } else {
             node = ParticleCreate(PARTICLE_PRIORITY_HIGH);
             if (node != NULL) {
                 node->flags |= PARTICLE_NO_LIFE;
-                ent->flagsKind.half[1] = 4;
+                ent->flagsKind.half[1] = ENTITY_KIND_SPRITE;
                 ent->sprite = node;
             }
         }
@@ -3296,13 +3288,13 @@ s32 ScriptOpSetSpriteParam(ScriptCtx* ctx) {
             ent->sprite->sprite->frameStep = value;
             break;
         case 10:
-            ent->sprite->x = value << 12;
+            ent->sprite->x = FIXED(value);
             break;
         case 11:
-            ent->sprite->y = value << 12;
+            ent->sprite->y = FIXED(value);
             break;
         case 12:
-            ent->sprite->z = value << 12;
+            ent->sprite->z = FIXED(value);
             break;
         case 13:
             sheet = ent->sprite->sprite->sheet;
@@ -3365,8 +3357,7 @@ s32 ScriptOpSetList(ScriptCtx* ctx) {
     return 1;
 }
 
-// Sets the animation's position, in frames (SCRIPT_REG in `mode`: a register):
-// mode 0 to `value`, 1 past the clip's end, 2 moves it by `value`.
+// `value` is in frames (SCRIPT_REG in `mode`: a register).
 s32 ScriptOpSetAnimTime(ScriptCtx* ctx) {
     s32 mode = ScriptReadU8();
     s32 value = ScriptReadS8();
@@ -3377,22 +3368,21 @@ s32 ScriptOpSetAnimTime(ScriptCtx* ctx) {
     }
     data = ctx->entity->data;
     switch (mode & 0x7F) {
-    case 0:
+    case SCRIPT_ANIM_TIME_SET:
         data->animTime = value << 8;
         break;
-    case 1:
+    case SCRIPT_ANIM_TIME_END:
         data->animTime = 0x7FFFFF00;
         break;
-    case 2:
+    case SCRIPT_ANIM_TIME_ADD:
         data->animTime += value << 8;
         break;
     }
     return 1;
 }
 
-// Ops 0 to 2 address word `index` of g_ScriptGlobals.words, 3 to 5 the word
-// whose index is in register `index`: 0 and 3 load it into register `value`, 1
-// and 4 store `value` in it, 2 and 5 store register `value`.
+// `index` is the word's, or with AT_REG that of the register that has it;
+// `value` is the number to store (STORE_IMM) or the register to load or store.
 s32 ScriptOpGlobalVar(ScriptCtx* ctx) {
     u8 op = ScriptReadU8();
     u32 index = ScriptReadU16();
@@ -3402,11 +3392,10 @@ s32 ScriptOpGlobalVar(ScriptCtx* ctx) {
     //! @bug The register bound is 16 where the last register is 14, here and
     //! in ScriptOpIfGlobal and ScriptOpIfGlobalMask: indexes 15 and 16 read
     //! `entity` and `pc`, whose addresses fail the next test. That test is one
-    //! too high: it lets word 0x15E through (ScriptGlobals). `value`, a
-    //! register for ops 0, 2, 3 and 5, is not checked at all, and class
-    //! CRYSTAL's script relies on it: it stores register 15, its `entity`, in
-    //! vars.spawnCenter.
-    if (op >= 3) {
+    //! too high: it lets word 0x15E through (ScriptGlobals). A register in
+    //! `value` is not checked at all, and class CRYSTAL's script relies on it:
+    //! it stores register 15, its `entity`, in vars.spawnCenter.
+    if (op >= SCRIPT_GLOBAL_LOAD_AT_REG) {
         if (index > 0x10) {
             return 1;
         }
@@ -3417,16 +3406,16 @@ s32 ScriptOpGlobalVar(ScriptCtx* ctx) {
     }
     var = &g_ScriptGlobals.words[index];
     switch (op) {
-    case 0:
-    case 3:
+    case SCRIPT_GLOBAL_LOAD:
+    case SCRIPT_GLOBAL_LOAD_AT_REG:
         ctx->regs[value] = *var;
         break;
-    case 1:
-    case 4:
+    case SCRIPT_GLOBAL_STORE_IMM:
+    case SCRIPT_GLOBAL_STORE_IMM_AT_REG:
         *var = value;
         break;
-    case 2:
-    case 5:
+    case SCRIPT_GLOBAL_STORE_REG:
+    case SCRIPT_GLOBAL_STORE_REG_AT_REG:
         *var = ctx->regs[value];
         break;
     }
@@ -3553,7 +3542,7 @@ s32 ScriptOpIfPoint(ScriptCtx* ctx) {
 
     //! @bug The id operand is 16 bits but EntityPoint.id a byte: an id above
     //! 0xFF never matches.
-    for (i = 0; i < data->boxCounts[5]; i++, spot++) {
+    for (i = 0; i < data->boxCounts[BOX_POINTS]; i++, spot++) {
         if (spot->id == id) {
             found = 1;
             break;
@@ -3574,7 +3563,7 @@ s32 ScriptOpIfPoint(ScriptCtx* ctx) {
 
 // Aims the entity (`part` negative: through its rot targets) or its part
 // `part` (through the part's matrix, locking it against the animation) at the
-// selected entity: mode 0 in yaw and pitch, mode 1 in pitch, along the path.
+// selected entity.
 s32 ScriptOpAimAtEntity(ScriptCtx* ctx) {
     Entity* ent = ctx->entity;
     s8 part = ScriptReadU8();
@@ -3623,9 +3612,9 @@ s32 ScriptOpAimAtEntity(ScriptCtx* ctx) {
             }
             mtx = &child->matrix;
             data->lockedParts |= 1 << part;
-            pos.vx = ent->matrix.t[0] + (mtx->t[0] << 12);
-            pos.vy = ent->matrix.t[1] + (mtx->t[1] << 12);
-            pos.vz = ent->matrix.t[2] + (mtx->t[2] << 12);
+            pos.vx = ent->matrix.t[0] + FIXED(mtx->t[0]);
+            pos.vy = ent->matrix.t[1] + FIXED(mtx->t[1]);
+            pos.vz = ent->matrix.t[2] + FIXED(mtx->t[2]);
         } else {
             pos.vx = ent->matrix.t[0];
             pos.vy = ent->matrix.t[1];
@@ -3633,7 +3622,7 @@ s32 ScriptOpAimAtEntity(ScriptCtx* ctx) {
             mtx = &ent->matrix;
         }
         switch (mode) {
-        case 0:
+        case SCRIPT_AIM_YAW_PITCH:
             delta.vx = target->matrix.t[0] - pos.vx;
             delta.vy = target->matrix.t[1] - pos.vy;
             delta.vz = target->matrix.t[2] - pos.vz;
@@ -3686,7 +3675,7 @@ s32 ScriptOpAimAtEntity(ScriptCtx* ctx) {
                 data->props.rot[1].flags &= ~ROT_SPIN;
             }
             break;
-        case 1:
+        case SCRIPT_AIM_PATH_PITCH:
             delta.vx = ApproxDist2d(
                 target->matrix.t[0] - pos.vx, target->matrix.t[2] - pos.vz);
             dx = target->matrix.t[0] - pos.vx;
@@ -4011,8 +4000,7 @@ s32 ScriptOpRegLoadScriptByte(ScriptCtx* ctx) {
     return 1;
 }
 
-// Mode 0 starts another thread of the entity at `offset`; mode 1 ends this
-// one for good (a NULL pc), not just for the frame.
+// SCRIPT_END_THREAD is for good (a NULL pc), not just for the frame.
 s32 ScriptOpStartOrEndThread(ScriptCtx* ctx) {
     u8 mode;
     u16 offset;
@@ -4025,7 +4013,7 @@ s32 ScriptOpStartOrEndThread(ScriptCtx* ctx) {
     data = ctx->entity->data;
     result = 1;
     switch (mode) {
-    case 0:
+    case SCRIPT_START_THREAD:
         thread = EntityAddScriptThread(data);
         if (thread != NULL) {
             //! @bug ScriptThreadCopy copies the entity, the stream and the
@@ -4035,7 +4023,7 @@ s32 ScriptOpStartOrEndThread(ScriptCtx* ctx) {
             thread->pc = ctx->base + offset;
         }
         break;
-    case 1:
+    case SCRIPT_END_THREAD:
         g_ScriptPc = NULL;
         result = 0;
         break;
@@ -4043,8 +4031,6 @@ s32 ScriptOpStartOrEndThread(ScriptCtx* ctx) {
     return result;
 }
 
-// Edits the entity's own spawn point; mode 10 gives it one
-// (EntityAddSpawnPoint) and fills it as mode 0 does.
 s32 ScriptOpEditSpawnPoint(ScriptCtx* ctx) {
     Entity* ent = ctx->entity;
     u8 mode;
@@ -4055,17 +4041,17 @@ s32 ScriptOpEditSpawnPoint(ScriptCtx* ctx) {
     SCRIPT_READ8(mode);
     value = ScriptReadS16();
     data = ent->data;
-    if (mode == 10) {
+    if (mode == SCRIPT_SPAWN_CREATE) {
         if (data->spawnPoint != NULL) {
             return 1;
         }
         EntityAddSpawnPoint(ent);
-        mode = 0;
+        mode = SCRIPT_SPAWN_PLACE;
     }
     node = data->spawnPoint;
     if (node != NULL) {
         switch (mode) {
-        case 0:
+        case SCRIPT_SPAWN_PLACE:
             node->pathIndex = data->pathState.pathIndex;
             node->point = data->pathState.point;
             node->step = data->pathState.step;
@@ -4076,47 +4062,47 @@ s32 ScriptOpEditSpawnPoint(ScriptCtx* ctx) {
             node->z =
                 (ent->matrix.t[2] - data->props.velocity[2].oscApplied) >> 12;
             break;
-        case 1:
+        case SCRIPT_SPAWN_VARIANT:
             node->variant = value;
             break;
-        case 2:
+        case SCRIPT_SPAWN_CLASS:
             node->classId = value;
             break;
-        case 3:
+        case SCRIPT_SPAWN_VIEW_MARGIN_X:
             data->viewMarginX = value;
             node->viewMarginX = value;
             break;
-        case 4:
+        case SCRIPT_SPAWN_VIEW_TOP:
             data->viewTop = value;
             node->viewTop = value;
             break;
-        case 5:
+        case SCRIPT_SPAWN_VIEW_BOTTOM:
             data->viewBottom = value;
             node->viewBottom = value;
             break;
-        case 6:
+        case SCRIPT_SPAWN_VIEW_DEPTH:
             data->viewDepth = value;
             node->viewDepth = value;
             break;
-        case 7:
+        case SCRIPT_SPAWN_ROT_X:
             node->rotX = ctx->regs[value];
             break;
-        case 8:
+        case SCRIPT_SPAWN_ROT_Y:
             node->rotY = ctx->regs[value];
             break;
-        case 9:
+        case SCRIPT_SPAWN_INITIALIZED:
             node->flags |= SPAWN_INITIALIZED;
             break;
-        case 11:
+        case SCRIPT_SPAWN_OFF_PATH:
             node->flags &= ~SPAWN_ON_PATH;
             break;
-        case 12:
+        case SCRIPT_SPAWN_ON_PATH:
             node->flags |= SPAWN_ON_PATH;
             break;
-        case 13:
+        case SCRIPT_SPAWN_NO_RESTORE:
             node->flags |= SPAWN_NO_RESTORE;
             break;
-        case 14:
+        case SCRIPT_SPAWN_ALWAYS:
             node->flags |= SPAWN_ALWAYS;
             break;
         }
@@ -4131,7 +4117,7 @@ s32 ScriptOpSetPositionImm(ScriptCtx* ctx) {
     EntityData* data;
 
     SCRIPT_READ8(axis);
-    value = ScriptReadU32() << 12;
+    value = FIXED(ScriptReadU32());
     ent = ctx->entity;
     data = ent->data;
     switch (axis) {
@@ -4194,16 +4180,16 @@ s32 ScriptOpSetTargetSpeedFromPad(ScriptCtx* ctx) {
     data = ctx->entity->data;
     scale = ctx->regs[12];
     switch (padAxis) {
-    case 0:
+    case SCRIPT_STICK_RIGHT_X:
         value = g_Pads[0].rightX;
         break;
-    case 1:
+    case SCRIPT_STICK_RIGHT_Y:
         value = g_Pads[0].rightY;
         break;
-    case 2:
+    case SCRIPT_STICK_LEFT_X:
         value = g_Pads[0].leftX;
         break;
-    case 3:
+    case SCRIPT_STICK_LEFT_Y:
         value = g_Pads[0].leftY;
         break;
     default:
@@ -4260,9 +4246,9 @@ s32 ScriptOpScatterParts(ScriptCtx* ctx) {
         child->unk40 = 0;
         child->unk42 = 0;
         child->flagsKind.half[0] |= PART_SCATTERED;
-        child->velX = RngRange(spreadMin, spread) << 12;
-        child->velY = RngRange(riseMin, rise) << 12;
-        child->velZ = RngRange(spreadMin, spread) << 12;
+        child->velX = FIXED(RngRange(spreadMin, spread));
+        child->velY = FIXED(RngRange(riseMin, rise));
+        child->velZ = FIXED(RngRange(spreadMin, spread));
     }
     SfxPlayVoice(0, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
     return 1;
@@ -4410,7 +4396,7 @@ void ScreenFeedbackPulseTick(void) {
             faded++;
         }
         if (faded == 3) {
-            g_ScreenFeedbackBlend = -2;
+            g_ScreenFeedbackBlend = SCREEN_FEEDBACK_OFF;
             g_ScreenFeedbackPulseActive = 0;
         }
     }
@@ -4427,9 +4413,9 @@ s32 ScriptOpSpawnParticlesInBox(ScriptCtx* ctx) {
     s32 i;
     Particle* node;
 
-    offset[0] = ScriptReadS16() << 12;
-    offset[1] = ScriptReadS16() << 12;
-    offset[2] = ScriptReadS16() << 12;
+    offset[0] = FIXED(ScriptReadS16());
+    offset[1] = FIXED(ScriptReadS16());
+    offset[2] = FIXED(ScriptReadS16());
     range[0] = ScriptReadS16();
     range[1] = ScriptReadS16();
     range[2] = ScriptReadS16();
@@ -4440,9 +4426,9 @@ s32 ScriptOpSpawnParticlesInBox(ScriptCtx* ctx) {
     //! @bug The random point is picked once, before the loop: every particle
     //! starts on it (ScriptOpSpawnParticlesOutward and
     //! ScriptOpSpawnParticlesOnShell pick one per particle).
-    pos[0] = ent->matrix.t[0] + offset[0] + (RngBelow(range[0]) << 12);
-    pos[1] = ent->matrix.t[1] + offset[1] + (RngBelow(range[1]) << 12);
-    pos[2] = ent->matrix.t[2] + offset[2] + (RngBelow(range[2]) << 12);
+    pos[0] = ent->matrix.t[0] + offset[0] + FIXED(RngBelow(range[0]));
+    pos[1] = ent->matrix.t[1] + offset[1] + FIXED(RngBelow(range[1]));
+    pos[2] = ent->matrix.t[2] + offset[2] + FIXED(RngBelow(range[2]));
     vel[0] = 0;
     vel[1] = 0;
     vel[2] = 0;
@@ -4478,9 +4464,9 @@ s32 ScriptOpSpawnParticlesOutward(ScriptCtx* ctx) {
     s32* sinCos;
     Particle* node;
 
-    base[0] = (ScriptReadS16() << 12) + ent->matrix.t[0];
-    base[1] = (ScriptReadS16() << 12) + ent->matrix.t[1];
-    base[2] = (ScriptReadS16() << 12) + ent->matrix.t[2];
+    base[0] = FIXED(ScriptReadS16()) + ent->matrix.t[0];
+    base[1] = FIXED(ScriptReadS16()) + ent->matrix.t[1];
+    base[2] = FIXED(ScriptReadS16()) + ent->matrix.t[2];
     range[0] = ScriptReadS16();
     range[1] = ScriptReadS16();
     speed = ScriptReadS16();
@@ -4512,9 +4498,9 @@ s32 ScriptOpSpawnParticlesOutward(ScriptCtx* ctx) {
             vel[1] = 0;
             vel[2] = 0;
         }
-        pos[0] = base[0] + (pos[0] << 12);
-        pos[1] = base[1] + (pos[1] << 12);
-        pos[2] = base[2] + (pos[2] << 12);
+        pos[0] = base[0] + FIXED(pos[0]);
+        pos[1] = base[1] + FIXED(pos[1]);
+        pos[2] = base[2] + FIXED(pos[2]);
         node = ParticleSpawn(slot, pos, vel, PARTICLE_LOOP | PARTICLE_FADE_END);
         if (node != NULL) {
             node->color.c.life = 30;
@@ -4541,9 +4527,9 @@ s32 ScriptOpSpawnParticlesOnShell(ScriptCtx* ctx) {
     s32 i;
     Particle* node;
 
-    base[0] = (ScriptReadS16() << 12) + ent->matrix.t[0];
-    base[1] = (ScriptReadS16() << 12) + ent->matrix.t[1];
-    base[2] = (ScriptReadS16() << 12) + ent->matrix.t[2];
+    base[0] = FIXED(ScriptReadS16()) + ent->matrix.t[0];
+    base[1] = FIXED(ScriptReadS16()) + ent->matrix.t[1];
+    base[2] = FIXED(ScriptReadS16()) + ent->matrix.t[2];
     range[0] = ScriptReadS16();
     range[1] = ScriptReadS16();
     // The sixth 16 bit operand is unused.
@@ -4721,7 +4707,7 @@ s32 ScriptOpSetSpriteScreen(ScriptCtx* ctx) {
     Entity* ent = ctx->entity;
     Particle* node;
 
-    if (ent->flagsKind.half[1] != 4) {
+    if (ent->flagsKind.half[1] != ENTITY_KIND_SPRITE) {
         return 1;
     }
     node = ent->sprite;
@@ -4926,7 +4912,8 @@ s32 ScriptOpIfFacingSolidEdge(ScriptCtx* ctx) {
 
 // Puts the entity at the edge of the solid props.edgeSolid that
 // ScriptOpIfFacingSolidEdge found, `step` tenths of its height below the
-// solid's top (mode 1: 10 less; negative: its whole height), at its speeds.
+// solid's top (SCRIPT_EDGE_FROM_HANG: 10 less; negative: its whole height), at
+// its speeds.
 s32 ScriptOpPlaceOnSolidEdge(ScriptCtx* ctx) {
     s32 mode;
     s32 step;
@@ -4943,17 +4930,17 @@ s32 ScriptOpPlaceOnSolidEdge(ScriptCtx* ctx) {
         return 1;
     }
     solid = data->props.edgeSolid->data;
-    if (mode == 1) {
+    if (mode == SCRIPT_EDGE_FROM_HANG) {
         step = 10 - step;
     }
     if (step < 0) {
         data->pathState.y =
-            solid->pathState.y - (solid->pathState.height << 12) +
-            (data->pathState.height << 12);
+            solid->pathState.y - FIXED(solid->pathState.height) +
+            FIXED(data->pathState.height);
     } else {
         data->pathState.y =
-            solid->pathState.y - (solid->pathState.height << 12) +
-            ((data->pathState.height * step / 10) << 12);
+            solid->pathState.y - FIXED(solid->pathState.height) +
+            FIXED(data->pathState.height * step / 10);
     }
     dist = PathStateMeasure(&data->pathState, &solid->pathState, &measure);
     if (measure.side == -1) {
@@ -4962,12 +4949,12 @@ s32 ScriptOpPlaceOnSolidEdge(ScriptCtx* ctx) {
     if (data->props.edgeSide == -1) {
         dist += (solid->props.width + data->props.width) << 11;
         if (step >= 0 && step < 6) {
-            dist -= (data->props.width << 12) * (5 - step) / 5;
+            dist -= FIXED(data->props.width) * (5 - step) / 5;
         }
     } else {
         dist -= (solid->props.width + data->props.width) << 11;
         if (step >= 0 && step < 6) {
-            dist += (data->props.width << 12) * (5 - step) / 5;
+            dist += FIXED(data->props.width) * (5 - step) / 5;
         }
     }
     PathMove(&data->pathState, dist, data->props.width);
@@ -5023,13 +5010,13 @@ s32 ScriptOpGetPartPosition(ScriptCtx* ctx) {
     gte_rtir();
     gte_stlvnl(&offset);
     if (xIndex != -1) {
-        ctx->regs[xIndex] = (offset.vx << 12) + data->pathState.x;
+        ctx->regs[xIndex] = FIXED(offset.vx) + data->pathState.x;
     }
     if (yIndex != -1) {
-        ctx->regs[yIndex] = (offset.vy << 12) + data->pathState.y;
+        ctx->regs[yIndex] = FIXED(offset.vy) + data->pathState.y;
     }
     if (zIndex != -1) {
-        ctx->regs[zIndex] = (offset.vz << 12) + data->pathState.z;
+        ctx->regs[zIndex] = FIXED(offset.vz) + data->pathState.z;
     }
     return 1;
 }
@@ -5065,7 +5052,7 @@ s32 ScriptOpPlaceAtSpawnPoint(ScriptCtx* ctx) {
     PathPointEval(&data->pathState);
     PathMove(&data->pathState, ctx->regs[distIndex], 0);
     ent->matrix.t[1] = data->pathState.y =
-        (node->y << 12) + ctx->regs[heightIndex];
+        FIXED(node->y) + ctx->regs[heightIndex];
     return 1;
 }
 
@@ -5081,21 +5068,20 @@ s32 ScriptOpGetSpawnPointDistance(ScriptCtx* ctx) {
     value = 0;
     node = data->spawnPoint;
     if (node != NULL) {
-        pos[0] = node->x << 12;
-        pos[2] = node->z << 12;
+        pos[0] = FIXED(node->x);
+        pos[2] = FIXED(node->z);
         value = PathSignedDistance(&data->pathState, pos);
     }
     ctx->regs[dst] = value >> 12;
     return 1;
 }
 
-// Memory card `bu00:`, the result in register `index` (mode 4 sets none). Mode
-// 0 polls the card and, on a new one (or after mode 3 or 4), reads the start of
+// Memory card `bu00:`, the result in register `index` (SCRIPT_CARD_RECHECK sets
+// none). POLL, on a new card (or after FORMAT or RECHECK), reads the start of
 // the save: CARD_OK, CARD_NO_FILE when its unk4 is set, or, with no readable
 // save, CARD_STATE_FULL or CARD_STATE_ROOM. It gives CARD_NONE with no card and
-// the last state otherwise. Mode 1 loads the save into
-// g_ScriptGlobals.words[0..11], mode 2 writes them (creating the file), mode 3
-// formats the card, mode 4 has the next mode 0 read it again.
+// the last state otherwise. LOAD copies the save into
+// g_ScriptGlobals.words[0..11], SAVE writes them (creating the file).
 s32 ScriptOpMemoryCard(ScriptCtx* ctx) {
     CardSave saved;
     s32 mode;
@@ -5108,7 +5094,7 @@ s32 ScriptOpMemoryCard(ScriptCtx* ctx) {
     mode = ScriptReadU8();
     index = ScriptReadU8();
     switch (mode) {
-    case 0:
+    case SCRIPT_CARD_POLL:
         if (s_CardState == CARD_NEW) {
             i = CARD_NEW;
         } else {
@@ -5149,7 +5135,7 @@ s32 ScriptOpMemoryCard(ScriptCtx* ctx) {
         }
         ctx->regs[index] = s_CardState;
         break;
-    case 1:
+    case SCRIPT_CARD_LOAD:
         while (CardPollSwEvent() != CARD_IDLE) {
         }
         s_CardState = CardReadFile(
@@ -5165,7 +5151,7 @@ s32 ScriptOpMemoryCard(ScriptCtx* ctx) {
         }
         ctx->regs[index] = s_CardState;
         break;
-    case 2:
+    case SCRIPT_CARD_SAVE:
         while (CardPollSwEvent() != CARD_IDLE) {
         }
         s_CardState = CardReadFile(s_CardSaveName, s_CardChannel, &saved, 8);
@@ -5188,13 +5174,13 @@ s32 ScriptOpMemoryCard(ScriptCtx* ctx) {
         ctx->regs[index] = s_CardState = CardWriteFile(
             s_CardSaveName, s_CardChannel, &s_CardSave, sizeof(s_CardSave));
         break;
-    case 3:
+    case SCRIPT_CARD_FORMAT:
         while (CardPollSwEvent() != CARD_IDLE) {
         }
         s_CardState = CardFormat(s_CardDevice);
         ctx->regs[index] = s_CardState = CardCheckFormat(s_CardChannel);
-        // Falls through: mode 3 ends as mode 4 does.
-    case 4:
+        // Falls through: a formatted card is read again too.
+    case SCRIPT_CARD_RECHECK:
         s_CardState = CARD_NEW;
         break;
     }
@@ -5230,11 +5216,10 @@ void BossHealthBarDraw(Entity* ent) {
     }
 }
 
-// Mode 0 sets up the boss's bar: its icon from register `index`, its full
-// length the VCIB record's hit points. Mode 1 moves the gauge toward the
-// entity's hit points and draws it, and has the pause draw it too. Mode 0 steps
-// the gauge once toward 0, it does not reset it: the needle starts where the
-// last boss left it.
+// The bar's icon is in register `index` and its full length is the VCIB
+// record's hit points. SCRIPT_BOSS_BAR_SET_UP steps the gauge once toward 0, it
+// does not reset it: the needle starts where the last boss left it.
+// SCRIPT_BOSS_BAR_DRAW has the pause draw the bar too.
 s32 ScriptOpBossHealthBar(ScriptCtx* ctx) {
     EntityData* data;
     s32 mode;
@@ -5250,12 +5235,12 @@ s32 ScriptOpBossHealthBar(ScriptCtx* ctx) {
     icon = ctx->regs[index];
     hitPoints = data->props.hitPoints;
     switch (mode) {
-    case 0:
+    case SCRIPT_BOSS_BAR_SET_UP:
         g_BossBarIcon = icon;
         g_BossBarMaxHitPoints = ctx->record->hitPoints;
         HudGaugeUpdate(&g_BossGauge, 0);
         break;
-    case 1:
+    case SCRIPT_BOSS_BAR_DRAW:
         data->pauseDraw = BossHealthBarDraw;
         HudGaugeUpdate(
             &g_BossGauge, (hitPoints * HUD_GAUGE_MAX) / g_BossBarMaxHitPoints);

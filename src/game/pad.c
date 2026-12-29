@@ -25,7 +25,7 @@ static u16 s_ButtonMap2[16] = {
 // The actuator alignment PadRead passes to PadSetActAlign, and the replay
 // mode (PAD_REPLAY_*), which other modules reach through lui/%lo, not $gp.
 static u8 s_PadActAlign[6] = {0, 1, 0xFF, 0xFF, 0xFF, 0xFF};
-s32 g_PadReplayMode = 0;
+s32 g_PadReplayMode = PAD_REPLAY_OFF;
 
 // Per port tables. They lie in .sbss before the commons, among the `.lcomm`
 // statics of each module, and PadInit reaches their second elements
@@ -66,7 +66,7 @@ void PadReplaySetBuffer(PadReplayEntry* buffer) {
     if (buffer != NULL) {
         g_PadReplayMode = PAD_REPLAY_PLAY;
     } else {
-        g_PadReplayMode = 0;
+        g_PadReplayMode = PAD_REPLAY_OFF;
     }
 }
 
@@ -78,7 +78,7 @@ void PadReplayStart(void) {
     }
 }
 
-void PadReplayStop(void) { g_PadReplayMode = 0; }
+void PadReplayStop(void) { g_PadReplayMode = PAD_REPLAY_OFF; }
 
 void PadSetMotors(s32 arg0, s32 arg1, s32 arg2) {
     PadSetSmallMotorInline(arg0, arg1);
@@ -341,18 +341,18 @@ void PadRead(s32 port) {
             }
         }
         switch (buf->type) {
-        case 0x41:
+        case PAD_TYPE_DIGITAL:
             if (port == 0) {
-                g_ScriptGlobals.vars.padStatus = 0;
+                g_ScriptGlobals.vars.padStatus = PAD_STATUS_DIGITAL;
             }
             buttons =
                 (((buf->buttons & 0xFF) << 8) | (buf->buttons >> 8)) ^ 0xFFFF;
             PadStateUpdate(pad, buttons);
             PadSticksFromButtons(pad);
             break;
-        case 0x73:
+        case PAD_TYPE_ANALOG:
             if (port == 0) {
-                g_ScriptGlobals.vars.padStatus = 1;
+                g_ScriptGlobals.vars.padStatus = PAD_STATUS_ANALOG;
             }
             pad->rightX = PadStickCenter(buf->rightX, pad->rightX);
             pad->rightY = PadStickCenter(buf->rightY, pad->rightY);
@@ -378,11 +378,11 @@ void PadRead(s32 port) {
             break;
         default:
             if (port == 0) {
-                g_ScriptGlobals.vars.padStatus = 2;
+                g_ScriptGlobals.vars.padStatus = PAD_STATUS_UNSUPPORTED;
             }
             break;
         }
     } else if (buf->status == 0xFF && port == 0) {
-        g_ScriptGlobals.vars.padStatus = 3;
+        g_ScriptGlobals.vars.padStatus = PAD_STATUS_MISSING;
     }
 }

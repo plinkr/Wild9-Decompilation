@@ -196,7 +196,7 @@ Entity* ActorCreate(s32 classId, u32 variant) {
     }
     data = ent->data;
     props = &data->props;
-    ent->flagsKind.half[1] = 5;
+    ent->flagsKind.half[1] = ENTITY_KIND_MODEL;
     ent->flagsKind.half[0] = 0;
     ent->parts = part;
     data->flags.half[0] = ENTITY_NEW;
@@ -279,7 +279,7 @@ Entity* ActorCreate(s32 classId, u32 variant) {
             part->next = part + 1;
             part->parts = NULL;
             part->flagsKind.half[0] = 0;
-            part->flagsKind.half[1] = 3;
+            part->flagsKind.half[1] = ENTITY_KIND_PART;
             part->data = actorClass->meshes[i];
             part->sprite = NULL;
             part->scaleXY.half[0] = 0x1000;

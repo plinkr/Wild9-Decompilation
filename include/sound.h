@@ -20,6 +20,13 @@
 #define SFX_PAN_CENTER 0x40
 #define SFX_PITCH_NORMAL 0x7F
 
+// Sounds that every bank 0 has, but the title screen's.
+enum {
+    SOUND_PAUSE_CODE = 0x2C,
+    SOUND_MENU_MOVE = 0x2D,
+    SOUND_MENU_SELECT = 0x2E
+};
+
 // Flags of SfxPlayVoice.
 #define SFX_NOT_POSITIONAL 0x1
 #define SFX_NO_PITCH_JITTER 0x2

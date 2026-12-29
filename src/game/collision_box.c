@@ -35,12 +35,12 @@ void EntityListsFrameReset(void) {
                 EntityData* data = node->data;
 
                 data->pauseDraw = NULL;
-                data->boxLists[1] = NULL;
-                data->boxCounts[1] = 0;
-                data->boxLists[2] = NULL;
-                data->boxCounts[2] = 0;
-                data->boxLists[3] = NULL;
-                data->boxCounts[3] = 0;
+                data->boxLists[BOX_ATTACK] = NULL;
+                data->boxCounts[BOX_ATTACK] = 0;
+                data->boxLists[BOX_TOUCH] = NULL;
+                data->boxCounts[BOX_TOUCH] = 0;
+                data->boxLists[BOX_HURT] = NULL;
+                data->boxCounts[BOX_HURT] = 0;
                 data->boxLists[4] = NULL;
                 data->boxCounts[4] = 0;
                 data->flags.half[1] = data->flags.half[0];
@@ -124,7 +124,7 @@ void CollisionAddModelBoxes(void) {
         while (ent != NULL) {
             data = ent->data;
             frame = data->animFrame;
-            data->boxCounts[5] = 0;
+            data->boxCounts[BOX_POINTS] = 0;
             if (frame == NULL || !(frame->head.word & 0xFFFF0000)) {
                 ent = ent->next;
                 continue;
@@ -133,7 +133,8 @@ void CollisionAddModelBoxes(void) {
             gte_SetRotMatrix(m);
             gte_SetTransMatrix(m);
             if (frame->head.byte[2] != 0 &&
-                (data->props.flags & PROPS_COLLIDABLE) && data->list != 0xE) {
+                (data->props.flags & PROPS_COLLIDABLE) &&
+                data->list != LIST_NO_COLLISION) {
                 count = g_CollisionBoxCount + frame->head.byte[2];
                 if (count < COLLISION_POOL_SIZE) {
                     rec = frame->boxes;
@@ -153,11 +154,11 @@ void CollisionAddModelBoxes(void) {
                 }
             }
             if (data->props.flags & PROPS_POINTS) {
-                data->boxCounts[5] = frame->head.byte[3];
-                if (data->boxCounts[5] != 0) {
+                data->boxCounts[BOX_POINTS] = frame->head.byte[3];
+                if (data->boxCounts[BOX_POINTS] != 0) {
                     src = frame->points;
                     point = data->points;
-                    for (i = 0; i < data->boxCounts[5]; i++) {
+                    for (i = 0; i < data->boxCounts[BOX_POINTS]; i++) {
                         point->id = src->id;
                         pos.vx = src->pos[0];
                         pos.vy = src->pos[1];
@@ -204,12 +205,12 @@ CollisionBox* CollisionBoxAdd(EntityData* data, s32* pos, KxpsBox* rec) {
     box->id = rec->id;
     box->unk6 = 0;
     box->unk7 = 0;
-    box->bounds.min[0] = pos[0] + ((rec->centerX.half - rec->halfX) << 12);
-    box->bounds.min[1] = pos[1] + ((rec->centerY.half - rec->halfY) << 12);
-    box->bounds.min[2] = pos[2] + ((rec->centerZ.half - rec->halfZ) << 12);
-    box->bounds.max[0] = pos[0] + ((rec->centerX.half + rec->halfX) << 12);
-    box->bounds.max[1] = pos[1] + ((rec->centerY.half + rec->halfY) << 12);
-    box->bounds.max[2] = pos[2] + ((rec->centerZ.half + rec->halfZ) << 12);
+    box->bounds.min[0] = pos[0] + FIXED(rec->centerX.half - rec->halfX);
+    box->bounds.min[1] = pos[1] + FIXED(rec->centerY.half - rec->halfY);
+    box->bounds.min[2] = pos[2] + FIXED(rec->centerZ.half - rec->halfZ);
+    box->bounds.max[0] = pos[0] + FIXED(rec->centerX.half + rec->halfX);
+    box->bounds.max[1] = pos[1] + FIXED(rec->centerY.half + rec->halfY);
+    box->bounds.max[2] = pos[2] + FIXED(rec->centerZ.half + rec->halfZ);
     return box;
 }
 
@@ -224,18 +225,18 @@ void EntityBoxesDraw(Entity* ent) {
     s32 i;
 
     data = ent->data;
-    box = data->boxLists[1];
-    for (i = 0; i < data->boxCounts[1]; i++) {
+    box = data->boxLists[BOX_ATTACK];
+    for (i = 0; i < data->boxCounts[BOX_ATTACK]; i++) {
         DrawWorldBox(box->bounds.min, box->bounds.max, 0, box->id);
         box = box->next;
     }
-    box = data->boxLists[2];
-    for (i = 0; i < data->boxCounts[2]; i++) {
+    box = data->boxLists[BOX_TOUCH];
+    for (i = 0; i < data->boxCounts[BOX_TOUCH]; i++) {
         DrawWorldBox(box->bounds.min, box->bounds.max, 1, box->id);
         box = box->next;
     }
-    box = data->boxLists[3];
-    for (i = 0; i < data->boxCounts[3]; i++) {
+    box = data->boxLists[BOX_HURT];
+    for (i = 0; i < data->boxCounts[BOX_HURT]; i++) {
         DrawWorldBox(box->bounds.min, box->bounds.max, 2, box->id);
         box = box->next;
     }
@@ -246,7 +247,7 @@ void EntityBoxesDraw(Entity* ent) {
     }
 
     point = data->points;
-    for (i = 0; i < data->boxCounts[5]; i++) {
+    for (i = 0; i < data->boxCounts[BOX_POINTS]; i++) {
         min.vx = point->pos[0] - 0xC000;
         min.vy = point->pos[1] - 0xC000;
         min.vz = point->pos[2] - 0xC000;
@@ -260,7 +261,7 @@ void EntityBoxesDraw(Entity* ent) {
     min.vx = ent->matrix.t[0] - (data->props.width << 11);
     max.vx = ent->matrix.t[0] + (data->props.width << 11);
     max.vy = ent->matrix.t[1];
-    min.vy = max.vy - (data->props.height << 12);
+    min.vy = max.vy - FIXED(data->props.height);
     min.vz = ent->matrix.t[2] - (data->props.width << 11);
     max.vz = ent->matrix.t[2] + (data->props.width << 11);
     DrawWorldBox(&min.vx, &max.vx, 4, 0);

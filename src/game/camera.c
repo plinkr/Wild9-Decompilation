@@ -443,15 +443,15 @@ CameraEntityData* g_CameraData;
 MATRIX* g_CameraMatrix;
 s32 g_QuakeOffset[3];
 
-// Creates the camera object, an Entity of kind 1 with a CameraEntityData
-// block, and resets the tweak, the shake and the bob.
+// Creates the camera object, an Entity with a CameraEntityData block, and
+// resets the tweak, the shake and the bob.
 Entity* CameraCreate(void) {
     Entity* camera;
     CameraEntityData* cam;
     s32 i;
 
     camera = EntityAlloc();
-    camera->flagsKind.half[1] = 1;
+    camera->flagsKind.half[1] = ENTITY_KIND_CAMERA;
     camera->data = cam = HeapAlloc(sizeof(CameraEntityData));
     cam->viewX = 0;
     cam->viewY = 0;
@@ -459,7 +459,7 @@ Entity* CameraCreate(void) {
     cam->pathAngle = 0;
     cam->pivotX = 0;
     cam->pivotY = 0;
-    cam->pivotZ = 1000 << 12;
+    cam->pivotZ = FIXED(1000);
     cam->rotY = 0;
     cam->rotX = 0;
     cam->roll = 0;
@@ -642,7 +642,7 @@ void CameraUpdate(Entity* camera) {
     s32 q;
     EntityData* player;
 
-    if (camera != NULL && camera->flagsKind.half[1] == 1) {
+    if (camera != NULL && camera->flagsKind.half[1] == ENTITY_KIND_CAMERA) {
         cam = camera->data;
         pitch = (cam->rotX + g_CamTweakRot[0]) & 0xFFF;
         yaw = (cam->rotY + g_CamTweakRot[1]) & 0xFFF;
@@ -655,11 +655,11 @@ void CameraUpdate(Entity* camera) {
         // Halved so that the sums stay in range. The translation is
         // `-(view + R * pivot)`, so the camera stands at `pivot + R^T * view`.
         pivot.vx = cam->pivotX >> 1;
-        pivot.vy = (cam->pivotY >> 1) - (cam->offset[1] << 12);
+        pivot.vy = (cam->pivotY >> 1) - FIXED(cam->offset[1]);
         pivot.vz = cam->pivotZ >> 1;
         view.vx = cam->viewX >> 1;
-        view.vy = (cam->viewY + (g_CamTweakOffset[1] << 12)) >> 1;
-        view.vz = (cam->viewZ + (g_CamTweakOffset[2] << 12)) >> 1;
+        view.vy = (cam->viewY + FIXED(g_CamTweakOffset[1])) >> 1;
+        view.vz = (cam->viewZ + FIXED(g_CamTweakOffset[2])) >> 1;
         gte_SetRotMatrix(g_CameraMatrix);
         RotateVectorLarge(&pivot, &rotated);
         g_CameraMatrix->t[0] = (-view.vx - rotated.vx) >> 11;
@@ -697,7 +697,7 @@ void CameraUpdate(Entity* camera) {
             if (f > 12000) {
                 f = 0;
             } else {
-                f = ((14000 - f) << 12) / 10000;
+                f = FIXED(14000 - f) / 10000;
             }
         } else {
             f = 0x1000;
@@ -1098,7 +1098,7 @@ s32 Atan2(s32 y, s32 x) {
         y = x;
     }
     if (y < 0x80000) {
-        ratio = (y << 12) / max;
+        ratio = FIXED(y) / max;
     } else {
         //! @bug max >> 12 drops up to 0xFFF, so the ratio can reach 0x101F
         //! (y and max 0x80FFF), past the table's last entry, 0x1012.

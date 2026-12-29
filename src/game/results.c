@@ -587,8 +587,8 @@ void ContinueDraw(Entity* ent) {
 
 // Runs a step (CONTINUE_STEP_*) of the continue screen; returns 1 when it is
 // over, which the last one never is. Using a continue takes 1 off vars.stage
-// too, which GameMain left at 0, so the main menu finds no stage won (-1);
-// not using one also locks the stages again.
+// too, which GameMain left at 0: the main menu finds STAGE_NONE, no stage won.
+// Not using one also locks the stages again.
 s32 ContinueScreenStep(s32 step, Entity* ent, EntityData* data) {
     switch (step) {
     case CONTINUE_STEP_START:
@@ -624,7 +624,7 @@ s32 ContinueScreenStep(s32 step, Entity* ent, EntityData* data) {
             g_ResultsSkip = RESULTS_SKIP_COUNT;
         }
         if (g_ResultsSkip != RESULTS_SKIP_NONE || g_ResultsTimer <= 0) {
-            g_ScriptGlobals.vars.stage = -1;
+            g_ScriptGlobals.vars.stage = STAGE_NONE;
             g_ScriptGlobals.vars.continues = 0;
             g_ScriptGlobals.vars.stagesUnlocked = 1;
             g_ResultsTimer = CONTINUE_WAIT;

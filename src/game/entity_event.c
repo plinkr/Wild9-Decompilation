@@ -15,11 +15,10 @@
 
 // The x-z searches skip the entities more than this far above or below `ent`
 // (20.12).
-#define SEARCH_HEIGHT (4000 << 12)
+#define SEARCH_HEIGHT FIXED(4000)
 
-// The enemy lists, terminated by -1 (Wild 9 Recomp: LIST_ENEMY 2,
-// LIST_SPAWNER 3).
-static s32 s_EnemyLists[] = {2, 3, -1};
+// The lists EntityFindNearestEnemy searches, terminated by -1.
+static s32 s_EnemyLists[] = {LIST_ENEMY, LIST_SPAWNER, -1};
 
 // Runs the script the entity's VCIB record gives for `event`: a BOX_* type
 // from the collision pass, ENTITY_EVENT_DEATH or ENTITY_EVENT_REMOVE (an

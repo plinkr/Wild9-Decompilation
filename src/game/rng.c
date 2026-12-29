@@ -138,8 +138,8 @@ void PauseCodesMatch(void) {
             if (g_Pads[0].defaultButtons == want) {
                 seq[0]++;
                 if (seq[seq[0]] == 0) {
-                    SfxPlayVoice(0x2C, SFX_VOLUME_FULL, SFX_PAN_CENTER,
-                                 SFX_NOT_POSITIONAL);
+                    SfxPlayVoice(SOUND_PAUSE_CODE, SFX_VOLUME_FULL,
+                                 SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
                     seq[0] = 0;
                 }
             } else if (g_Pads[0].buttons & PRESSED_ANY) {

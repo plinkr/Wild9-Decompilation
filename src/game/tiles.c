@@ -186,7 +186,7 @@ void StripLayerInit(BgLayer* layer) {
         strip->shade = s_StripShade[i];
         strip++;
     }
-    layer->type = 6;
+    layer->type = LAYER_STRIP;
     StripLayerDraw(layer);
 }
 
@@ -719,22 +719,22 @@ void BgLayersDraw(void) {
             break;
         default:
             switch (layer->type) {
-            case 1:
+            case LAYER_TILED:
                 TiledLayerDraw(layer);
                 break;
-            case 2:
+            case LAYER_REFLECT:
                 ReflectLayerDraw(layer);
                 break;
-            case 3:
+            case LAYER_WARP:
                 WarpLayerDraw(layer);
                 break;
-            case 4:
+            case LAYER_WAVE:
                 WaveLayerDraw(layer);
                 break;
-            case 5:
+            case LAYER_STRIP_INIT:
                 StripLayerInit(layer);
                 break;
-            case 6:
+            case LAYER_STRIP:
                 StripLayerDraw(layer);
                 break;
             }

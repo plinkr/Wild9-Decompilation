@@ -42,6 +42,9 @@ typedef struct {
 // difference folds into two subtractions and a branch (RidePlayerUpdate).
 #define ABS(x) __builtin_abs(x)
 
+// A whole number as 20.12 fixed point.
+#define FIXED(x) ((x) << 12)
+
 // Draw and display environments of one frame: g_FrameEnvs holds two
 // (ScreenInit fills them with SetDefDrawEnv and SetDefDispEnv),
 // FrameBeginSwapOt points g_CurDrawEnv to the current one and VSyncSubmitFrame
@@ -316,6 +319,10 @@ typedef struct SpriteFrame {
 
 #define SPRITE_FRAME_SEMI_TRANS 0x10
 
+// Colour depth of a texture page (getTPage's `tp`), in the two low bits of
+// SpriteFrame.flags and, as W9.CDD has it, of MeshFace.tpage.
+enum { TEXTURE_4BIT, TEXTURE_8BIT };
+
 // An FR2D record of W9.CDD: `frameCount` frames, registered in g_SpriteTable
 // at `id` (SpriteTableRegister). `vram` is where CddChunkHandle loaded its
 // image. `use` holds a font's fixed advance (8 when 0) and flags, or the
@@ -400,7 +407,7 @@ typedef struct {
 // centre) and the quad goes at OT entry 2, in front of the world and behind
 // the text; otherwise it is a world position, and the quad faces the camera
 // unless SPRITE_ORIENTED, which turns its matrix with the camera's.
-// EntityListDraw gives a kind 4 entity's particle the entity's angles
+// EntityListDraw gives an ENTITY_KIND_SPRITE's particle the entity's angles
 // (SPRITE_ENTITY_ANGLES) and its sprite the entity's scale
 // (SPRITE_ENTITY_SCALE). SPRITE_SCALE_XY: `scaleY` scales y apart from x,
 // except on a SPRITE_ORIENTED sprite.
@@ -492,11 +499,10 @@ typedef union {
 // the camera's from the heap (EntityAlloc, EntityInit clears it). Actors sit
 // in the 15 lists of g_EntityLists, linked both ways; a free node is linked
 // into the pool's free list. `data` points to a block whose layout depends on
-// the kind of object (`flagsKind.half[1]`): EntityData for those built by
-// ActorCreate, CameraEntityData for the camera, a MeshNode for a part (kind 3)
-// of an actor (kind 5). An actor's parts are one heap block, chained through
-// `prev` and `next` from `parts`. CameraUpdate builds the camera's matrix at
-// `matrix`.
+// the kind of object (ENTITY_KIND_*): EntityData for those built by
+// ActorCreate, CameraEntityData for the camera, a MeshNode for a part of an
+// actor. An actor's parts are one heap block, chained through `prev` and `next`
+// from `parts`. CameraUpdate builds the camera's matrix at `matrix`.
 typedef struct Entity {
     struct Entity* prev;     /* 0x00 */
     struct Entity* next;     /* 0x04 */
@@ -514,6 +520,16 @@ typedef struct Entity {
     s32 velY;                /* 0x48 */
     s32 velZ;                /* 0x4C */
 } Entity;
+
+// Entity.flagsKind.half[1]. An actor is a MODEL or a SPRITE
+// (ScriptOpSetSpriteMode); nothing found uses 2.
+enum {
+    ENTITY_KIND_NONE = 0, // from EntityInit, until its owner sets it
+    ENTITY_KIND_CAMERA = 1,
+    ENTITY_KIND_PART = 3,   // of a MODEL
+    ENTITY_KIND_SPRITE = 4, // drawn by the particle in `sprite`
+    ENTITY_KIND_MODEL = 5   // drawn part by part
+};
 
 // Entity.flagsKind.half[0] bits of a part. EntityAnimTick recomputes
 // PART_NOT_DRAWN each tick from the frame's part record and PART_HIDE (script
@@ -733,7 +749,10 @@ typedef struct {
 // EntityProps.flags bits that choose how the entity moves and is placed. The
 // two low bits are a number, the turn mode of ScriptOpSetFacing.
 #define PROPS_TURN_MODE 0x3
-#define PROPS_TURN_SCALED 0x2       // mode 2: a speed in proportion to the turn
+#define PROPS_TURN_AT_ONCE 0x0
+#define PROPS_TURN_AT_RATE 0x1      // turnRate a frame
+#define PROPS_TURN_SCALED 0x2       // a speed in proportion to the turn
+#define PROPS_TURN_EASED 0x3        // the same, set again every frame
 #define PROPS_BUILD_MATRIX 0x20     // EntityUpdateTransform builds its matrix
 #define PROPS_HITS_GROUND 0x100     // the path's ground stops it
 #define PROPS_SLOPE_PITCH 0x200     // pitched by the slope it is on
@@ -1017,9 +1036,12 @@ typedef struct CollisionBox {
 #define BOX_HURT 3
 #define BOX_BODY 6
 
+// Not a type: the element of EntityData.boxCounts that counts `points`.
+#define BOX_POINTS 5
+
 // A point of the entity's animation frame in world space (20.12), 0x10
 // bytes: CollisionAddModelBoxes fills EntityData.points from the frame's
-// KxpsPoint records, and EntityData.boxCounts[5] counts them.
+// KxpsPoint records, and EntityData.boxCounts[BOX_POINTS] counts them.
 typedef struct {
     u8 id;        /* 0x00 */
     u8 pad1[0x3]; /* 0x01 */
@@ -1059,9 +1081,10 @@ typedef struct {
 // from the oldest, points[first], to the newest, points[first + count] (both
 // modulo BEAM_TRAIL_SIZE), so `count` is one less than the points it holds (-1
 // when empty). BeamTrailStepAndEmit adds one per frame. It is drawn with the
-// sheet in sprite slot `spriteSlot` (0x1E, 0x2E or 0x3A), which
-// RigBeamStateUpdate picks each frame. `origin` is where the beam starts
-// (20.12): RigBeamStateUpdate copies it from the holder's frame point 9.
+// sheet in sprite slot `spriteSlot` (SHEET_BEAM, SHEET_BEAM_RED or
+// SHEET_BEAM_CABLE), which RigBeamStateUpdate picks each frame. `origin` is
+// where the beam starts (20.12): RigBeamStateUpdate copies it from the holder's
+// frame point POINT_RIG_BEAM.
 // RigCarrySpring stores the held actor's speed along its path, its speed down
 // and its path angle (heldSpeed, heldSpeedY, heldAngle; BEAM_TRAIL_NOT_HELD for
 // none), which BeamTrailStepAndEmit adds to the free points.
@@ -1078,8 +1101,8 @@ typedef struct {
 
 // Receive buffer of one pad port as PadInitDirect fills it (two of 0x24
 // bytes, indexed by port in PadRead): `status` is 0 when ok and 0xFF with no
-// pad, `type` 0x41 for a digital pad and 0x73 for an analog one, `buttons` byte
-// swapped and active low.
+// pad, `type` is PAD_TYPE_* for a pad the game supports, `buttons` byte swapped
+// and active low.
 typedef struct {
     u8 status;     /* 0x00 */
     u8 type;       /* 0x01 */
@@ -1090,6 +1113,8 @@ typedef struct {
     u8 leftY;      /* 0x07 */
     u8 pad8[0x1C]; /* 0x08 */
 } PadBuffer;
+
+enum { PAD_TYPE_DIGITAL = 0x41, PAD_TYPE_ANALOG = 0x73 };
 
 // Record of g_PadReplay, indexed by g_PadReplayIndex: the raw buttons and the
 // frame, counted from g_PadReplayStartFrame, until which they are held.
@@ -1104,6 +1129,7 @@ typedef struct {
 // PadReplayStart adds PAD_REPLAY_RUNNING once the level runs. PadStateUpdate
 // replays pad 0 from the record while PAD_REPLAY_PLAYING and writes the record
 // while PAD_REPLAY_RECORDING; no code found sets the 1 that needs.
+#define PAD_REPLAY_OFF 0x0
 #define PAD_REPLAY_PLAY 0x2
 #define PAD_REPLAY_RUNNING 0x4
 #define PAD_REPLAY_PLAYING (PAD_REPLAY_PLAY | PAD_REPLAY_RUNNING)
@@ -1142,6 +1168,7 @@ typedef struct {
 #define BUTTON_START 0x2000
 #define BUTTON_L3 0x4000
 #define BUTTON_R3 0x8000
+#define BUTTON_DPAD (BUTTON_UP | BUTTON_DOWN | BUTTON_LEFT | BUTTON_RIGHT)
 
 // The same buttons in the high half: it went down this frame.
 #define PRESSED_UP 0x10000
@@ -1181,27 +1208,22 @@ typedef struct {
 // EntityRunScriptThreads runs its three script threads, `mainThread` first
 // (ActorCreate starts it at the record's scriptEntry; EntityFireEvent runs the
 // event scripts on its registers), then `thread1` and `thread0`, which start
-// empty (script op 0x46 restarts any of them: 0, 1 and 2 for the main one), and
+// empty (ScriptOpRestartThread restarts any of them, SCRIPT_THREAD_*), and
 // then the list `extraThreads` (EntityAddScriptThread adds to it,
 // EntityFreeScriptThread removes). EntityFindNearestInList skips the entities
 // of class `ignoreClass` (0xFFFF, none, from ActorCreate; scripts write it as
-// entity variable 0x7A). The use of `unk160` depends on the class
-// ([0] is an index into g_Weapons or g_RideMissiles); LevelLoad clears Wex's 12
-// words. The Rig's grabber keeps its swing in [0] to [4] (RigCarrySpring;
-// Wild 9 Recomp's wild9_riglock_plugin.c, W9_RIG_SWING to
-// W9_RIG_SWING_TARGET): [0] the angle the held actor turns around the beam's
-// origin this frame, [1] the actor's angle from that origin, [2] the most [0]
-// is steered to, [3] the most [0] changes in a frame, [4] the aim; the
-// grabber sets its holder's (Wex's) [8].
+// entity variable 0x7A). The use of `unk160` depends on the class: its indices
+// are the *_VAR_* of script_native.h, ride.h and entity_point.h. LevelLoad
+// clears Wex's 12 words.
 // EntityAnimTick plays `clip`, one of the class's `clips`: `animTime` is the
 // next tick's position in frames (24.8), `animCurTime` the one shown and
 // `animSpeed` the step per tick (0x100 is one frame). `animFlags` are the
 // ANIM_* of anim.h; bit n of `lockedParts` skips the rotation of part n.
-// `boxLists[type]` links `boxCounts[type]` collision boxes; `boxCounts[5]`
-// counts `points`. When a box of the entity meets another entity's in the
-// collision pass, `contactBox` is that box and `contact` the other entity; a
-// BOX_BODY box is on CollisionTestEntityPair's stack, valid only during the
-// event.
+// `boxLists[type]` links `boxCounts[type]` collision boxes;
+// `boxCounts[BOX_POINTS]` counts `points`. When a box of the entity meets
+// another entity's in the collision pass, `contactBox` is that box and
+// `contact` the other entity; a BOX_BODY box is on CollisionTestEntityPair's
+// stack, valid only during the event.
 typedef struct {
     s32 generation;                    /* 0x000 */
     HalfwordPair flags;                /* 0x004 */
@@ -1293,7 +1315,7 @@ typedef struct {
     }
 
 // One of the three background layers at g_ScriptGlobals.vars.bgLayers that
-// BgLayersDraw scrolls and draws by `type` (1 to 6, 0 none), from the sprite
+// BgLayersDraw scrolls and draws by `type`, one of LAYER_*, from the sprite
 // sheet g_SpriteTable[sheetIndex]. `flags` are the BG_* bits below. `unkC` and
 // `unk10` depend on the type: the wrap width of StripLayerDraw (StripLayerInit
 // defaults them to the screen's size), the split row and the dim flag of
@@ -1311,6 +1333,17 @@ typedef struct {
     s32 brightness; /* 0x24 */
     u8 pad28[0x4];  /* 0x28 */
 } BgLayer;
+
+// BgLayer.type, 0 for no layer. STRIP_INIT sets the strips up and becomes
+// STRIP.
+enum {
+    LAYER_TILED = 1,
+    LAYER_REFLECT = 2,
+    LAYER_WARP = 3,
+    LAYER_WAVE = 4,
+    LAYER_STRIP_INIT = 5,
+    LAYER_STRIP = 6
+};
 
 // BgLayer.flags bits.
 #define BG_FLASH 0x1            // on any layer, flashes the three
@@ -1334,21 +1367,20 @@ typedef struct {
 // add to both.
 //
 // `continues` are those left. `stage` is the stage of the level select being
-// played, -1 for none: back there its script takes it as won and, if it is the
-// last of `stagesUnlocked`, unlocks one more. GameMain fills `resultGears`
+// played, or STAGE_NONE: back there its script takes it as won and, if it is
+// the last of `stagesUnlocked`, unlocks one more. GameMain fills `resultGears`
 // and `resultTorture`, 0 to 99, for the results screen. `levelEnd` ends the
 // level: the iris closes and GameMain goes on to `nextLevel`. `levelResult`
-// says what comes first: 1 the continue screen (the ride code sets it with no
-// life left), 2 the results screen (LevelLoad sets it for the levels with
-// LEVEL_ENTRY_RESULTS), 0 neither.
+// says what comes first: the ride code sets LEVEL_RESULT_CONTINUE with no life
+// left, and LevelLoad LEVEL_RESULT_RESULTS for the levels with
+// LEVEL_ENTRY_RESULTS.
 //
-// `irisRequest` asks IrisTransitionTick to close (-1) or open (1) the iris, and
-// is 0 once that is done (0x80000000 while it runs); `irisNotOpen` is set from
-// a close to the end of the next opening. `pauseFlags` has PAUSE_MENU while the
-// pause menu is open (it also opens when pad 0 is missing or not supported) and
-// PAUSE_REQUESTED for the pause asked for through `pauseRequest`, which cross
-// or triangle ends. `padStatus` is pad 0's: 0 digital, 1 analog, 2 not
-// supported, 3 none. `buttonMap` picks its button map (PadRead).
+// `irisRequest` asks IrisTransitionTick for IRIS_CLOSE or IRIS_OPEN, and is
+// IRIS_NONE once that is done; `irisNotOpen` is set from a close to the end of
+// the next opening. `pauseFlags` has PAUSE_MENU while the pause menu is open
+// (it also opens when pad 0 is missing or not supported) and PAUSE_REQUESTED
+// for the pause asked for through `pauseRequest`, which cross or triangle ends.
+// `padStatus` is pad 0's, and `buttonMap` picks its button map (PadRead).
 //
 // `enemyCount` is how many enemies the level's spawn points hold
 // (SpawnPointsInit) and `enemiesKilled` how many the enemies' scripts have
@@ -1508,6 +1540,39 @@ typedef struct {
 // g_ScriptGlobals.vars.difficulty on easy (Ghidra's Wild9Difficulty EASY): the
 // player, Wex, takes half damage (EntityApplyDamage).
 #define DIFFICULTY_EASY 0
+
+// ScriptGlobalVars.language.
+enum {
+    LANGUAGE_ITALIAN = 0,
+    LANGUAGE_SPANISH = 1,
+    LANGUAGE_ENGLISH = 2,
+    LANGUAGE_GERMAN = 3,
+    LANGUAGE_FRENCH = 4
+};
+
+// ScriptGlobalVars.levelResult: the screen between a level and `nextLevel`.
+enum {
+    LEVEL_RESULT_NONE = 0,
+    LEVEL_RESULT_CONTINUE = 1, // the continue screen
+    LEVEL_RESULT_RESULTS = 2   // the results screen
+};
+
+// ScriptGlobalVars.irisRequest. No enum: IRIS_RUNNING does not fit an int.
+#define IRIS_NONE 0
+#define IRIS_OPEN 1
+#define IRIS_CLOSE (-1)
+#define IRIS_RUNNING 0x80000000
+
+// ScriptGlobalVars.padStatus.
+enum {
+    PAD_STATUS_DIGITAL = 0,
+    PAD_STATUS_ANALOG = 1,
+    PAD_STATUS_UNSUPPORTED = 2,
+    PAD_STATUS_MISSING = 3
+};
+
+// ScriptGlobalVars.stage: no stage of the level select is being played.
+#define STAGE_NONE (-1)
 
 // ScriptOpGlobalVar, ScriptOpIfGlobal and ScriptOpIfGlobalMask index it as
 // words. Their bound check (`sltiu 0x15F`) lets index 0x15E through, one word

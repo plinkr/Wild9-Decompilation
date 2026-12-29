@@ -35,6 +35,17 @@ enum {
     SCRIPT_CMP_GE
 };
 
+// Those tests 0 and 1: of ScriptOpIfHeightAboveGround (a solid counts as
+// ground), ScriptOpIfTarget (a live target) and ScriptOpIfOnPath.
+enum {
+    SCRIPT_TEST_IN_AIR = 0,
+    SCRIPT_TEST_ON_GROUND = 1,
+    SCRIPT_TEST_NO_TARGET = 0,
+    SCRIPT_TEST_HAS_TARGET = 1,
+    SCRIPT_TEST_ON_PATH = 0,
+    SCRIPT_TEST_OFF_PATH = 1
+};
+
 // The named tests past the comparisons: one numbering that the conditional
 // handlers share, each taking the codes of its own tests. The target's side
 // (EntityTarget.side) and the facing are -1 for left and 1 for right along the
@@ -76,6 +87,136 @@ enum {
     SCRIPT_MASK_NOT_ALL
 };
 
+// The modes of the handlers that take one, in ROM order.
+
+// ScriptOpSetPartVisible.
+enum { SCRIPT_PART_HIDE, SCRIPT_PART_SHOW };
+
+// ScriptOpSetFacing: -1, 0 and 1 are the facing itself; ANGLE takes the angle
+// in a register.
+enum {
+    SCRIPT_FACE_TARGET = 2,
+    SCRIPT_FACE_AWAY,
+    SCRIPT_FACE_REVERSE,
+    SCRIPT_FACE_ANGLE
+};
+
+// ScriptOpPlaceOnLedge and ScriptOpPlaceOnSolidEdge: whether the register
+// counts tenths of the entity's height down from the edge or up from the hang.
+enum { SCRIPT_EDGE_FROM_TOP, SCRIPT_EDGE_FROM_HANG };
+
+// ScriptOpSetEntity: the entity the thread goes on with. ScriptOpSetTarget
+// numbers the same ones in another order, and neither follows SELECT_*
+// (world.h). SAVE keeps the current one for RESTORE; REG is a pointer in a
+// register.
+enum {
+    SCRIPT_ENTITY_SAVE,
+    SCRIPT_ENTITY_RESTORE,
+    SCRIPT_ENTITY_TARGET,
+    SCRIPT_ENTITY_SPAWNED,
+    SCRIPT_ENTITY_HELD,
+    SCRIPT_ENTITY_PARENT,
+    SCRIPT_ENTITY_CONTACT,
+    SCRIPT_ENTITY_PLAYER,
+    SCRIPT_ENTITY_REG
+};
+
+// ScriptOpSetTarget: the entity's new target.
+enum {
+    SCRIPT_TARGET_SAVE,
+    SCRIPT_TARGET_RESTORE,
+    SCRIPT_TARGET_CONTACT,
+    SCRIPT_TARGET_SPAWNED,
+    SCRIPT_TARGET_PARENT,
+    SCRIPT_TARGET_HELD,
+    SCRIPT_TARGET_PLAYER,
+    SCRIPT_TARGET_REG
+};
+
+// ScriptOpRemove: the mode that neither removes the entity nor ends the run of
+// the thread. The others are only indices of s_ScriptRemoveFlags.
+#define SCRIPT_REMOVE_NO_RESPAWN_ONLY 2
+
+// ScriptOpRestartThread: the threads of EntityData.
+enum { SCRIPT_THREAD_0, SCRIPT_THREAD_1, SCRIPT_THREAD_MAIN };
+
+// ScriptOpState: SET stores props.state, the others test it, the entity's or
+// its target's.
+enum {
+    SCRIPT_STATE_SET,
+    SCRIPT_STATE_IS,
+    SCRIPT_STATE_IS_NOT,
+    SCRIPT_STATE_TARGET_IS,
+    SCRIPT_STATE_TARGET_IS_NOT
+};
+
+// EntityVarBitOp, of ScriptOpEntityVarBitOpImm and ScriptOpEntityVarBitOpReg.
+enum { SCRIPT_BIT_OR, SCRIPT_BIT_AND };
+
+// ScriptOpSetSpriteMode: what the entity is drawn as.
+enum { SCRIPT_DRAW_MODEL, SCRIPT_DRAW_SPRITE };
+
+// ScriptOpSetAnimTime. END is past the clip's end.
+enum { SCRIPT_ANIM_TIME_SET, SCRIPT_ANIM_TIME_END, SCRIPT_ANIM_TIME_ADD };
+
+// ScriptOpGlobalVar, on a word of g_ScriptGlobals.words: with AT_REG, a
+// register has its index.
+enum {
+    SCRIPT_GLOBAL_LOAD,
+    SCRIPT_GLOBAL_STORE_IMM,
+    SCRIPT_GLOBAL_STORE_REG,
+    SCRIPT_GLOBAL_LOAD_AT_REG,
+    SCRIPT_GLOBAL_STORE_IMM_AT_REG,
+    SCRIPT_GLOBAL_STORE_REG_AT_REG
+};
+
+// ScriptOpAimAtEntity. PATH_PITCH is the pitch alone, along the path.
+enum { SCRIPT_AIM_YAW_PITCH, SCRIPT_AIM_PATH_PITCH };
+
+// ScriptOpStartOrEndThread: START adds a thread, END ends the calling one.
+enum { SCRIPT_START_THREAD, SCRIPT_END_THREAD };
+
+// ScriptOpEditSpawnPoint: the member of the entity's spawn point, or its
+// SPAWN_* flag, to set (OFF_PATH clears SPAWN_ON_PATH). PLACE moves the point
+// to the entity; CREATE gives the entity one first.
+enum {
+    SCRIPT_SPAWN_PLACE,
+    SCRIPT_SPAWN_VARIANT,
+    SCRIPT_SPAWN_CLASS,
+    SCRIPT_SPAWN_VIEW_MARGIN_X,
+    SCRIPT_SPAWN_VIEW_TOP,
+    SCRIPT_SPAWN_VIEW_BOTTOM,
+    SCRIPT_SPAWN_VIEW_DEPTH,
+    SCRIPT_SPAWN_ROT_X,
+    SCRIPT_SPAWN_ROT_Y,
+    SCRIPT_SPAWN_INITIALIZED,
+    SCRIPT_SPAWN_CREATE,
+    SCRIPT_SPAWN_OFF_PATH,
+    SCRIPT_SPAWN_ON_PATH,
+    SCRIPT_SPAWN_NO_RESTORE,
+    SCRIPT_SPAWN_ALWAYS
+};
+
+// ScriptOpSetTargetSpeedFromPad: the axis of pad 0.
+enum {
+    SCRIPT_STICK_RIGHT_X,
+    SCRIPT_STICK_RIGHT_Y,
+    SCRIPT_STICK_LEFT_X,
+    SCRIPT_STICK_LEFT_Y
+};
+
+// ScriptOpMemoryCard. RECHECK has the next POLL read the card again.
+enum {
+    SCRIPT_CARD_POLL,
+    SCRIPT_CARD_LOAD,
+    SCRIPT_CARD_SAVE,
+    SCRIPT_CARD_FORMAT,
+    SCRIPT_CARD_RECHECK
+};
+
+// ScriptOpBossHealthBar.
+enum { SCRIPT_BOSS_BAR_SET_UP, SCRIPT_BOSS_BAR_DRAW };
+
 // High bits of the operand bytes, over a register, selector or mode number.
 // Each handler gives the bit one of these meanings.
 #define SCRIPT_REG 0x80          // the value is the number of a register
@@ -95,6 +236,10 @@ enum {
 #define SCRIPT_SOUND_POSITIONAL 0x20 // without SFX_NOT_POSITIONAL
 #define SCRIPT_SOUND_NO_VOICE 0x40 // keeps no voice, plays nothing at volume 0
 #define SCRIPT_SOUND_CENTERED 0x80 // full volume and centred
+
+// ScriptOpPlaySound and ScriptOpUpdateSound, for the number of a register that
+// scales the volume or the frequency: not scaled.
+#define SCRIPT_NO_REG 0x80
 
 // ScriptOpIfPad, over the number of the pad.
 #define SCRIPT_PAD_NONE 0x2        // holds with none of the buttons

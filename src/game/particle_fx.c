@@ -213,16 +213,17 @@ void SpawnSwirl(s32* pos, s32 speed, s32 scale) {
 // A white spark thrown up from `pos`, which falls and fades.
 void BoltEmitSpark(s32* pos) {
     s32 vel[3];
-    s32 vy = -(64 << 12) - ((RngNext() & 0x7F) << 12);
+    s32 vy = -FIXED(64) - FIXED(RngNext() & 0x7F);
     Particle* node;
 
     vel[0] = 0;
     vel[1] = vy;
     vel[2] = 0;
-    node = ParticleSpawn(14, pos, vel, PARTICLE_LOOP | PARTICLE_FADE_END);
+    node =
+        ParticleSpawn(SHEET_SPARK, pos, vel, PARTICLE_LOOP | PARTICLE_FADE_END);
     if (node != NULL) {
         node->color.c.life = 30;
-        node->accelY = 32 << 12;
+        node->accelY = FIXED(32);
         node->color.c.r = 128;
         node->color.c.g = 128;
         node->color.c.b = 128;
@@ -400,9 +401,9 @@ void BoltUpdateDraw(Bolt* bolt, s32* from, s32* to) {
     random = RngNext();
     if (!(random & 0x300)) {
         index = random & 0xF;
-        pos.vx = (bolt->pos[0] + bolt->points[index].vx) << 12;
-        pos.vy = (bolt->pos[1] + bolt->points[index].vy) << 12;
-        pos.vz = (bolt->pos[2] + bolt->points[index].vz) << 12;
+        pos.vx = FIXED(bolt->pos[0] + bolt->points[index].vx);
+        pos.vy = FIXED(bolt->pos[1] + bolt->points[index].vy);
+        pos.vz = FIXED(bolt->pos[2] + bolt->points[index].vz);
         BoltEmitSpark(&pos.vx);
     }
 }
@@ -413,9 +414,9 @@ void BoltAddAttackBoxes(Bolt* bolt, EntityData* data) {
     SVECTOR* point;
     s32 i;
 
-    pos[0] = bolt->pos[0] << 12;
-    pos[1] = bolt->pos[1] << 12;
-    pos[2] = bolt->pos[2] << 12;
+    pos[0] = FIXED(bolt->pos[0]);
+    pos[1] = FIXED(bolt->pos[1]);
+    pos[2] = FIXED(bolt->pos[2]);
     box.type = BOX_ATTACK;
     box.id = 100;
     box.halfX = 192;
@@ -555,8 +556,8 @@ void WaveGridsInit(void) {
     grid->rows = WAVE_GRID_ROWS;
     grid->phase[0] = 0;
     grid->phase[1] = 0;
-    grid->pos[0] = -(32 << 12);
-    grid->pos[1] = 190 << 12;
+    grid->pos[0] = -FIXED(32);
+    grid->pos[1] = FIXED(190);
     grid->vel[0] = 0;
     grid->vel[1] = 0;
     grid++;
@@ -568,10 +569,9 @@ void WaveGridsInit(void) {
         grid->phase[0] = RngRange(0xC8, 0x800);
         grid->phase[1] = RngRange(0xC8, 0x800);
         grid->pos[0] =
-            ((i & 1) * (g_Screen.width - grid->columns * WAVE_CELL + 32) +
-             ((i - 1) & 1) * -32)
-            << 12;
-        grid->pos[1] = ((RngNext() & 0xF) + 190) << 12;
+            FIXED((i & 1) * (g_Screen.width - grid->columns * WAVE_CELL + 32) +
+                  ((i - 1) & 1) * -32);
+        grid->pos[1] = FIXED((RngNext() & 0xF) + 190);
         grid->vel[0] = 0;
         grid->vel[1] = 0;
     }
@@ -595,9 +595,9 @@ void WaveGridsUpdateDraw(void) {
         grid->phase[1] += 0x8;
         //! @bug Never true: the grids start at rest right of this, and only
         //! this block sets a speed.
-        if (grid->pos[0] < -(200 << 12)) {
-            grid->pos[0] = 320 << 12;
-            grid->pos[1] = ((RngNext() & 0x1F) + 170) << 12;
+        if (grid->pos[0] < -FIXED(200)) {
+            grid->pos[0] = FIXED(320);
+            grid->pos[1] = FIXED((RngNext() & 0x1F) + 170);
             grid->vel[0] = -0x400 - (RngNext() & 0x1FFF);
         }
     }
@@ -613,13 +613,13 @@ void SpawnGreenDrop(void) {
     if (g_PlayerEntity == NULL) {
         return;
     }
-    pos[0] = g_PlayerEntity->matrix.t[0] + ((RngBelow(12000) - 6000) << 12);
-    pos[1] = g_PlayerEntity->matrix.t[1] - (6000 << 12);
-    pos[2] = g_PlayerEntity->matrix.t[2] + ((RngBelow(12000) - 6000) << 12);
-    vel[0] = 15 << 12;
-    vel[1] = 230 << 12;
+    pos[0] = g_PlayerEntity->matrix.t[0] + FIXED(RngBelow(12000) - 6000);
+    pos[1] = g_PlayerEntity->matrix.t[1] - FIXED(6000);
+    pos[2] = g_PlayerEntity->matrix.t[2] + FIXED(RngBelow(12000) - 6000);
+    vel[0] = FIXED(15);
+    vel[1] = FIXED(230);
     vel[2] = 0;
-    node = ParticleSpawn(28, pos, vel, PARTICLE_LOOP);
+    node = ParticleSpawn(SHEET_GLOW, pos, vel, PARTICLE_LOOP);
     if (node != NULL) {
         node->color.c.life = 32;
         node->color.c.r = 16;

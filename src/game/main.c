@@ -250,8 +250,8 @@ static inline void GameDefaultsSet(void) {
     g_ScriptGlobals.vars.lives = 4;
     g_ScriptGlobals.vars.musicVolume = 0x100;
     g_ScriptGlobals.vars.sfxVolume = 0x100;
-    g_ScriptGlobals.vars.language = 2;
-    g_ScriptGlobals.vars.stage = -1;
+    g_ScriptGlobals.vars.language = LANGUAGE_ENGLISH;
+    g_ScriptGlobals.vars.stage = STAGE_NONE;
     g_ScriptGlobals.vars.vibrationOn = 1;
 }
 
@@ -291,17 +291,17 @@ static inline void LevelEndUpdate(void) {
 
     if (g_ScriptGlobals.vars.menuResetTimer <= 0) {
         g_ScriptGlobals.vars.menuResetTimer = 0x3C;
-        g_ScriptGlobals.vars.stage = -1;
+        g_ScriptGlobals.vars.stage = STAGE_NONE;
         g_ScriptGlobals.vars.nextLevel = LEVEL_MAIN_MENU;
         g_ScriptGlobals.vars.levelEnd = 1;
-        g_ScriptGlobals.vars.levelResult = 0;
+        g_ScriptGlobals.vars.levelResult = LEVEL_RESULT_NONE;
     }
 
     if (g_ScriptGlobals.vars.levelEnd != 0) {
         if (g_ScriptGlobals.vars.levelEnding == 0) {
             g_ScriptGlobals.vars.levelEnding = 1;
-            g_ScriptGlobals.vars.irisRequest = -1;
-        } else if (g_ScriptGlobals.vars.irisRequest == 0) {
+            g_ScriptGlobals.vars.irisRequest = IRIS_CLOSE;
+        } else if (g_ScriptGlobals.vars.irisRequest == IRIS_NONE) {
             g_ScriptGlobals.vars.levelDone = 1;
         }
     }
@@ -383,10 +383,11 @@ static inline void LevelFrame(void) {
 static inline void LevelReplayStop(void) {
     s32 mode = g_PadReplayMode;
 
-    if ((mode != 0) && (g_ScriptGlobals.vars.prevLevel != LEVEL_MAIN_MENU)) {
+    if ((mode != PAD_REPLAY_OFF) &&
+        (g_ScriptGlobals.vars.prevLevel != LEVEL_MAIN_MENU)) {
         if (mode & PAD_REPLAY_RUNNING) {
-            g_ScriptGlobals.vars.levelResult = 0;
-            g_ScriptGlobals.vars.stage = -1;
+            g_ScriptGlobals.vars.levelResult = LEVEL_RESULT_NONE;
+            g_ScriptGlobals.vars.stage = STAGE_NONE;
             g_ScriptGlobals.vars.levelFlags |= LEVEL_FLAG_NO_RESULTS;
         }
         PadReplayStop();
@@ -399,7 +400,7 @@ static inline void ResultsCountsSet(void) {
     s32 gears;
 
     gears = g_ScriptGlobals.vars.gears;
-    g_ScriptGlobals.vars.levelResult = 0;
+    g_ScriptGlobals.vars.levelResult = LEVEL_RESULT_NONE;
     g_ScriptGlobals.vars.resultGears = gears;
 
     if (gears >= 100) {
@@ -423,20 +424,19 @@ static inline void ResultsCountsSet(void) {
     }
 }
 
-// Level 44 is the results screen. After the last level (24) come the ending and
-// a new game.
+// After LEVEL_LAST come the ending and a new game.
 static inline void ResultsNextLevelSet(void) {
-    if (g_ScriptGlobals.vars.prevLevel == 24) {
+    if (g_ScriptGlobals.vars.prevLevel == LEVEL_LAST) {
         MoviePlay(MOVIE_FLIC);
         MoviePlay(MOVIE_CRED);
-        LoadingScreenShow(15);
+        LoadingScreenShow(LEVEL_THANKS_SCREEN);
         g_ScriptGlobals.vars.lives = 4;
-        g_ScriptGlobals.vars.stage = -1;
+        g_ScriptGlobals.vars.stage = STAGE_NONE;
         g_ScriptGlobals.vars.continues = 0;
         g_ScriptGlobals.vars.stagesUnlocked = 1;
         g_ScriptGlobals.vars.nextLevel = LEVEL_MAIN_MENU;
     } else if (!(g_ScriptGlobals.vars.levelFlags & LEVEL_FLAG_NO_RESULTS)) {
-        g_ScriptGlobals.vars.nextLevel = 44;
+        g_ScriptGlobals.vars.nextLevel = LEVEL_RESULTS_SCREEN;
     } else {
         g_ScriptGlobals.vars.nextLevel = LEVEL_MAIN_MENU;
     }
@@ -463,8 +463,8 @@ void GameMain(void) {
     MoviePlay(MOVIE_SLOGO);
     MoviePlay(MOVIE_TTS);
 
-    LoadingScreenShow(17);
-    LoadingScreenShow(40);
+    LoadingScreenShow(LEVEL_TEAM_GREEN_SCREEN);
+    LoadingScreenShow(LEVEL_LEGAL_SCREEN);
 
     g_ScriptGlobals.vars.nextLevel = LEVEL_MAIN_MENU;
     g_Pads[0].buttons = 0;
@@ -491,7 +491,7 @@ void GameMain(void) {
             continue;
         }
 
-        g_ScreenFeedbackBlend = -2;
+        g_ScreenFeedbackBlend = SCREEN_FEEDBACK_OFF;
         s_LoadingFlipTimer = 0;
         g_Pads[0].buttons = 0;
         g_Pads[0].defaultButtons = 0;
@@ -501,7 +501,7 @@ void GameMain(void) {
         VSync(0);
 
         if (g_ScriptGlobals.vars.prevLevel == LEVEL_MAIN_MENU) {
-            g_PadReplayMode = 0;
+            g_PadReplayMode = PAD_REPLAY_OFF;
         } else {
             PadReplayStart();
         }
@@ -521,14 +521,14 @@ void GameMain(void) {
         ResetSpadStack();
         ParticlePoolFree();
 
-        if (g_ScriptGlobals.vars.levelResult == 1) {
+        if (g_ScriptGlobals.vars.levelResult == LEVEL_RESULT_CONTINUE) {
             g_ScriptGlobals.vars.lives = 4;
-            g_ScriptGlobals.vars.levelResult = 0;
-            g_ScriptGlobals.vars.nextLevel = 43;
+            g_ScriptGlobals.vars.levelResult = LEVEL_RESULT_NONE;
+            g_ScriptGlobals.vars.nextLevel = LEVEL_CONTINUE_SCREEN;
             g_ScriptGlobals.vars.stage = 0;
         }
 
-        if (g_ScriptGlobals.vars.levelResult == 2) {
+        if (g_ScriptGlobals.vars.levelResult == LEVEL_RESULT_RESULTS) {
             ResultsCountsSet();
             ResultsNextLevelSet();
         }
@@ -985,7 +985,7 @@ void ScreenFeedbackPulseDraw(void) {
         prim->b0 = g_ScreenFeedbackColor[2];
         vramY = vram.y;
         prim->tpage = ((vram.x + x) >> 6) | ((vramY & 0x100) >> 4) | 0x100;
-        if (g_ScreenFeedbackBlend == -1) {
+        if (g_ScreenFeedbackBlend == SCREEN_FEEDBACK_OPAQUE) {
             prim->code = 0x2C;
             addPrimLen(&g_CurOt[OT_LENGTH - 1], prim, 9);
         } else {
@@ -1088,7 +1088,7 @@ static inline void PauseRequestUpdate(void) {
 
     if (g_ScriptGlobals.vars.levelEnd == 0 &&
         g_ScriptGlobals.vars.irisNotOpen == 0 &&
-        g_ScriptGlobals.vars.irisRequest == 0) {
+        g_ScriptGlobals.vars.irisRequest == IRIS_NONE) {
         if (g_ScriptGlobals.vars.pauseRequest == 1 ||
             g_ScriptGlobals.vars.pauseRequest < 0) {
             RequestedPauseStart();
@@ -1108,32 +1108,32 @@ static inline void PauseRequestUpdate(void) {
 }
 
 static inline void PadMessageLine(char* text, s32 y) {
-    TextQueue(text, 0x23, y, TEXT_COLOR_TOP, 0x56);
+    TextQueue(text, 0x23, y, TEXT_COLOR_TOP, SHEET_FONT_ACCENTS);
 }
 
 static inline void PadUnsupportedDraw(void) {
     TextBoxDraw(0x19, 0x3C, 0x10E, 0x42, TEXT_BOX_FRONT);
     switch (g_ScriptGlobals.vars.language) {
-    case 0:
+    case LANGUAGE_ITALIAN:
         PadMessageLine("CONTROLLER NON SUPPORTATO RILEVATO", 0x46);
         PadMessageLine("NELL'INGRESSO CONTROLLER 1.", 0x54);
         PadMessageLine("INSERIRE CONTROLLER VALIDO.", 0x70);
         break;
 
-    case 1:
+    case LANGUAGE_SPANISH:
         PadMessageLine("DETECTADO MANDO INCOMPATIBLE", 0x46);
         PadMessageLine("EN EL PUERTO DEL MANDO 1.", 0x54);
         PadMessageLine("INTRODUCIR MANDO APROPIADO.", 0x70);
         break;
 
-    case 3:
+    case LANGUAGE_GERMAN:
         PadMessageLine("CONTROLLER IN CONTROLLER STECKPLATZ 1", 0x46);
         PadMessageLine("NICHT UNTERST\334TZT.", 0x54);
         PadMessageLine("BITTE UNTERST\334TZTEN CONTROLLER", 0x62);
         PadMessageLine("ANSCHLIE\337EN.", 0x70);
         break;
 
-    case 4:
+    case LANGUAGE_FRENCH:
         PadMessageLine("LE PORT DE MANETTE N\2601 NE SUPPORTE", 0x46);
         PadMessageLine("PAS LA MANETTE ACTUELLE.", 0x54);
         PadMessageLine("VEUILLEZ INS\311RER UNE MANETTE VALIDE.", 0x70);
@@ -1150,26 +1150,26 @@ static inline void PadUnsupportedDraw(void) {
 static inline void PadMissingDraw(void) {
     TextBoxDraw(0x19, 0x3C, 0x10E, 0x42, TEXT_BOX_FRONT);
     switch (g_ScriptGlobals.vars.language) {
-    case 0:
+    case LANGUAGE_ITALIAN:
         PadMessageLine("NESSUN CONTROLLER RILEVATO", 0x46);
         PadMessageLine("NELL'INGRESSO CONTROLLER 1.", 0x54);
         PadMessageLine("INSERIRE CONTROLLER VALIDO.", 0x70);
         break;
 
-    case 1:
+    case LANGUAGE_SPANISH:
         PadMessageLine("NO SE HA DETECTADO NING\332N MANDO", 0x46);
         PadMessageLine("EN EL PUERTO DEL MANDO 1.", 0x54);
         PadMessageLine("INTRODUCIR MANDO APROPIADO.", 0x70);
         break;
 
-    case 3:
+    case LANGUAGE_GERMAN:
         PadMessageLine("KEIN CONTROLLER IN CONTROLLER ", 0x46);
         PadMessageLine("STECKPLATZ 1.", 0x54);
         PadMessageLine("BITTE UNTERST\334TZTEN CONTROLLER", 0x62);
         PadMessageLine("ANSCHLIE\337EN.", 0x70);
         break;
 
-    case 4:
+    case LANGUAGE_FRENCH:
         PadMessageLine("LE PORT DE MANETTE N\2601 NE D\311TECTE", 0x46);
         PadMessageLine("AUCUNE MANETTE.", 0x54);
         PadMessageLine("VEUILLEZ INS\311RER UNE MANETTE VALIDE.", 0x70);
@@ -1187,24 +1187,23 @@ static inline void PauseMenuSoundPlay(s32 id) {
     SfxPlayVoice(id, SFX_VOLUME_FULL, SFX_PAN_CENTER, SFX_NOT_POSITIONAL);
 }
 
-// `frame` is the text of a menu state, five languages for each; frame 15 goes
-// with all of them.
+// `frame` is the text of a menu state (PAUSE_FRAME_*).
 static inline void PauseMenuTextDraw(s32 frame) {
-    SpriteFrameDraw(0x82, 0x32, 0x26, frame);
-    SpriteFrameDraw(0x96, 0x5A, 0x26, 0xF);
+    SpriteFrameDraw(0x82, 0x32, SHEET_PAUSE_MENU, frame);
+    SpriteFrameDraw(0x96, 0x5A, SHEET_PAUSE_MENU, PAUSE_FRAME_FIGURE);
 }
 
 static inline void PauseMenuCursorDraw(void) {
     if (s_PauseMenuChoice == 0) {
-        SpriteFrameDraw(0x87, 0x44, 0x26, 0x10);
+        SpriteFrameDraw(0x87, 0x44, SHEET_PAUSE_MENU, PAUSE_FRAME_CURSOR);
     } else if (s_PauseMenuChoice == 1) {
-        SpriteFrameDraw(0x88, 0x50, 0x26, 0x10);
+        SpriteFrameDraw(0x88, 0x50, SHEET_PAUSE_MENU, PAUSE_FRAME_CURSOR);
     }
 }
 
 static inline void PauseMenuChoiceMove(void) {
     if (g_Pads[0].defaultButtons & (PRESSED_UP | PRESSED_DOWN)) {
-        PauseMenuSoundPlay(0x2D);
+        PauseMenuSoundPlay(SOUND_MENU_MOVE);
     }
     if (g_Pads[0].defaultButtons & PRESSED_UP) {
         s_PauseMenuChoice--;
@@ -1224,27 +1223,28 @@ void PauseMenuUpdate(void) {
     s32 mode;
 
     PauseRequestUpdate();
-    if ((u32)(g_ScriptGlobals.vars.padStatus - 2) < 2) {
+    if (g_ScriptGlobals.vars.padStatus == PAD_STATUS_UNSUPPORTED ||
+        g_ScriptGlobals.vars.padStatus == PAD_STATUS_MISSING) {
         s_PauseMenuDelay = 1;
     }
     if (s_PauseMenuDelay > 0 && g_ScriptGlobals.vars.irisNotOpen == 0 &&
         g_ScriptGlobals.vars.levelEnd == 0 &&
-        g_ScriptGlobals.vars.irisRequest == 0) {
+        g_ScriptGlobals.vars.irisRequest == IRIS_NONE) {
         s_PauseMenuDelay--;
         if (s_PauseMenuDelay != 0) {
             return;
         }
         s_ScreenshotDelay = 0;
         s_PauseMenuBlink = 0;
-        s_PauseMenuState = 0;
-        s_PauseMenuChoice = 0;
+        s_PauseMenuState = PAUSE_STATE_PAUSED;
+        s_PauseMenuChoice = PAUSE_CHOICE_CONTINUE;
         PauseMenuOpen();
     } else if (s_PauseMenuDelay != 0 &&
                !(g_ScriptGlobals.vars.levelFlags & LEVEL_FLAG_NO_PAUSE_MENU) &&
                (g_Pads[0].defaultButtons & PRESSED_START) &&
                g_ScriptGlobals.vars.levelEnd == 0 &&
                g_ScriptGlobals.vars.irisNotOpen == 0 &&
-               g_ScriptGlobals.vars.irisRequest == 0) {
+               g_ScriptGlobals.vars.irisRequest == IRIS_NONE) {
         s_PauseMenuDelay = 2;
     }
     if (s_PauseMenuDelay != 0) {
@@ -1252,9 +1252,9 @@ void PauseMenuUpdate(void) {
     }
 
     mode = g_ScriptGlobals.vars.padStatus;
-    if (mode == 2) {
+    if (mode == PAD_STATUS_UNSUPPORTED) {
         PadUnsupportedDraw();
-    } else if (mode == 3) {
+    } else if (mode == PAD_STATUS_MISSING) {
         PadMissingDraw();
     } else {
         if (g_ScriptGlobals.vars.levelFlags & LEVEL_FLAG_NO_PAUSE_MENU) {
@@ -1270,47 +1270,48 @@ void PauseMenuUpdate(void) {
             TextBoxDraw(0x78, 0x28, 0x5A, 0x64, TEXT_BOX_FRONT);
         }
         switch (s_PauseMenuState) {
-        case 0:
+        case PAUSE_STATE_PAUSED:
             if (s_ScreenshotDelay == 0) {
                 PauseMenuTextDraw(g_ScriptGlobals.vars.language);
             }
             if (g_Pads[0].defaultButtons & PRESSED_SELECT) {
-                PauseMenuSoundPlay(0x2E);
-                s_PauseMenuState = 1;
+                PauseMenuSoundPlay(SOUND_MENU_SELECT);
+                s_PauseMenuState = PAUSE_STATE_MENU;
             }
             break;
-        case 1:
+        case PAUSE_STATE_MENU:
             PauseMenuChoiceMove();
             if (g_Pads[0].defaultButtons & PRESSED_CROSS) {
-                PauseMenuSoundPlay(0x2E);
-                if (s_PauseMenuChoice != 1) {
+                PauseMenuSoundPlay(SOUND_MENU_SELECT);
+                if (s_PauseMenuChoice != PAUSE_CHOICE_QUIT) {
                     goto quit;
                 }
-                s_PauseMenuState = 2;
+                s_PauseMenuState = PAUSE_STATE_CONFIRM;
             }
             if (s_ScreenshotDelay == 0) {
                 if (!(s_PauseMenuBlink & 8)) {
                     PauseMenuCursorDraw();
                 }
-                PauseMenuTextDraw(g_ScriptGlobals.vars.language + 5);
+                PauseMenuTextDraw(
+                    g_ScriptGlobals.vars.language + PAUSE_FRAME_MENU);
             }
             break;
-        case 2:
+        case PAUSE_STATE_CONFIRM:
             if (g_ScriptGlobals.vars.levelEnd == 0) {
                 if (g_Pads[0].defaultButtons & (PRESSED_UP | PRESSED_DOWN)) {
-                    PauseMenuSoundPlay(0x2D);
+                    PauseMenuSoundPlay(SOUND_MENU_MOVE);
                     s_PauseMenuChoice ^= 1;
                 }
                 if (g_ScriptGlobals.vars.levelEnd == 0 &&
                     (g_Pads[0].defaultButtons & PRESSED_CROSS)) {
-                    PauseMenuSoundPlay(0x2E);
-                    if (s_PauseMenuChoice != 0) {
+                    PauseMenuSoundPlay(SOUND_MENU_SELECT);
+                    if (s_PauseMenuChoice != PAUSE_CHOICE_YES) {
                         goto quit;
                     }
-                    g_ScriptGlobals.vars.stage = -1;
+                    g_ScriptGlobals.vars.stage = STAGE_NONE;
                     g_ScriptGlobals.vars.levelEnd = 1;
                     g_ScriptGlobals.vars.nextLevel = LEVEL_MAIN_MENU;
-                    g_ScriptGlobals.vars.levelResult = 0;
+                    g_ScriptGlobals.vars.levelResult = LEVEL_RESULT_NONE;
                 }
             }
             if (s_ScreenshotDelay == 0) {
@@ -1318,7 +1319,8 @@ void PauseMenuUpdate(void) {
                     g_ScriptGlobals.vars.levelEnd != 0) {
                     PauseMenuCursorDraw();
                 }
-                PauseMenuTextDraw(g_ScriptGlobals.vars.language + 10);
+                PauseMenuTextDraw(
+                    g_ScriptGlobals.vars.language + PAUSE_FRAME_CONFIRM);
             }
             break;
         }

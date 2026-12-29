@@ -13,6 +13,26 @@
 #define ACTOR_CLASS_COUNT 240
 #define ENTITY_LIST_COUNT 15
 
+// The lists of g_EntityLists, after the pairs CollisionPass tests and the
+// classes the VCIB records put in each. A LIST_TOUCH_* entity only waits for
+// the body of what it names. 4 (doors, hazards and some enemies) and 5 (crates,
+// mounts, vehicles and finish points) mix too much for a name; 12 is to 5 what
+// the LIST_TOUCH_* are to theirs.
+enum {
+    LIST_PLAYER = 0,
+    LIST_ALLY = 1, // POKKIT and Wex's grenades: tested as LIST_PLAYER is
+    LIST_ENEMY = 2,
+    LIST_SPAWNER = 3, // LGMGEN and LGMDRIP; other generators are in 2 and 4
+    LIST_GRAPPLE = 6,
+    LIST_PLAYER_ATTACK = 7, // Wex's weapons and what he throws
+    LIST_ENEMY_ATTACK = 8,
+    LIST_TOUCH_PLAYER = 9,
+    LIST_TOUCH_ALLY = 10,  // no class of the USA W9.CDD is in it
+    LIST_TOUCH_ENEMY = 11, // LIST_SPAWNER too
+    LIST_TOUCH_ALL = 13,   // every list whose body is tested: not 4
+    LIST_NO_COLLISION = 14
+};
+
 // Actor classes the code names, after their strings in s_ActorClassNames
 // (cdd.c). ACTOR_CLASS_WEX is the player.
 enum {

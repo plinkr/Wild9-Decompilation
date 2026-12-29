@@ -229,7 +229,7 @@ void SpawnPointsInit(SpawnPointList* list) {
                     g_PlayerData = data;
                     PathPlace(&data->pathState, node->pathIndex, node->point,
                               node->step);
-                    data->pathState.y = ent->matrix.t[1] = node->y << 12;
+                    data->pathState.y = ent->matrix.t[1] = FIXED(node->y);
                     if (((data->pathState.x - data->pathState.pathX) |
                          (data->pathState.y - data->pathState.groundY) |
                          (data->pathState.z - data->pathState.pathZ)) == 0) {
@@ -465,11 +465,11 @@ void SpawnPointsUpdate(SpawnPointList* list) {
                         } else {
                             data->props.flags &= ~PROPS_ON_PATH;
                             data->pathState.x = ent->matrix.t[0] =
-                                node->x << 12;
+                                FIXED(node->x);
                             data->pathState.z = ent->matrix.t[2] =
-                                node->z << 12;
+                                FIXED(node->z);
                         }
-                        data->pathState.y = ent->matrix.t[1] = node->y << 12;
+                        data->pathState.y = ent->matrix.t[1] = FIXED(node->y);
                         data->props.rot[0].target = data->props.rot[0].angle =
                             node->rotX;
                         data->props.rot[1].target = data->props.rot[1].angle =

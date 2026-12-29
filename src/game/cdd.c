@@ -585,8 +585,8 @@ void CddChunkHandle(CddChunk* chunk, void* data) {
             du = (u16)g_VdatRect.x & 0x3F;
             if (du != 0) {
                 mode = face->tpage & 3;
-                if (mode != 0) {
-                    if (mode == 1) {
+                if (mode != TEXTURE_4BIT) {
+                    if (mode == TEXTURE_8BIT) {
                         du *= 2;
                     }
                 } else {

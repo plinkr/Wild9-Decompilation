@@ -16,6 +16,9 @@
 #define PATH_DROP_FORWARD 0x2
 #define PATH_DROP_END 0x80
 
+// PathEndDistance's mode: the point of the path it measures to.
+enum { PATH_END_FIRST, PATH_END_LAST, PATH_END_NEAREST };
+
 // CameraPathUpdate's mode. The camera follows the entity's height above the
 // ground only from 2500 on, and from 5000 on by half of it, without these.
 #define CAMERA_PATH_SNAP 0x1         // the pose at once, not eased

@@ -17,9 +17,96 @@
 #include "types.h"
 #include "decomp.h"
 
+// Indices of EntityData.unk160 by class; a class's scripts read and write it as
+// entity variables 0x43 to 0x4E.
+
+// WEAPON_GRABBER, the Rig's beam, while it holds an actor (RigCarrySpring; Wild
+// 9 Recomp's wild9_riglock_plugin.c, W9_RIG_SWING to W9_RIG_SWING_TARGET). The
+// angles are round the beam's origin, 4096 a turn.
+enum {
+    RIG_VAR_SWING = 0,       // how far the held actor turns this frame
+    RIG_VAR_HELD_ANGLE = 1,  // where it is; nothing found reads it
+    RIG_VAR_SWING_MAX = 2,   // the most RIG_VAR_SWING is steered to
+    RIG_VAR_SWING_ACCEL = 3, // the most it changes in a frame
+    RIG_VAR_SWING_AIM = 4    // where the actor is steered to
+};
+
+// WEX. The rest are his scripts' own.
+enum {
+    WEX_VAR_WEAPON = 0, // index in g_Weapons
+    // 0 when the beam is ready, minus the frames it has been out, or the frames
+    // left before the button, if held on, can bring it out.
+    WEX_VAR_BEAM_TIMER = 1,
+    // Set by the grabber. With the beam out, 1 lets the D-pad walk him; while
+    // he hangs from it, the way he swings: -1 left, 1 right.
+    WEX_VAR_RIG_MOVE = 8
+};
+
+// GEAR, the only target the scripts give native 40: its radius.
+enum { GEAR_VAR_RADIUS = 0 };
+
+// Registers of the grabber's main thread that hold the beam's state.
+enum {
+    RIG_REG_STAGE = 4, // RIG_BEAM_*
+    RIG_REG_PAD = 5,   // the D-pad bits of the last frame
+    // Frames the D-pad stayed released, kept through the next press.
+    RIG_REG_PAD_RELEASED = 6,
+    RIG_REG_PAD_HELD = 7, // frames the same bits have been held
+    RIG_REG_ANGLE = 8,    // the beam's; it turns toward the D-pad's aim
+    RIG_REG_TURN_SPEED = 9,
+    RIG_REG_WOBBLE = 10, // phase of the wobble on RIG_VAR_SWING_AIM
+    RIG_REG_BRIGHTNESS = 11,
+    RIG_REG_BRIGHTNESS_STEP = 12
+};
+
+// RIG_REG_STAGE. The grabber's script sets RIG_BEAM_NEW and, to end the beam,
+// RIG_BEAM_FADING, and removes the grabber at RIG_BEAM_GONE.
+enum {
+    RIG_BEAM_NEW = 0,
+    RIG_BEAM_OUT = 1,
+    RIG_BEAM_NO_GRAB = 2, // out, but grabs nothing; nothing found sets it
+    RIG_BEAM_FADING = 3,
+    RIG_BEAM_GONE = 4
+};
+
+// Values of props.state (script op 0x49) that this module sets or tests.
+enum {
+    WEX_STATE_SWING = 0xC,      // hanging from the Rig's beam
+    WEX_STATE_JUMP = 0x10,      // also once the beam lets go
+    STATE_LIFTED = 0x1A,        // by a fan (NativeLiftContact), Wex or another
+    WEX_STATE_HANG_EDGE = 0x1B, // from a ledge or solid; SurfaceSlide tests it
+    // His script answers with the swing clip and WEX_STATE_SWING.
+    WEX_STATE_SWING_START = 0x1F
+};
+
+// Variants of class TELEPORT that a warp leads to, by the way Wex comes out.
+enum { TELEPORT_EXIT_LEFT = 3, TELEPORT_EXIT_RIGHT = 4 };
+
+// Register 4 of native 40 (NativeOrbitTarget).
+enum {
+    ORBIT_IS_INSIDE = 0,
+    ORBIT_GET_ANGLE = 1, // round the target, from its props.rot[0]
+    ORBIT_PLACE = 2      // the owner goes to angle register 5
+};
+
+// Sounds of the levels' banks: samples "fart" and "swing2" in W9.CDD.
+enum { SOUND_RIG_NO_ENERGY = 0x1, SOUND_RIG_SWING = 0x2 };
+
+// Indices of g_Weapons. The ride levels' two have ammo words of their own
+// (vars.homingAmmo and missileAmmo). WEAPON_POKKIT has ammo but no class: the
+// script of class POKKIT fires it. Nothing found gives ammo to the last, 5.
+enum {
+    WEAPON_ANY = -1, // for WeaponSelect: the first with ammo
+    WEAPON_MISSILE = 0,
+    WEAPON_GRENADE = 1,
+    WEAPON_RIDE_HOMING = 2,
+    WEAPON_RIDE_MISSILE = 3,
+    WEAPON_POKKIT = 4
+};
+
 #define WEAPON_COUNT 6
 
-// A weapon Wex fires (g_Weapons, by his EntityData.unk160[0]): the class
+// A weapon Wex fires (g_Weapons, by his WEX_VAR_WEAPON): the class
 // WeaponFire spawns and the g_ScriptGlobals word that counts its ammo (0x3D the
 // missiles, 0x3E the grenades). `iconV` is the row of the weapon's icon in
 // the HUD's icon strip (frame 3 of sprite slot 102), which HudWeaponUpdate
@@ -124,6 +211,22 @@ typedef struct {
 #define EMITTER_ARG_FACING 0x200
 #define EMITTER_ARG_EMITTER 0x300
 
+// Register 4 of native 41 (NativeParticle).
+enum {
+    // Of sprite slot 7, launched at register 5 along registers 6 and 7
+    // (LAUNCH_VELOCITY).
+    PARTICLE_CMD_SPAWN = 0,
+    PARTICLE_CMD_SET_PARAM = 1,    // register 5 (EMIT_*) of the last particle
+    PARTICLE_CMD_GET_PARAM = 2,    // into the register that register 6 names
+    PARTICLE_CMD_MOVE_TO_PART = 3, // register 5 of the owner
+    PARTICLE_CMD_MOVE_TO_POINT = 4,
+    PARTICLE_CMD_EMIT = 5, // from the owner, turned to its facing
+    // As SET_PARAM and GET_PARAM, of an emitter: register 5's low byte is the
+    // EMIT_*, its top byte which of a param's base, range and step.
+    PARTICLE_CMD_SET_FIELD = 6,
+    PARTICLE_CMD_GET_FIELD = 7
+};
+
 // One of the 12 points LightConeBuild fills (two rings of 6): an SVECTOR,
 // which LightConeDraw replaces in place by its projection (GTE SXY and SZ
 // words).
@@ -159,7 +262,7 @@ typedef struct {
 } TextBoxShade;
 
 // TextBoxDraw's flags.
-#define TEXT_BOX_FOOTER 0x1 // the piece of sprite slot 0x54 below the box
+#define TEXT_BOX_FIGURE 0x1 // SHEET_TEXT_BOX_FIGURE over the box
 #define TEXT_BOX_FRONT 0x2  // at OT entry 1, in front of entry 2
 
 extern Entity* g_RigHeldActor;
@@ -245,7 +348,7 @@ void NativeCdMusicPlay(ScriptCtx* ctx);
 void NativeParticlesThrownUp(ScriptCtx* ctx);
 void NativeNop(ScriptCtx* ctx);
 void NativeWarpToDestination(ScriptCtx* ctx);
-void NativeFlatGlow(ScriptCtx* ctx);
+void NativeDarkGlow(ScriptCtx* ctx);
 void TextBoxPieceDraw(POLY_FT4* prim, SpriteFrame* frame, s32 otz);
 void TextBoxDraw(s32 x, s32 y, s32 w, s32 h, s32 flags);
 void NativeTextBoxDraw(ScriptCtx* ctx);
