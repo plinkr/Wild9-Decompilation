@@ -178,7 +178,7 @@ void SpawnPointsInit(SpawnPointList* list) {
         // What the level holds. A GENX, which makes enemies, counts as three.
         switch (node->classId) {
         case ACTOR_CLASS_EXTRA_LIFE:
-            if (node->variant == 0) {
+            if (node->variant == EXTRA_LIFE_GEAR) {
                 g_ScriptGlobals.vars.gearsInLevel++;
             }
             break;
@@ -478,8 +478,8 @@ void SpawnPointsUpdate(SpawnPointList* list) {
                 }
             } else if (data != NULL) {
                 if (!(data->flags.half[0] & (ENTITY_HELD | ENTITY_NO_CULL)) &&
-                    (g_ScriptGlobals.vars.unk2FC == 0 ||
-                     !(data->flags.half[0] & 0x400)) &&
+                    (g_ScriptGlobals.vars.cullHolds == 0 ||
+                     !(data->flags.half[0] & ENTITY_HOLD_CULL)) &&
                     !(data->props.flags & PROPS_CONTACT_ABOVE)) {
                     PROJECT_POINT(
                         ent->matrix.t[0] >> 12, ent->matrix.t[1] >> 12,

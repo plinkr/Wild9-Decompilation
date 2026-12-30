@@ -22,10 +22,9 @@ void ScriptGlobalsSave(void) {
 }
 
 // Runs at a respawn. The checkpoint's script sets `checkpointReached` only
-// after the save, so the saved copy of the first checkpoint lacks it. BEAMBOX
-// and NITRO actors count themselves in `unk2F8` and `unk2FC` while they are
-// active; SpawnPointsRestore, called just before, frees them without counting
-// them off.
+// after the save, so the saved copy of the first checkpoint lacks it.
+// SpawnPointsRestore, called just before, frees the bombs without counting them
+// off `liveBombs` and `cullHolds`.
 void ScriptGlobalsRestore(void) {
     s32* dst = &g_ScriptGlobals.words[SCRIPT_GLOBALS_LEVEL];
     s32* src = g_SavedScriptGlobals;
@@ -36,8 +35,8 @@ void ScriptGlobalsRestore(void) {
         *dst++ = *src++;
     }
     g_ScriptGlobals.vars.checkpointReached = checkpointReached;
-    g_ScriptGlobals.vars.unk2F8 = 0;
-    g_ScriptGlobals.vars.unk2FC = 0;
+    g_ScriptGlobals.vars.liveBombs = 0;
+    g_ScriptGlobals.vars.cullHolds = 0;
 }
 
 void ScriptGlobalsClearGame(void) {

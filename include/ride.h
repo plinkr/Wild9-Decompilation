@@ -26,7 +26,7 @@ enum {
     RIDE_MISSILE_FLYING = 3
 };
 
-// g_RidePickupKind; the class variant is 13 plus the kind.
+// g_RidePickupKind; added to EXTRA_LIFE_RIDE_MISSILE, the pickup's variant.
 enum { RIDE_PICKUP_NONE = -1, RIDE_PICKUP_MISSILE = 0, RIDE_PICKUP_HOMING = 1 };
 
 // g_RideObstacleVisibility.

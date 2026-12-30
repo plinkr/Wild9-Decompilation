@@ -37,13 +37,40 @@ enum {
     // 0 when the beam is ready, minus the frames it has been out, or the frames
     // left before the button, if held on, can bring it out.
     WEX_VAR_BEAM_TIMER = 1,
+    WEX_VAR_FLAGS = 3, // KARN and BOAT set some; 0x20 ignores hits
     // Set by the grabber. With the beam out, 1 lets the D-pad walk him; while
     // he hangs from it, the way he swings: -1 left, 1 right.
-    WEX_VAR_RIG_MOVE = 8
+    WEX_VAR_RIG_MOVE = 8,
+    // 0x10 from the crates, BATTERY and KEYBLUE he walks into; they slide while
+    // his push sets 0x1.
+    WEX_VAR_PUSH = 10
 };
 
 // GEAR, the only target the scripts give native 40: its radius.
 enum { GEAR_VAR_RADIUS = 0 };
+
+// Only scripts use the words below: a class's own script, and those of the
+// classes that meet it. The flags of GEARGUY and MIDBOSS start as their
+// SpawnPoint.id.
+
+// BEAST, GOODBIKE and HENRY: 0x1 while Wex rides it, set as he touches it.
+// BEAST also has 0x4 once it is dead, which kills him.
+enum { MOUNT_VAR_FLAGS = 0 };
+
+enum { GEARGUY_VAR_FLAGS = 0 };
+
+enum { MIDBOSS_VAR_FLAGS = 0 };
+
+// 0x4 while it closes on who touches it.
+enum { HAND_VAR_FLAGS = 0 };
+
+enum {
+    BLASTARM_VAR_FLAGS = 0, // 0x1 while its lever moves it: GRUNTB runs
+    BLASTARM_VAR_BLOW = 1   // frames left of its blow, from 5
+};
+
+// The id of the EntityPoint of its parent (KARN, SNIPER) that it comes out of.
+enum { LASER_VAR_POINT = 0 };
 
 // Registers of the grabber's main thread that hold the beam's state.
 enum {

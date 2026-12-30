@@ -590,7 +590,8 @@ static inline void RigCarryImpact(
             PadRumbleSmall(0, 8, 0xFF);
             PadRumbleBig(0, 0xF, 0x96);
             for (n = held->dropCount; n != 0; n--) {
-                ActorCreateAtParent(heldEnt, ACTOR_CLASS_EXTRA_LIFE, 7);
+                ActorCreateAtParent(
+                    heldEnt, ACTOR_CLASS_EXTRA_LIFE, EXTRA_LIFE_ENERGY);
             }
         } else {
             PadRumbleSmall(0, 8, 0xA0);

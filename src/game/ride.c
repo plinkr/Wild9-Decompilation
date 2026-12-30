@@ -1172,8 +1172,8 @@ void RidePickupUpdate(void) {
         g_RidePickupPosition[1] = g_RidePosition[1] - 100;
         g_RidePickupPosition[2] =
             (g_RidePosition[2] + g_RideHeadingCos * 4) & ~0x7FF;
-        g_RidePickup =
-            ActorCreate(ACTOR_CLASS_EXTRA_LIFE, g_RidePickupKind + 13);
+        g_RidePickup = ActorCreate(
+            ACTOR_CLASS_EXTRA_LIFE, g_RidePickupKind + EXTRA_LIFE_RIDE_MISSILE);
         //! @bug g_RidePickupKind stays set: RidePlayerUpdate calls this again
         //! only with a pickup or no kind, so none appears until the next reset.
         if (g_RidePickup == NULL) {
@@ -6290,7 +6290,8 @@ void FreefallSegmentUpdate(ScriptCtx* ctx) {
             if (g_FreefallTrackState == 1 && g_FreefallPickupTimer == 0) {
                 segment = g_FreefallSegments[index];
                 if (segment->obstacleType < 0 && segment->radius > 300) {
-                    pickup = ActorCreate(ACTOR_CLASS_EXTRA_LIFE, 15);
+                    pickup = ActorCreate(
+                        ACTOR_CLASS_EXTRA_LIFE, EXTRA_LIFE_FREEFALL_HEALTH);
                     g_FreefallPickups[index] = pickup;
                     if (pickup == NULL) {
                         //! @bug The return also skips placing and turning the

@@ -4655,7 +4655,8 @@ s32 ScriptOpRigHeldImpact(ScriptCtx* ctx) {
             if (EntityApplyDamage(
                     otherData, -0x14D - data->props.heldImpactDamage) == 0) {
                 for (n = otherData->dropCount; n != 0; n--) {
-                    ActorCreateAtParent(other, ACTOR_CLASS_EXTRA_LIFE, 7);
+                    ActorCreateAtParent(
+                        other, ACTOR_CLASS_EXTRA_LIFE, EXTRA_LIFE_ENERGY);
                 }
             }
         }

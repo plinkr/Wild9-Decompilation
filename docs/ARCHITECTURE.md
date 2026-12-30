@@ -63,6 +63,8 @@ Most of the behaviour of the actors, and of the menus, is not in the executable 
 
 Events (a hit, a touch, a death) start the script that the actor's `VcibRecord` gives for them (`EntityFireEvent`).
 
+[SCRIPTS.md](SCRIPTS.md) explains the language and how to read the scripts as text.
+
 An entity moves either freely or along one of the level's paths (`PROPS_ON_PATH`). On a path, its state is a point, a step and a distance (`PathState`), and the camera takes its position from the keys of the path of the entity it follows.
 
 ## Modules

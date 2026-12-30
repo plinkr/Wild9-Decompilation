@@ -748,7 +748,8 @@ static inline void PauseCodesApply(void) {
     }
     if (g_PauseCodeMissiles[0] == 0) {
         g_PauseCodeMissiles[0] = 1;
-        obj = ActorCreateAtParent(g_PlayerEntity, ACTOR_CLASS_EXTRA_LIFE, 1);
+        obj = ActorCreateAtParent(
+            g_PlayerEntity, ACTOR_CLASS_EXTRA_LIFE, EXTRA_LIFE_MISSILES);
         if (obj != NULL) {
             g_ScriptGlobals.vars.missiles += 10;
             objData = obj->data;
@@ -757,7 +758,8 @@ static inline void PauseCodesApply(void) {
     }
     if (g_PauseCodeGrenades[0] == 0) {
         g_PauseCodeGrenades[0] = 1;
-        obj = ActorCreateAtParent(g_PlayerEntity, ACTOR_CLASS_EXTRA_LIFE, 2);
+        obj = ActorCreateAtParent(
+            g_PlayerEntity, ACTOR_CLASS_EXTRA_LIFE, EXTRA_LIFE_GRENADES);
         if (obj != NULL) {
             g_ScriptGlobals.vars.grenades += 10;
             objData = obj->data;

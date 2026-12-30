@@ -811,7 +811,10 @@ typedef struct {
 // (ScriptOpDamage) deals to its target when this entity is the source. `anchor`
 // (20.12) is where the Rig's beam holds the entity, and the camera follows its
 // height above the path's ground (CameraPathUpdate): EntityPropsTick puts it at
-// 3/4 of the entity's height and frame point 37 (PointSetAnchor) moves it.
+// 3/4 of the entity's height and frame point 37 (PointSetAnchor) moves it. Only
+// scripts use `unk38`, each class in its own way: GEARGUY and GRUNTH keep the
+// last of their random sounds there, so as not to repeat it, and GRUNT_MISSILE
+// a flag.
 typedef struct {
     s32 flags;                /* 0x000 */
     s32 prevFlags;            /* 0x004 */
@@ -974,15 +977,16 @@ typedef struct {
 
 // PathState.flags.half[0] bits; half[1] keeps those of the tick before.
 // PathStep sets the first two when the path stops the move. Scripts set the
-// others (entity variable 0x61). Bit 0x100 is unnamed: the scripts of FGRUNT,
-// GRUNTH, GEARGUY and BIGYELLOWGRUNT set it, and Wex's hurt script tests it on
-// his target.
+// others (entity variable 0x61). Wex's hurt script tests PATH_STATE_NO_REHIT
+// on the entity that hits him; FGRUNT, GRUNTH, GEARGUY and BIGYELLOWGRUNT set
+// it.
 #define PATH_STATE_AT_END 0x1
 #define PATH_STATE_AT_START 0x2
 #define PATH_STATE_KEEP_SLOPE 0x10     // PathPointEval leaves `slope` alone
 #define PATH_STATE_NO_CEILING 0x20     // the path's ceiling does not stop it
 #define PATH_STATE_SHADOW 0x40         // it casts a shadow
 #define PATH_STATE_NOT_TARGETED 0x80   // EntityFindNearestEnemy skips it
+#define PATH_STATE_NO_REHIT 0x100      // no knockback during Wex's hurtTimer
 #define PATH_STATE_NO_RIG_IMPACT 0x200 // the held actor's hits do nothing to it
 
 // Pose CameraPathUpdate writes, 0x40 bytes (g_CameraPose).
@@ -1289,9 +1293,9 @@ typedef struct {
 // ENTITY_HIDDEN actor (script op 0x4A, ScriptOpSetVisible). The scripts of an
 // ENTITY_RUN_PAUSED entity run while the game is paused too; only class HELP's
 // script sets it, on itself. While the camera follows an ENTITY_NO_X_TRACK
-// entity it has CAMERA_NO_X_TRACK. Bit 0x400 is unnamed: SpawnPointsUpdate does
-// not cull an entity with it (BIGYELLOWGRUNT, GEARGUY, GENERATOR) while
-// vars.unk2FC is set.
+// entity it has CAMERA_NO_X_TRACK. SpawnPointsUpdate does not cull an
+// ENTITY_HOLD_CULL entity (BIGYELLOWGRUNT, GEARGUY, GENERATOR) while
+// vars.cullHolds is not 0.
 #define ENTITY_DEAD 0x1
 #define ENTITY_NO_RESPAWN 0x2
 #define ENTITY_HIDDEN 0x4
@@ -1302,6 +1306,7 @@ typedef struct {
 #define ENTITY_HAS_SPAWN_POINT 0x80
 #define ENTITY_NO_CULL 0x100
 #define ENTITY_NEW 0x200
+#define ENTITY_HOLD_CULL 0x400
 #define ENTITY_RUN_PAUSED 0x8000
 
 // A block, not a do-while (0), which changes RideEnemyUpdate's code.
@@ -1403,13 +1408,44 @@ enum {
 // 0x2A80, which he can leave by a ledge. `pokkitFlags` has 0x2 from the class
 // POKKIT and 0x1 from Wex's button while that is set. `testDistance` is the
 // distance the last ScriptOpIfDropDistance or ScriptOpIfPathEndDistance
-// measured. BEAMBOX and NITRO count themselves in `unk2F8` and `unk2FC` alike.
+// measured.
+//
+// `liveBombs` counts the grenades (BEAMBOX) thrown and the NITROs the Rig let
+// go, until they have blown up. Meanwhile the enemies' scripts run or hide from
+// them. `cullHolds` counts the same, for ENTITY_HOLD_CULL.
 //
 // `footstepSurface` picks the footstep sounds, 3 + 4 * surface on: the FOOTSTEP
 // actors' script sets it to the id of their spawn point. A footstep sets
 // `footstepTimer` to 2, which Wex's script counts down and those of LUCIE and
 // SPLASH test. `chaseSpeedZ` is the z speed of Karn's chase, which only that
 // level's scripts (block 120) write.
+//
+// Only scripts use the rest.
+//
+// Wex's script sets `landed` for a moment as he lands (2 as he is hurt). After
+// a fall of 5000 it also sets `landedHard`, or of 9000 `landedKnockdown`.
+// SPLASH sizes its rings by them.
+//
+// Wex's script sets `jumping` while he jumps, and `debugFlying` while he flies
+// with L2 (`debugFly`), when enemies and mounts leave him alone. It sets
+// `caughtInGenx`, which stops the GENX, from the time one grinds him up to his
+// respawn. `checkpointRespawn` is 1 while he waits, hidden, for the checkpoint
+// to bring him back and 2 while it does.
+//
+// `barrierSide` is the variant of the last BARRIER Wex touched: a SPIKEFLR
+// throws him left with 1 and right with 2. `crystalDead` is set once Crystal
+// has died (level 10), which kills Wex too. `podmacsBroken` has a bit for each
+// PODMAC*: once it has 0x7, DIZZY starts and BEAST can blow it up. `pokkitAmmo`
+// starts at 99 and nothing takes any.
+//
+// `menuScreen` is the screen of the main menu being shown (block 29), 0 for the
+// first. `menuFlags` has 0x1 once the card was looked for at boot and 0x2 from
+// a new stage to the offer to save it.
+//
+// `helpCounts` is for the hints of class HELP. Each thing it gives a hint about
+// has two bits, and above them one for a hint given or not needed: the beam let
+// go too soon (0x3), a death on spikes (0x30), a hit by a GRUNT_MISSILE (0x300)
+// and a GEARGUY let go unhurt (0x3000). GOODBIKE sets its 0x10000.
 typedef struct {
     s32 unk0;                    /* 0x000 */
     s32 nextLevel;               /* 0x004 */
@@ -1418,7 +1454,8 @@ typedef struct {
     s32 sfxVolume;               /* 0x010 */
     s32 musicVolume;             /* 0x014 */
     s32 stagesUnlocked;          /* 0x018 */
-    u8 pad1C[0x8];               /* 0x01C */
+    s32 helpCounts;              /* 0x01C */
+    u8 pad20[0x4];               /* 0x020 */
     s32 difficulty;              /* 0x024 */
     s32 buttonMap;               /* 0x028 */
     s32 vibrationOn;             /* 0x02C */
@@ -1429,7 +1466,7 @@ typedef struct {
     s32 idleTimer;               /* 0x040 */
     s32 padStatus;               /* 0x044 */
     s32 levelResult;             /* 0x048 */
-    u8 pad4C[0x4];               /* 0x04C */
+    s32 menuFlags;               /* 0x04C */
     s32 stage;                   /* 0x050 */
     s32 resultGears;             /* 0x054 */
     s32 resultTorture;           /* 0x058 */
@@ -1452,35 +1489,43 @@ typedef struct {
     s32 levelDone;               /* 0x10C */
     s32 levelEnd;                /* 0x110 */
     s32 levelEnding;             /* 0x114 */
-    u8 pad118[0x14];             /* 0x118 */
+    u8 pad118[0x8];              /* 0x118 */
+    s32 landed;                  /* 0x120 */
+    s32 landedHard;              /* 0x124 */
+    s32 landedKnockdown;         /* 0x128 */
     s32 walking;                 /* 0x12C */
     s32 footstepTimer;           /* 0x130 */
-    u8 pad134[0x1AC];            /* 0x134 */
+    s32 jumping;                 /* 0x134 */
+    u8 pad138[0x1A8];            /* 0x138 */
     s32 rigEnergy;               /* 0x2E0 */
     s32 rigEnergyMax;            /* 0x2E4 */
     s32 rigRedBeam;              /* 0x2E8 */
-    u8 pad2EC[0x4];              /* 0x2EC */
+    s32 checkpointRespawn;       /* 0x2EC */
     s32 checkpointReached;       /* 0x2F0 */
     u8 pad2F4[0x4];              /* 0x2F4 */
-    s32 unk2F8;                  /* 0x2F8 */
-    s32 unk2FC;                  /* 0x2FC */
+    s32 liveBombs;               /* 0x2F8 */
+    s32 cullHolds;               /* 0x2FC */
     s32 rideConfig;              /* 0x300 */
     s32 pauseRequest;            /* 0x304 */
     s32 pauseFlags;              /* 0x308 */
     s32 missileAmmo;             /* 0x30C */
     s32 homingAmmo;              /* 0x310 */
-    u8 pad314[0x8];              /* 0x314 */
+    s32 caughtInGenx;            /* 0x314 */
+    s32 menuScreen;              /* 0x318 */
     s32 testDistance;            /* 0x31C */
     s32 mountClass;              /* 0x320 */
     s32 rigSwinging;             /* 0x324 */
     s32 cameraFlags;             /* 0x328 */
     s32 debugFlags;              /* 0x32C */
-    u8 pad330[0x4];              /* 0x330 */
+    s32 podmacsBroken;           /* 0x330 */
     BgLayer bgLayers[3];         /* 0x334 */
     s32 chaseSpeedZ;             /* 0x3B8 */
-    u8 pad3BC[0x4];              /* 0x3BC */
+    s32 debugFlying;             /* 0x3BC */
     s32 pokkitFlags;             /* 0x3C0 */
-    u8 pad3C4[0x10];             /* 0x3C4 */
+    s32 pokkitAmmo;              /* 0x3C4 */
+    u8 pad3C8[0x4];              /* 0x3C8 */
+    s32 crystalDead;             /* 0x3CC */
+    u8 pad3D0[0x4];              /* 0x3D0 */
     s32 playerCondition;         /* 0x3D4 */
     s32 flashAddR;               /* 0x3D8 */
     s32 flashAddG;               /* 0x3DC */
@@ -1498,7 +1543,8 @@ typedef struct {
     s32 rigSparkTimer;           /* 0x4E0 */
     s32 leverState;              /* 0x4E4 */
     s32 rigEnergyPickups;        /* 0x4E8 */
-    u8 pad4EC[0x8];              /* 0x4EC */
+    s32 barrierSide;             /* 0x4EC */
+    u8 pad4F0[0x4];              /* 0x4F0 */
     s32 warpId;                  /* 0x4F4 */
     s32 firedWeapon;             /* 0x4F8 */
     u8 pad4FC[0x7C];             /* 0x4FC */

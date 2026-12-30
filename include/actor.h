@@ -84,6 +84,16 @@ enum {
     ACTOR_CLASS_BIGEGM = 0xEA
 };
 
+// The variants of EXTRA_LIFE, the class of every pickup, that the C code uses.
+enum {
+    EXTRA_LIFE_GEAR = 0,
+    EXTRA_LIFE_MISSILES = 1,
+    EXTRA_LIFE_GRENADES = 2,
+    EXTRA_LIFE_ENERGY = 7,        // what the Rig's victims drop
+    EXTRA_LIFE_RIDE_MISSILE = 13, // plus a RIDE_PICKUP_*
+    EXTRA_LIFE_FREEFALL_HEALTH = 15
+};
+
 // ENT2 chunk record, 12 bytes (Map-Exporter).
 typedef struct {
     u8 meshCount; /* 0x00 */
