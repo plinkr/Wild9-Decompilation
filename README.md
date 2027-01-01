@@ -277,7 +277,8 @@ symbols/slus_004.25.txt      Names of functions, entry points and data objects
 scripts/                     Build scripts; each one's docstring says what it does
 tools/                       Submodules: maspsx, decomp-permuter,
                              psx_psyq_signatures
-docs/                        ARCHITECTURE.md, STYLE.md, TOOLCHAIN.md, REPOSITORY.md
+docs/                        ARCHITECTURE.md, SCRIPTS.md, BUGS.md, STYLE.md,
+                             TOOLCHAIN.md, REPOSITORY.md
 .decomp/report.json          objdiff progress report
 .githooks/pre-commit         Regenerates the report on commit
 .github/workflows/           build.yml builds without the ROM and checks the SHA-1;

@@ -93,7 +93,8 @@ void EntityListsRunScripts(void) {
         //! @bug `next` is read after the scripts ran. When one moves its entity
         //! to another list (script op 0x57, ScriptOpSetList, which prepends),
         //! the walk goes on from that list's old head: the rest of this list
-        //! misses the frame and the other list runs twice in it.
+        //! misses the frame and the other list runs twice in it, the entity
+        //! included when that list comes later.
         for (ent = g_EntityLists[i]; ent != NULL; ent = ent->next) {
             data = ent->data;
             if (data->flags.half[0] & ENTITY_DEAD) {

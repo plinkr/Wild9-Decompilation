@@ -3338,8 +3338,8 @@ void RidePlayerContact(ScriptCtx* ctx) {
                             //! @bug ActorCreate can return NULL (no free node
                             //! or heap); it is used unchecked.
                             //! @bug `ent` and `data` stay on the new actor, so
-                            //! in level 13 the crash clip set after the sounds
-                            //! below goes to it and not to the player.
+                            //! ENTITY_SET_CLIP below sets RIDE_BIKE_CLIP_HIT on
+                            //! it and not on the player.
                             ent = ActorCreate(ACTOR_CLASS_DTREE, 0);
                             data = ent->data;
                             data->unk160[RIDE_OBSTACLE_VAR_INDEX] =
@@ -4491,7 +4491,8 @@ void RideEnemyContact(ScriptCtx* ctx) {
                          SFX_NOT_POSITIONAL);
         } else {
             //! @bug `index` is the enemy's own IS_MIRROR, 0, not the
-            //! obstacle's: obstacle 0 is marked instead of the one hit.
+            //! obstacle's: obstacle 0 falls instead of the one hit, with a
+            //! new actor for each frame of the contact.
             g_RideObstacleKinds[index] = RIDE_OBSTACLE_PLAYER_HIT;
         }
     }
@@ -4942,8 +4943,8 @@ void FreefallEnemyReset(void) {
     FreefallBodyReset(&g_FreefallEnemyBody);
     g_FreefallEnemyBody.isEnemy = 1;
     g_FreefallEnemyBody.z = -4000;
-    //! @bug FreefallBodyReset has just zeroed tubeRadius: the target is always
-    //! 0, 0.
+    //! @bug FreefallBodyReset has just zeroed tubeRadius: the target starts at
+    //! 0, 0 and not at a random place.
     g_FreefallEnemyWanderTarget[0] = RngRange(
         -g_FreefallEnemyBody.tubeRadius, g_FreefallEnemyBody.tubeRadius);
     g_FreefallEnemyWanderTarget[1] = RngRange(

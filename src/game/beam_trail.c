@@ -25,8 +25,10 @@ BeamTrail* BeamTrailAlloc(s32* pos) {
         trail->first = 0;
         trail->spriteSlot = SHEET_BEAM;
         //! @bug `origin` is 20.12 everywhere else, so this seed is 4096 times
-        //! too small. It only shows if Wex has no POINT_RIG_BEAM:
-        //! RigBeamStateUpdate then leaves it as it is.
+        //! too small. RigBeamStateUpdate replaces it, except with the beam's
+        //! button held on Wex's first frame, before his points are filled:
+        //! then only the oldest trail point takes it, which is never drawn
+        //! but has an attack box on up to 9 frames (RigBeamAddCollisionBoxes).
         trail->origin[0] = pos[0] >> 12;
         trail->origin[1] = pos[1] >> 12;
         trail->origin[2] = pos[2] >> 12;

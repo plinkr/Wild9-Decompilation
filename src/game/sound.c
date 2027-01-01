@@ -113,8 +113,9 @@ void SoundInit(void) {
 // Keys off the held voices, gives the others up to 30 frames to end by
 // themselves, then keys off all of them.
 //! @bug The play counts (s_SoundBank0Active) of the voices are not taken back.
-//! The banks stay loaded when a ride restarts, so a sound cut off there
-//! maxVoices times is refused until the next level load.
+//! The banks stay loaded when a ride restarts, so a sound that is playing then
+//! keeps its count: after maxVoices such restarts it is refused until the next
+//! level load.
 void SfxVoicesStop(void) {
     SfxVoice* voice;
     char status[SFX_VOICE_COUNT];

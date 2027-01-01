@@ -163,7 +163,8 @@ s32 RngNext(void) {
     s32 next;
 
     //! @bug Meant as a rotate right by one, but `state` is signed: the shift
-    //! copies the sign, so bit 31 is set whenever bit 31 or bit 0 was.
+    //! copies the sign, so before the xor bit 31 is set whenever bit 31 or
+    //! bit 0 was.
     next = ((state >> 1) | (state << 31)) ^ acc;
     s_RngState = next;
     s_RngAcc = (acc | next) * s_RngMul;
